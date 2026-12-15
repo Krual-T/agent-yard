@@ -22,13 +22,13 @@ sources:
     resource: command://ssh/fayu-dev-tsk/darpa/checkpoint-budget-recovery/2026-10-22
     author: agent:jarvis
   - id: pr-scope-recovery
-    resource: /semantic/entities/projects/darpa/2026-10-22-pr-scope-recovery.md
+    resource: /archive/records/semantic/entities/projects/darpa/2026-10-22-pr-scope-recovery.md
     author: agent:jarvis
 ---
 
 # DARPA 对标会话执行失败
 
-2026-10-22 22:20，后端 #51、前端 #29 已撤销后来两次 develop 整批合并；本页的后端 #47、前端 #27 修复完整保留在 main。#48 登记的合并与后端 #49 相同，已经随该次撤销移除。独立重提的范围与固定提交见 [PR 整理记录](/semantic/entities/projects/darpa/2026-10-22-pr-scope-recovery.md)；下文对 `9a47873b` 的兼容性检查对应撤销前的代码。
+2026-10-22 22:20，后端 #51、前端 #29 已撤销后来两次 develop 整批合并；本页的后端 #47、前端 #27 修复完整保留在 main。#48 登记的合并与后端 #49 相同，已经随该次撤销移除。独立重提的范围与固定提交见 [PR 整理记录](/archive/records/semantic/entities/projects/darpa/2026-10-22-pr-scope-recovery.md)；下文对 `9a47873b` 的兼容性检查对应撤销前的代码。
 
 2026-10-22 对本人提供的对标会话进行只读排查。目标是测试主机 `darpa-test`，后端运行目录为 `/root/.darpa-deploy/releases/darpa-backend/005bb5546e02-20261021T1533Z`，运行提交为 `005bb5546e02`。服务 active/running，主 PID 为 3263280，`NRestarts=0`。发布背景见[测试环境部署](/semantic/entities/projects/darpa/test-deployment-preflight.md)。
 

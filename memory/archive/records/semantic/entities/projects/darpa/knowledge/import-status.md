@@ -8,7 +8,7 @@ generated:
   at: "2026-12-15T19:36:46+08:00"
 sources:
   - id: conversion-cleanup-20261014
-    resource: /semantic/entities/projects/darpa/2026-10-13-conversion-cleanup-design.md
+    resource: /archive/records/semantic/entities/projects/darpa/2026-10-13-conversion-cleanup-design.md
     author: system:jarvis
   - id: archives-validation
     resource: /episodic/2026/10/12/investigations/darpa/2026-10-12-archives-validation.md
@@ -27,7 +27,7 @@ sources:
 
 ## 最后确认的整包状态
 
-2026-10-14 09:24:29，按本人关于 IFM 的询问只读回查：整包 13,922 份中 13,921 completed、1 failed，无 queued／running；此前重提的转换失败和供应商错误均已完成。唯一失败为历史 `DARPAForm601.ifm`，错误 `no parser supports this document type`；本次未重提或更改状态。详细快照见[转换部署后的完成核查](/semantic/entities/projects/darpa/2026-10-13-conversion-cleanup-design.md)，不将已知 IFM 缺模板另列待办。
+2026-10-14 09:24:29，按本人关于 IFM 的询问只读回查：整包 13,922 份中 13,921 completed、1 failed，无 queued／running；此前重提的转换失败和供应商错误均已完成。唯一失败为历史 `DARPAForm601.ifm`，错误 `no parser supports this document type`；本次未重提或更改状态。详细快照见[转换部署后的完成核查](/archive/records/semantic/entities/projects/darpa/2026-10-13-conversion-cleanup-design.md)，不将已知 IFM 缺模板另列待办。
 
 本人已明确“IFM 缺模板不需要再报告了”：保留失败事实与原件，不再重复列为待办；这不等于转换成功或允许删除。当前数据处理完成与[摘要质量](/semantic/entities/projects/darpa/knowledge/summary-quality.md)、材料完整性、关系有效性和端到端回答质量分别判断。
 

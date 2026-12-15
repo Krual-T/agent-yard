@@ -25,6 +25,6 @@ V1 有1200张原图，按拍摄日期隔离的训练、验证、测试集分别�
 
 选取10张此前存疑图对照，首轮3张通过、7张存疑。复用原稿重新审核后4张通过、6张存疑，5张改了类别映射。两轮都通过的 `DJI_20250408140742_0072_V.jpeg` 却把 C 判为反光背景。少坤指出那里是重度藻体，只有少量反光。带着答案重跑得到1/2/2，独立识别仍需另测。由此确定通用规则先看藻体是否可辨，再看局部浓重感，反光多少和区域大小都不能直接决定轻重。试跑图已用于调规则，后续独立评测需另选样本。
 
-延伸阅读　[蓝藻标注工作台](/semantic/entities/projects/cyanobacteria/annotation/workspace.md) · [蓝藻三类标注工作台与审核 Agent 历史（11月2—10日）](/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md)
+延伸阅读　[蓝藻标注工作台](/semantic/entities/projects/cyanobacteria/annotation/workspace.md) · [蓝藻三类标注工作台与审核 Agent 历史（11月2—10日）](/episodic/2026/11/02/cyanobacteria-luna-workbench-20261102-10.md)
 
 [《蓝藻三类标注：旧范围映射与双 Luna 流程历史》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/luna-three-class-pipeline.md)

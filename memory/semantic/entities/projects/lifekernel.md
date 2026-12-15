@@ -17,7 +17,7 @@ sources:
   title: "LifeKernel 对象存储与知识归档"
 - resource: "/semantic/entities/projects/lifekernel-periodic-review-v2.md"
   title: "LifeKernel 周期复盘"
-- resource: "/semantic/entities/projects/lifekernel-pre-question-judgments.md"
+- resource: "/semantic/methods/independent-judgment.md"
   title: "提问前判断记录"
 ---
 
@@ -29,6 +29,6 @@ sources:
 
 少坤授权我自行调整个人任务的分组和层级。某部分工作有独立进度、依赖或完成条件，值得单独跟踪时，我可以拆出子任务。还在探索、需要共享大量背景的工作，留在父任务里一起推进更容易理解。普通调整无需逐次确认，任务目标、优先级、对外权限和对第三方的承诺仍沿用原约定。
 
-延伸阅读　[LifeKernel Jarvis 个人助手演进](/semantic/entities/projects/lifekernel/jarvis-assistant.md) · [LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki](/semantic/entities/projects/lifekernel/wiki-retrieval-runtime.md) · [LifeKernel 能力源与 LifeKit 公共发布](/semantic/entities/projects/lifekernel/template-upstream.md) · [LifeKernel 方法论与技能使用地图](/semantic/entities/projects/lifekernel/skills-map.md)
+延伸阅读　[LifeKernel Jarvis 个人助手演进](/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md) · [LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki](/archive/records/semantic/entities/projects/lifekernel/wiki-retrieval-runtime.md) · [LifeKernel 能力源与 LifeKit 公共发布](/semantic/entities/projects/lifekernel/template-upstream.md) · [LifeKernel 方法论与技能使用地图](/semantic/entities/projects/lifekernel/skills-map.md)
 
 [《LifeKernel》的完整记录和引用](/archive/records/semantic/entities/projects/lifekernel.md)

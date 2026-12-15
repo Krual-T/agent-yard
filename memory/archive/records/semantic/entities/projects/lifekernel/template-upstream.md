@@ -84,7 +84,7 @@ generated:
 
 本人最新明确“人工搬运没关系”，重点是“哪些是 LifeKernel 的功能”“怎么拆分为有关联的两个仓库”“本地怎么改才能解耦”。三个模板更新后可以人工采纳，自动同步指令不构成当前要求。[本人最新补充](conversation://codex/01a152f9-d962-7362-9c29-f3a212fa38a1)
 
-同轮进一步要求“不止首批”“全部一起考虑”，并要求解释两个原本无共同历史的 Git 仓库为什么能够合并。随后明确“dsh不需要迁移”，DSH 扩展、开发技能与部署配置留在私人实例。本人要求由 Jarvis 列出哪些需要、哪些不需要的建议，再由本人直接决定功能范围；这轮先完成范围讨论，原 v4 方案的先接入 T0、后决定其余功能的安排不再作为当前执行顺序。具体建议与回答记录见[事前判断](/semantic/entities/projects/lifekernel/pre-question-judgments/2026-W43.md#2026-10-19--20--lifekernel-公共版的全量功能范围)。
+同轮进一步要求“不止首批”“全部一起考虑”，并要求解释两个原本无共同历史的 Git 仓库为什么能够合并。随后明确“dsh不需要迁移”，DSH 扩展、开发技能与部署配置留在私人实例。本人要求由 Jarvis 列出哪些需要、哪些不需要的建议，再由本人直接决定功能范围；这轮先完成范围讨论，原 v4 方案的先接入 T0、后决定其余功能的安排不再作为当前执行顺序。具体建议与回答记录见[事前判断](/archive/records/semantic/entities/projects/lifekernel/pre-question-judgments/2026-W43.md#2026-10-19--20--lifekernel-公共版的全量功能范围)。
 
 2026-10-19 20:12，本人选择功能表的“1 2 3 5 6 7 8”：在已提取核心之外，纳入来源采集、日周月年复盘、定时准备与通知样板、通用对象存储及证据归档恢复、RustFS 部署运维、产品经理 Skill、Markdown 转 PDF。收藏未选，和 DSH 一起留私人。本人允许字体内嵌；要求配置与所属 Skill 绑定，能不配置的就不配置，不增加 `.lifekernel` 这类全局目录；飞书等安装写入仓库初始化流程。
 
@@ -102,13 +102,13 @@ generated:
 
 本人随后表示“可以这样做”，进一步列出 `sources/`、`Registry.ini.md`、`AGENTS.ini.md` 和 README，说明两个 ini 是初始化模板，可以单独放置；某个 Skill 使用后需要飞书通知等实例规则写进实际 AGENTS。本人也希望使用者自行定义具体复盘需求，并询问公共版是否应提供模板。[实例规则与模板的澄清](conversation://codex/01a152f9-d962-7362-9c29-f3a212fa38a1)
 
-本人进一步纠正：两个 ini 属于复盘 Skill，现有采集脚本应进入它的 `sources/`。随后用“用户注册了这些信源，你可以根据每个信源的阅读方式进行每日、周、月、年的复盘”明确预期，并回复“对 开始改”。因此公共 Skill 采用阅读指引：实际 AGENTS 定义个人要求，实际 Registry 登记来源与阅读方式，Agent 依此取材和复盘。新的来源可以只有说明或链接，同类来源可以登记多份；不要求固定 Python 接口、统一采集封存管线、S3 或完整下级报告。原提议将这两个样板放进 `.codex/templates/` 已撤回。[方向核对及回答](/semantic/entities/projects/lifekernel/pre-question-judgments/2026-W43.md#2026-10-19--2250--公共复盘-skill-是否需要统一执行管线)
+本人进一步纠正：两个 ini 属于复盘 Skill，现有采集脚本应进入它的 `sources/`。随后用“用户注册了这些信源，你可以根据每个信源的阅读方式进行每日、周、月、年的复盘”明确预期，并回复“对 开始改”。因此公共 Skill 采用阅读指引：实际 AGENTS 定义个人要求，实际 Registry 登记来源与阅读方式，Agent 依此取材和复盘。新的来源可以只有说明或链接，同类来源可以登记多份；不要求固定 Python 接口、统一采集封存管线、S3 或完整下级报告。原提议将这两个样板放进 `.codex/templates/` 已撤回。[方向核对及回答](/archive/records/semantic/entities/projects/lifekernel/pre-question-judgments/2026-W43.md#2026-10-19--2250--公共复盘-skill-是否需要统一执行管线)
 
 公共在 `.agents/skills/memory-pack/periodic-review/` 提供 `AGENTS.ini.md`、`Registry.ini.md`、`.env.example`、初始化说明及写法示例。私人在同目录维护实际 AGENTS、Registry 和来源参数。公共 `sources/` 提供飞书、Codex、Git、笔记的阅读说明与五个可选脚本。`.env` 只提供临时目录、可选对象存储配置路径和对象前缀，不承载账号、调度或复盘内容结构。[完整改动与验收](/semantic/entities/projects/lifekernel/upstream/2026-10-19/T0%E5%A4%8D%E7%9B%98%E6%8F%90%E5%8F%96%E4%B8%8E%E9%AA%8C%E6%94%B6.md)
 
 ## 2026-11-05：初始化指令更新
 
-本人以“go”批准同时精简 Jarvis、修正两个公共初始化模板及配套说明。公共仓库在独立公共历史中完成本地提交 `303b47f`，只涉及两个 Markdown 模板、配置模板、README 和 `.gitignore`；本轮没有推送，GitHub 的公开版本仍为此前发布的 `v0.1.0`。LifeKernel 的同路径模板与 README 已采用相同正文，实际 Jarvis 的版本与工程偏好归属见 [Jarvis 演进记录](/semantic/entities/projects/lifekernel/jarvis-assistant.md)。
+本人以“go”批准同时精简 Jarvis、修正两个公共初始化模板及配套说明。公共仓库在独立公共历史中完成本地提交 `303b47f`，只涉及两个 Markdown 模板、配置模板、README 和 `.gitignore`；本轮没有推送，GitHub 的公开版本仍为此前发布的 `v0.1.0`。LifeKernel 的同路径模板与 README 已采用相同正文，实际 Jarvis 的版本与工程偏好归属见 [Jarvis 演进记录](/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md)。
 
 - `Assistant.ini.md` 是人格与交互指令的初始化底稿，默认身份为通用 Assistant。新实例实际文件为 `.codex/model-instructions/Assistant.instructions.md`，通过 `.codex/config.toml` 的 `model_instructions_file` 加载；改名时同步配置路径与维护链接。
 - `AGENTS.ini.md` 参考 LifeKernel 的结构，整理为记忆地图、记忆维护、项目运行边界与最近，移除手动读取根人格文件的要求和过程性说明。人格、独立判断与第一性原理放在助手指令中。

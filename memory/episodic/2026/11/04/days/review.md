@@ -20,15 +20,15 @@ sources:
   title: "AI4SS 知识库数据库设计与 DARPA、WeKnora 对照"
 - resource: "/semantic/entities/projects/datgs/ai4ss-frontend-components.md"
   title: "AI4SS 前端页面与组件约定"
-- resource: "/episodic/2026/10/16/days/analysis.md"
+- resource: "/episodic/2026/10/16.md"
   title: "2026-10-16 日复盘：并行推进中的体验校准与判断求证"
 - resource: "/episodic/2026/10/20/days/reflection.md"
   title: "2026-10-20 本人复盘补充"
 - resource: "/semantic/entities/projects/cyanobacteria/history/project-context-202608-202611.md"
   title: "蓝藻项目背景与阶段记录（2026年8—11月）"
-- resource: "/semantic/entities/projects/lifekernel-pre-question-judgments.md"
+- resource: "/semantic/methods/independent-judgment.md"
   title: "提问前判断记录"
-- resource: "/semantic/entities/projects/lifekernel/periodic-review/experience-feedback.md"
+- resource: "/semantic/methods/review.md"
   title: "周期复盘体验与分析反馈"
 ---
 
@@ -54,6 +54,6 @@ sources:
 
 蓝藻审核最希望“每张图少花时间”。调整流程时，我要在保持标注要求的条件下比较从开图到决定的用时，计入看图、操作、等待及返工。整组 A 转 T 和让审核 Agent 自行操作仍是设想，节省幅度尚未测量。
 
-延伸阅读　[蓝藻三类标注工作台与审核 Agent 历史（11月2—10日）](/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md) · [蓝藻待重评：Terra 复核与反光两阶段试验](/semantic/entities/projects/cyanobacteria/annotation/history/terra-reassessment-20261104.md) · [AI4SS 消息盒子按轮次接续设计](/semantic/entities/projects/datgs/ai4ss-mailbox-event-driven-design.md) · [DATGS 知识库 v2：11月设计讨论与判断依据](/semantic/entities/projects/datgs/knowledge-base-v2/design-discussions-2026-11.md)
+延伸阅读　[蓝藻三类标注工作台与审核 Agent 历史（11月2—10日）](/episodic/2026/11/02/cyanobacteria-luna-workbench-20261102-10.md) · [蓝藻待重评：Terra 复核与反光两阶段试验](/episodic/2026/11/04/cyanobacteria-terra-reassessment-20261104.md) · [AI4SS 消息盒子按轮次接续设计](/semantic/entities/projects/datgs/ai4ss-mailbox-event-driven-design.md) · [DATGS 知识库 v2：11月设计讨论与判断依据](/semantic/entities/projects/datgs/knowledge-base-v2/design-discussions-2026-11.md)
 
 [《2026-11-04 复盘：讲清交付流程，减少逐图用时》的完整记录与原始材料](/archive/records/episodic/2026/11/04/days/review.md)

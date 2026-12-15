@@ -40,7 +40,7 @@ NIMA的最高F1与CORN的最低Macro-MAE继续领先本轮固定配方筛选。�
 ## 启动与11月21日进度记录
 
 
-本人要求把此前提到的未试候选都安排训练，与E0对照，随后明确选择“先完成八项损失对照”。本轮范围为SORD、CE＋CDF/RPS、NIMA式EMD、CORAL、CORN、SugarViT式三项KL、SLACE、CE＋期望分数MSE；完整DeQA-Score、Q-Scorer、ArtiMuse另留后续。原“先讨论、不训练”的限制据本轮授权结束；范围确认见[事前判断与回答](/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-21--未试分类候选的实验范围)。
+本人要求把此前提到的未试候选都安排训练，与E0对照，随后明确选择“先完成八项损失对照”。本轮范围为SORD、CE＋CDF/RPS、NIMA式EMD、CORAL、CORN、SugarViT式三项KL、SLACE、CE＋期望分数MSE；完整DeQA-Score、Q-Scorer、ArtiMuse另留后续。原“先讨论、不训练”的限制据本轮授权结束；范围确认见[事前判断与回答](/archive/records/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-21--未试分类候选的实验范围)。
 
 **北京时间14:11核查：六项完成双best独立验证，两项训练中。** CE＋RPS、CORN、SORD、NIMA式EMD、Sugar KL、SLACE已完成；KL共40轮，SLACE共24轮，两者均已严格重载双best，独立验证与CSV所选成绩一致。CE＋期望分数MSE已自动接续，尚未完成首轮验证。原生CORAL完成37轮，当前Macro-F1 37.5032%、Macro-MAE0.492258；阈值学习率追加对照仍按本人要求暂停于第5轮，单独报告。本轮为固定超参、种子42的首轮筛选，全部在相同710张v1.1.1验证图片上计分，测试集保持封存。
 

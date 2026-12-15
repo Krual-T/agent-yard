@@ -35,11 +35,11 @@ sources:
     author: human:tang-shaokun
     title: 编写蓝藻标注转换专利交底书，并明确方案可拓展多个等级
   - id: luna-reviewer-tools-20261109
-    resource: /semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md
+    resource: /archive/records/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md
     author: agent:jarvis
     title: 整组转T、审核Agent工具及11月10日历史重改与扁平界面已上线7860
   - id: cyanobacteria-sample-inventory-20261109
-    resource: /semantic/entities/projects/cyanobacteria/data/sample-inventory-20261109.md
+    resource: /archive/records/semantic/entities/projects/cyanobacteria/data/sample-inventory-20261109.md
     author: agent:jarvis
   - id: lightning-hydra-adoption-20261106
     resource: conversation://codex/01a1ae7d-96ed-7e62-84b2-5cf3cfd1c87c
@@ -191,11 +191,11 @@ sources:
 
 同日，汤少坤明确分类任务以后统一按[当前五级严重程度标签](/semantic/entities/projects/cyanobacteria/data/labels-and-versions.md#当前分类标签)讨论和标注，旧标签保留为历史副本。页面、保存和导出已采用新编号；后续训练从新标注清单取标签。下方旧资产、旧模型和历史评测继续按各自冻结版本追溯。
 
-2026-11-14，五级区域分割在同一7860入口上线，采用独立重标轮次与正式库。旧轮次的1200张采纳记录继续保留，新轮次按人工完成情况决定是否导出；当前分区编辑、E0／SAM3候选、默认0级背景与存疑／忽略的规则统一见[五级分割记录](/semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md#五级分割重标2026-11-14已上线7860)。上线时的新轮次进度按当时快照解释，后续数量需实时读取。
+2026-11-14，五级区域分割在同一7860入口上线，采用独立重标轮次与正式库。旧轮次的1200张采纳记录继续保留，新轮次按人工完成情况决定是否导出；当前分区编辑、E0／SAM3候选、默认0级背景与存疑／忽略的规则统一见[五级分割记录](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md#五级分割重标2026-11-14已上线7860)。上线时的新轮次进度按当时快照解释，后续数量需实时读取。
 
 ### 2026-11-09 新增蓝藻原图分享
 
-原图已导入 R740 的 `/data1/tsk/蓝藻样本/` 并完成全量检查，当前按待标注原图管理。目录规模、设备与采集间隔、Windows 压缩包导入、副本处理及 `_audit/` 入口统一见[原图样本导入与盘点](/semantic/entities/projects/cyanobacteria/data/sample-inventory-20261109.md)。该批材料尚无分类或轻重标签，后续划分先考虑采集批次隔离。
+原图已导入 R740 的 `/data1/tsk/蓝藻样本/` 并完成全量检查，当前按待标注原图管理。目录规模、设备与采集间隔、Windows 压缩包导入、副本处理及 `_audit/` 入口统一见[原图样本导入与盘点](/archive/records/semantic/entities/projects/cyanobacteria/data/sample-inventory-20261109.md)。该批材料尚无分类或轻重标签，后续划分先考虑采集批次隔离。
 
 截至 2026 年 8 月 27 日，3090 服务器当前分类数据目录实际包含 4161 张图像，五类数量分别为颗粒状 1376、带状 1234、片状 393、片状堆积 92、无蓝藻水华 1066。该数量与实施方案正文中的 4241 张存在 80 张差异，需核查版本变化、样本增删或统计范围后冻结唯一口径。[3090 上的分类数据集核查](command://ssh/hhu-lab-3090-tsk/2026-08-27-classification-dataset-audit)
 
@@ -235,29 +235,29 @@ sources:
 
 2026-11-13至14日，按本人要求完成MBAUNet的V1二值RGB迁移实验，保留日期隔离及896评测口径，并分析低分样本。最终结果、论文适配边界、模型速度与大小、逐日期及典型图诊断见[MBAUNet V1实验](/semantic/entities/projects/cyanobacteria/experiments/mbaunet-v1.md)。
 
-**2026-11-10 22:27，正式 7860 已更新为 `9fcf991`。** 按本人反馈支持历史图片重改、第 N 张与下一张未采纳跳转，将图片、分级、选区和保存放入同一工作区，模型依据收为图片旁图标。更新前后681条既有采纳及全部队列记录逐条保留；操作与验收边界统一见[历史回看与界面扁平化](/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md#历史回看编号跳转与界面扁平化2026-11-10)。
+**2026-11-10 22:27，正式 7860 已更新为 `9fcf991`。** 按本人反馈支持历史图片重改、第 N 张与下一张未采纳跳转，将图片、分级、选区和保存放入同一工作区，模型依据收为图片旁图标。更新前后681条既有采纳及全部队列记录逐条保留；操作与验收边界统一见[历史回看与界面扁平化](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md#历史回看编号跳转与界面扁平化2026-11-10)。
 
-同日00:19曾按本人要求启动849张未采纳图片的新版审核：复用标注员原稿，168张空范围图走背景检查、681张调用带重聚类工具的审核Agent，启动时351条既有采纳保留。首批样例、备份及当时进度见[未采纳图片重审](/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md#未采纳图片用新版审核重跑2026-11-10)；运行状态按该页入口实时读取。
+同日00:19曾按本人要求启动849张未采纳图片的新版审核：复用标注员原稿，168张空范围图走背景检查、681张调用带重聚类工具的审核Agent，启动时351条既有采纳保留。首批样例、备份及当时进度见[未采纳图片重审](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md#未采纳图片用新版审核重跑2026-11-10)；运行状态按该页入口实时读取。
 
-**2026-11-09，整组转 T 按钮、审核 Agent 重聚类工具及 prompt 已开发并上线正式 7860。** 本人要求重启后于 23:22 更新到 `dc2b898`，351 条既有采纳记录保持一致。真实模型工具调用、浏览器操作与三张原尺寸导出通过工程验收；实现、版本与验证边界见[整组转 T 与审核 Agent 工具](/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md#整组转-t-与审核-agent-工具2026-11-09)。
+**2026-11-09，整组转 T 按钮、审核 Agent 重聚类工具及 prompt 已开发并上线正式 7860。** 本人要求重启后于 23:22 更新到 `dc2b898`，351 条既有采纳记录保持一致。真实模型工具调用、浏览器操作与三张原尺寸导出通过工程验收；实现、版本与验证边界见[整组转 T 与审核 Agent 工具](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md#整组转-t-与审核-agent-工具2026-11-09)。
 
-**2026-11-04，本人要求锚点选区，并明确打开 T 后保存按钮会变灰。** 7860 已上线多边形选区、拖动顶点和撤销；打开工具不再误锁保存，实际 T 改变时提示重新聚类，撤销至当前 T 可恢复保存。当前版本与验证边界见[锚点选区与保存按钮修复](/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md#锚点选区与保存按钮修复2026-11-04)。
+**2026-11-04，本人要求锚点选区，并明确打开 T 后保存按钮会变灰。** 7860 已上线多边形选区、拖动顶点和撤销；打开工具不再误锁保存，实际 T 改变时提示重新聚类，撤销至当前 T 可恢复保存。当前版本与验证边界见[锚点选区与保存按钮修复](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md#锚点选区与保存按钮修复2026-11-04)。
 
-**2026-11-04，本人明确高频标注需求：高亮 A/B、选任一模型方案，或改其中一组／两组。** 7860 已统一为一份可编辑的最终分级与一个保存按钮，反光工具和模型依据折叠；高亮与等级预览在浏览器绘制，隐藏画布改为按需准备，原尺寸标注范围保持不变。交互口径、提速数据与验证边界见[统一最终分级与交互提速](/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md#统一最终分级与交互提速2026-11-04)。
+**2026-11-04，本人明确高频标注需求：高亮 A/B、选任一模型方案，或改其中一组／两组。** 7860 已统一为一份可编辑的最终分级与一个保存按钮，反光工具和模型依据折叠；高亮与等级预览在浏览器绘制，隐藏画布改为按需准备，原尺寸标注范围保持不变。交互口径、提速数据与验证边界见[统一最终分级与交互提速](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md#统一最终分级与交互提速2026-11-04)。
 
-**2026-11-04，本人要求保持原标注范围，改用人工选择 A/B/T 轻重。** 自动反光两阶段聚类效果一般，现已在 7860 加入手动选取 T、排除 T 后重新聚类及逐组定级；既有打回项可直接处理，最终轻重并集严格保持原标注。操作方法、范围约束、正式更新与验证边界统一见[人工定级与暂时排除 T](/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md#人工定级与暂时排除-t2026-11-04)。
+**2026-11-04，本人要求保持原标注范围，改用人工选择 A/B/T 轻重。** 自动反光两阶段聚类效果一般，现已在 7860 加入手动选取 T、排除 T 后重新聚类及逐组定级；既有打回项可直接处理，最终轻重并集严格保持原标注。操作方法、范围约束、正式更新与验证边界统一见[人工定级与暂时排除 T](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md#人工定级与暂时排除-t2026-11-04)。
 
-**2026-11-04，本人要求 Jarvis 主导 Terra max 重评打回样本，并限定反光优先两阶段聚类只用于“待重评估”图片。** 首批冻结的 30 张已逐图重评；随后锁定的 74 张均已生成两阶段对照。原人工决定保留，轻重提案与分组效果仍交人工确认；#260 仍可见残余光照干扰。逐图建议、范围口径、实现与验证边界见[待重评复核与两阶段试验](/semantic/entities/projects/cyanobacteria/annotation/history/terra-reassessment-20261104.md)。
+**2026-11-04，本人要求 Jarvis 主导 Terra max 重评打回样本，并限定反光优先两阶段聚类只用于“待重评估”图片。** 首批冻结的 30 张已逐图重评；随后锁定的 74 张均已生成两阶段对照。原人工决定保留，轻重提案与分组效果仍交人工确认；#260 仍可见残余光照干扰。逐图建议、范围口径、实现与验证边界见[待重评复核与两阶段试验](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/terra-reassessment-20261104.md)。
 
-**2026-11-04，本人认可打回样本的 A/B 两组轻重试跑，已启动新版 V1 全量。** 两组各选轻度或重度，旧范围外固定背景；标注员和评审共用已采纳的轻重参考图，输入明确各组的明暗和绿度。保留原日期划分，17 张试跑结果已复用；上一版人工决定和原批次继续保留作对照。当前批次、运行状态、审核入口与复用核验见[V1 两组全量](/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md#v1-两组全量已认可试跑并启动2026-11-04)。
+**2026-11-04，本人认可打回样本的 A/B 两组轻重试跑，已启动新版 V1 全量。** 两组各选轻度或重度，旧范围外固定背景；标注员和评审共用已采纳的轻重参考图，输入明确各组的明暗和绿度。保留原日期划分，17 张试跑结果已复用；上一版人工决定和原批次继续保留作对照。当前批次、运行状态、审核入口与复用核验见[V1 两组全量](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md#v1-两组全量已认可试跑并启动2026-11-04)。
 
-2026-11-03，本人明确标注工具必须在 **3090 开发，优先 Python＋Gradio，与蓝藻项目放在一起**。源码、独立环境、测试和服务位于该机项目的 `tools/luna_annotation`。本人随后确认前期批次均为测试，要求清空旧队列、不保留批次记录，并开始上一版三组 V1 全量；该版机器标注与审核已于 2026-11-04 结束。采纳仅保存决定与方案快照，原尺寸训练标签显式批量生成；关闭页面不丢决定。历史完成时间、人工进度、导出情况与验证边界统一见[Luna 标注准备](/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md#当前开发与审核入口3090-项目内-gradio)。待重评估消费者仍关闭。[本人要求](conversation://codex/01a19b00-3b0e-76c3-ae9f-fb7a0ba34790)
+2026-11-03，本人明确标注工具必须在 **3090 开发，优先 Python＋Gradio，与蓝藻项目放在一起**。源码、独立环境、测试和服务位于该机项目的 `tools/luna_annotation`。本人随后确认前期批次均为测试，要求清空旧队列、不保留批次记录，并开始上一版三组 V1 全量；该版机器标注与审核已于 2026-11-04 结束。采纳仅保存决定与方案快照，原尺寸训练标签显式批量生成；关闭页面不丢决定。历史完成时间、人工进度、导出情况与验证边界统一见[Luna 标注准备](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md#当前开发与审核入口3090-项目内-gradio)。待重评估消费者仍关闭。[本人要求](conversation://codex/01a19b00-3b0e-76c3-ae9f-fb7a0ba34790)
 
-**2026-11-03，汤少坤先暂停旧 V1 全量 Luna 标注，调整为旧二值标注范围内只聚三组颜色，范围外固定背景，模型仅将三组映射为 0/1/2；改好后先用 10 张查看效果，可并发。** 随后明确两名 Luna 串行生产、两个队列：第二名审核通过／存疑时均给完整提案，HTML 每次只复核一张，人工采纳其中一人的提案或停放待重评估；暂不启动重评估消费者，并发按标注、审核分别配置。本人进一步确认反光不能将仍可辨的藻体直接降为背景，轻重按局部视觉浓重感综合判断；要求通过项只展示一张、存疑项对比两份方案、备注使用中文，并说明模型实际收到的图片、返回 Schema 与程序制图过程。完整口径、输入输出契约和纠错记录见[Luna 标注准备](/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md)。三组方法用于上一版全量，当前采用上文已认可的 A/B 两组方案。[本人要求](conversation://codex/01a19b00-3b0e-76c3-ae9f-fb7a0ba34790)
+**2026-11-03，汤少坤先暂停旧 V1 全量 Luna 标注，调整为旧二值标注范围内只聚三组颜色，范围外固定背景，模型仅将三组映射为 0/1/2；改好后先用 10 张查看效果，可并发。** 随后明确两名 Luna 串行生产、两个队列：第二名审核通过／存疑时均给完整提案，HTML 每次只复核一张，人工采纳其中一人的提案或停放待重评估；暂不启动重评估消费者，并发按标注、审核分别配置。本人进一步确认反光不能将仍可辨的藻体直接降为背景，轻重按局部视觉浓重感综合判断；要求通过项只展示一张、存疑项对比两份方案、备注使用中文，并说明模型实际收到的图片、返回 Schema 与程序制图过程。完整口径、输入输出契约和纠错记录见[Luna 标注准备](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md)。三组方法用于上一版全量，当前采用上文已认可的 A/B 两组方案。[本人要求](conversation://codex/01a19b00-3b0e-76c3-ae9f-fb7a0ba34790)
 
 **2026-10-30，汤少坤转述合作方新增轻重分级需求。** 现有蓝藻分割使用背景／蓝藻二值标签，合作方希望进一步区分比较不明显的“轻度蓝藻”和比较明显的“重度蓝藻”。本人表示当前缺少对应分级数据，要求先讨论解决办法；最初以 `0 / 0.5 / 1` 描述三个等级，随后提出可用 `0 / 1 / 2` 类别编号。轻重的具体标注标准、现有原图可覆盖的轻度样例、补标或补采范围与最终训练方案尚未确定；此前分割阶段基本完成的状态适用于原二值任务。[本人说明](conversation://lifekernel/2026-10-30-mae-segmentation-visual-grading)
 
-同日，本人认为目前难以稳定区分轻重，提出用颜色区分，要求随机选真实图片试验并查找类似论文。已完成 8 张 V2 随机原图的 Lab 颜色聚类和水面矩形框对照：部分明显绿色条纹能够分区，逐图硬分三组会产生相对等级漂移，岸边植被及水面反光仍需处理。上述是 Jarvis 的实验观察，尚未冻结轻重语义或决定训练。方法、样本、产物与论文统一见[颜色分区小试](/semantic/entities/projects/cyanobacteria/annotation/history/color-partition-20261030.md)。
+同日，本人认为目前难以稳定区分轻重，提出用颜色区分，要求随机选真实图片试验并查找类似论文。已完成 8 张 V2 随机原图的 Lab 颜色聚类和水面矩形框对照：部分明显绿色条纹能够分区，逐图硬分三组会产生相对等级漂移，岸边植被及水面反光仍需处理。上述是 Jarvis 的实验观察，尚未冻结轻重语义或决定训练。方法、样本、产物与论文统一见[颜色分区小试](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/color-partition-20261030.md)。
 
 **2026-10-15，最终 MAE 的 V2 原图测试已完成。** 本人要求测试训练好的 MAE，并明确先测既有 502 张测试集。固定 `router-ties-20261007/router/router.pt`（SigLIP2、5+12 轮）和原三个专家／pooled，输入不做场景增强，沿用 896 中心区域。按 V2 `masks_v2` 标注，完整 test 的 MAE 前景 IoU／mIoU 为 56.02%／65.98%，pooled 为 56.74%／66.53%。其中 141 张与 V1 train、32 张与 V1 validation、5 张与旧 V1 test 重叠；排除全部 V1 日期后的 324 张／14 日期，MAE 为 53.48%／66.52%，pooled 为 54.76%／67.50%，未显示路由收益。
 
@@ -291,7 +291,7 @@ V1 场景索引已覆盖 1200 张图，图像统计只用于对人工审查候�
 
 2026-11-10，汤少坤要求将已有蓝藻数据集从单一分级到多层级的打标转换方案整理为发明专利，先寻找专利相关skill，再编写技术交底书。首稿后本人明确：方法可以拓展到多个等级，需要提升方案概括层次，轻度与重度是其中一个具体配置。[本人请求与纠正](conversation://codex/01a1c438-5cfd-7ca3-b9ca-ff83d2836c4b)
 
-已依据[标注准备记录](/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md)及R740工具源码`dc2b898`形成交底书；本人随后要求扩大专利调研，明确方案附带Agent，并补充T操作可连续细分普通聚类不理想的剩余范围。当前稿为《一种智能体辅助的蓝藻多级标注转换方法》V0.6，保留可配置等级数L≥2、颜色组数k及标签层深h；主保护方案明确至少一轮暂存反馈，联系固定父级、累计T、剩余域重聚类、新图反馈、全部组重新赋级和对应版本的原尺寸输出。等级采用图像可见外观口径，文稿尚待发明人核实，未提交申请。[本人补充](conversation://codex/01a1c438-5cfd-7ca3-b9ca-ff83d2836c4b)
+已依据[标注准备记录](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md)及R740工具源码`dc2b898`形成交底书；本人随后要求扩大专利调研，明确方案附带Agent，并补充T操作可连续细分普通聚类不理想的剩余范围。当前稿为《一种智能体辅助的蓝藻多级标注转换方法》V0.6，保留可配置等级数L≥2、颜色组数k及标签层深h；主保护方案明确至少一轮暂存反馈，联系固定父级、累计T、剩余域重聚类、新图反馈、全部组重新赋级和对应版本的原尺寸输出。等级采用图像可见外观口径，文稿尚待发明人核实，未提交申请。[本人补充](conversation://codex/01a1c438-5cfd-7ca3-b9ca-ff83d2836c4b)
 
 本人指出第三节的局限缺少与调研专利的对应依据，要求调整并用专利与写作skill复审。V0.5据此重写第二、三节，按具体文献、适用条件、处理后果说明本申请问题，并同步调整保护内容和技术效果；审阅另修正有效选区公式及迭代流程图。原V0.4保留，V0.5的新增及改写文字已在Word中标出。[本次修订来源](conversation://codex/01a1c438-5cfd-7ca3-b9ca-ff83d2836c4b)
 
@@ -303,7 +303,7 @@ V1 场景索引已覆盖 1200 张图，图像统计只用于对人工审查候�
 
 **论文的两条研究主线、最新写作范围与准备目标统一见[学业与开题规划](/semantic/entities/projects/hhu-masters-research-planning.md#当前阶段)。** 研究问题、两点独立贡献和总题目按该页当前阶段组织；开题写拟解决的问题与研究内容，分级实践过程留到毕业论文展开。该页同时保存本人关于题目概括性及研究空间的反馈与历次方向变化。下方按各自日期保留此前探索。
 
-- **2026-11-05，汤少坤提出把已有严重程度分级作为第二个工作点候选：复用既有二值标注生成轻重等级，并把当前手动处理阳光／反光特例的办法进一步自动化。** 同时要求继续从模型学习层面找问题，查 DeepLabv3 的架构及局限。该候选尚未定为论文方案，自动反光选区也仍是设想；当前标注转换、人工 T 与最终分级的已实现边界见[标注准备页](/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md#人工定级与暂时排除-t2026-11-04)。本轮对实际 MiT-B3＋DeepLabV3+ 源码、近期同类论文与待验证学习问题的核查见[第二模块调研报告](/semantic/entities/projects/cyanobacteria/research-directions/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md#严重程度候选与模型学习2026-11-05)。[本人想法](conversation://codex/01a1aa4e-cd38-7ae1-a1a8-8e2aa92737d6)
+- **2026-11-05，汤少坤提出把已有严重程度分级作为第二个工作点候选：复用既有二值标注生成轻重等级，并把当前手动处理阳光／反光特例的办法进一步自动化。** 同时要求继续从模型学习层面找问题，查 DeepLabv3 的架构及局限。该候选尚未定为论文方案，自动反光选区也仍是设想；当前标注转换、人工 T 与最终分级的已实现边界见[标注准备页](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md#人工定级与暂时排除-t2026-11-04)。本轮对实际 MiT-B3＋DeepLabV3+ 源码、近期同类论文与待验证学习问题的核查见[第二模块调研报告](/semantic/entities/projects/cyanobacteria/research-directions/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md#严重程度候选与模型学习2026-11-05)。[本人想法](conversation://codex/01a1aa4e-cd38-7ae1-a1a8-8e2aa92737d6)
 - **2026-11-05，汤少坤调整第二个工作点的寻找起点：先从第一性原理分析蓝藻分割／分类领域存在哪些尚未解决的问题，第一步寻找领域论文综述，细读 challenges 和 discussion。** 当时第二个工作点尚未确定。首轮综述、已读章节、候选问题和后续查证入口见[第二模块调研报告](/semantic/entities/projects/cyanobacteria/research-directions/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md)。[本人说明](conversation://lifekernel/2026-11-05-cyanobacteria-review-first)
 - 2026-10-06，汤少坤纠正：可以调整的是毕业论文方向；蓝藻合作项目确定继续，与毕业论文分开。项目按合作交付要求推进，毕业论文另行考虑选题和两个实质模块，不能把满足论文创新要求作为项目推进的前置条件。此前Jarvis将“方向可以改”理解为蓝藻项目方法调整，属于误读，本条替代该解释。[本人纠正](conversation://lifekernel/2026-10-06-project-thesis-separation)
 - 历史记录：2026 年 9 月 14 日曾确认毕业论文研究方向为 `MAE`；2026-10-06已明确论文方向可以调整，不再视为当前选题锁定。[历史来源](conversation://lifekernel/2026-09-14-mae-direction-correction)

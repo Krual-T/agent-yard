@@ -30,6 +30,6 @@ sources:
 - **5010／5016** 是开发机独立写作实例，使用 PostgreSQL 25436、Redis 26386，未接联网搜索和 RAG。停机时前后端、沙箱和附件服务已关闭，数据库、缓存及构建产物保留。
 - **16006** 是早期达梦调试 API，曾通过隧道接入 `datgs-nanwang-test` 的 `DATGS_C86`、MinIO、RAG 和搜索。Redis 与本地文件独立，接口操作仍会影响测试数据。依赖同步需带 `--extra dameng`。异步连接报 `-70019` 时，单连接池和 `login_timeout=30` 分别解决过并发查询及登录问题，适合单人排查。切换 C86 后验证过查询和鉴权接口，完整模型对话验收发生在旧机。
 
-延伸阅读　[LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki](/semantic/entities/projects/lifekernel/wiki-retrieval-runtime.md) · [11 月 1 日回收记录](/semantic/entities/projects/datgs/ai4ss/ui/files-and-previews.md) · [南网研究智能体专业职责重构](/semantic/entities/projects/datgs/nanwang/research-agent-responsibilities.md) · [设备与访问](/semantic/entities/infrastructure/devices-and-access.md)
+延伸阅读　[LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki](/archive/records/semantic/entities/projects/lifekernel/wiki-retrieval-runtime.md) · [11 月 1 日回收记录](/semantic/entities/projects/datgs/ai4ss/ui/files-and-previews.md) · [南网研究智能体专业职责重构](/semantic/entities/projects/datgs/nanwang/research-agent-responsibilities.md) · [设备与访问](/semantic/entities/infrastructure/devices-and-access.md)
 
 [《DATGS 南网独立开发环境》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/nanwang/worktree.md)

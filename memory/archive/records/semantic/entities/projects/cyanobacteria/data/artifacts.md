@@ -70,7 +70,7 @@ sources:
 | `classification-v113-nima-review-20261122/` | v1.1.3创建时的基线、模型预测和上线验证；诊断冻结另见重度分析运行 |
 | `classification-severity-minority-root-cause-20261122/` | 标签复核与专家诊断；与A100同名诊断目录关联 |
 
-11月9日新增原图位于R740的 `/data1/tsk/蓝藻样本/`，在上述项目数据根之外，源清单和状态见[原图盘点](/semantic/entities/projects/cyanobacteria/data/sample-inventory-20261109.md)。
+11月9日新增原图位于R740的 `/data1/tsk/蓝藻样本/`，在上述项目数据根之外，源清单和状态见[原图盘点](/archive/records/semantic/entities/projects/cyanobacteria/data/sample-inventory-20261109.md)。
 
 在线SQLite持续接收人工保存；实验使用独立冻结快照。查看历史训练标签时读取该实验的 `data/protocol.json`、`data/source/review.sqlite3` 和实际清单，不用在线库的当前标签覆盖过去的训练事实。
 

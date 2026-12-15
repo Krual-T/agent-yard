@@ -28,6 +28,6 @@ sources:
 
 [QuPath Pixel classification：小而多样的训练样例与预测覆盖层](https://qupath.readthedocs.io/en/stable/docs/tutorials/pixel_classification.html) · [3D Slicer Segment Editor：Editable area、覆盖规则、画笔及撤销](https://slicer.readthedocs.io/en/latest/user_guide/modules/segmenteditor.html)
 
-延伸阅读　[DeepLab水面五级有序分割与v1.2.1](/semantic/entities/projects/cyanobacteria/experiments/deeplab-v121.md) · [蓝藻五级分割编辑器开发与上线历史（11月14—21日）](/semantic/entities/projects/cyanobacteria/annotation/history/segmentation-editor-20261114-21.md)
+延伸阅读　[DeepLab水面五级有序分割与v1.2.1](/semantic/entities/projects/cyanobacteria/experiments/deeplab-v121.md) · [蓝藻五级分割编辑器开发与上线历史（11月14—21日）](/episodic/2026/11/14/cyanobacteria-segmentation-editor-20261114-21.md)
 
 [《蓝藻分割人工修订：跨领域交互实践与工作台建议》的完整记录和引用](/archive/records/semantic/concepts/computer-vision/interactive-segmentation.md)

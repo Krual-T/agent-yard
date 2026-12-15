@@ -21,6 +21,6 @@ sources:
 
 恢复材料按批次放在 `/root/.darpa-deploy/` 下的 `audit/` 和两套前端各自的 `backups/` 目录，中间批次 `release-20261023T1800Z` 的制品与备份也保留。任务工作树已回收，来源分支和提交保留。我按少坤授权，以他的身份在 ARPA & TW & US 群发送了 PR #37 标题链接和两条摘要，随后单独发了“已部署”。
 
-延伸阅读　[DARPA 10月测试机发布历史](/semantic/entities/projects/darpa/deployment/release-history-2026-10.md) · [DARPA 开发机前后端联调环境](/semantic/entities/projects/darpa-dev-environment.md) · [DARPA 10月19日发布前检查快照](/semantic/entities/projects/darpa/deployment/preflight-2026-10-19.md) · [DARPA 平行对话：愿景、人物包与开发现状](/semantic/entities/projects/darpa/agent/persona.md)
+延伸阅读　[DARPA 10月测试机发布历史](/semantic/entities/projects/darpa/deployment/release-history-2026-10.md) · [DARPA 开发机前后端联调环境](/semantic/entities/projects/darpa-dev-environment.md) · [DARPA 10月19日发布前检查快照](/episodic/2026/10/19/darpa-preflight.md) · [DARPA 平行对话：愿景、人物包与开发现状](/semantic/entities/projects/darpa/agent/persona.md)
 
 [《DARPA 测试机发布记录》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/test-deployment-preflight.md)

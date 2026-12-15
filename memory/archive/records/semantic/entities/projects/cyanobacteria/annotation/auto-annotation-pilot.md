@@ -31,7 +31,7 @@ sources:
 
 后续直接微调DeepLab、背景mask口径、四组有序损失实测与v1.2.1人工修订进展统一维护在[DeepLab水面五级有序分割](/semantic/entities/projects/cyanobacteria/experiments/deeplab-v121.md)。本页保留此前GPT预标、覆盖分析和冻结特征／涂鸦试点。
 
-2026-11-20，本人要求在3090或A100尝试附件方案，提供实际效果，审查本地化问题并指出需要本人补充的标注。本人明确优先使用qirz账号的标注，新开独立v1.3；定级模型改用GPT 6.1 Sol。[模型选择事前判断及回答](/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-20--蓝藻自动分割试点的视觉定级模型)保留原记录。
+2026-11-20，本人要求在3090或A100尝试附件方案，提供实际效果，审查本地化问题并指出需要本人补充的标注。本人明确优先使用qirz账号的标注，新开独立v1.3；定级模型改用GPT 6.1 Sol。[模型选择事前判断及回答](/archive/records/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-20--蓝藻自动分割试点的视觉定级模型)保留原记录。
 
 当前判断：能够生成可编辑的预标结果；五级定级和细边界仍需要校准，先保留5图供人工复核，暂不将自动赋级扩展到全部1200张。该判断基于现有保存标签的一致性评测，标签尚未独立仲裁。
 
@@ -117,4 +117,4 @@ R740完整实验根为`/data1/tsk/cyanobacteria_mae/auto-annotation-pilot-202611
 
 本机展示副本为`/home/Shaokun.Tang/Projects/LifeKernel/tmp/auto-annotation-pilot-20261120/results/`，包含`comparison.html`、`comparison_overview.jpg`、`review_examples.jpg`、`v1.3-editor.png`和`01_sampling/coverage.html`、`pilot_overview.jpg`、`coverage.json`。完整混淆矩阵见`evaluation.json`；GPU与特征复用来源见各manifest。
 
-下一步优先检验真人涂鸦的补全效果与修订耗时，并在覆盖分析的候选中补足其他日期的0级和重度参照。#60灰绿水面1／2级尺度的[事前判断](/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-20--自动分割的1级与2级局部参照)保留待回答。已展示的5张后续用作校准诊断；校准后的独立质量结论需另外留出日期和标签。
+下一步优先检验真人涂鸦的补全效果与修订耗时，并在覆盖分析的候选中补足其他日期的0级和重度参照。#60灰绿水面1／2级尺度的[事前判断](/archive/records/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-20--自动分割的1级与2级局部参照)保留待回答。已展示的5张后续用作校准诊断；校准后的独立质量结论需另外留出日期和标签。

@@ -23,6 +23,6 @@ sources:
 
 后端补齐迁移、资源和脚本的测试关联，worker 回归改用真实 Taskiq 启停。`319b7f70..b00a4169` 累计门禁通过 48 项治理和 1,748 项业务测试，1 项因缺少真实 PaddleOCR 配置跳过，33 项外部测试按规则排除。改动已合入开发机 `develop`，未向远端推送或重启开发服务。
 
-延伸阅读　[DARPA 测试指导与门禁修改记录](/episodic/2026/10/14/investigations/darpa/2026-10-14-testing-policy-audit.md) · [DARPA 开发环境历史与提交映射](/semantic/entities/projects/darpa/development-history.md) · [提问前判断记录：2026-W42](/semantic/entities/projects/lifekernel/pre-question-judgments/2026-W42.md)
+延伸阅读　[DARPA 测试指导与门禁修改记录](/episodic/2026/10/14/investigations/darpa/2026-10-14-testing-policy-audit.md) · [DARPA 开发环境历史与提交映射](/semantic/entities/projects/darpa/development-history.md) · [提问前判断记录：2026-W42](/archive/records/semantic/entities/projects/lifekernel/pre-question-judgments/2026-W42.md)
 
 [《DARPA 测试与提交门禁》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/testing-governance.md)

@@ -31,7 +31,7 @@ sources:
   - id: tasks
     resource: s3://lifekernel/data/daily_log/2026/09/08/runs/20260909T080756%2B0800/drafts/tasks.md
   - id: period-baseline
-    resource: /episodic/2026/09/07/days/facts.md
+    resource: /archive/records/episodic/2026/09/07/days/facts.md
 x-lifekernel:
   period: day
   period_id: 2026-09-08
@@ -95,7 +95,7 @@ x-lifekernel:
 
 - **09-08 17:31** | DATGS 开发组 | 邓采方发布审验结果后端聚合接口 PR #745，说明结果页将并行请求聚合结果与原稿，前端不再自行读取、解析和排序多个分析文件；部分维度解析失败时仍返回已有结果并附结构化告警。这是团队发布说明，不等于本日报已观察代码差异或部署结果。[开发组](s3://lifekernel/data/daily_log/2026/09/08/runs/20260909T080756%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
 - **09-08 15:49** | 开发群 | 陈泽通知 17:30 开短会；现有证据没有单独的会议结论记录，时间上可能与 17:26 开始的 AI4SS 会议相关，但不能据此确认二者必为同一场会议。[开发群](s3://lifekernel/data/daily_log/2026/09/08/runs/20260909T080756%2B0800/drafts/group_%E5%BC%80%E5%8F%91%E7%BE%A4.md)[会议](s3://lifekernel/data/daily_log/2026/09/08/runs/20260909T080756%2B0800/drafts/vc.md)
-- 上一期事实记录的“写作助手学术搜索”和图片附件能力在本日都有新证据：前者从任务条目进入汤少坤明确的在办工作，后者从图片能力 PR 延伸到下载附件冲突、成果目录合同和 `view_image` 运行问题。[上期事实](/episodic/2026/09/07/days/facts.md)[私聊](s3://lifekernel/data/daily_log/2026/09/08/runs/20260909T080756%2B0800/drafts/p2p_%E9%99%88%E6%B3%BD.md)[开发组](s3://lifekernel/data/daily_log/2026/09/08/runs/20260909T080756%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
+- 上一期事实记录的“写作助手学术搜索”和图片附件能力在本日都有新证据：前者从任务条目进入汤少坤明确的在办工作，后者从图片能力 PR 延伸到下载附件冲突、成果目录合同和 `view_image` 运行问题。[上期事实](/archive/records/episodic/2026/09/07/days/facts.md)[私聊](s3://lifekernel/data/daily_log/2026/09/08/runs/20260909T080756%2B0800/drafts/p2p_%E9%99%88%E6%B3%BD.md)[开发组](s3://lifekernel/data/daily_log/2026/09/08/runs/20260909T080756%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
 
 ## 数据覆盖与缺口
 

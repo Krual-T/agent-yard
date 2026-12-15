@@ -20,7 +20,7 @@ sources:
 本页最近一次发布记录为2026-10-24。部署版本、PID、健康与空闲状态均为当时观察；再次发布时按[开发环境入口](/semantic/entities/projects/darpa-dev-environment.md)及目标项目AGENTS实时核对。
 
 - [10月测试机发布与排查历史](/semantic/entities/projects/darpa/deployment/release-history-2026-10.md)
-- [10月19日发布前检查快照](/semantic/entities/projects/darpa/deployment/preflight-2026-10-19.md)
+- [10月19日发布前检查快照](/archive/records/semantic/entities/projects/darpa/deployment/preflight-2026-10-19.md)
 
 ## 最近已记录的发布：2026-10-24，局长入口与人物头像已部署 test
 

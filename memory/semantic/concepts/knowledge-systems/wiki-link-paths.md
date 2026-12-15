@@ -28,6 +28,6 @@ sources:
 
 当时的 `get_document` 能把三种常见根路径写法归一，并返回原页 `path` 和正文。因此我建议检索时用根路径，沿正文链接时结合原页位置解析，原件继续用固定版本的 S3 URI。若以后主要靠统一查看器阅读，且经常单独移动引用页，根路径才更值得考虑。移动目标页仍须修复入链。这次调研没有改变旧 Wiki 规则，也未比较问答准确率。现行记忆由 Mneme 维护。
 
-延伸阅读　[LifeKernel Wiki 的 sources、topics、journal 与 ingest 流程](/semantic/entities/projects/lifekernel/wiki-organization-ingest.md)
+延伸阅读　[LifeKernel Wiki 的 sources、topics、journal 与 ingest 流程](/archive/records/semantic/entities/projects/lifekernel/wiki-organization-ingest.md)
 
 [《LLM Wiki 的链接路径与工具兼容》的完整记录和引用](/archive/records/semantic/concepts/knowledge-systems/wiki-link-paths.md)

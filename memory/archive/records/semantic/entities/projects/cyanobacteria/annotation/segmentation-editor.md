@@ -7,7 +7,7 @@ generated:
   by: agent:jarvis
   at: 2026-11-24T20:55:17+08:00
 sources:
-  - resource: /semantic/entities/projects/cyanobacteria/annotation/history/segmentation-editor-20261114-21.md
+  - resource: /archive/records/semantic/entities/projects/cyanobacteria/annotation/history/segmentation-editor-20261114-21.md
   - resource: /semantic/entities/projects/cyanobacteria/experiments/deeplab-v121.md
   - resource: /semantic/entities/projects/cyanobacteria/annotation/reference-stars.md
   - resource: /semantic/entities/projects/cyanobacteria/experiments/deeplab-v13-20261124.md
@@ -25,7 +25,7 @@ sources:
 
 ## 选择与显示
 
-分区勾选、行选择与显隐同步。隐藏仅改变展示；赋级、合并或删除按当前选择范围操作。E0候选保留各自独立分区，确认后可继续分别编辑；SAM3辅助选项与运行配置已于11月21日移除。[实施记录](/semantic/entities/projects/cyanobacteria/annotation/history/segmentation-editor-20261114-21.md)
+分区勾选、行选择与显隐同步。隐藏仅改变展示；赋级、合并或删除按当前选择范围操作。E0候选保留各自独立分区，确认后可继续分别编辑；SAM3辅助选项与运行配置已于11月21日移除。[实施记录](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/segmentation-editor-20261114-21.md)
 
 v1.2.1的模型初稿按污染等级归组，0—4级各一个分区，背景单独保留；同等级可以包含多个不相连区域。自动初稿的分区数最多6个，人工局部编辑可以形成新的独立分区。[归组与像素核对](/semantic/entities/projects/cyanobacteria/experiments/deeplab-v121.md#11月21日按污染等级归组已更新正式v121)
 
@@ -47,7 +47,7 @@ v1.2.1的模型初稿按污染等级归组，0—4级各一个分区，背景单
 
 E0候选、人工保存与不同版本基线分别保留。v1.2.1来自[DeepLab全量训练](/semantic/entities/projects/cyanobacteria/experiments/deeplab-v121.md)；v1.3于11月24日更新为[156张可信人标重训与1,044张预测](/semantic/entities/projects/cyanobacteria/experiments/deeplab-v13-20261124.md)，此前的[自动五级试点](/semantic/entities/projects/cyanobacteria/annotation/auto-annotation-pilot.md)保留为历史。参考区域的显示与操作见[判级参照](/semantic/entities/projects/cyanobacteria/annotation/reference-stars.md)，账号权限见[多人协作](/semantic/entities/projects/cyanobacteria/annotation/multiuser.md)。
 
-原编辑操作、并发修订保护、聚类延迟分析、GPU试验、每次上线版本与验收记录完整保存在[开发历史](/semantic/entities/projects/cyanobacteria/annotation/history/segmentation-editor-20261114-21.md)。其中的运行进度、PID和性能数字均按各段观察时间解释。
+原编辑操作、并发修订保护、聚类延迟分析、GPU试验、每次上线版本与验收记录完整保存在[开发历史](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/segmentation-editor-20261114-21.md)。其中的运行进度、PID和性能数字均按各段观察时间解释。
 
 11月24日20:53:35，固定类别筛选以`main@a42f5b4`上线R740正式7860，发布号`20261124-v13-fixed-grade-order`。一次性像素量与名次保存于v1.3的`metadata.grade_pixel_snapshot`。十个数据库原有记录逐表逐行保留，网页与CPU检查通过；独立副本的桌面、手机浏览器验收覆盖类别切换、翻页、改标后队列不变和刷新恢复。20:55:17正式接口确认全部类别顺序、其他四个分割版本无此字段、成员权限保留、E0就绪，未保存正式标注，核验会话已撤销。
 

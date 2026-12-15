@@ -23,7 +23,7 @@ sources:
   - id: vc
     resource: s3://lifekernel/data/daily_log/2026/09/27/runs/20260928T080654%2B0800/drafts/vc.md
   - id: period-baseline
-    resource: /episodic/2026/09/26/days/facts.md
+    resource: /archive/records/episodic/2026/09/26/days/facts.md
 x-lifekernel:
   period: day
   period_id: 2026-09-27
@@ -43,7 +43,7 @@ x-lifekernel:
 
 ### 时间线
 
-- **本窗口内（搜索命中）** | 云文档 | 汤少坤再次打开前一日创建的“Fayu 业务与系统架构”；采集时文档元数据显示最近编辑者为汤少坤、最近更新时间为 09-27 19:13。[架构文档](s3://lifekernel/data/daily_log/2026/09/27/runs/20260928T080654%2B0800/drafts/doc_Fayu_%E4%B8%9A%E5%8A%A1%E4%B8%8E%E7%B3%BB%E7%BB%9F%E6%9E%B6%E6%9E%84.md) [上期事实](/episodic/2026/09/26/days/facts.md)
+- **本窗口内（搜索命中）** | 云文档 | 汤少坤再次打开前一日创建的“Fayu 业务与系统架构”；采集时文档元数据显示最近编辑者为汤少坤、最近更新时间为 09-27 19:13。[架构文档](s3://lifekernel/data/daily_log/2026/09/27/runs/20260928T080654%2B0800/drafts/doc_Fayu_%E4%B8%9A%E5%8A%A1%E4%B8%8E%E7%B3%BB%E7%BB%9F%E6%9E%B6%E6%9E%84.md) [上期事实](/archive/records/episodic/2026/09/26/days/facts.md)
 - **截至 09-27 19:13** | 云文档 | 当前快照仍以 DATGS、DARPA、RAGService、解析后端和 Agent Harness 的系统关系为主，并保留资料处理链、AlgoFlow、实际解析实例、存储与索引、后台 Worker 及部署关系等后续核实项。[架构文档](s3://lifekernel/data/daily_log/2026/09/27/runs/20260928T080654%2B0800/drafts/doc_Fayu_%E4%B8%9A%E5%8A%A1%E4%B8%8E%E7%B3%BB%E7%BB%9F%E6%9E%B6%E6%9E%84.md)
 
 ### 当前状态

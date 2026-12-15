@@ -40,7 +40,7 @@ sources:
 
 2026-10-30，用户确认实施统一运行收尾后，进一步要求保护AI4SS之外的现有客户端。协议按会话创建时固定的`presentation_version`分流：`v1`保留原接续、重发、恢复、取消和删除条件，缺失版本默认`v1`；`v2`使用最终状态与空`active_run_id`的强收尾条件。两版都保留run/revision/最新Turn的写入隔离。兼容修改提交为`7e7fae0c`，[PR #935](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/935)已合入；原普通DATGS部署与兼容验证范围见文末。
 
-10月31日，本人授权的FE4与E/D临时集成已部署5000/5006，v2真实UI验收覆盖了创建、双队列、撤回、暂停继续、刷新恢复及定点重发，当前运行来源见[组件及部署约定](/semantic/entities/projects/datgs/ai4ss/frontend-deployment-2026-10.md#10月31日fe4与ed临时集成)，操作证据见[UI问题记录](/semantic/entities/projects/datgs/ai4ss/acceptance-2026-10-31.md#10月31日集成验收)。两份真实SSE流的独立录制回放继续后置，详细要求仍保存在后端`app/modules/agent/sessions/TODOS.md`，不将本轮UI验收等同于该产物完成。
+10月31日，本人授权的FE4与E/D临时集成已部署5000/5006，v2真实UI验收覆盖了创建、双队列、撤回、暂停继续、刷新恢复及定点重发，当前运行来源见[组件及部署约定](/semantic/entities/projects/datgs/ai4ss/frontend-deployment-2026-10.md#10月31日fe4与ed临时集成)，操作证据见[UI问题记录](/archive/records/semantic/entities/projects/datgs/ai4ss/acceptance-2026-10-31.md#10月31日集成验收)。两份真实SSE流的独立录制回放继续后置，详细要求仍保存在后端`app/modules/agent/sessions/TODOS.md`，不将本轮UI验收等同于该产物完成。
 
 **统一运行结束流程：先等待实际执行与必要清理退出，继续持有执行租约，然后在一个 PostgreSQL 事务里写最终状态并清空 `active_run_id`。** v2 的下一次操作依据这次持久提交判断是否可以接续；v1 的接续继续遵守原合同。旧运行失去本次资格后，迟到写入仍会被拒绝。
 

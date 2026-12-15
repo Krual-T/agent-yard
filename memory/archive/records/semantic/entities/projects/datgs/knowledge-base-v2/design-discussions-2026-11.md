@@ -11,7 +11,7 @@ sources:
   - id: construction-comparison-20261129
     resource: https://applink.feishu.cn/client/chat/open?openChatId=oc_3743f6aa8c6fe6bc563fec5dc2a5a850
     title: 11月29日17:42—18:42汤少坤与陈泽的构建样例讨论，正文保留消息ID
-  - resource: /semantic/entities/projects/fayu/weekly-2026-11-23.md
+  - resource: /archive/records/semantic/entities/projects/fayu/weekly-2026-11-23.md
     title: 本人确认并授权写入的下周质量、成本与格式核查计划
   - id: original-knowledge-v2-record
     resource: git://lifekernel/aaf5d82758f4107231015e9a6c40104963a0b322/wiki/projects/datgs/knowledge-base-v2.md
@@ -32,7 +32,7 @@ sources:
 
 陈泽将当前MapReduce样例的问题解释为分段独立抽取、内容琐碎、缺少全局理解，并表示缓存未命中使成本较高；这些继续按他的观察与解释归因，未升级为对所有MapReduce方案的结论。18:16，本人回应“算是有经验了 不都试试看不出来哪个方法适合我们”（`om_x100b7f8bf634e0a0ce48711f0319ae1`），并提出以后可能加入子智能体抽取以应对更大规模、逐步调整稳定性（`om_x100b7f8bf98d7ca4b4cc79f15a9394d`）。陈泽随后提出按空间排队抽取、并行需处理版本控制；本次讨论未确定并行实现，也未确定用某方案替换现行构建链。
 
-当晚本人确认公司周报提纲并授权写入。已确认的下周顺序为：用同组社科长文比较构建质量与成本；根据结果明确首版抽取规则和摘要分工；核对测试环境并回归多格式入库、失败续跑，补CSV／Excel样例。对照关注跨文献关联、尾章关键论断与证据追溯，具体计划以[已确认周报](/semantic/entities/projects/fayu/weekly-2026-11-23.md)为准；实际实施和效果待后续记录。
+当晚本人确认公司周报提纲并授权写入。已确认的下周顺序为：用同组社科长文比较构建质量与成本；根据结果明确首版抽取规则和摘要分工；核对测试环境并回归多格式入库、失败续跑，补CSV／Excel样例。对照关注跨文献关联、尾章关键论断与证据追溯，具体计划以[已确认周报](/archive/records/semantic/entities/projects/fayu/weekly-2026-11-23.md)为准；实际实施和效果待后续记录。
 
 ## 本人已明确的意向
 
@@ -81,7 +81,7 @@ sources:
 | [9月30日研究报告](https://lawftech.feishu.cn/minutes/obcncsq3yjpxq7eui5694165)，00:48:45—00:53:25 | 用多段对话协作写一万字报告，将前序对话成果汇入撰写 | 后续工作需要整份成果、可独立引用的条目，还是两者 |
 | [10月26日空间共享](https://lawftech.feishu.cn/docx/RBGpdgBPeob8KVxrdd0c9YMKnBe)，00:42:43—00:43:13 | 空间组织共享资料，项目对话中的知识回馈空间 | 哪些研究产物进入空间，以什么动作保存及供其他项目使用 |
 
-这些是会议中的产品场景与方向，具体回流规则、条目粒度与自动生成时机仍待讨论。10月26日的核查依据及边界统一见[产品逻辑核查](/semantic/entities/projects/datgs/ai4ss/2026-10-27-product-logic/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md#会议带来的关键解释)。本轮先用跨对话写报告的场景讨论知识素材的复用粒度；[提问前判断](/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-04--ai4ss-知识素材的复用粒度)保存当前建议及改判条件。
+这些是会议中的产品场景与方向，具体回流规则、条目粒度与自动生成时机仍待讨论。10月26日的核查依据及边界统一见[产品逻辑核查](/semantic/entities/projects/datgs/ai4ss/2026-10-27-product-logic/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md#会议带来的关键解释)。本轮先用跨对话写报告的场景讨论知识素材的复用粒度；[提问前判断](/archive/records/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-04--ai4ss-知识素材的复用粒度)保存当前建议及改判条件。
 
 ## 当前数据库设计与对照（2026-11-04）
 
@@ -188,4 +188,4 @@ DATGS 接入需要处理以下已核实边界：
 
 空间归属与多个项目共享资料已经明确；11月4日又明确上传为空间资料、收藏为知识素材、上传和对话Agent维护Wiki、知识网络展示Wiki。本人此前要求优先复用DARPA数据库基础并沿用Celery。统一资料与数据计算的管理方案仍是Jarvis的建议，收藏后的共享范围、版本关系、Wiki维护时机及项目侧引用方式继续讨论；本轮没有实施应用代码或同步外部设计文档。
 
-初次讨论与本轮提问前判断及后续回应统一记录在[提问前判断记录](/semantic/entities/projects/lifekernel-pre-question-judgments.md)。
+初次讨论与本轮提问前判断及后续回应统一记录在[提问前判断记录](/archive/records/semantic/entities/projects/lifekernel-pre-question-judgments.md)。

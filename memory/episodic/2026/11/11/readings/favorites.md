@@ -40,6 +40,6 @@ iPhone-use 需要 macOS、完整 Xcode、USB 真机和签名部署的 WebDriverA
 
 [对话《思考链收藏可迁移为提示词中的规则与过程引导》](conversation://codex/01a1c88a-4fe5-7e80-aa73-1eaccf1669ab)
 
-延伸阅读　[Agent Wiki Memory 研究脉络与 LifeKernel 定位](/semantic/concepts/agents/wiki-memory.md) · [设备与访问](/semantic/entities/infrastructure/devices-and-access.md) · [提问前判断记录](/semantic/entities/projects/lifekernel-pre-question-judgments.md)
+延伸阅读　[Agent Wiki Memory 研究脉络与 LifeKernel 定位](/semantic/concepts/agents/wiki-memory.md) · [设备与访问](/semantic/entities/infrastructure/devices-and-access.md) · [提问前判断记录](/semantic/methods/independent-judgment.md)
 
 [《小红书收藏精选：AI 写作、Agent 与 Linux 工具》的完整记录与原始材料](/archive/records/episodic/2026/11/11/readings/favorites.md)

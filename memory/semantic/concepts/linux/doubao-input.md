@@ -35,6 +35,6 @@ sources:
 
 官网当时未列 Linux 包。Windows 0.9.2.7 的 TSF 前端通过 `doubaoime-rpc-new.dll` 与 `ImeService.exe` 通信，导出按键、候选、预编辑、上屏及语音结果接口。可研究由 Fcitx5 经 Wine 调用原服务，参数签名、运行依赖和语音流程仍未知。Android 1.5.2 的原生库依赖 ARM64 和 Android 环境，无法直接装入这台 x86-64 电脑。此次只做静态检查，未运行豆包、试装上述增强或实测出字。少坤后来选择的微信社区版已另行安装。
 
-延伸阅读　[微信输入法社区版：ThinkPad 安装与试用](/episodic/2026/10/20/experiments/linux-input-method-trends/%E5%BE%AE%E4%BF%A1%E8%BE%93%E5%85%A5%E6%B3%95%E8%AF%95%E7%94%A8.md) · [2026 年近半年 Linux 中文输入法社区选择与趋势](/semantic/concepts/linux/input-methods.md) · [提问前判断记录：2026-W43](/semantic/entities/projects/lifekernel/pre-question-judgments/2026-W43.md)
+延伸阅读　[微信输入法社区版：ThinkPad 安装与试用](/episodic/2026/10/20/experiments/linux-input-method-trends/%E5%BE%AE%E4%BF%A1%E8%BE%93%E5%85%A5%E6%B3%95%E8%AF%95%E7%94%A8.md) · [2026 年近半年 Linux 中文输入法社区选择与趋势](/semantic/concepts/linux/input-methods.md) · [提问前判断记录：2026-W43](/archive/records/semantic/entities/projects/lifekernel/pre-question-judgments/2026-W43.md)
 
 [《Linux 输入法增强：免费社区方案与豆包适配》的完整记录和引用](/archive/records/semantic/concepts/linux/doubao-input.md)

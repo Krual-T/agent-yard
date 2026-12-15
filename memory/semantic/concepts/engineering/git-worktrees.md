@@ -34,6 +34,6 @@ DARPA 旧流程要求从 `develop` 创建主题并持续吸收它的更新，后
 
 少坤不接受每个工作树重复下载安装和配置。我建议常驻一套 `develop` 联调验收环境，任务按需启动前后端容器。包缓存减少下载，依赖镜像层命中可跳过安装，统一入口注入配置。源码同步避开 `node_modules`，分别隔离构建产物、端口、挂载、数据库写入和队列消费。独立 PR 规则已同步到 LifeKernel、DARPA 和 `generate-pr`，Docker 方案尚未实施，耗时和容量收益未测。
 
-延伸阅读　[DARPA 开发流程改造方案：依赖复用与独立 PR](/semantic/entities/projects/lifekernel/development/development-workflow-design.md) · [DARPA 开发机前后端联调环境](/semantic/entities/projects/darpa-dev-environment.md) · [DARPA 并发 PR 范围整理与回退后重提](/semantic/entities/projects/darpa/2026-10-22-pr-scope-recovery.md) · [Fayu 开发机磁盘容量排查与清理](/semantic/entities/infrastructure/fayu-storage-capacity.md)
+延伸阅读　[DARPA 开发流程改造方案：依赖复用与独立 PR](/semantic/entities/projects/lifekernel/development/development-workflow-design.md) · [DARPA 开发机前后端联调环境](/semantic/entities/projects/darpa-dev-environment.md) · [DARPA 并发 PR 范围整理与回退后重提](/episodic/2026/10/22/darpa-pr-scope.md) · [Fayu 开发机磁盘容量排查与清理](/semantic/entities/infrastructure/fayu-storage-capacity.md)
 
 [《Git worktree 最佳实践与当前开发流程诊断》的完整记录和引用](/archive/records/semantic/concepts/engineering/git-worktrees.md)

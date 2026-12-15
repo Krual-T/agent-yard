@@ -42,7 +42,7 @@ sources:
     resource: /semantic/entities/projects/codex-yard/interaction-fixes-2026-11.md
     author: agent:jarvis
   - id: company-weekly-report
-    resource: /semantic/entities/projects/fayu/weekly-2026-11-09.md
+    resource: /archive/records/semantic/entities/projects/fayu/weekly-2026-11-09.md
     author: agent:jarvis
   - id: sqlite-backup-reference
     resource: https://www.sqlite.org/backup.html
@@ -57,9 +57,9 @@ sources:
 
 ## 从一套重标工具，走到可以分别回看的标签版本
 
-14日已上线五级区域编辑，旧三类的1200张采纳决定与新轮次分别保留。今天你明确分割分为v1.0原始二值、v1.1三类、v1.2五类，要求三类1200张重新进入待审核；随后又要求分类采用v1.0原始、v1.1重新标注。各版本分别保存进度，原始版只读，新完成数对应其本轮人工决定。[本人决定与版本语义](/semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md#分割标注版本2026-11-15)
+14日已上线五级区域编辑，旧三类的1200张采纳决定与新轮次分别保留。今天你明确分割分为v1.0原始二值、v1.1三类、v1.2五类，要求三类1200张重新进入待审核；随后又要求分类采用v1.0原始、v1.1重新标注。各版本分别保存进度，原始版只读，新完成数对应其本轮人工决定。[本人决定与版本语义](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md#分割标注版本2026-11-15)
 
-20:22正式切换数据隔离布局时，分类保留2365／4161张复核及全部2631条events；三类保留新一轮已完成的2张，五类保留已完成的17张。这些是切换时快照，分类复核和版本决定由你推进，迁移与逐行核对由助手执行。旧1200张采纳继续作为来源基线，新轮次的完成状态按各自规则计算。[切换快照与来源](/semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md#数据隔离与性能改造2026-11-15已上线)
+20:22正式切换数据隔离布局时，分类保留2365／4161张复核及全部2631条events；三类保留新一轮已完成的2张，五类保留已完成的17张。这些是切换时快照，分类复核和版本决定由你推进，迁移与逐行核对由助手执行。旧1200张采纳继续作为来源基线，新轮次的完成状态按各自规则计算。[切换快照与来源](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md#数据隔离与性能改造2026-11-15已上线)
 
 **Jarvis认为，这为后续比较标签提供了明确对象。** 原始、三类与五类现在可以分别定位到数据与人工决定，导出也登记数据集和标注版本。以后解释模型变化时，可以据此说明实际采用哪版标签、哪些图片已经复核。比较仍须固定划分和评价口径；0／1局部判据、标注一致性及新版本的模型结果尚待后续证据。版本隔离的工程结果与层次化方法的研究贡献分别保留当前状态。
 
@@ -67,17 +67,17 @@ sources:
 
 ## 保存与恢复：把中断后的行为也做清楚
 
-你要求检查是否把应保存的状态仅放在内存。审查发现，完成状态与已保存草稿原本已在SQLite，待审核队列可由全集减完成记录重建；新发现的问题涉及浏览器未确认编辑、长操作，以及旧运行目录和外部分区图的依赖。隔离实验复现了外部分区变化影响基线、旧元信息移走后读取失败，随后按你的授权改造。[审查发现和改造](/semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md#数据隔离与性能改造2026-11-15已上线)
+你要求检查是否把应保存的状态仅放在内存。审查发现，完成状态与已保存草稿原本已在SQLite，待审核队列可由全集减完成记录重建；新发现的问题涉及浏览器未确认编辑、长操作，以及旧运行目录和外部分区图的依赖。隔离实验复现了外部分区变化影响基线、旧元信息移走后读取失败，随后按你的授权改造。[审查发现和改造](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md#数据隔离与性能改造2026-11-15已上线)
 
-改造后，原图与各版本标签从独立数据集读取；未确认编辑先保存到浏览器，恢复时核对图片、版本和修订。聚类、推理和导出先保存任务，重启后排队任务继续、执行中任务标为中断，可重试；保存响应丢失时先查服务器结果。恢复演练还在数据库副本新增审核后回迁到旧布局，核对新增决定与events是否保留。新布局开放写入后，回滚要带回最新审核。[恢复边界及演练](/semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md#数据隔离与性能改造2026-11-15已上线)
+改造后，原图与各版本标签从独立数据集读取；未确认编辑先保存到浏览器，恢复时核对图片、版本和修订。聚类、推理和导出先保存任务，重启后排队任务继续、执行中任务标为中断，可重试；保存响应丢失时先查服务器结果。恢复演练还在数据库副本新增审核后回迁到旧布局，核对新增决定与events是否保留。新布局开放写入后，回滚要带回最新审核。[恢复边界及演练](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md#数据隔离与性能改造2026-11-15已上线)
 
 这里对应经典的数据持久化与故障恢复问题，需要分别处理已提交决定、未确认草稿和执行中任务。作为通用参照，[SQLite官方Online Backup API](https://www.sqlite.org/backup.html)提供运行中数据库的一致快照。本日记录既包含online backup，也包含带新增审核的回迁演练；后续继续按中断后能否读回正确结果评价。
 
-**逐图省时有了局部证据，完整操作用时继续待观察。** 同机HTTP抽查5张图，元数据请求的样本中位耗时由995.69ms降至6.56ms，首屏资源合计减少85.15%，其中包含按需加载预览与参考图的收益。这些测量对应网页读取，尚无覆盖看图、推理、操作和返工的完整人工用时。你还明确绿色水面上区域颜色难辨认，要求禁用绿色系；助手据此调整了区域、类别和提示点的颜色。[性能测量](/semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md#数据隔离与性能改造2026-11-15已上线)、[配色反馈](/semantic/entities/projects/cyanobacteria/annotation/history/segmentation-editor-20261114-21.md#五级分割重标2026-11-14已上线7860)
+**逐图省时有了局部证据，完整操作用时继续待观察。** 同机HTTP抽查5张图，元数据请求的样本中位耗时由995.69ms降至6.56ms，首屏资源合计减少85.15%，其中包含按需加载预览与参考图的收益。这些测量对应网页读取，尚无覆盖看图、推理、操作和返工的完整人工用时。你还明确绿色水面上区域颜色难辨认，要求禁用绿色系；助手据此调整了区域、类别和提示点的颜色。[性能测量](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md#数据隔离与性能改造2026-11-15已上线)、[配色反馈](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/segmentation-editor-20261114-21.md#五级分割重标2026-11-14已上线7860)
 
 ## 更新后继续原来的工作，暴露了两处验收遗漏
 
-标注版本更新后，你反馈五类版本选择器消失、刷新后图片无法加载。原因是旧缓存页面取到了新版脚本，首次验收遗漏了已有浏览器页面的更新路径；修复后补验三类与五类往返、空队列和刷新恢复。这个问题属于助手需要补齐的发布验证。[缓存故障与修复](/semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md#分割标注版本2026-11-15)
+标注版本更新后，你反馈五类版本选择器消失、刷新后图片无法加载。原因是旧缓存页面取到了新版脚本，首次验收遗漏了已有浏览器页面的更新路径；修复后补验三类与五类往返、空队列和刷新恢复。这个问题属于助手需要补齐的发布验证。[缓存故障与修复](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md#分割标注版本2026-11-15)
 
 Yard中，你截图里的约14MB Word本身有效，宿主的10MiB读取上限使查看器收到空内容。助手改用HTTP传输二进制，保留原查看器与所选主机的文件身份；HTML也接入预览与源码切换。你明确要求更新后，通过正式HTTPS从原会话打开该Word，正文和10张内嵌图片加载成功。当前仍在打开时下载整个文件，再交给查看器解析。[预览原因、加载方式与正式验证](/semantic/entities/projects/codex-yard/interaction-fixes-2026-11.md#文档预览2026-11-15)
 
@@ -85,7 +85,7 @@ Yard首次切换还因助手写错部署检查路径触发回退，修正后重�
 
 ## 公司周报：本日完成的是整理、核对与写入
 
-今天你授权写入公司周报。记录显示，助手把本周AI4SS、DATGS、Langfuse和Service Hub的16项工作及5项下周计划写入本人一行，最终revision141回读核对正文、计划和16个PR链接。本日新增经历是这次交付；其中各项研发和部署仍归属于原事件日期。[周报正文与写入记录](/semantic/entities/projects/fayu/weekly-2026-11-09.md)
+今天你授权写入公司周报。记录显示，助手把本周AI4SS、DATGS、Langfuse和Service Hub的16项工作及5项下周计划写入本人一行，最终revision141回读核对正文、计划和16个PR链接。本日新增经历是这次交付；其中各项研发和部署仍归属于原事件日期。[周报正文与写入记录](/archive/records/semantic/entities/projects/fayu/weekly-2026-11-09.md)
 
 这次核对也更新了交付边界：15日读取时，后端1078仍在审阅，合并检查有冲突；13日确定的新六类专报仍处于资料与方案阶段。Langfuse约95%的量化降幅来自合成长历史的完整OTLP对照，生产存储效果沿原计划后续观察。Jarvis认为，周报把已经实现、已经部署和接下来需核对的结果写清，有助于下周沿真实缺口接续。计划由助手拟定、本人授权写入，本轮未据此创建新的外部待办。
 

@@ -13,11 +13,11 @@ generated:
 sources:
 - resource: /archive/records/semantic/entities/projects/datgs/knowledge-base-v2/design-discussions-2026-11.md
   title: DATGS 知识库 v2：11月设计讨论与判断依据（重写前全文）
-- resource: "/semantic/entities/projects/fayu/weekly-2026-11-23.md"
+- resource: "/episodic/2026/11/23/fayu-weekly.md"
   title: "Fayu 周报：2026-11-23 当周"
 - resource: "/semantic/entities/projects/datgs/ai4ss/2026-10-27-product-logic/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md"
   title: "AI4SS 产品逻辑与白色 UI 使用导览"
-- resource: "/semantic/entities/projects/lifekernel-pre-question-judgments.md"
+- resource: "/semantic/methods/independent-judgment.md"
   title: "提问前判断记录"
 - resource: "/semantic/concepts/knowledge-systems/weknora-fields.md"
   title: "WeKnora 知识库数据库字段手册"

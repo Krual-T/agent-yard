@@ -10,7 +10,7 @@ generated:
   at: "2026-12-15T19:08:50+08:00"
 sources:
   - id: feishu-contact-archive-2026w24
-    resource: /episodic/weeks/2026/2026-W24/facts.md
+    resource: /archive/records/episodic/weeks/2026/2026-W24/facts.md
     author: process:lifekernel
     title: 2026-W24 周报事实与飞书联系人画像归档（2026-06）
 ---

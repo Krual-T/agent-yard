@@ -107,7 +107,7 @@ sources:
 
 **11月17日的判断：五级视觉严重程度可以继续作为研究目标，优先补齐水利院对整图等级的定义，再让训练监督、路由收益和评价指标共同体现等级顺序与边界不确定性。** 已有原图、标注历史、特征骨干、训练框架及场景专家工程可复用。旧形态分类的成绩继续作为旧任务记录；严重程度任务需要用新标签重新训练与评价。
 
-本轮追问“大部分轻度、只有小片重度”的整图标签如何确定时，本人回答难以界定，尚不清楚水利院的想法。这使任务定义成为当前优先缺口；整图汇总规则待需求方确认，不能把由此产生的全部分歧直接按随机错标处理。本人反馈统一保存于[标注工作台](/semantic/entities/projects/cyanobacteria/data/labels-and-versions.md#当前分类标签)，事前判断及回应见[讨论记录](/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-17--蓝藻分类是否需要重做及整图严重程度的定义)。
+本轮追问“大部分轻度、只有小片重度”的整图标签如何确定时，本人回答难以界定，尚不清楚水利院的想法。这使任务定义成为当前优先缺口；整图汇总规则待需求方确认，不能把由此产生的全部分歧直接按随机错标处理。本人反馈统一保存于[标注工作台](/semantic/entities/projects/cyanobacteria/data/labels-and-versions.md#当前分类标签)，事前判断及回应见[讨论记录](/archive/records/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-17--蓝藻分类是否需要重做及整图严重程度的定义)。
 
 ## 1. 需求属于什么经典问题
 

@@ -12,7 +12,7 @@ sources:
     resource: conversation://codex/01a1c135-210d-77e3-be0a-9ea29a1da225
     author: human:tang-shaokun
   - id: local-diagnostic
-    resource: /semantic/entities/projects/lifekernel/wiki-retrieval-runtime.md#2026-11-10-混合检索评估
+    resource: /archive/records/semantic/entities/projects/lifekernel/wiki-retrieval-runtime.md#2026-11-10-混合检索评估
     author: agent:jarvis
   - id: qmd
     resource: https://github.com/tobi/qmd
@@ -60,7 +60,7 @@ sources:
 
 目标是在可接受的时间与上下文开销内，找全回答所需的、适用于当前问题的证据。Wiki 已有目录、主题页、标题、别名、显式链接、日期与来源，这些都能参与检索。混合召回、树形读取和沿链接追查可以分工组合。
 
-本轮核查官方文档、论文及 QMD、LLM-Wiki 的公开源码，端到端效果尚待本地对照。LifeKernel 的 595 页规模、口语改写漏检与查询耗时，沿用同日的[本地诊断](/semantic/entities/projects/lifekernel/wiki-retrieval-runtime.md#2026-11-10-混合检索评估)。本文中的采用顺序是 Jarvis 的建议，尚未形成部署决定。
+本轮核查官方文档、论文及 QMD、LLM-Wiki 的公开源码，端到端效果尚待本地对照。LifeKernel 的 595 页规模、口语改写漏检与查询耗时，沿用同日的[本地诊断](/archive/records/semantic/entities/projects/lifekernel/wiki-retrieval-runtime.md#2026-11-10-混合检索评估)。本文中的采用顺序是 Jarvis 的建议，尚未形成部署决定。
 
 ## 五条可组合的路线
 

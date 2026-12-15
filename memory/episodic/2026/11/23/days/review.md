@@ -18,7 +18,7 @@ sources:
   title: "2026-11-04 复盘：讲清交付流程，减少逐图用时"
 - resource: "/episodic/2026/11/11/days/review.md"
   title: "2026-11-11 复盘准备：让确认有具体对象，让实验保留比较条件"
-- resource: "/semantic/entities/projects/lifekernel/jarvis-assistant.md"
+- resource: "/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md"
   title: "LifeKernel Jarvis 个人助手演进"
 - resource: "/semantic/entities/projects/cyanobacteria/experiments/nima-oof-pilot-20261122.md"
   title: "NIMA水华路由：单次日期折外监督对照"
@@ -30,9 +30,9 @@ sources:
   title: "河海硕士学业与蓝藻项目规划"
 - resource: "/semantic/entities/projects/codex-yard/ui-parity-items.md"
   title: "Yard 原生对齐修复 Items"
-- resource: "/semantic/entities/projects/lifekernel-pre-question-judgments.md"
+- resource: "/semantic/methods/independent-judgment.md"
   title: "提问前判断记录"
-- resource: "/semantic/entities/projects/fayu/weekly-2026-11-16.md"
+- resource: "/episodic/2026/11/16/fayu-weekly.md"
   title: "Fayu 周报：2026-11-16 当周"
 ---
 

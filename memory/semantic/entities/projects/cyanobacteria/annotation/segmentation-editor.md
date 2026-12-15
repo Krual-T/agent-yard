@@ -9,7 +9,7 @@ generated:
 sources:
 - resource: /archive/records/semantic/entities/projects/cyanobacteria/annotation/segmentation-editor.md
   title: 蓝藻五级分割区域编辑器（重写前全文）
-- resource: "/semantic/entities/projects/cyanobacteria/annotation/history/segmentation-editor-20261114-21.md"
+- resource: "/episodic/2026/11/14/cyanobacteria-segmentation-editor-20261114-21.md"
   title: "蓝藻五级分割编辑器开发与上线历史（11月14—21日）"
 - resource: "/semantic/entities/projects/cyanobacteria/annotation/reference-stars.md"
   title: "蓝藻分割操作与判级参照设计"

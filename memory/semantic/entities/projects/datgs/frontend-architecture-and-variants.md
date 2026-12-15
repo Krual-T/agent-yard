@@ -21,7 +21,7 @@ sources:
   title: "DATGS 20 份客户配置的差异与整理建议"
 - resource: "/semantic/entities/projects/darpa/2026-10-21-tool-protocol-examples.md"
   title: "DARPA 改后全部工具协议与展示示例"
-- resource: "/semantic/entities/projects/datgs/ai4ss/design-2026-10-28.md"
+- resource: "/episodic/2026/10/28/ai4ss-design-2026-10-28.md"
   title: "AI4SS 10月28日设计与拆分记录"
 - resource: "/semantic/entities/projects/datgs/ai4ss/ui/files-and-previews.md"
   title: "AI4SS 文件清理与预览问题"

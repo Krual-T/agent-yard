@@ -38,7 +38,7 @@ sources:
   title: "Yard 特定对话进入慢与插件查询超时"
 - resource: "/semantic/entities/infrastructure/dcf-xingyao-yard.md"
   title: "星曜 Yard 部署与兼容性排查"
-- resource: "/semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md"
+- resource: "/episodic/2026/11/13/cyanobacteria-workspace-20261113-22.md"
   title: "蓝藻标注工作台上线与分类复核历史（11月13—22日）"
 - resource: "/semantic/entities/projects/cyanobacteria/experiments/classification-severity-v11.md"
   title: "蓝藻五级分类v1.1：日期划分、专家与路由"

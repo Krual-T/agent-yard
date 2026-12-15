@@ -19,7 +19,7 @@ sources:
   - id: vc
     resource: s3://lifekernel/data/daily_log/2026/08/16/runs/20260818T001001%2B0800/drafts/vc.md
   - id: period-baseline
-    resource: /episodic/2026/08/15/days/facts.md
+    resource: /archive/records/episodic/2026/08/15/days/facts.md
     title: 2026-08-15 当日事实记录
 x-lifekernel:
   period: day
@@ -43,7 +43,7 @@ x-lifekernel:
 - 本窗口的飞书任务 draft 记录 0 条任务。[tasks](s3://lifekernel/data/daily_log/2026/08/16/runs/20260818T001001%2B0800/drafts/tasks.md)
 - 本窗口的视频会议 draft 记录 0 条会议，妙记 draft 记录 0 条妙记。[vc](s3://lifekernel/data/daily_log/2026/08/16/runs/20260818T001001%2B0800/drafts/vc.md)[minutes](s3://lifekernel/data/daily_log/2026/08/16/runs/20260818T001001%2B0800/drafts/minutes.md)
 - 完整采集事务没有报告接口失败或上下文缺口；本次只形成上述四份空 draft，没有可用于恢复个人行动、决定、产出或状态变化的飞书条目。[manifest](s3://lifekernel/data/daily_log/2026/08/16/runs/20260818T001001%2B0800/manifest.json?versionId=3383d0d5-b6fc-43c5-b923-ae2db4268791)
-- 上一日报的采集范围同样完整，也未发现飞书活动条目；本期没有证据说明这是同一原因造成，也不能由连续静默推断汤少坤没有实际活动。[period-baseline](/episodic/2026/08/15/days/facts.md)
+- 上一日报的采集范围同样完整，也未发现飞书活动条目；本期没有证据说明这是同一原因造成，也不能由连续静默推断汤少坤没有实际活动。[period-baseline](/archive/records/episodic/2026/08/15/days/facts.md)
 
 ### 当前状态
 
@@ -53,10 +53,10 @@ x-lifekernel:
 
 ## 遗留事项状态
 
-- **待确认 | 前一日报承接的 53 项遗留**: 本窗口仍没有与这些事项直接关联的新证据，因此不能判为已完成、继续或放弃；具体清单继续追溯至前一日报及其基线。[period-baseline](/episodic/2026/08/15/days/facts.md)[manifest](s3://lifekernel/data/daily_log/2026/08/16/runs/20260818T001001%2B0800/manifest.json?versionId=3383d0d5-b6fc-43c5-b923-ae2db4268791)
+- **待确认 | 前一日报承接的 53 项遗留**: 本窗口仍没有与这些事项直接关联的新证据，因此不能判为已完成、继续或放弃；具体清单继续追溯至前一日报及其基线。[period-baseline](/archive/records/episodic/2026/08/15/days/facts.md)[manifest](s3://lifekernel/data/daily_log/2026/08/16/runs/20260818T001001%2B0800/manifest.json?versionId=3383d0d5-b6fc-43c5-b923-ae2db4268791)
 
 ## 数据覆盖与缺口
 
 - manifest 将采集状态和覆盖均标记为 `complete`，失败列表与上下文缺口列表均为空。[manifest](s3://lifekernel/data/daily_log/2026/08/16/runs/20260818T001001%2B0800/manifest.json?versionId=3383d0d5-b6fc-43c5-b923-ae2db4268791)
 - Drive 的“我编辑过”和“我评论过”筛选由上游服务按整点聚合，08:05 边界附近的文档活动可能落入相邻小时；其他已接入来源按本次精确时间窗口查询。[manifest](s3://lifekernel/data/daily_log/2026/08/16/runs/20260818T001001%2B0800/manifest.json?versionId=3383d0d5-b6fc-43c5-b923-ae2db4268791)
-- `coverage: complete` 只表示配置内飞书来源成功返回，不代表飞书之外没有工作、生活、沟通或实际投入；连续两个空窗口也不能扩大成对个人状态的判断。[manifest](s3://lifekernel/data/daily_log/2026/08/16/runs/20260818T001001%2B0800/manifest.json?versionId=3383d0d5-b6fc-43c5-b923-ae2db4268791)[period-baseline](/episodic/2026/08/15/days/facts.md)
+- `coverage: complete` 只表示配置内飞书来源成功返回，不代表飞书之外没有工作、生活、沟通或实际投入；连续两个空窗口也不能扩大成对个人状态的判断。[manifest](s3://lifekernel/data/daily_log/2026/08/16/runs/20260818T001001%2B0800/manifest.json?versionId=3383d0d5-b6fc-43c5-b923-ae2db4268791)[period-baseline](/archive/records/episodic/2026/08/15/days/facts.md)

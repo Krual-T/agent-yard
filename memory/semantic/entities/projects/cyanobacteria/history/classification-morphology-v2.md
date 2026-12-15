@@ -28,7 +28,7 @@ sources:
   title: "蓝藻数据、标签与版本"
 - resource: "/semantic/entities/projects/cyanobacteria/data/image-clustering.md"
   title: "蓝藻分类原图聚类"
-- resource: "/semantic/entities/projects/cyanobacteria/delivery/advisor-report-20261009.md"
+- resource: "/episodic/2026/10/09/cyanobacteria-advisor-report-20261009.md"
   title: "蓝藻分割项目进度汇报"
 ---
 

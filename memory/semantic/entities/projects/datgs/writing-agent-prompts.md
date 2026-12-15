@@ -36,6 +36,6 @@ sources:
 
 [对话《删除专报三个意图字段和旧neican_brief，数据库不动，当前无人使用写作模块》](conversation://codex/01a1cab0-1892-7bf2-a3af-b6d617450411) · [现场记录《原项目develop上的通用Schema与写作Skill清理提交及89项回归》](ssh://fayu-dev-tsk/home/tsk/projects/datgs/datgs-backend?ref=14745ee4567ea2eece39e59150994faa248ab1dc)
 
-延伸阅读　[DATGS 开发分支与交付约定](/semantic/entities/projects/datgs/development-workflow.md) · [提问前判断记录](/semantic/entities/projects/lifekernel-pre-question-judgments.md)
+延伸阅读　[DATGS 开发分支与交付约定](/semantic/entities/projects/datgs/development-workflow.md) · [提问前判断记录](/semantic/methods/independent-judgment.md)
 
 [《DATGS 写作 Assistant 统一 Agent Runtime 重构》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/writing-agent-prompts.md)

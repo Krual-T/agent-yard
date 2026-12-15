@@ -29,7 +29,7 @@ sources:
   - id: vc
     resource: s3://lifekernel/data/daily_log/2026/08/25/runs/20260826T081610%2B0800/drafts/vc.md
   - id: period-baseline
-    resource: /episodic/2026/08/24/days/facts.md
+    resource: /archive/records/episodic/2026/08/24/days/facts.md
     title: 2026-08-24 当日事实记录
 x-lifekernel:
   period: day
@@ -101,7 +101,7 @@ x-lifekernel:
 ### 当前状态
 
 - 状态: `cei-qa` 的短期下线和数据库不保留方向已经口头确认，但执行状态不明；数据库连接泄漏或异常复现再次出现，原因和修复均未确认。[私聊](s3://lifekernel/data/daily_log/2026/08/25/runs/20260826T081610%2B0800/drafts/p2p_%E9%99%88%E6%B3%BD.md)
-- 结果或产出: 明确了 `cei-qa` 可在未来按需重爬的取舍；同时确认数据库连接治理仍是现实故障，不是已关闭的历史问题。[私聊](s3://lifekernel/data/daily_log/2026/08/25/runs/20260826T081610%2B0800/drafts/p2p_%E9%99%88%E6%B3%BD.md)[period-baseline](/episodic/2026/08/24/days/facts.md)
+- 结果或产出: 明确了 `cei-qa` 可在未来按需重爬的取舍；同时确认数据库连接治理仍是现实故障，不是已关闭的历史问题。[私聊](s3://lifekernel/data/daily_log/2026/08/25/runs/20260826T081610%2B0800/drafts/p2p_%E9%99%88%E6%B3%BD.md)[period-baseline](/archive/records/episodic/2026/08/24/days/facts.md)
 - 待跟进: 核实 `cei-qa` 数据库是否备份和删除；定位 `industrial_chain` 连接重新出现的来源、释放路径与连接池行为，并留下修复验证。[私聊](s3://lifekernel/data/daily_log/2026/08/25/runs/20260826T081610%2B0800/drafts/p2p_%E9%99%88%E6%B3%BD.md)
 
 ## 主题: Jarvis 与 DATGS 治理事项进入显式任务队列
@@ -119,14 +119,14 @@ x-lifekernel:
 
 ## 遗留事项状态
 
-- **待确认 | 设计文档治理 PR #705**: 本窗口没有 PR #705 的评审、合并、回归或部署记录。[period-baseline](/episodic/2026/08/24/days/facts.md)
-- **继续 | 写作助手方案与阶段合同**: 刘洋明确整体尚未跑通，目标为 2026-08-26 晚；汤少坤重新讨论 workflow 与 main agent 的调度理由，但通话后的架构结论不可见。[群聊](s3://lifekernel/data/daily_log/2026/08/25/runs/20260826T081610%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[与刘洋私聊](s3://lifekernel/data/daily_log/2026/08/25/runs/20260826T081610%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)[period-baseline](/episodic/2026/08/24/days/facts.md)
-- **待确认 | DeepSeek 计价修正 PR #706**: 本窗口没有 PR #706 的合并、生效、影响统计或用户补救记录。[period-baseline](/episodic/2026/08/24/days/facts.md)
-- **继续 | Jarvis 运行合同与治理**: Jarvis Wiki 图谱检索和 Prompt 冗余治理已进入未完成任务队列；本地文档读取、Kimi WebBridge 与 Luna 初始化没有新的执行或验收结果。[任务](s3://lifekernel/data/daily_log/2026/08/25/runs/20260826T081610%2B0800/drafts/tasks.md)[period-baseline](/episodic/2026/08/24/days/facts.md)
-- **继续 | Prompt 国际化与运行时上下文**: 汤少坤和邓采方进一步明确 `runtime_language`、双版本 Prompt/Skill 与输出投影边界；Sandbox 路径和历史会话迁移推迟到下一轮。[与蛋炒饭私聊](s3://lifekernel/data/daily_log/2026/08/25/runs/20260826T081610%2B0800/drafts/p2p_%E8%9B%8B%E7%82%92%E9%A5%AD.md)[群聊](s3://lifekernel/data/daily_log/2026/08/25/runs/20260826T081610%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[period-baseline](/episodic/2026/08/24/days/facts.md)
-- **继续 | 数据库连接治理**: `industrial_chain` 连接在此前清理后再次大量出现，连接未释放仍会阻止其他连接，问题未闭环。[与陈泽私聊](s3://lifekernel/data/daily_log/2026/08/25/runs/20260826T081610%2B0800/drafts/p2p_%E9%99%88%E6%B3%BD.md)[period-baseline](/episodic/2026/08/24/days/facts.md)
-- **放弃 | 探索 DSH 是否支持 main/develop 双版本进程**: 本窗口没有重新启用该探索的证据，沿用上一日报已放弃状态。[period-baseline](/episodic/2026/08/24/days/facts.md)
-- **待确认 | Codex 额度约束及其他未展开遗留**: 本窗口没有账号额度、配置调整或足以逐项核对其余聚合遗留的新证据。[period-baseline](/episodic/2026/08/24/days/facts.md)
+- **待确认 | 设计文档治理 PR #705**: 本窗口没有 PR #705 的评审、合并、回归或部署记录。[period-baseline](/archive/records/episodic/2026/08/24/days/facts.md)
+- **继续 | 写作助手方案与阶段合同**: 刘洋明确整体尚未跑通，目标为 2026-08-26 晚；汤少坤重新讨论 workflow 与 main agent 的调度理由，但通话后的架构结论不可见。[群聊](s3://lifekernel/data/daily_log/2026/08/25/runs/20260826T081610%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[与刘洋私聊](s3://lifekernel/data/daily_log/2026/08/25/runs/20260826T081610%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)[period-baseline](/archive/records/episodic/2026/08/24/days/facts.md)
+- **待确认 | DeepSeek 计价修正 PR #706**: 本窗口没有 PR #706 的合并、生效、影响统计或用户补救记录。[period-baseline](/archive/records/episodic/2026/08/24/days/facts.md)
+- **继续 | Jarvis 运行合同与治理**: Jarvis Wiki 图谱检索和 Prompt 冗余治理已进入未完成任务队列；本地文档读取、Kimi WebBridge 与 Luna 初始化没有新的执行或验收结果。[任务](s3://lifekernel/data/daily_log/2026/08/25/runs/20260826T081610%2B0800/drafts/tasks.md)[period-baseline](/archive/records/episodic/2026/08/24/days/facts.md)
+- **继续 | Prompt 国际化与运行时上下文**: 汤少坤和邓采方进一步明确 `runtime_language`、双版本 Prompt/Skill 与输出投影边界；Sandbox 路径和历史会话迁移推迟到下一轮。[与蛋炒饭私聊](s3://lifekernel/data/daily_log/2026/08/25/runs/20260826T081610%2B0800/drafts/p2p_%E8%9B%8B%E7%82%92%E9%A5%AD.md)[群聊](s3://lifekernel/data/daily_log/2026/08/25/runs/20260826T081610%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[period-baseline](/archive/records/episodic/2026/08/24/days/facts.md)
+- **继续 | 数据库连接治理**: `industrial_chain` 连接在此前清理后再次大量出现，连接未释放仍会阻止其他连接，问题未闭环。[与陈泽私聊](s3://lifekernel/data/daily_log/2026/08/25/runs/20260826T081610%2B0800/drafts/p2p_%E9%99%88%E6%B3%BD.md)[period-baseline](/archive/records/episodic/2026/08/24/days/facts.md)
+- **放弃 | 探索 DSH 是否支持 main/develop 双版本进程**: 本窗口没有重新启用该探索的证据，沿用上一日报已放弃状态。[period-baseline](/archive/records/episodic/2026/08/24/days/facts.md)
+- **待确认 | Codex 额度约束及其他未展开遗留**: 本窗口没有账号额度、配置调整或足以逐项核对其余聚合遗留的新证据。[period-baseline](/archive/records/episodic/2026/08/24/days/facts.md)
 
 ## 数据覆盖与缺口
 

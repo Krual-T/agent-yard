@@ -2,5 +2,5 @@
 
 ## 文档
 
-* [2026-W35 周分析](/episodic/weeks/2026/2026-W35/analysis.md) - 基于 2026-W35 周事实记录形成的工作复盘
-* [2026-W35 周事实记录](/episodic/weeks/2026/2026-W35/facts.md) - 2026-W35 七份完整日报事实的周度聚合
+* [2026-W35 周分析](/episodic/weeks/2026/2026-W35.md) - 基于 2026-W35 周事实记录形成的工作复盘
+* [2026-W35 周事实记录](/archive/records/episodic/weeks/2026/2026-W35/facts.md) - 2026-W35 七份完整日报事实的周度聚合

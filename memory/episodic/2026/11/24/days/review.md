@@ -18,7 +18,7 @@ sources:
   title: "2026-11-22 复盘准备：追查专家退化机制，明确开题表达层次"
 - resource: "/episodic/2026/11/04/days/review.md"
   title: "2026-11-04 复盘：讲清交付流程，减少逐图用时"
-- resource: "/semantic/entities/projects/lifekernel/jarvis-assistant.md"
+- resource: "/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md"
   title: "LifeKernel Jarvis 个人助手演进"
 - resource: "/semantic/entities/projects/cyanobacteria/segmentation.md"
   title: "蓝藻分割研究"
@@ -32,7 +32,7 @@ sources:
   title: "DATGS 知识库 v2"
 - resource: "/semantic/entities/projects/datgs/knowledge-base-v2/wiki-generation-and-concurrency.md"
   title: "DATGS Wiki 的生成链路、并发与冲突"
-- resource: "/semantic/entities/projects/lifekernel/wiki-organization-ingest.md"
+- resource: "/archive/records/semantic/entities/projects/lifekernel/wiki-organization-ingest.md"
   title: "LifeKernel Wiki 的 sources、topics、journal 与 ingest 流程"
 - resource: "/episodic/2026/11/24/maintenance/wiki-layout-ingest.md"
   title: "2026年11月24日 Wiki 目录迁移与 ingest 验收"
@@ -40,7 +40,7 @@ sources:
   title: "Hinton 等（2015）：Distilling the Knowledge in a Neural Network"
 - resource: "/semantic/entities/projects/codex-yard/composer-commands.md"
   title: "Yard 输入区命令与加号菜单"
-- resource: "/semantic/entities/projects/lifekernel-pre-question-judgments.md"
+- resource: "/semantic/methods/independent-judgment.md"
   title: "提问前判断记录"
 - resource: "/semantic/entities/projects/cyanobacteria/experiments/catalog.md"
   title: "蓝藻实验总表"
@@ -68,6 +68,6 @@ sources:
 
 当时的私人Wiki完成来源、通用知识、项目和过程记录分流，现行记忆由Mneme维护。Yard上线斜杠命令、技能与插件发现、文件夹上传，菜单经少坤指出差异后重新对齐原版。全息工作台仍是原型，尚缺实体平板体验。当天复盘随后转入日周合看。
 
-延伸阅读　[AI4SS 原文入库缺少检索投影的恢复记录](/semantic/entities/projects/datgs/knowledge-base-v2/original-index-recovery-20261124.md) · [156张五级分割的SORD与EMD加Dice损失对照](/episodic/2026/11/24/experiments/cyanobacteria-sord-emd-dice.md) · [DARPA 解析流程迁入 DATGS 的技术设计](/semantic/entities/projects/datgs/knowledge-base-v2/darpa-parsing-migration-design.md) · [Yard 全息工作台的现成实现与交互参考](/semantic/entities/projects/codex-yard/holographic-workspace-20261124/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md)
+延伸阅读　[AI4SS 原文入库缺少检索投影的恢复记录](/episodic/2026/11/24/ai4ss-index.md) · [156张五级分割的SORD与EMD加Dice损失对照](/episodic/2026/11/24/experiments/cyanobacteria-sord-emd-dice.md) · [DARPA 解析流程迁入 DATGS 的技术设计](/semantic/entities/projects/datgs/knowledge-base-v2/darpa-parsing-migration-design.md) · [Yard 全息工作台的现成实现与交互参考](/semantic/entities/projects/codex-yard/holographic-workspace-20261124/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md)
 
 [《2026-11-24 复盘准备：明确评价取舍，接手知识构建》的完整记录与原始材料](/archive/records/episodic/2026/11/24/days/review.md)

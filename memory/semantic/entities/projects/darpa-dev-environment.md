@@ -9,9 +9,9 @@ generated:
 sources:
 - resource: /archive/records/semantic/entities/projects/darpa-dev-environment.md
   title: DARPA 开发机前后端联调环境（重写前全文）
-- resource: "/semantic/entities/projects/darpa/2026-10-16-unified-startup.md"
+- resource: "/episodic/2026/10/16/darpa-startup.md"
   title: "DARPA 统一启动、停止与沙箱依赖"
-- resource: "/semantic/entities/projects/lifekernel/pre-question-judgments/2026-W43.md"
+- resource: "/archive/records/semantic/entities/projects/lifekernel/pre-question-judgments/2026-W43.md"
   title: "提问前判断记录：2026-W43"
 - resource: "/semantic/entities/projects/development.md"
   title: "通用开发协作原则"

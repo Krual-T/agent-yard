@@ -39,7 +39,7 @@ sources:
   - id: vc
     resource: s3://lifekernel/data/daily_log/2026/09/23/runs/20260924T080629%2B0800/drafts/vc.md
   - id: period-baseline
-    resource: /episodic/2026/09/22/days/facts.md
+    resource: /archive/records/episodic/2026/09/22/days/facts.md
 x-lifekernel:
   period: day
   period_id: 2026-09-23
@@ -68,7 +68,7 @@ x-lifekernel:
 
 ### 当前状态
 
-- 状态: 相比上一窗口仍在处理“而非”表达和版式问题，本窗口出现了明确的正向样稿反馈，并进一步扩展了暂停恢复、阶段 Fork 和审读待办机制；写作主模型明确不切换到本人试用效果不佳的 DeepSeek Flash。[上期事实](/episodic/2026/09/22/days/facts.md) [反馈文档](s3://lifekernel/data/daily_log/2026/09/23/runs/20260924T080629%2B0800/drafts/doc_%E7%AE%B4%E7%A0%94%E6%92%B0%E5%86%99_2026%E5%B9%B49%E6%9C%8823%E6%97%A5.md) [开发组](s3://lifekernel/data/daily_log/2026/09/23/runs/20260924T080629%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
+- 状态: 相比上一窗口仍在处理“而非”表达和版式问题，本窗口出现了明确的正向样稿反馈，并进一步扩展了暂停恢复、阶段 Fork 和审读待办机制；写作主模型明确不切换到本人试用效果不佳的 DeepSeek Flash。[上期事实](/archive/records/episodic/2026/09/22/days/facts.md) [反馈文档](s3://lifekernel/data/daily_log/2026/09/23/runs/20260924T080629%2B0800/drafts/doc_%E7%AE%B4%E7%A0%94%E6%92%B0%E5%86%99_2026%E5%B9%B49%E6%9C%8823%E6%97%A5.md) [开发组](s3://lifekernel/data/daily_log/2026/09/23/runs/20260924T080629%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
 - 结果或产出: 一份正向样稿反馈、两份新的 PR 范围说明，以及“审验输出应形成可执行待办”的方向判断。[反馈文档](s3://lifekernel/data/daily_log/2026/09/23/runs/20260924T080629%2B0800/drafts/doc_%E7%AE%B4%E7%A0%94%E6%92%B0%E5%86%99_2026%E5%B9%B49%E6%9C%8823%E6%97%A5.md) [开发组](s3://lifekernel/data/daily_log/2026/09/23/runs/20260924T080629%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md) [私聊](s3://lifekernel/data/daily_log/2026/09/23/runs/20260924T080629%2B0800/drafts/p2p_%E9%99%88%E6%B3%BD.md)
 - 待跟进: 用固定案例验证正向反馈能否稳定复现，并明确 PR #798、#801 的合并与交付状态；CI/CD 任务在采集时仍未完成。[反馈文档](s3://lifekernel/data/daily_log/2026/09/23/runs/20260924T080629%2B0800/drafts/doc_%E7%AE%B4%E7%A0%94%E6%92%B0%E5%86%99_2026%E5%B9%B49%E6%9C%8823%E6%97%A5.md) [任务](s3://lifekernel/data/daily_log/2026/09/23/runs/20260924T080629%2B0800/drafts/tasks.md)
 
@@ -79,7 +79,7 @@ x-lifekernel:
 - **09-23 10:48** | 与刘洋私聊 | 汤少坤表示自己的 RAG 工作预计当天或次日可以跑通，手头剩余额度应当足够；这是当时预期，不是运行结果。[私聊](s3://lifekernel/data/daily_log/2026/09/23/runs/20260924T080629%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)
 - **09-23 12:54–15:02** | 与陈泽、揭熔阳私聊 | 汤少坤从 Elasticsearch Serverless 的 500 index 上限出发质疑当前知识库管理方式；与揭熔阳核对后确认团队已在 7 月处理“一知识库一 index”的问题，并形成“有限 index 桶、通过 `kb_id` 过滤”的理解，随后明确继续采用 Elasticsearch。[陈泽私聊](s3://lifekernel/data/daily_log/2026/09/23/runs/20260924T080629%2B0800/drafts/p2p_%E9%99%88%E6%B3%BD.md) [揭熔阳私聊](s3://lifekernel/data/daily_log/2026/09/23/runs/20260924T080629%2B0800/drafts/p2p_%E6%8F%AD%E7%86%94%E9%98%B3.md)
 - **09-23 13:27–13:39** | 云文档 | 汤少坤创建[“Agentic RAG 向量检索技术选型调研”](s3://lifekernel/data/daily_log/2026/09/23/runs/20260924T080629%2B0800/drafts/doc_Agentic_RAG_%E5%90%91%E9%87%8F%E6%A3%80%E7%B4%A2%E6%8A%80%E6%9C%AF%E9%80%89%E5%9E%8B%E8%B0%83%E7%A0%94.md)，将 BM25、向量检索、结构化预过滤和混合排序放在同一搜索系统中比较，推荐优先验证 Elasticsearch/OpenSearch；若现有 PostgreSQL 的 pgvector 与全文检索达标，则选择更简单方案，Qdrant 只有在同一标注集达到相同质量且运维更轻时再替换。
-- **09-23 23:49** | 与刘洋私聊 | 汤少坤发布 DARPA 前端 PR #3 和后端 PR #27 的范围摘要，覆盖知识库配置、文档处理、会话知识库范围、FAQ 检索、重排、解析和后台处理，并明确回复“可以合了”。这使上一窗口“两个变更保持 WIP”的状态发生变化；日报仍未读取 PR 或 Git，不能确认实际合并、部署和端到端运行结果。[上期事实](/episodic/2026/09/22/days/facts.md) [私聊](s3://lifekernel/data/daily_log/2026/09/23/runs/20260924T080629%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)
+- **09-23 23:49** | 与刘洋私聊 | 汤少坤发布 DARPA 前端 PR #3 和后端 PR #27 的范围摘要，覆盖知识库配置、文档处理、会话知识库范围、FAQ 检索、重排、解析和后台处理，并明确回复“可以合了”。这使上一窗口“两个变更保持 WIP”的状态发生变化；日报仍未读取 PR 或 Git，不能确认实际合并、部署和端到端运行结果。[上期事实](/archive/records/episodic/2026/09/22/days/facts.md) [私聊](s3://lifekernel/data/daily_log/2026/09/23/runs/20260924T080629%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)
 
 ### 当前状态
 

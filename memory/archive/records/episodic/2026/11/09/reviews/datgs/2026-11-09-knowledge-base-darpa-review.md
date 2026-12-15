@@ -9,7 +9,7 @@ generated:
   at: 2026-11-09T22:48:02+08:00
 sources:
   - id: parity-fixes-delivery-20261109
-    resource: /semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md
+    resource: /archive/records/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md
     author: agent:jarvis
     title: 后续三项P2修复、验证和两仓PR普通合入记录
   - id: datgs-backend
@@ -39,7 +39,7 @@ sources:
 
 以下原审阅为只读源码审阅，固定版本、行号与发现保留为历史证据。审阅阶段使用两端现有测试理解已保护的行为，没有执行应用测试、调用模型、修改业务数据、重启服务或实施修复。生成质量与真实研究语料的端到端效果继续需要实际运行验证。
 
-后续按本人要求，三项P2已全部修复，通过后端PR1017与前端PR1393合入`develop`；实际回归、独立审阅、来源与合入提交统一见[三项修复交付](/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md#11月9日三项p2修复与合入)。开发机5006此前已更新重启到包含PR1001的版本，三项修复合入后本轮未再更新共享5000/5006。下文通用能力差异仍保留。
+后续按本人要求，三项P2已全部修复，通过后端PR1017与前端PR1393合入`develop`；实际回归、独立审阅、来源与合入提交统一见[三项修复交付](/archive/records/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md#11月9日三项p2修复与合入)。开发机5006此前已更新重启到包含PR1001的版本，三项修复合入后本轮未再更新共享5000/5006。下文通用能力差异仍保留。
 
 ## 审阅来源与方法
 
@@ -154,7 +154,7 @@ DATGS通过页面列表承担查询功能，`query`条件仅检查`title`和`con
 
 开发机`fayu-dev-tsk`的5006由Gunicorn进程`2642504`及四个worker提供服务，均于北京时间2026年11月6日22:38:06启动。worker的cwd为`/home/tsk/projects/datgs/datgs-backend`，该目录HEAD为`108260f7c9a35c08ae88c5df8ec02b43e97cb24b`，当前生成代码仍为单调用实现。已核对的Celery进程`2642621`、`2642641`同样使用该目录，于11月6日22:38:08启动。
 
-审阅时开发机共享5006尚未使用已通过PR1001合入的分层生成版本。此项与[11月8日测试机部署流水线恢复成功](/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md#11月8日部署流水线恢复)分别记录；审阅阶段没有连接测试机核查其进程、源码或业务流程，也未修改两边运行状态。随后按本人要求，开发机5006已更新重启，最新运行与验证结果见[11月9日开发机更新](/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md#11月9日开发机5006更新)。
+审阅时开发机共享5006尚未使用已通过PR1001合入的分层生成版本。此项与[11月8日测试机部署流水线恢复成功](/archive/records/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md#11月8日部署流水线恢复)分别记录；审阅阶段没有连接测试机核查其进程、源码或业务流程，也未修改两边运行状态。随后按本人要求，开发机5006已更新重启，最新运行与验证结果见[11月9日开发机更新](/archive/records/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md#11月9日开发机5006更新)。
 
 ## 后续处理依据
 

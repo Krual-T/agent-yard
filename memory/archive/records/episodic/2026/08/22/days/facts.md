@@ -33,7 +33,7 @@ sources:
   - id: vc
     resource: s3://lifekernel/data/daily_log/2026/08/22/runs/20260823T080741%2B0800/drafts/vc.md
   - id: period-baseline
-    resource: /episodic/2026/08/21/days/facts.md
+    resource: /archive/records/episodic/2026/08/21/days/facts.md
     title: 2026-08-21 当日事实记录
 x-lifekernel:
   period: day
@@ -98,13 +98,13 @@ x-lifekernel:
 
 ## 遗留事项状态
 
-- **继续 | 写作助手方案与阶段合同**: 前一日报的写作助手方案继续推进，宏观调研合同和双智能体规划链路已经形成并交给刘洋；完整流程仍缺少真实任务验证、代码集成和端到端验收。[宏观调研文档](s3://lifekernel/data/daily_log/2026/08/22/runs/20260823T080741%2B0800/drafts/doc_%E5%86%99%E4%BD%9C_V6_%E5%AE%8F%E8%A7%82%E8%B0%83%E7%A0%94%E9%98%B6%E6%AE%B5_%E6%96%B9%E6%B3%95%E8%AE%BA%E8%B0%83%E7%A0%94_%E4%BA%A7%E7%89%A9%E5%90%88%E5%90%8C%E4%B8%8E_Prompt.md)[规划链路文档](s3://lifekernel/data/daily_log/2026/08/22/runs/20260823T080741%2B0800/drafts/doc_%E5%86%99%E4%BD%9C_V6_%E8%A7%84%E5%88%92%E9%93%BE%E8%B7%AF_%E6%96%B9%E6%B3%95%E8%AE%BA%E8%B0%83%E7%A0%94_%E5%8F%8C%E6%99%BA%E8%83%BD%E4%BD%93%E4%BA%A7%E7%89%A9%E5%90%88%E5%90%8C%E4%B8%8E_Prompt.md)[period-baseline](/episodic/2026/08/21/days/facts.md)
-- **待确认 | 写作意图合同验证与 V6 首版验收**: 本窗口没有意图五字段合同的真实样例验证，也没有 UI、bug、确认门、回退、并发隔离或下游产物失效规则的实现与验收新证据。[period-baseline](/episodic/2026/08/21/days/facts.md)
-- **待确认 | Prompt 治理、运行时上下文与 Release 合入**: 本窗口没有 PR #700、整合 PR #702、相关 Release 项或数据库同步的合并、测试、部署与生产验证新证据。[period-baseline](/episodic/2026/08/21/days/facts.md)
-- **待确认 | Deep Research 其他遗留**: 本窗口没有 README、Quick/标准版区分、异常关闭、PR 评审和测试等事项的新证据。[period-baseline](/episodic/2026/08/21/days/facts.md)
-- **放弃 | 探索 DSH 是否支持 main/develop 双版本进程**: 本窗口没有重新启用该探索的证据，沿用上一日报已放弃状态。[period-baseline](/episodic/2026/08/21/days/facts.md)
-- **待确认 | Codex 额度约束**: 本窗口没有账号额度、配置调整或成本充足性的新证据。[period-baseline](/episodic/2026/08/21/days/facts.md)
-- **待确认 | 前一日报未展开的聚合遗留**: 除上述可匹配主题外，本窗口没有足以逐项核对其余聚合遗留的新证据，不能批量宣告完成。[period-baseline](/episodic/2026/08/21/days/facts.md)
+- **继续 | 写作助手方案与阶段合同**: 前一日报的写作助手方案继续推进，宏观调研合同和双智能体规划链路已经形成并交给刘洋；完整流程仍缺少真实任务验证、代码集成和端到端验收。[宏观调研文档](s3://lifekernel/data/daily_log/2026/08/22/runs/20260823T080741%2B0800/drafts/doc_%E5%86%99%E4%BD%9C_V6_%E5%AE%8F%E8%A7%82%E8%B0%83%E7%A0%94%E9%98%B6%E6%AE%B5_%E6%96%B9%E6%B3%95%E8%AE%BA%E8%B0%83%E7%A0%94_%E4%BA%A7%E7%89%A9%E5%90%88%E5%90%8C%E4%B8%8E_Prompt.md)[规划链路文档](s3://lifekernel/data/daily_log/2026/08/22/runs/20260823T080741%2B0800/drafts/doc_%E5%86%99%E4%BD%9C_V6_%E8%A7%84%E5%88%92%E9%93%BE%E8%B7%AF_%E6%96%B9%E6%B3%95%E8%AE%BA%E8%B0%83%E7%A0%94_%E5%8F%8C%E6%99%BA%E8%83%BD%E4%BD%93%E4%BA%A7%E7%89%A9%E5%90%88%E5%90%8C%E4%B8%8E_Prompt.md)[period-baseline](/archive/records/episodic/2026/08/21/days/facts.md)
+- **待确认 | 写作意图合同验证与 V6 首版验收**: 本窗口没有意图五字段合同的真实样例验证，也没有 UI、bug、确认门、回退、并发隔离或下游产物失效规则的实现与验收新证据。[period-baseline](/archive/records/episodic/2026/08/21/days/facts.md)
+- **待确认 | Prompt 治理、运行时上下文与 Release 合入**: 本窗口没有 PR #700、整合 PR #702、相关 Release 项或数据库同步的合并、测试、部署与生产验证新证据。[period-baseline](/archive/records/episodic/2026/08/21/days/facts.md)
+- **待确认 | Deep Research 其他遗留**: 本窗口没有 README、Quick/标准版区分、异常关闭、PR 评审和测试等事项的新证据。[period-baseline](/archive/records/episodic/2026/08/21/days/facts.md)
+- **放弃 | 探索 DSH 是否支持 main/develop 双版本进程**: 本窗口没有重新启用该探索的证据，沿用上一日报已放弃状态。[period-baseline](/archive/records/episodic/2026/08/21/days/facts.md)
+- **待确认 | Codex 额度约束**: 本窗口没有账号额度、配置调整或成本充足性的新证据。[period-baseline](/archive/records/episodic/2026/08/21/days/facts.md)
+- **待确认 | 前一日报未展开的聚合遗留**: 除上述可匹配主题外，本窗口没有足以逐项核对其余聚合遗留的新证据，不能批量宣告完成。[period-baseline](/archive/records/episodic/2026/08/21/days/facts.md)
 
 ## 数据覆盖与缺口
 

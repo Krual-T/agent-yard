@@ -9,7 +9,7 @@ generated:
 sources:
 - resource: /archive/records/semantic/entities/projects/darpa/knowledge/import-status.md
   title: DARPA 交付材料导入与验收（重写前全文）
-- resource: "/semantic/entities/projects/darpa/2026-10-13-conversion-cleanup-design.md"
+- resource: "/episodic/2026/10/13/darpa-conversion.md"
   title: "Office 转换超时与收尾修复方案"
 - resource: "/episodic/2026/10/10/investigations/darpa/2026-10-10-delivery-package-audit.md"
   title: "范浩良 DARPA 交付包检查"

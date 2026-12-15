@@ -45,7 +45,7 @@ sources:
     resource: /semantic/entities/projects/datgs/knowledge-base-v2/wiki-generation-and-concurrency.md
     author: agent:jarvis
   - id: wiki-recovery
-    resource: /semantic/entities/projects/datgs/knowledge-base-v2/wiki-map-retry-20261125.md
+    resource: /archive/records/semantic/entities/projects/datgs/knowledge-base-v2/wiki-map-retry-20261125.md
     author: agent:jarvis
   - id: parsing-delivery
     resource: /semantic/entities/projects/datgs/knowledge-base-v2/darpa-parsing-migration-design.md
@@ -60,7 +60,7 @@ sources:
     resource: /semantic/entities/projects/codex-yard/ui-parity-items.md
     author: agent:jarvis
   - id: diagnosis-principle
-    resource: /semantic/entities/projects/lifekernel/jarvis-assistant.md
+    resource: /archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md
     author: agent:jarvis
   - id: experiment-navigation
     resource: /semantic/entities/projects/cyanobacteria/experiments/catalog.md
@@ -102,9 +102,9 @@ sources:
 
 你认可了实验说明示例，开发说明继续讨论；随后要求分别保存两种场景案例，并补充具体教学假数据、流程图、每项改动的问题与处理，以及实质方案偏离时的请示边界。助手已将案例接入表达风格Skill，团队交接研究保留在[调研页](/semantic/concepts/agents/human-collaboration/development-handoffs.md)。这些要求已经明确，下一次真实交付能否减少重复追问，继续看自然反馈。
 
-**Jarvis的理解：要传递的是你作判断需要的因果关系和实际条件。** 以今天DATGS为例，开题PDF已完成解析，失败发生在Wiki第3批：连续三次输出未通过校验；字段错误的位置已被程序保存，却因重试反馈只读取另一属性，没有传回模型。批次耗尽后进入“部分完成”，自动领取又不接续这个状态。你手动重试时复用了其余成功批次和共享摘要，沿同一解析版本恢复，没有重做OCR。[故障时间线与反馈遗漏机制](/semantic/entities/projects/datgs/knowledge-base-v2/wiki-map-retry-20261125.md)
+**Jarvis的理解：要传递的是你作判断需要的因果关系和实际条件。** 以今天DATGS为例，开题PDF已完成解析，失败发生在Wiki第3批：连续三次输出未通过校验；字段错误的位置已被程序保存，却因重试反馈只读取另一属性，没有传回模型。批次耗尽后进入“部分完成”，自动领取又不接续这个状态。你手动重试时复用了其余成功批次和共享摘要，沿同一解析版本恢复，没有重做OCR。[故障时间线与反馈遗漏机制](/archive/records/semantic/entities/projects/datgs/knowledge-base-v2/wiki-map-retry-20261125.md)
 
-助手当晚接入严格JSON Schema，也就是约束输出字段及类型的结构要求；保留本地校验和证据支持检查，补齐具体字段反馈，增加最多三轮恢复，第1、2轮分别最早30秒、120秒后再领取。真实故障批次的隔离回放及诊断回读已完成，后端PR1127、前端PR1463已按你授权合入develop；**截至本日21:19记录，开发服务尚未更新到合入版。** 业务自动恢复效果继续等部署后的原条件验证。[修复与验证](/semantic/entities/projects/datgs/knowledge-base-v2/wiki-map-retry-20261125.md#修复与验证)、[合入和运行状态](/semantic/entities/projects/datgs/knowledge-base-v2/darpa-parsing-migration-design.md#当前-pr-与-rebase2026-11-25)
+助手当晚接入严格JSON Schema，也就是约束输出字段及类型的结构要求；保留本地校验和证据支持检查，补齐具体字段反馈，增加最多三轮恢复，第1、2轮分别最早30秒、120秒后再领取。真实故障批次的隔离回放及诊断回读已完成，后端PR1127、前端PR1463已按你授权合入develop；**截至本日21:19记录，开发服务尚未更新到合入版。** 业务自动恢复效果继续等部署后的原条件验证。[修复与验证](/archive/records/semantic/entities/projects/datgs/knowledge-base-v2/wiki-map-retry-20261125.md#修复与验证)、[合入和运行状态](/semantic/entities/projects/datgs/knowledge-base-v2/darpa-parsing-migration-design.md#当前-pr-与-rebase2026-11-25)
 
 这条恢复补强了接手构建的可靠性。你与陈泽24日确定的社科skill、抽取质量、摘要职责和格式核查继续保留原分工；当前材料尚未给出真实社科长文的质量验收，也未给出profile后段截取的修正结果。下一次构建交付仍适合围绕一篇真实资料，检查尾章的带条件论断、多重定义和冲突能否进入可追溯产物。[分工](/semantic/entities/projects/datgs/knowledge-base-v2.md#当前分工与优先级2026-11-24)、[长文输入边界](/semantic/entities/projects/datgs/knowledge-base-v2/wiki-generation-and-concurrency.md#当前原文构建链2026-11-24)
 
@@ -125,7 +125,7 @@ sources:
 | 此前已认可的方向 | 本日证据与接续验证 |
 | --- | --- |
 | 交付者先讲通完整任务，减少本人自行拼接 | 今天的明确反馈将要求细化为已有名称、具体数据、流程与实际参数，实验案例已认可。Jarvis下一次开发交付按新案例说明原问题、实现、取舍和运行状态，观察相同连接关系是否仍需重复解释。[4日约定](/episodic/2026/11/04/days/review.md#已认可的改进与后续验证) |
-| 追到具体机制，并在原条件下验证处理 | DATGS追到字段反馈与任务领取；Yard继续追到实际持有订阅的旧连接，取到释放结果。两条都有本人追问触发，主动完成诊断的效果继续待验证。[22日批准的原则](/semantic/entities/projects/lifekernel/jarvis-assistant.md#已确认原则) |
+| 追到具体机制，并在原条件下验证处理 | DATGS追到字段反馈与任务领取；Yard继续追到实际持有订阅的旧连接，取到释放结果。两条都有本人追问触发，主动完成诊断的效果继续待验证。[22日批准的原则](/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md#已确认原则) |
 | 用操作、等待和返工合计用时评价标注改进 | 本日有预标实验、分类复核和版本入口改进，仍缺可比的逐图总用时。Jarvis在下一次自然使用反馈中接续，不据模型指标代写省时效果。 |
 
 本轮建议聚焦两项，尚未记录为本人新承诺：下一次模型选择先明确重度漏检与总体修订代价的优先级，再沿冻结条件比较；下一次知识构建交付用真实资料核对内容质量，并明确合入版与运行版。责任仍由相应任务执行者承担，具体实验或部署沿当时授权推进。

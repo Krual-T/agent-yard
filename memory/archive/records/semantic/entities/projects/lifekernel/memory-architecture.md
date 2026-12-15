@@ -33,7 +33,7 @@ Jarvis 记录自己经历了什么、怎样获知其他人的经历，以及现�
 
 少坤提出要覆盖会议视频、录音等来源。建议按回看目的确定主页面。亲历或获知的会议在 Episodic 记一次，录音、视频、逐字稿和会后确认都挂在同一页。具体结论就近链接到相应材料的时间点或段落，注明实际核对了什么。项目页引用影响当前工作的结论。可独立学习的课程或讲座再按需建资料页。
 
-例如[蓝藻平台启动会](/semantic/entities/projects/cyanobacteria/delivery/platform-kickoff-20261207.md)的逐字稿已有固定版本，音视频仍在飞书。页面分别标明保存位置，方便判断离开原平台后还能核对哪些内容。
+例如[蓝藻平台启动会](/archive/records/semantic/entities/projects/cyanobacteria/delivery/platform-kickoff-20261207.md)的逐字稿已有固定版本，音视频仍在飞书。页面分别标明保存位置，方便判断离开原平台后还能核对哪些内容。
 
 ## 知识积累与个人学习
 
@@ -169,7 +169,7 @@ description: 解释两类记忆的分工和页面展开规则。
 
 画像页先写当前认识，再按日期保留每次判断和修正。每条就近引用具体事件、原话或产物，注明哪项证据支持、限制或推翻了什么判断。引用尽量定位到消息、段落或时间点。缺少可核对依据时，留作待查问题。
 
-例如，2026-11-06 少坤回顾 Moonguard 部署时说“明明没必要写什么迁移之类的多余话术”。据[当日复盘](/semantic/entities/projects/lifekernel/jarvis-assistant.md#已确认原则)与[反馈会话](conversation://codex/01a1affd-09c3-7821-a921-0fe96cb1109c)，Jarvis 撤回了少坤还需要更多迁移经验的推测，改为检查自己在日常使用说明里保留了哪些多余的迁移过程。此例记录的是 Jarvis 修正归因。
+例如，2026-11-06 少坤回顾 Moonguard 部署时说“明明没必要写什么迁移之类的多余话术”。据[当日复盘](/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md#已确认原则)与[反馈会话](conversation://codex/01a1affd-09c3-7821-a921-0fe96cb1109c)，Jarvis 撤回了少坤还需要更多迁移经验的推测，改为检查自己在日常使用说明里保留了哪些多余的迁移过程。此例记录的是 Jarvis 修正归因。
 
 复盘时对照少坤的目标看结果。少坤的异议与 Jarvis 的推断分别保留，异议本身不算支持推断的证据。发现误判时修正画像，并停止沿用相应建议。
 

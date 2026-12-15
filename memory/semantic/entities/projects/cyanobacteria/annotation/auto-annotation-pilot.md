@@ -39,6 +39,6 @@ qirz 在2025年4月17日拍摄的13张留作验证，其余10张制作色卡。�
 
 [对话《要求本地化验证附件、提供效果、优先qirz、新开v1.3，并指定GPT 6.1 Sol和追问DINOv2覆盖》](conversation://codex/01a1f82f-fd22-7842-93ae-cb3cb09ac251) · [DINOv2官方模型](https://github.com/facebookresearch/dinov2)
 
-延伸阅读　[DeepLab五级分割156张重训与v1.3覆盖](/semantic/entities/projects/cyanobacteria/experiments/deeplab-v13-20261124.md) · [DeepLab水面五级有序分割与v1.2.1](/semantic/entities/projects/cyanobacteria/experiments/deeplab-v121.md) · [提问前判断记录](/semantic/entities/projects/lifekernel-pre-question-judgments.md) · [蓝藻分类原图聚类](/semantic/entities/projects/cyanobacteria/data/image-clustering.md)
+延伸阅读　[DeepLab五级分割156张重训与v1.3覆盖](/semantic/entities/projects/cyanobacteria/experiments/deeplab-v13-20261124.md) · [DeepLab水面五级有序分割与v1.2.1](/semantic/entities/projects/cyanobacteria/experiments/deeplab-v121.md) · [提问前判断记录](/semantic/methods/independent-judgment.md) · [蓝藻分类原图聚类](/semantic/entities/projects/cyanobacteria/data/image-clustering.md)
 
 [《蓝藻自动五类分割试点》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/annotation/auto-annotation-pilot.md)

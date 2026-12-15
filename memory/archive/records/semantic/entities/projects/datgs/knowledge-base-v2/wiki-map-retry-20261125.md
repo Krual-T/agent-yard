@@ -75,7 +75,7 @@ sources:
 | 15:03:34 | 第3批重新生成并通过；其余5批Wiki抽取及6批共享摘要全部`resumed=true`。后续主题归组和发布规划继续执行。 |
 | 15:05:27 | 本轮写入5个页面，Wiki状态为`published`，摘要为`ready`。写入数量包含对已有页面的维护次数，不按新增页数理解。 |
 
-16:25左右再次只读查询：解析`readable`、索引`indexed`、导读`ready`、Wiki`published`，原文`error_code`为空。此次故障与[11月24日检索投影缺失事件](/semantic/entities/projects/datgs/knowledge-base-v2/original-index-recovery-20261124.md)分别发生在不同原文ID和版本上。
+16:25左右再次只读查询：解析`readable`、索引`indexed`、导读`ready`、Wiki`published`，原文`error_code`为空。此次故障与[11月24日检索投影缺失事件](/archive/records/semantic/entities/projects/datgs/knowledge-base-v2/original-index-recovery-20261124.md)分别发生在不同原文ID和版本上。
 
 ## 故障版本的机制
 

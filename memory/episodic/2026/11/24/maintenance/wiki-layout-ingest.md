@@ -21,6 +21,6 @@ sources:
 
 当时约定周六整理新资料、主题和项目过程，每月1日依据结项事实归档项目专属内容，来源、主题与日记留在原处。这套安排属于旧Wiki时期，现行记忆由Mneme维护。
 
-延伸阅读　[LifeKernel Wiki 的 sources、topics、journal 与 ingest 流程](/semantic/entities/projects/lifekernel/wiki-organization-ingest.md) · [Hinton 等（2015）：Distilling the Knowledge in a Neural Network](/semantic/entities/sources/papers/hinton-2015-distilling.md)
+延伸阅读　[LifeKernel Wiki 的 sources、topics、journal 与 ingest 流程](/archive/records/semantic/entities/projects/lifekernel/wiki-organization-ingest.md) · [Hinton 等（2015）：Distilling the Knowledge in a Neural Network](/semantic/entities/sources/papers/hinton-2015-distilling.md)
 
 [《2026年11月24日 Wiki 目录迁移与 ingest 验收》的完整记录与原始材料](/archive/records/episodic/2026/11/24/maintenance/wiki-layout-ingest.md)

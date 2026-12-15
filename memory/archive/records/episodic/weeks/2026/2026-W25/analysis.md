@@ -9,7 +9,7 @@ generated:
   at: "2026-12-15T20:19:15+08:00"
 sources:
   - id: weekly-facts
-    resource: /episodic/weeks/2026/2026-W25/facts.md
+    resource: /archive/records/episodic/weeks/2026/2026-W25/facts.md
 x-lifekernel:
   period: week
   period_id: 2026-W25
@@ -22,9 +22,9 @@ x-lifekernel:
 
 # 本周分析
 
-> 归档说明: 本文从旧周报目录迁入，正文内容保持不变。[weekly-facts](/episodic/weeks/2026/2026-W25/facts.md)
+> 归档说明: 本文从旧周报目录迁入，正文内容保持不变。[weekly-facts](/archive/records/episodic/weeks/2026/2026-W25/facts.md)
 
-- [weekly-facts](/episodic/weeks/2026/2026-W25/facts.md): 同周事实记录见 `facts.md`。
+- [weekly-facts](/archive/records/episodic/weeks/2026/2026-W25/facts.md): 同周事实记录见 `facts.md`。
 
 > 时间范围: 2026-06-15 ~ 2026-06-20（不含结束日）
 > 依据: `本周事实记录.md`

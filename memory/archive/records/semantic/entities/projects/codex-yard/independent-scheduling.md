@@ -62,4 +62,4 @@ sources:
 
 本人明确回复“现在切换并启用”后，11月6日16:30（北京时间）正式8765更新为 LifeKernel `main@4d1eacd2`，网页进程3645353；共享 CLI daemon1870678的启动标识保持不变。沿用固定数据目录 `projects/agents-workbench/.local`，由 Yard 自己的 `automations.sqlite` 保存任务和运行记录。启动配置改为调用已安装的 Codex CLI 启动或复用 daemon。HTTP、Tailscale HTTPS、新资源和 `scheduler.running=true` 均验证通过。
 
-旧 App 四项复盘任务已在原 TOML 与数据库中暂停；Yard 已按本人周期约定启用四项，并立即启动一次每日准备。任务定义、旧配置备份、ID映射、运行回执和服务回退源码记录保存在上述私人验收目录的 `deployment/`。正式浏览器连接可枚举页面，但本轮 DOM 和截图读取因浏览器工具报错未完成；原页面交互以此前干净环境验收为依据，本次线上验证覆盖服务与真实任务执行。复盘周期和本次准备结果以[周期复盘记录](/semantic/entities/projects/lifekernel/periodic-review/experience-feedback.md#2026-11-06-核实调度停顿与-yard-缺口)为准。
+旧 App 四项复盘任务已在原 TOML 与数据库中暂停；Yard 已按本人周期约定启用四项，并立即启动一次每日准备。任务定义、旧配置备份、ID映射、运行回执和服务回退源码记录保存在上述私人验收目录的 `deployment/`。正式浏览器连接可枚举页面，但本轮 DOM 和截图读取因浏览器工具报错未完成；原页面交互以此前干净环境验收为依据，本次线上验证覆盖服务与真实任务执行。复盘周期和本次准备结果以[周期复盘记录](/archive/records/semantic/entities/projects/lifekernel/periodic-review/experience-feedback.md#2026-11-06-核实调度停顿与-yard-缺口)为准。

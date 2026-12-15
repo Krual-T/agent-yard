@@ -33,7 +33,7 @@ sources:
     author: process:lark-daily-export
     last_modified_date: 2026-08-04
   - id: period-baseline
-    resource: /episodic/2026/08/03/days/facts.md
+    resource: /archive/records/episodic/2026/08/03/days/facts.md
     title: 2026-08-03 当日事实记录
     author: process:lifekernel-report
     last_modified_date: 2026-08-04
@@ -117,7 +117,7 @@ x-lifekernel:
 
 - 状态: 已完成；群聊层面已形成潘孝权完成调整、陈泽确认收到的闭环，但图片语义、代码变更和独立回归结果不可见。[manifest](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/manifest.json?versionId=f6bc9428-9bba-4a47-b200-75cf5a4ab836)[group-datgs](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
 - 结果或产出: 潘孝权完成一次针对不应并行行为的调整，并获得陈泽的简短确认。[group-datgs](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
-- 待跟进: 补充具体变更和回归结果，并核对上一日提出的最终结果进入 `outputs` 要求是否在所有相关路径生效。[period-baseline](/episodic/2026/08/03/days/facts.md)[group-datgs](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
+- 待跟进: 补充具体变更和回归结果，并核对上一日提出的最终结果进入 `outputs` 要求是否在所有相关路径生效。[period-baseline](/archive/records/episodic/2026/08/03/days/facts.md)[group-datgs](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
 
 ## 主题: SSE 重复订阅放大排查
 
@@ -171,7 +171,7 @@ x-lifekernel:
 
 ### 当前状态
 
-- 状态: 继续；团队获得后续测试环境入口和本地数据库配置，但消息没有连接验证、部署验收、与正式环境隔离完成或凭据轮换结果。[period-baseline](/episodic/2026/08/03/days/facts.md)[group-datgs](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
+- 状态: 继续；团队获得后续测试环境入口和本地数据库配置，但消息没有连接验证、部署验收、与正式环境隔离完成或凭据轮换结果。[period-baseline](/archive/records/episodic/2026/08/03/days/facts.md)[group-datgs](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
 - 结果或产出: 后续测试环境入口、测试账户和 PostgreSQL 配置要求已经在群内明确。[group-datgs](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
 - 待跟进: 环境相关负责人完成本地配置、前后端及数据库连通性验证，确认测试与正式环境隔离，并处理群内明文流转的凭据。[group-datgs](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
 
@@ -192,19 +192,19 @@ x-lifekernel:
 
 ## 遗留事项状态
 
-- **待确认 | DATGS & RAG 同步会**: 上一期仍待补会议议题、参与人、结论、行动项、负责人并核准时间；本期日历、妙记和视频会议均为零记录，群聊也没有明确提及该会议，不能判断事项是否继续或完成。[period-baseline](/episodic/2026/08/03/days/facts.md)[calendar](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/calendar.md)[group-datgs](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[minutes](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/minutes.md)[vc](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/vc.md)
-- **待确认 | 08-03 DATGS 群内文档链接流转**: 本期虽出现新的产品分析文档和审校报告文件，但没有证据证明它们与上期 15:09 的链接相同，也未补充上期链接的主题或用途。[period-baseline](/episodic/2026/08/03/days/facts.md)[group-datgs](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
-- **继续 | DATGS 测试环境配置与环境分离**: 本期再次给出后续测试环境入口、账户和 PostgreSQL 配置，但仍没有连通性验收、环境分离完成或凭据治理结果。[period-baseline](/episodic/2026/08/03/days/facts.md)[group-datgs](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
-- **继续 | Agent 并行方式与结果输出位置修正**: 潘孝权表示已调整不应并行的行为，陈泽回复确认；变更 #657 也覆盖写作审验 blocked 场景向 `outputs` 交付文件，但尚无覆盖全部相关路径的独立回归结果。[period-baseline](/episodic/2026/08/03/days/facts.md)[group-datgs](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
-- **待确认 | 意图澄清项超过四个时的报错**: 上一期已复现并指派潘孝权修复；本期没有明确关联该报错的修复提交、发布或边界回归结果。[period-baseline](/episodic/2026/08/03/days/facts.md)[group-datgs](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
-- **待确认 | 08-03 DATGS 图像所示问题排查**: 本期仍有多个图片所示的问题无法辨明，但没有证据将其与上期“金色还是黑色”的问题关联，也没有上期事项的判断或修复结果。[period-baseline](/episodic/2026/08/03/days/facts.md)[manifest](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/manifest.json?versionId=f6bc9428-9bba-4a47-b200-75cf5a4ab836)[group-datgs](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
-- **待确认 | `cx` 服务资源耗尽事件**: 本期 draft source 不含开发群，DATGS开发组群聊也没有提及 `cx` 的恢复、根因或缓解状态。[period-baseline](/episodic/2026/08/03/days/facts.md)[manifest](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/manifest.json?versionId=f6bc9428-9bba-4a47-b200-75cf5a4ab836)[group-datgs](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
-- **待确认 | 08-03 演示窗口与不发版安排**: 上一期仍缺发布计划、冲突检查、执行确认或演示结果；本期没有直接状态证据，不能因日期已过推定完成。[period-baseline](/episodic/2026/08/03/days/facts.md)[group-datgs](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
-- **待确认 | 08-02 微信资料链接流转**: 本期出现的飞书文档、文件和代码变更链接均未说明与上期微信资料链接相关，无法补足其主题、用途、结论或负责人。[period-baseline](/episodic/2026/08/03/days/facts.md)[group-datgs](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
-- **待确认 | DATGS 后端模块调整与失败重试**: 本期出现变更 #655 和 #657，但没有消息将其关联到上期变更 #637，不能判断 #637 的评审、测试、目标分支或合并状态。[period-baseline](/episodic/2026/08/03/days/facts.md)[group-datgs](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
-- **待确认 | DATGS 管理员权限异常**: 本期新增项目内知识库可见但不可配置的权限异常，但没有证据证明它与上期角色权限、用户管理入口和数据可见范围异常属于同一问题。[period-baseline](/episodic/2026/08/03/days/facts.md)[group-datgs](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
-- **继续 | 产品设计与用户行为分析资料流转**: 本期新增《2026-07-31 DATGS 产品使用分析报告》及“审校会话筛选报告.md”，并出现评估体系设想；资料正文、评审结论、产品决定、负责人和计划仍未明确。[period-baseline](/episodic/2026/08/03/days/facts.md)[group-datgs](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
-- **待确认 | 潘孝权独立账户迁移**: 本期测试账户和数据库配置未被说明为独立账户迁移，无法判断迁移范围、旧账户处置或凭据管理状态。[period-baseline](/episodic/2026/08/03/days/facts.md)[group-datgs](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
+- **待确认 | DATGS & RAG 同步会**: 上一期仍待补会议议题、参与人、结论、行动项、负责人并核准时间；本期日历、妙记和视频会议均为零记录，群聊也没有明确提及该会议，不能判断事项是否继续或完成。[period-baseline](/archive/records/episodic/2026/08/03/days/facts.md)[calendar](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/calendar.md)[group-datgs](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[minutes](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/minutes.md)[vc](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/vc.md)
+- **待确认 | 08-03 DATGS 群内文档链接流转**: 本期虽出现新的产品分析文档和审校报告文件，但没有证据证明它们与上期 15:09 的链接相同，也未补充上期链接的主题或用途。[period-baseline](/archive/records/episodic/2026/08/03/days/facts.md)[group-datgs](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
+- **继续 | DATGS 测试环境配置与环境分离**: 本期再次给出后续测试环境入口、账户和 PostgreSQL 配置，但仍没有连通性验收、环境分离完成或凭据治理结果。[period-baseline](/archive/records/episodic/2026/08/03/days/facts.md)[group-datgs](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
+- **继续 | Agent 并行方式与结果输出位置修正**: 潘孝权表示已调整不应并行的行为，陈泽回复确认；变更 #657 也覆盖写作审验 blocked 场景向 `outputs` 交付文件，但尚无覆盖全部相关路径的独立回归结果。[period-baseline](/archive/records/episodic/2026/08/03/days/facts.md)[group-datgs](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
+- **待确认 | 意图澄清项超过四个时的报错**: 上一期已复现并指派潘孝权修复；本期没有明确关联该报错的修复提交、发布或边界回归结果。[period-baseline](/archive/records/episodic/2026/08/03/days/facts.md)[group-datgs](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
+- **待确认 | 08-03 DATGS 图像所示问题排查**: 本期仍有多个图片所示的问题无法辨明，但没有证据将其与上期“金色还是黑色”的问题关联，也没有上期事项的判断或修复结果。[period-baseline](/archive/records/episodic/2026/08/03/days/facts.md)[manifest](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/manifest.json?versionId=f6bc9428-9bba-4a47-b200-75cf5a4ab836)[group-datgs](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
+- **待确认 | `cx` 服务资源耗尽事件**: 本期 draft source 不含开发群，DATGS开发组群聊也没有提及 `cx` 的恢复、根因或缓解状态。[period-baseline](/archive/records/episodic/2026/08/03/days/facts.md)[manifest](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/manifest.json?versionId=f6bc9428-9bba-4a47-b200-75cf5a4ab836)[group-datgs](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
+- **待确认 | 08-03 演示窗口与不发版安排**: 上一期仍缺发布计划、冲突检查、执行确认或演示结果；本期没有直接状态证据，不能因日期已过推定完成。[period-baseline](/archive/records/episodic/2026/08/03/days/facts.md)[group-datgs](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
+- **待确认 | 08-02 微信资料链接流转**: 本期出现的飞书文档、文件和代码变更链接均未说明与上期微信资料链接相关，无法补足其主题、用途、结论或负责人。[period-baseline](/archive/records/episodic/2026/08/03/days/facts.md)[group-datgs](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
+- **待确认 | DATGS 后端模块调整与失败重试**: 本期出现变更 #655 和 #657，但没有消息将其关联到上期变更 #637，不能判断 #637 的评审、测试、目标分支或合并状态。[period-baseline](/archive/records/episodic/2026/08/03/days/facts.md)[group-datgs](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
+- **待确认 | DATGS 管理员权限异常**: 本期新增项目内知识库可见但不可配置的权限异常，但没有证据证明它与上期角色权限、用户管理入口和数据可见范围异常属于同一问题。[period-baseline](/archive/records/episodic/2026/08/03/days/facts.md)[group-datgs](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
+- **继续 | 产品设计与用户行为分析资料流转**: 本期新增《2026-07-31 DATGS 产品使用分析报告》及“审校会话筛选报告.md”，并出现评估体系设想；资料正文、评审结论、产品决定、负责人和计划仍未明确。[period-baseline](/archive/records/episodic/2026/08/03/days/facts.md)[group-datgs](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
+- **待确认 | 潘孝权独立账户迁移**: 本期测试账户和数据库配置未被说明为独立账户迁移，无法判断迁移范围、旧账户处置或凭据管理状态。[period-baseline](/archive/records/episodic/2026/08/03/days/facts.md)[group-datgs](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
 
 ## 零散事实
 
@@ -213,7 +213,7 @@ x-lifekernel:
 ## 数据覆盖与缺口
 
 - manifest 将本次采集标记为 `complete`，覆盖为 `complete`，失败和上下文缺口列表均为空。[manifest](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/manifest.json?versionId=f6bc9428-9bba-4a47-b200-75cf5a4ab836)
-- 本记录读取并使用了 manifest、manifest 指定的全部五份 draft source，以及上一日稳定 facts 基线；未回查同一 run 的 raw。[manifest](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/manifest.json?versionId=f6bc9428-9bba-4a47-b200-75cf5a4ab836)[calendar](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/calendar.md)[group-datgs](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[minutes](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/minutes.md)[tasks](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/tasks.md)[vc](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/vc.md)[period-baseline](/episodic/2026/08/03/days/facts.md)
+- 本记录读取并使用了 manifest、manifest 指定的全部五份 draft source，以及上一日稳定 facts 基线；未回查同一 run 的 raw。[manifest](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/manifest.json?versionId=f6bc9428-9bba-4a47-b200-75cf5a4ab836)[calendar](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/calendar.md)[group-datgs](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[minutes](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/minutes.md)[tasks](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/tasks.md)[vc](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/vc.md)[period-baseline](/archive/records/episodic/2026/08/03/days/facts.md)
 - DATGS开发组 draft 含 33 条消息，日历、妙记、任务和视频会议 draft 均为零记录；manifest 的 draft source 不含其他群聊、私聊或文档内容草稿。[manifest](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/manifest.json?versionId=f6bc9428-9bba-4a47-b200-75cf5a4ab836)[calendar](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/calendar.md)[group-datgs](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[minutes](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/minutes.md)[tasks](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/tasks.md)[vc](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/vc.md)
 - 群聊 draft 共引用九张图片：manifest 文件清单收录其中四张，另五张只保留未收录的引用；本记录没有读取任何图片内容，因此图片表达的问题、界面状态和结果均不可见。[manifest](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/manifest.json?versionId=f6bc9428-9bba-4a47-b200-75cf5a4ab836)[group-datgs](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
 - 产品分析文档、审校报告附件、agent chat、代码变更页面和媒体附件均没有独立正文快照；事实只采用群消息中明确写出的标题、摘要和状态陈述。[manifest](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/manifest.json?versionId=f6bc9428-9bba-4a47-b200-75cf5a4ab836)[group-datgs](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
@@ -226,4 +226,4 @@ x-lifekernel:
 - [minutes](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/minutes.md): 2026-08-04 妙记草稿，记录妙记总数为 0 条。
 - [tasks](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/tasks.md): 2026-08-04 任务草稿，记录任务总数为 0 条。
 - [vc](s3://lifekernel/data/daily_log/2026/08/04/runs/20260805T030042%2B0800/drafts/vc.md): 2026-08-04 视频会议草稿，记录会议总数为 0 条。
-- [period-baseline](/episodic/2026/08/03/days/facts.md): 2026-08-03 稳定日事实记录，包含当日未闭环主题及从更早日期继承的遗留事项。
+- [period-baseline](/archive/records/episodic/2026/08/03/days/facts.md): 2026-08-03 稳定日事实记录，包含当日未闭环主题及从更早日期继承的遗留事项。

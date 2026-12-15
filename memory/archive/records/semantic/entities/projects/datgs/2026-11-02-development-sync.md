@@ -50,13 +50,13 @@ sources:
 | 文件预览与交付 | 文件预览、下载及转换能力合入；修复预览路由缺失；新增中文目录“项目资料／上传文件、工作区、交付区”，接通HTML图片、表格、题注与Word/PDF导出 | 后端PR933、959和前端PR1325已合入并部署；原图片预览已在浏览器恢复。中文路径、HTML图表及真实转换经隔离集成验证，目标实例完整文件旅程仍需补验 |
 | 页面体验及工程支撑 | 调整Dashboard与项目切换、侧栏拖宽、长对话独立滚动、思考和待回答提示、编辑气泡、红色重新执行按钮、Enter提交及输入法保护；恢复数据库正式迁移与版本预检 | 页面修复已部署；迁移修复已合入并核对无结构漂移，后续集成记录的数据库唯一head为20261031_0002 |
 
-对应事实分别见[开发及真实流程验收](/semantic/entities/projects/datgs/ai4ss/acceptance-2026-10-31.md#前后端并行实施与集中验收2026-10-31)、[运行兼容](/semantic/entities/projects/datgs/ai4ss-harness-lifecycle-review.md)、[UI问题与修复](/semantic/entities/projects/datgs/ai4ss-ui-issues.md)和[文件及中文布局实施](/semantic/entities/projects/datgs/ai4ss-sandbox-layout-and-html-export.md#实施范围与验证出口)。
+对应事实分别见[开发及真实流程验收](/archive/records/semantic/entities/projects/datgs/ai4ss/acceptance-2026-10-31.md#前后端并行实施与集中验收2026-10-31)、[运行兼容](/semantic/entities/projects/datgs/ai4ss-harness-lifecycle-review.md)、[UI问题与修复](/semantic/entities/projects/datgs/ai4ss-ui-issues.md)和[文件及中文布局实施](/semantic/entities/projects/datgs/ai4ss-sandbox-layout-and-html-export.md#实施范围与验证出口)。
 
 ## 汇报时要说清的边界
 
 - **首页研究线索仍是示例。** 热点日历、热词趋势、命题跟踪、待办、推荐选题和领域动态六张卡片已恢复展示，保留示例标记；最新项目使用真实接口。[页面状态](/semantic/entities/projects/datgs/ai4ss-frontend-components.md#2026-11-01-dashboard-mock恢复与工作区侧栏简化)
 - **五类研究任务目前共用对话交互。** 专属任务界面、独立撰写、知识素材和知识网络仍要继续开发。空间资料已有授权知识库的读取接线，直接上传及新空间如何积累资料还需收口。[产品顺序与未决边界](/semantic/entities/projects/datgs/ai4ss/2026-10-27-product-logic/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md#10-月-27-日晚间会议本轮执行口径)
-- **AI4SS当前采用单主助手。** 通用研究和学术研究入口暂不挂载Skill或子智能体；跨对话的list_projects、list_threads、read_thread三个只读工具仍待确定契约和接入。已有通用基础能力与应用实际启用范围分别管理。[开发范围](/semantic/entities/projects/datgs/ai4ss/design-2026-10-28.md#当前七项后端讨论范围)
+- **AI4SS当前采用单主助手。** 通用研究和学术研究入口暂不挂载Skill或子智能体；跨对话的list_projects、list_threads、read_thread三个只读工具仍待确定契约和接入。已有通用基础能力与应用实际启用范围分别管理。[开发范围](/archive/records/semantic/entities/projects/datgs/ai4ss/design-2026-10-28.md#当前七项后端讨论范围)
 - **文件流程还需补完整业务验收。** 剩余项包括真实附件上传与重发、原中文Markdown成果点击、真实OSS下的含图Markdown及Word/PDF下载，以及新中文布局在目标实例的实际业务流程。F2工具文件引用与交付事实持久化增强继续独立后置；macOS本地后端的原件传输兼容问题仍待修复。[文件验收边界](/semantic/entities/projects/datgs/ai4ss/ui/files-and-previews.md#19-打开成果文件显示not-found2026-10-31)
 - **恢复仍有特定场景待验。** 真实failed状态后的UI重试、完整SSE录制回放尚未完成；上下文压缩后无法安全定位历史输入的编辑重发会明确拒绝。空间与项目层级的单行路径交互稿也仍待验收。[会话约定](/semantic/entities/projects/datgs/ai4ss-frontend-contract.md#压缩后的继续与定点重发)、[层级交互稿](/semantic/entities/projects/datgs/ai4ss/ui/navigation-refinements.md#22-研究空间与项目的视觉层级混淆2026-11-01)
 

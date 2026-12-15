@@ -780,7 +780,7 @@ Side chats创建时的命名指令同时覆盖固定参考界面与当前React�
 
 2026-11-17 02:13（UTC+8），正式8765切换到 `0d8084c1` 的固定源码包，网页进程1343382；共享Codex daemon1870678保持原启动标识，调度器正常，通知订阅保留，“蓝藻标注”转发恢复。HTTP和正式Tailscale HTTPS均返回v11资源及补齐后的右栏适配。客户端需要刷新页面加载本次更新。正式HTTPS的独立浏览器在800px与1280px均显示搜索框和三张卡片，刷新后仍正常，页面异常为0；线上证据为该目录的 `online-result.json`。
 
-本人进一步明确希望使用客户端浏览器的原生网页，并回答“留在 yard”，要求网页显示在 Yard 右侧标签内。实现 `a2d4017a` 已合入 LifeKernel `main`：网址默认通过 iframe 由访问设备直接渲染，沿用原标签和地址栏；当时保留“连接 Chrome”显式切回已有配对与画面控制。整页刷新恢复手动输入的网址；地址栏的前进、后退记录手动导航，网页内部跨站跳转无法同步地址。网站的 X-Frame-Options、CSP frame-ancestors 和浏览器第三方 Cookie 规则继续生效，HTTPS Yard 的混合内容限制也继续适用；直接输入 localhost 指向访问设备。[提问前判断](/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-17--yard-客户端原生网页的打开位置)。
+本人进一步明确希望使用客户端浏览器的原生网页，并回答“留在 yard”，要求网页显示在 Yard 右侧标签内。实现 `a2d4017a` 已合入 LifeKernel `main`：网址默认通过 iframe 由访问设备直接渲染，沿用原标签和地址栏；当时保留“连接 Chrome”显式切回已有配对与画面控制。整页刷新恢复手动输入的网址；地址栏的前进、后退记录手动导航，网页内部跨站跳转无法同步地址。网站的 X-Frame-Options、CSP frame-ancestors 和浏览器第三方 Cookie 规则继续生效，HTTPS Yard 的混合内容限制也继续适用；直接输入 localhost 指向访问设备。[提问前判断](/archive/records/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-17--yard-客户端原生网页的打开位置)。
 
 类型检查与234项普通测试通过。隐藏桌面 App 后，使用独立 CLI `0.164.0`、固定 UI `26.1013.40934` 和本机脚本模型响应，验证右栏直接渲染、中文输入、触控、滚动、表单提交、手动导航、多个标签切换、刷新恢复及800×1100和1280×800布局；页面异常为0，默认网页未请求Chrome宿主。测试站点明确禁止嵌入时，浏览器正常拒绝。两套隔离 Chrome 的配对、输入、导航、刷新后重新连接及真实标签保留回归通过。Cookie 验收仅覆盖同站合成会话；本人常用网站与实体 Pad 的登录和软键盘尚未验证。
 

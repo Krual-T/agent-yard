@@ -14,11 +14,11 @@ sources:
   title: Mneme · Jarvis 的递归记忆系统（重写前全文）
 - resource: "/semantic/entities/projects/lifekernel/memory-refactor.md"
   title: "Mneme 记忆系统重构方案"
-- resource: "/semantic/entities/projects/cyanobacteria/delivery/platform-kickoff-20261207.md"
+- resource: "/episodic/2026/12/07/cyanobacteria-platform-kickoff-20261207.md"
   title: "蓝藻业务平台协作启动会（2026-12-07）"
 - resource: "/semantic/entities/infrastructure/wsl-network-and-performance.md"
   title: "小新与星曜 WSL 网络和性能排查"
-- resource: "/semantic/entities/projects/lifekernel/jarvis-assistant.md"
+- resource: "/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md"
   title: "LifeKernel Jarvis 个人助手演进"
 - resource: "/semantic/entities/projects/lifekernel/evolution-effectiveness.md"
   title: "LifeKernel 演进 Skill 效果评估与退役"

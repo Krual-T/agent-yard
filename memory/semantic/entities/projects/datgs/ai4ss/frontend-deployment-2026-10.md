@@ -37,6 +37,6 @@ sources:
 
 FE4 与后端 E/D 临时集成时，已有登录的 Chrome 走通研究创建、澄清、排队撤回、暂停、空输入继续、定点重发、刷新及后端重启恢复，也验证了跨任务读取成果。后续布局和动画主要用模拟接口在 320–1600px 验证。PR #1319、#1320 合入后，5000 更新至 `develop@569d6905`，99 项组合选测、类型检查和正式构建通过。空间和项目各 3 份内存文档及首页 6 张演示卡片已移除，真实接口保留。清理示例时没有浏览器连接，未做视觉复验。少坤负责实机视觉验收。
 
-延伸阅读　[AI4SS 产品逻辑与白色 UI 使用导览](/semantic/entities/projects/datgs/ai4ss/2026-10-27-product-logic/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md) · [AI4SS 前端页面与组件约定](/semantic/entities/projects/datgs/ai4ss-frontend-components.md) · [AI4SS 文件清理与预览问题](/semantic/entities/projects/datgs/ai4ss/ui/files-and-previews.md) · [AI4SS 10月31日集成与续验记录](/semantic/entities/projects/datgs/ai4ss/acceptance-2026-10-31.md)
+延伸阅读　[AI4SS 产品逻辑与白色 UI 使用导览](/semantic/entities/projects/datgs/ai4ss/2026-10-27-product-logic/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md) · [AI4SS 前端页面与组件约定](/semantic/entities/projects/datgs/ai4ss-frontend-components.md) · [AI4SS 文件清理与预览问题](/semantic/entities/projects/datgs/ai4ss/ui/files-and-previews.md) · [AI4SS 10月31日集成与续验记录](/episodic/2026/10/31/ai4ss-acceptance-2026-10-31.md)
 
 [《AI4SS 10月前端部署与验收历史》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/ai4ss/frontend-deployment-2026-10.md)

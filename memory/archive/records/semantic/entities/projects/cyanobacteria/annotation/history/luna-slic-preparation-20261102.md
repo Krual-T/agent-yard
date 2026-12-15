@@ -132,4 +132,4 @@ uv run --script scripts/cyanobacteria_annotation.py export \
 
 [OpenAI Docs 的 Luna 模型页](https://developers.openai.com/api/docs/models/gpt-6-luna)列明其支持图像输入；[图像使用文档](https://developers.openai.com/api/docs/guides/images-vision)提示精确空间定位有局限。本方案由程序提供像素区域，Luna 输出编号与类别，程序据此生成掩膜。
 
-[SLIC 原作者页面](https://www.epfl.ch/labs/ivrl/research/slic-superpixels/)介绍了颜色与空间联合分区；实现使用 [scikit-image 的 SLIC 接口](https://scikit-image.org/docs/stable/api/skimage.segmentation.html#skimage.segmentation.slic)。固定颜色中心来自[已有颜色小试](/semantic/entities/projects/cyanobacteria/annotation/history/color-partition-20261030.md)，适用性仍须结合新图复核。
+[SLIC 原作者页面](https://www.epfl.ch/labs/ivrl/research/slic-superpixels/)介绍了颜色与空间联合分区；实现使用 [scikit-image 的 SLIC 接口](https://scikit-image.org/docs/stable/api/skimage.segmentation.html#skimage.segmentation.slic)。固定颜色中心来自[已有颜色小试](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/color-partition-20261030.md)，适用性仍须结合新图复核。

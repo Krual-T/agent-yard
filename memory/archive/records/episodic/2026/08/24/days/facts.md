@@ -29,7 +29,7 @@ sources:
   - id: vc
     resource: s3://lifekernel/data/daily_log/2026/08/24/runs/20260826T080915%2B0800/drafts/vc.md
   - id: period-baseline
-    resource: /episodic/2026/08/23/days/facts.md
+    resource: /archive/records/episodic/2026/08/23/days/facts.md
     title: 2026-08-23 当日事实记录
 x-lifekernel:
   period: day
@@ -53,7 +53,7 @@ x-lifekernel:
 
 ### 当前状态
 
-- 状态: 仓库文档治理在前一日 PR #703 的模块协作规则基础上，继续深入到设计文档的准入、状态、退出和事实归档；本窗口只记录到 PR #705 已公开，未记录评审、合并、回归或部署结果。[群聊](s3://lifekernel/data/daily_log/2026/08/24/runs/20260826T080915%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[period-baseline](/episodic/2026/08/23/days/facts.md)
+- 状态: 仓库文档治理在前一日 PR #703 的模块协作规则基础上，继续深入到设计文档的准入、状态、退出和事实归档；本窗口只记录到 PR #705 已公开，未记录评审、合并、回归或部署结果。[群聊](s3://lifekernel/data/daily_log/2026/08/24/runs/20260826T080915%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[period-baseline](/archive/records/episodic/2026/08/23/days/facts.md)
 - 结果或产出: PR #705 给出了面向当前源码行为的设计文档目录结构、保留范围和维护合同。[群聊](s3://lifekernel/data/daily_log/2026/08/24/runs/20260826T080915%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
 - 待跟进: 等待可见的评审、合并与验证结果；现有证据不支持这些规则已经在主分支生效。[群聊](s3://lifekernel/data/daily_log/2026/08/24/runs/20260826T080915%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
 
@@ -70,7 +70,7 @@ x-lifekernel:
 
 - 状态: 按汤少坤的群聊陈述，写作助手相关内容已经在周末同步给刘洋，后续改为陈泽有需要时再补会；本窗口没有证据表明第一版 bug、整体流程、UI、Prompt 修改或阶段合同已经验收完成。[群聊](s3://lifekernel/data/daily_log/2026/08/24/runs/20260826T080915%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[Release 文档](s3://lifekernel/data/daily_log/2026/08/24/runs/20260826T080915%2B0800/drafts/doc__Release_0828_.md)
 - 结果或产出: 已形成一次可见的协作交接和按需补会安排；两场会议的结构化痕迹可确认会议发生，但不能恢复具体决定。[群聊](s3://lifekernel/data/daily_log/2026/08/24/runs/20260826T080915%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[日历](s3://lifekernel/data/daily_log/2026/08/24/runs/20260826T080915%2B0800/drafts/calendar.md)[妙记](s3://lifekernel/data/daily_log/2026/08/24/runs/20260826T080915%2B0800/drafts/minutes.md)
-- 待跟进: 是否需要补会由陈泽后续需要触发；写作助手真实任务验证、流程跑通、UI 与 Prompt 修改结果仍待可见证据确认。[群聊](s3://lifekernel/data/daily_log/2026/08/24/runs/20260826T080915%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[period-baseline](/episodic/2026/08/23/days/facts.md)
+- 待跟进: 是否需要补会由陈泽后续需要触发；写作助手真实任务验证、流程跑通、UI 与 Prompt 修改结果仍待可见证据确认。[群聊](s3://lifekernel/data/daily_log/2026/08/24/runs/20260826T080915%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[period-baseline](/archive/records/episodic/2026/08/23/days/facts.md)
 
 ## 主题: DeepSeek 计价异常暴露用户信任风险并形成修正 PR
 
@@ -105,13 +105,13 @@ x-lifekernel:
 
 ## 遗留事项状态
 
-- **继续 | 写作助手方案与阶段合同**: 汤少坤称周末已把相关内容同步给刘洋，并把进一步沟通改为陈泽有需要时补会；这支持协作交接继续推进，但不支持方案已通过真实任务或端到端验收。[群聊](s3://lifekernel/data/daily_log/2026/08/24/runs/20260826T080915%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[period-baseline](/episodic/2026/08/23/days/facts.md)
-- **待确认 | 写作意图合同验证与 V6 首版验收**: 当前 Release 文档快照列出写作助手 bug、整体流程、UI 和 Prompt 修改事项，但没有上一份可比快照，不能据此确认本窗口发生了状态变化。[Release 文档](s3://lifekernel/data/daily_log/2026/08/24/runs/20260826T080915%2B0800/drafts/doc__Release_0828_.md)[period-baseline](/episodic/2026/08/23/days/facts.md)
-- **继续 | Prompt 治理、运行时上下文与 Release 合入**: PR #705 继续推进文档治理和当前事实维护，但没有证据表明前述 PR #700、整合 PR #702、Release 项、数据库同步或生产验证已经完成。[群聊](s3://lifekernel/data/daily_log/2026/08/24/runs/20260826T080915%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[period-baseline](/episodic/2026/08/23/days/facts.md)
-- **待确认 | Deep Research 其他遗留**: Release 文档当前正文包含 Deep Research 搜索、TODO 等事项，但缺少可比快照，无法把它们认定为本窗口新增、完成或继续中的状态转换。[Release 文档](s3://lifekernel/data/daily_log/2026/08/24/runs/20260826T080915%2B0800/drafts/doc__Release_0828_.md)[period-baseline](/episodic/2026/08/23/days/facts.md)
-- **放弃 | 探索 DSH 是否支持 main/develop 双版本进程**: 本窗口没有重新启用该探索的证据，沿用上一日报已放弃状态。[period-baseline](/episodic/2026/08/23/days/facts.md)
-- **待确认 | Codex 额度约束**: 本窗口没有账号额度、配置调整或成本充足性的新证据。[period-baseline](/episodic/2026/08/23/days/facts.md)
-- **待确认 | 前一日报未展开的聚合遗留**: 除上述可匹配主题外，本窗口没有足以逐项核对其余遗留的新证据，不能批量宣告完成。[period-baseline](/episodic/2026/08/23/days/facts.md)
+- **继续 | 写作助手方案与阶段合同**: 汤少坤称周末已把相关内容同步给刘洋，并把进一步沟通改为陈泽有需要时补会；这支持协作交接继续推进，但不支持方案已通过真实任务或端到端验收。[群聊](s3://lifekernel/data/daily_log/2026/08/24/runs/20260826T080915%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[period-baseline](/archive/records/episodic/2026/08/23/days/facts.md)
+- **待确认 | 写作意图合同验证与 V6 首版验收**: 当前 Release 文档快照列出写作助手 bug、整体流程、UI 和 Prompt 修改事项，但没有上一份可比快照，不能据此确认本窗口发生了状态变化。[Release 文档](s3://lifekernel/data/daily_log/2026/08/24/runs/20260826T080915%2B0800/drafts/doc__Release_0828_.md)[period-baseline](/archive/records/episodic/2026/08/23/days/facts.md)
+- **继续 | Prompt 治理、运行时上下文与 Release 合入**: PR #705 继续推进文档治理和当前事实维护，但没有证据表明前述 PR #700、整合 PR #702、Release 项、数据库同步或生产验证已经完成。[群聊](s3://lifekernel/data/daily_log/2026/08/24/runs/20260826T080915%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[period-baseline](/archive/records/episodic/2026/08/23/days/facts.md)
+- **待确认 | Deep Research 其他遗留**: Release 文档当前正文包含 Deep Research 搜索、TODO 等事项，但缺少可比快照，无法把它们认定为本窗口新增、完成或继续中的状态转换。[Release 文档](s3://lifekernel/data/daily_log/2026/08/24/runs/20260826T080915%2B0800/drafts/doc__Release_0828_.md)[period-baseline](/archive/records/episodic/2026/08/23/days/facts.md)
+- **放弃 | 探索 DSH 是否支持 main/develop 双版本进程**: 本窗口没有重新启用该探索的证据，沿用上一日报已放弃状态。[period-baseline](/archive/records/episodic/2026/08/23/days/facts.md)
+- **待确认 | Codex 额度约束**: 本窗口没有账号额度、配置调整或成本充足性的新证据。[period-baseline](/archive/records/episodic/2026/08/23/days/facts.md)
+- **待确认 | 前一日报未展开的聚合遗留**: 除上述可匹配主题外，本窗口没有足以逐项核对其余遗留的新证据，不能批量宣告完成。[period-baseline](/archive/records/episodic/2026/08/23/days/facts.md)
 
 ## 零散事实
 

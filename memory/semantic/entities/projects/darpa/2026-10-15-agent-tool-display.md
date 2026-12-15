@@ -9,7 +9,7 @@ generated:
 sources:
 - resource: /archive/records/semantic/entities/projects/darpa/2026-10-15-agent-tool-display.md
   title: DARPA Agent 对话与工具展示改造记录（重写前全文）
-- resource: "/semantic/entities/projects/darpa/2026-10-16-unified-startup.md"
+- resource: "/episodic/2026/10/16/darpa-startup.md"
   title: "DARPA 统一启动、停止与沙箱依赖"
 ---
 

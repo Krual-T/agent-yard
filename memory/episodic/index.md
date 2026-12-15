@@ -1,6 +1,8 @@
-# journal
+# 一起经历过的事
 
-## 目录
+[按时间找复盘](/episodic/reviews/index.md) · [法雨的工作和周报](/episodic/fayu/index.md) · [记忆重写的缘起](/episodic/2026/12/15/mneme-rewrite.md)
+
+## 按材料查找
 
 * [days](/episodic/days/index.md)
 * [delivery](/episodic/delivery/index.md)

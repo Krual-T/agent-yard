@@ -101,7 +101,7 @@ sources:
 - 本人同意修改通用 Schema：成果用途保留必填，“成果类型”收窄并更名为“文章体裁”，未指定时允许 `null` 或省略。交付情境沿用皮书的定义，一并记录发布主体、主要读者及发布或使用场景；完整合同共七项，另外四项为研究对象与问题、研究任务、时间关系和补充要求。
 - 业务代码实际开发位置为 `fayu-dev-tsk:/home/tsk/projects/datgs/datgs-backend`，分支 `develop`。修改最初形成 Schema 提交 `a4f0fca5`、附件样例提交 `29812111` 和 Skill 清理提交 `14745ee4`。随后本人要求“取消提交，我要检查”；已在开发机原目录撤销这三项提交，`develop` 的 HEAD 回到原基线 `6f77d7c2`，全部修改和删除以未暂存工作区差异保留，新增资源和配套测试保持未跟踪，原目录四份已有 Prompt 改动保持原样。待本人检查完成再提交，不自动推送或重启服务。此前的[后端 PR1056](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1056) 未在本次操作中修改。Schema 位于 `app/modules/agent/applications/write/schemas.py:115`，类名为 `GeneralLongFormWritingIntentArtifact`；`写作意图.json` 是运行产物，没有同名独立 Schema 文件。本机 LifeKernel 保存协作规则、项目记录和审阅报告；原地修改约定见[开发流程](/semantic/entities/projects/datgs/development-workflow.md#prompt-原地修改)。
 - 本轮相关单元测试 51 项与意图阶段集成用例 5 项通过，正常 pre-commit 门禁通过。另以独立提交 `29812111` 修正基线 DOCX 测试样例的四处私有成员访问，原嵌套内容控件用例 1 项通过；解析实现与断言保持原样。未运行真实模型生成回归。
-- 11月11日讨论时，对策建议、比较分析、形势研判、产业研究仍复用旧专报意图合同。本人指出四类已经是具体体裁；助手据此撤回直接照搬通用七字段的建议，建议四类不重复收集“文章体裁”，围绕具体任务逐项敲定其余字段、描述和必填性。11月12日已按上节所述精简为五字段；原讨论的事前判断及修正见[讨论记录](/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-11--datgs-新增四体裁的写作意图边界)。
+- 11月11日讨论时，对策建议、比较分析、形势研判、产业研究仍复用旧专报意图合同。本人指出四类已经是具体体裁；助手据此撤回直接照搬通用七字段的建议，建议四类不重复收集“文章体裁”，围绕具体任务逐项敲定其余字段、描述和必填性。11月12日已按上节所述精简为五字段；原讨论的事前判断及修正见[讨论记录](/archive/records/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-11--datgs-新增四体裁的写作意图边界)。
 
 ### 写作 Skill 清理与审阅入口
 

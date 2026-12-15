@@ -35,7 +35,7 @@ sources:
   - id: minutes
     resource: s3://lifekernel/data/daily_log/2026/09/21/runs/20260922T080741%2B0800/drafts/minutes.md
   - id: period-baseline
-    resource: /episodic/2026/09/20/days/facts.md
+    resource: /archive/records/episodic/2026/09/20/days/facts.md
 x-lifekernel:
   period: day
   period_id: 2026-09-21
@@ -62,7 +62,7 @@ x-lifekernel:
 
 ### 当前状态
 
-- 状态: 相比上一窗口“代码完成声明、RAG 尚待跑通”的状态，今天补齐了文档解析服务与 RAG 的职责关系、候选解析方案和调用接口信息；本次证据仍没有端到端运行结果，不能确认 DARPA 摄取与检索链路已经跑通。[上期事实](/episodic/2026/09/20/days/facts.md) [私聊](s3://lifekernel/data/daily_log/2026/09/21/runs/20260922T080741%2B0800/drafts/p2p_%E6%8F%AD%E7%86%94%E9%98%B3.md)
+- 状态: 相比上一窗口“代码完成声明、RAG 尚待跑通”的状态，今天补齐了文档解析服务与 RAG 的职责关系、候选解析方案和调用接口信息；本次证据仍没有端到端运行结果，不能确认 DARPA 摄取与检索链路已经跑通。[上期事实](/archive/records/episodic/2026/09/20/days/facts.md) [私聊](s3://lifekernel/data/daily_log/2026/09/21/runs/20260922T080741%2B0800/drafts/p2p_%E6%8F%AD%E7%86%94%E9%98%B3.md)
 - 结果或产出: 形成了可继续实现的服务拓扑与接入线索，并通过会议和私聊将问题从“用哪个解析器”推进到“如何独立调用、如何由 RAG 组合”。[日历](s3://lifekernel/data/daily_log/2026/09/21/runs/20260922T080741%2B0800/drafts/calendar.md) [私聊](s3://lifekernel/data/daily_log/2026/09/21/runs/20260922T080741%2B0800/drafts/p2p_%E6%8F%AD%E7%86%94%E9%98%B3.md)
 - 待跟进: 用非敏感配置完成实际解析调用，再验证解析结果进入 RAG 后的分块、检索与引用链；当前材料没有记录完成验证。[私聊](s3://lifekernel/data/daily_log/2026/09/21/runs/20260922T080741%2B0800/drafts/p2p_%E6%8F%AD%E7%86%94%E9%98%B3.md)
 
@@ -77,7 +77,7 @@ x-lifekernel:
 
 ### 当前状态
 
-- 状态: 上一窗口已形成问题诊断并首次分享 PR；今天通过写作会议、文档回看和更完整的 PR 摘要，进一步明确了重构所覆盖的阶段与交付面，但模型切换任务仍显示未完成。[上期事实](/episodic/2026/09/20/days/facts.md) [任务](s3://lifekernel/data/daily_log/2026/09/21/runs/20260922T080741%2B0800/drafts/tasks.md) [开发组](s3://lifekernel/data/daily_log/2026/09/21/runs/20260922T080741%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
+- 状态: 上一窗口已形成问题诊断并首次分享 PR；今天通过写作会议、文档回看和更完整的 PR 摘要，进一步明确了重构所覆盖的阶段与交付面，但模型切换任务仍显示未完成。[上期事实](/archive/records/episodic/2026/09/20/days/facts.md) [任务](s3://lifekernel/data/daily_log/2026/09/21/runs/20260922T080741%2B0800/drafts/tasks.md) [开发组](s3://lifekernel/data/daily_log/2026/09/21/runs/20260922T080741%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
 - 结果或产出: 一份更完整的重构范围说明，把写作链职责、皮书路由、图表与引用能力、文档导出格式放进同一变更边界。[开发组](s3://lifekernel/data/daily_log/2026/09/21/runs/20260922T080741%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
 - 待跟进: 用真实写作任务核对重构后的交接、路由与导出结果；本窗口仍只有会议、文档操作和 PR 陈述，没有可独立验证的运行产物。[开发组](s3://lifekernel/data/daily_log/2026/09/21/runs/20260922T080741%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
 

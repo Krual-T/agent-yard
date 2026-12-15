@@ -38,6 +38,6 @@ sources:
 
 撤回这次升级时，在暂停写入后对 `6084ca0` 执行 `git revert -m 1`，保留其后的私人记录和回执，并从 WSL 的 `~/.local/share/moonguard/backups/kit-update-20261107.U4XQaL/` 恢复配套环境。首次迁移归档内也叫 `Moonguard/`，恢复时须另选解压目录。
 
-延伸阅读　[LifeKernel Jarvis 个人助手演进](/semantic/entities/projects/lifekernel/jarvis-assistant.md) · [Codex 基础提示词覆盖与模型目录兼容性](/semantic/concepts/codex/instruction-override.md)
+延伸阅读　[LifeKernel Jarvis 个人助手演进](/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md) · [Codex 基础提示词覆盖与模型目录兼容性](/semantic/concepts/codex/instruction-override.md)
 
 [《Moonguard 与 LifeKit 的接入和更新》的完整记录和引用](/archive/records/semantic/entities/projects/moonguard-lifekit-migration.md)

@@ -65,7 +65,7 @@ RustFS 用户服务处于 running，`http://127.0.0.1:9000/health` 返回 HTTP 2
 
 ### 1. 当前结论出现了落后于实际配置的记录
 
-[Jarvis 演进页](/semantic/entities/projects/lifekernel/jarvis-assistant.md)的“当前状态”和“下一步”仍写 v23，并声称激活链接指向 `jarvis-v23.instructions.md`。实际 `latest.instructions.md` 指向 `jarvis-v24.instructions.md`，Git 中已有 v24 发布提交 `3b55a90d`。从该页恢复助手当前行为时，会得到旧版本说明。
+[Jarvis 演进页](/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md)的“当前状态”和“下一步”仍写 v23，并声称激活链接指向 `jarvis-v23.instructions.md`。实际 `latest.instructions.md` 指向 `jarvis-v24.instructions.md`，Git 中已有 v24 发布提交 `3b55a90d`。从该页恢复助手当前行为时，会得到旧版本说明。
 
 这类问题需要核对活动配置后重写当前结论，再把仍有回顾价值的旧决定留作历史。页面日期早、状态为 draft、文件较长本身，都不构成删除依据。
 
@@ -112,7 +112,7 @@ RustFS 用户服务处于 running，`http://127.0.0.1:9000/health` 返回 HTTP 2
 
 [10 月 19 日目录复查](/semantic/methods/decisions/lifekernel-memory-model.md#目录整理复查)已经指出分组覆盖不足、后续写入没有持续落实，当时项目顶层为 21 篇。本轮看到 28 篇，LifeKernel 与 Fayu 仍集中平铺。把这两组内容归到自然主题目录，可以减少查找与共同维护的成本。
 
-部分入口重新承载了大量过程与资料：[跨对话工具报告](/semantic/concepts/codex/protocol/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md)约 9,056 行，[提问前判断记录](/semantic/entities/projects/lifekernel-pre-question-judgments.md)约 1,095 行，[AI4SS 开发 Checklist](/semantic/entities/projects/datgs/ai4ss-development-plan.md)约 933 行。长度用于定位审阅对象；整理时应按“当前结论、历史决定、操作参考、原始样本”的实际用途判断哪些内容需要独立回看。提问前判断记录的位置由活动 Prompt 明确要求，其组织方式调整需要连同消费者一起讨论。
+部分入口重新承载了大量过程与资料：[跨对话工具报告](/semantic/concepts/codex/protocol/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md)约 9,056 行，[提问前判断记录](/archive/records/semantic/entities/projects/lifekernel-pre-question-judgments.md)约 1,095 行，[AI4SS 开发 Checklist](/semantic/entities/projects/datgs/ai4ss-development-plan.md)约 933 行。长度用于定位审阅对象；整理时应按“当前结论、历史决定、操作参考、原始样本”的实际用途判断哪些内容需要独立回看。提问前判断记录的位置由活动 Prompt 明确要求，其组织方式调整需要连同消费者一起讨论。
 
 [总待办](git://lifekernel/32ac1ec8d92aa26c1920be5eda7b0c2e21ee7204/TODOS.md)中的存储迁移和 Hook 条目，仍把已实现成果、剩余迁移与真实验收悬项放在同一未完成条目中，后续恢复时需要重新读长段过程才能定位剩余工作。[技能地图](/semantic/entities/projects/lifekernel/skills-map.md)也保留了 10 月 22 日的方法入口归并建议，具体迁移尚未获批。它们适合逐主题收尾，不应在这次盘点中直接扩成新改造。
 

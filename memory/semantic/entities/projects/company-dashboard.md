@@ -15,7 +15,7 @@ sources:
   title: Fayu Service Hub（重写前全文）
 - resource: "/semantic/entities/you.md"
   title: "汤少坤"
-- resource: "/semantic/entities/projects/lifekernel-pre-question-judgments.md"
+- resource: "/semantic/methods/independent-judgment.md"
   title: "提问前判断记录"
 - resource: "/semantic/entities/projects/fayu-service-hub-inventory.md"
   title: "法雨设备与服务盘点"

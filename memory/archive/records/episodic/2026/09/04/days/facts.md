@@ -53,7 +53,7 @@ sources:
   - id: weekly-report
     resource: s3://lifekernel/data/daily_log/2026/09/04/runs/project-sources-release-20260906-0904/drafts/weekly_report.md
   - id: period-baseline
-    resource: /episodic/2026/09/03/days/facts.md
+    resource: /archive/records/episodic/2026/09/03/days/facts.md
     title: 2026-09-03 当日事实记录
 x-lifekernel:
   period: day
@@ -152,25 +152,25 @@ x-lifekernel:
 
 ## 遗留事项状态
 
-- **待确认 | 附件下载 PR #731**: 本窗口没有 PR #731 合入、部署、多环境回归或历史消息迁移的新证据。[上期事实](/episodic/2026/09/03/days/facts.md)
-- **待确认 | “不是、而是” Prompt 小实验**: 本窗口没有改前改后样本、频率统计或质量评估，也没有陈泽 Skill 材料的采用记录。[上期事实](/episodic/2026/09/03/days/facts.md)
-- **待确认 | 09-03 23:36 新 Bug**: 本窗口没有可读错误、复现条件、接单或修复记录。[上期事实](/episodic/2026/09/03/days/facts.md)
-- **继续 | 写作助手方案与阶段合同**: 前端 PR #1157 为首屏增加知识库、数据仓库和附件上传，但完整写作会话、批注链路和阶段退回合同仍未见汤少坤复验。[群聊](s3://lifekernel/data/daily_log/2026/09/04/runs/project-sources-release-20260906-0904/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[上期事实](/episodic/2026/09/03/days/facts.md)
-- **待确认 | 新会话标题 PR #715**: 本窗口没有合入、轮询适配或三类会话列表验收的新证据。[上期事实](/episodic/2026/09/03/days/facts.md)
-- **待确认 | 量化表格混合类型 PR #708**: 本窗口没有前端适配、联合验证、合入或部署的新证据。[上期事实](/episodic/2026/09/03/days/facts.md)
-- **待确认 | 设计文档治理 PR #705**: 本窗口没有评审、合并、回归或部署的新证据。[上期事实](/episodic/2026/09/03/days/facts.md)
-- **继续 | DeepSeek 计价修正 PR #706**: PR #732 的作者摘要称修复搜索额度消耗计价，但记录没有说明是否覆盖上期 DeepSeek 计价问题，也没有合入、生效或影响统计。[群聊](s3://lifekernel/data/daily_log/2026/09/04/runs/project-sources-release-20260906-0904/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[上期事实](/episodic/2026/09/03/days/facts.md)
-- **待确认 | Jarvis Wiki 图谱检索与 Prompt 冗余治理**: 本窗口没有索引同步、效果评测或治理方案的新证据。[上期事实](/episodic/2026/09/03/days/facts.md)
-- **已完成 | Prompt 国际化核心代码改造**: 上期已记录核心改造完成，本窗口没有反向状态变化；用户可见双语展示仍不能据此视为已验收。[上期事实](/episodic/2026/09/03/days/facts.md)
-- **待确认 | PR #712 实际运行验证与 Prompt 国际化展示**: 本窗口没有 DSH 进程、Skill 根目录隔离、生产运行或双语界面复核记录。[上期事实](/episodic/2026/09/03/days/facts.md)
-- **继续 | Sandbox 历史会话迁移与文件共享合同**: 本窗口暴露了项目、Thread、uploads、workspace 和 outputs 在共享语义上的实际架构冲突，但尚未形成修订 PR 或迁移验收。[群聊](s3://lifekernel/data/daily_log/2026/09/04/runs/project-sources-release-20260906-0904/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[上期事实](/episodic/2026/09/03/days/facts.md)
-- **待确认 | 数据库连接治理**: Release 中仍保留 Dify 正式部署、数据库和历史数据清理事项，但没有此前连接耗尽或部署同步故障已处理完毕的证据。[Release](s3://lifekernel/data/daily_log/2026/09/04/runs/project-sources-release-20260906-0904/drafts/release.md)[上期事实](/episodic/2026/09/03/days/facts.md)
-- **待确认 | DSH main/develop 双版本进程探索**: 本窗口没有重新启用或改变此前决定的新证据。[上期事实](/episodic/2026/09/03/days/facts.md)
-- **待确认 | Codex 额度约束及其他未展开遗留**: 本窗口没有额度 Bug 的修复、数值或有效期证据。[上期事实](/episodic/2026/09/03/days/facts.md)
-- **放弃 | 全量发现规则文件的建议**: 上期已明确放弃，本窗口没有恢复该方向的证据。[上期事实](/episodic/2026/09/03/days/facts.md)
-- **继续 | 智能对话 Excel/CSV 上传解析**: Release 快照将该事项标为完成，但本窗口没有汤少坤的联合验收；因此保留为团队状态已更新、个人验收待确认。[Release](s3://lifekernel/data/daily_log/2026/09/04/runs/project-sources-release-20260906-0904/drafts/release.md)[上期事实](/episodic/2026/09/03/days/facts.md)
-- **待确认 | 人生管理器同伴交流**: 本窗口没有与陈泽或揭熔阳继续交流人生管理系统、Skill 材料或实验结果的可见证据。[上期事实](/episodic/2026/09/03/days/facts.md)
-- **继续 | “Research，证据驱动调研”个人任务**: Release 仍把该事项列为未完成；当天重心转向 AI4SS 架构和图像理解设计，没有研究产物或验收记录。[Release](s3://lifekernel/data/daily_log/2026/09/04/runs/project-sources-release-20260906-0904/drafts/release.md)[上期事实](/episodic/2026/09/03/days/facts.md)
+- **待确认 | 附件下载 PR #731**: 本窗口没有 PR #731 合入、部署、多环境回归或历史消息迁移的新证据。[上期事实](/archive/records/episodic/2026/09/03/days/facts.md)
+- **待确认 | “不是、而是” Prompt 小实验**: 本窗口没有改前改后样本、频率统计或质量评估，也没有陈泽 Skill 材料的采用记录。[上期事实](/archive/records/episodic/2026/09/03/days/facts.md)
+- **待确认 | 09-03 23:36 新 Bug**: 本窗口没有可读错误、复现条件、接单或修复记录。[上期事实](/archive/records/episodic/2026/09/03/days/facts.md)
+- **继续 | 写作助手方案与阶段合同**: 前端 PR #1157 为首屏增加知识库、数据仓库和附件上传，但完整写作会话、批注链路和阶段退回合同仍未见汤少坤复验。[群聊](s3://lifekernel/data/daily_log/2026/09/04/runs/project-sources-release-20260906-0904/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[上期事实](/archive/records/episodic/2026/09/03/days/facts.md)
+- **待确认 | 新会话标题 PR #715**: 本窗口没有合入、轮询适配或三类会话列表验收的新证据。[上期事实](/archive/records/episodic/2026/09/03/days/facts.md)
+- **待确认 | 量化表格混合类型 PR #708**: 本窗口没有前端适配、联合验证、合入或部署的新证据。[上期事实](/archive/records/episodic/2026/09/03/days/facts.md)
+- **待确认 | 设计文档治理 PR #705**: 本窗口没有评审、合并、回归或部署的新证据。[上期事实](/archive/records/episodic/2026/09/03/days/facts.md)
+- **继续 | DeepSeek 计价修正 PR #706**: PR #732 的作者摘要称修复搜索额度消耗计价，但记录没有说明是否覆盖上期 DeepSeek 计价问题，也没有合入、生效或影响统计。[群聊](s3://lifekernel/data/daily_log/2026/09/04/runs/project-sources-release-20260906-0904/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[上期事实](/archive/records/episodic/2026/09/03/days/facts.md)
+- **待确认 | Jarvis Wiki 图谱检索与 Prompt 冗余治理**: 本窗口没有索引同步、效果评测或治理方案的新证据。[上期事实](/archive/records/episodic/2026/09/03/days/facts.md)
+- **已完成 | Prompt 国际化核心代码改造**: 上期已记录核心改造完成，本窗口没有反向状态变化；用户可见双语展示仍不能据此视为已验收。[上期事实](/archive/records/episodic/2026/09/03/days/facts.md)
+- **待确认 | PR #712 实际运行验证与 Prompt 国际化展示**: 本窗口没有 DSH 进程、Skill 根目录隔离、生产运行或双语界面复核记录。[上期事实](/archive/records/episodic/2026/09/03/days/facts.md)
+- **继续 | Sandbox 历史会话迁移与文件共享合同**: 本窗口暴露了项目、Thread、uploads、workspace 和 outputs 在共享语义上的实际架构冲突，但尚未形成修订 PR 或迁移验收。[群聊](s3://lifekernel/data/daily_log/2026/09/04/runs/project-sources-release-20260906-0904/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[上期事实](/archive/records/episodic/2026/09/03/days/facts.md)
+- **待确认 | 数据库连接治理**: Release 中仍保留 Dify 正式部署、数据库和历史数据清理事项，但没有此前连接耗尽或部署同步故障已处理完毕的证据。[Release](s3://lifekernel/data/daily_log/2026/09/04/runs/project-sources-release-20260906-0904/drafts/release.md)[上期事实](/archive/records/episodic/2026/09/03/days/facts.md)
+- **待确认 | DSH main/develop 双版本进程探索**: 本窗口没有重新启用或改变此前决定的新证据。[上期事实](/archive/records/episodic/2026/09/03/days/facts.md)
+- **待确认 | Codex 额度约束及其他未展开遗留**: 本窗口没有额度 Bug 的修复、数值或有效期证据。[上期事实](/archive/records/episodic/2026/09/03/days/facts.md)
+- **放弃 | 全量发现规则文件的建议**: 上期已明确放弃，本窗口没有恢复该方向的证据。[上期事实](/archive/records/episodic/2026/09/03/days/facts.md)
+- **继续 | 智能对话 Excel/CSV 上传解析**: Release 快照将该事项标为完成，但本窗口没有汤少坤的联合验收；因此保留为团队状态已更新、个人验收待确认。[Release](s3://lifekernel/data/daily_log/2026/09/04/runs/project-sources-release-20260906-0904/drafts/release.md)[上期事实](/archive/records/episodic/2026/09/03/days/facts.md)
+- **待确认 | 人生管理器同伴交流**: 本窗口没有与陈泽或揭熔阳继续交流人生管理系统、Skill 材料或实验结果的可见证据。[上期事实](/archive/records/episodic/2026/09/03/days/facts.md)
+- **继续 | “Research，证据驱动调研”个人任务**: Release 仍把该事项列为未完成；当天重心转向 AI4SS 架构和图像理解设计，没有研究产物或验收记录。[Release](s3://lifekernel/data/daily_log/2026/09/04/runs/project-sources-release-20260906-0904/drafts/release.md)[上期事实](/archive/records/episodic/2026/09/03/days/facts.md)
 
 ## 数据覆盖与缺口
 

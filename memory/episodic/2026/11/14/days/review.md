@@ -28,7 +28,7 @@ sources:
   title: "河海硕士学业与蓝藻项目规划"
 - resource: "/semantic/entities/projects/cyanobacteria-water-bloom-vision.md"
   title: "蓝藻水华视觉识别项目总览"
-- resource: "/semantic/entities/projects/lifekernel-pre-question-judgments.md"
+- resource: "/semantic/methods/independent-judgment.md"
   title: "提问前判断记录"
 - resource: "/semantic/entities/projects/cyanobacteria/data/labels-and-versions.md"
   title: "蓝藻数据、标签与版本"
@@ -52,6 +52,6 @@ MBAUNet完整训练结束后，沿用V1二值标签和896中心ROI，按验证�
 
 少坤预计11月21日前写开题报告。他发现无、轻度、重度三档在实践中容易判得不一致，推荐五级。研究围绕分类与分割MAE、二值数据集再层次化展开。他觉得把层次化标注和自适应模型选择直接并列进题名限制太多。开题应讲研究问题、拟研究内容和路线，实践演变留给毕业论文。第二项还需讲清比较方法、评价依据和独立贡献。
 
-延伸阅读　[MBAUNet 的 V1 RGB 迁移实验](/semantic/entities/projects/cyanobacteria/experiments/mbaunet-v1.md) · [SAM 3 蓝藻重标注试验](/semantic/entities/projects/cyanobacteria/experiments/sam3-v1-pilot.md) · [蓝藻水华、均匀绿水与分割标注口径](/semantic/concepts/computer-vision/bloom-definition-and-labeling.md) · [蓝藻标注工作台上线与分类复核历史（11月13—22日）](/semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md)
+延伸阅读　[MBAUNet 的 V1 RGB 迁移实验](/semantic/entities/projects/cyanobacteria/experiments/mbaunet-v1.md) · [SAM 3 蓝藻重标注试验](/semantic/entities/projects/cyanobacteria/experiments/sam3-v1-pilot.md) · [蓝藻水华、均匀绿水与分割标注口径](/semantic/concepts/computer-vision/bloom-definition-and-labeling.md) · [蓝藻标注工作台上线与分类复核历史（11月13—22日）](/episodic/2026/11/13/cyanobacteria-workspace-20261113-22.md)
 
 [《2026-11-14 复盘准备：从低分样本追到标注口径，收拢开题主线》的完整记录与原始材料](/archive/records/episodic/2026/11/14/days/review.md)

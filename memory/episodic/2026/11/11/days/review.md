@@ -34,13 +34,13 @@ sources:
   title: "小红书收藏精选：AI 写作、Agent 与 Linux 工具"
 - resource: "/semantic/entities/projects/private-favorites-library.md"
   title: "私人收藏库与小红书增量续存"
-- resource: "/semantic/entities/projects/lifekernel/periodic-review/experience-feedback.md"
+- resource: "/semantic/methods/review.md"
   title: "周期复盘体验与分析反馈"
 - resource: "/semantic/entities/you.md"
   title: "汤少坤"
 - resource: "/episodic/2026/11/12/experiments/cyanobacteria/classification/morphology-v2-diagnosis.md"
   title: "蓝藻分类 MAE v2 上限与低收益诊断"
-- resource: "/semantic/entities/projects/lifekernel-pre-question-judgments.md"
+- resource: "/semantic/methods/independent-judgment.md"
   title: "提问前判断记录"
 ---
 

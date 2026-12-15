@@ -29,7 +29,7 @@ sources:
   - id: raw-group-datgs
     resource: s3://lifekernel/data/daily_log/2026/08/26/runs/20260827T080650%2B0800/raw/raw_group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.json
   - id: period-baseline
-    resource: /episodic/2026/08/25/days/facts.md
+    resource: /archive/records/episodic/2026/08/25/days/facts.md
     title: 2026-08-25 当日事实记录
 x-lifekernel:
   period: day
@@ -57,7 +57,7 @@ x-lifekernel:
 
 ### 当前状态
 
-- 状态: 飞书群聊中，汤少坤已分别确认 PR #710 和 PR #712 合入；前一日仍在讨论的 `runtime_language`、双版本 Prompt/Skill 和取消 Assistant 输出投影已进入合入状态，应用生命周期与 Skill 根目录资源干扰也形成后续修复。[原始群聊](s3://lifekernel/data/daily_log/2026/08/26/runs/20260827T080650%2B0800/raw/raw_group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.json)[period-baseline](/episodic/2026/08/25/days/facts.md)
+- 状态: 飞书群聊中，汤少坤已分别确认 PR #710 和 PR #712 合入；前一日仍在讨论的 `runtime_language`、双版本 Prompt/Skill 和取消 Assistant 输出投影已进入合入状态，应用生命周期与 Skill 根目录资源干扰也形成后续修复。[原始群聊](s3://lifekernel/data/daily_log/2026/08/26/runs/20260827T080650%2B0800/raw/raw_group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.json)[period-baseline](/archive/records/episodic/2026/08/25/days/facts.md)
 - 结果或产出: 形成两个已确认合入的 PR；其中 PR #710 覆盖双语资源与语言路由，PR #712 覆盖整套后端进程生命周期、项目容器归属、Skill 语言目录隔离、资源自包含、旧脚本清理、事故记录和相关回归测试。[群聊](s3://lifekernel/data/daily_log/2026/08/26/runs/20260827T080650%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[原始群聊](s3://lifekernel/data/daily_log/2026/08/26/runs/20260827T080650%2B0800/raw/raw_group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.json)
 - 待跟进: 当前证据没有部署或生产环境验证；仍需在实际运行中确认统一启停不会误管其他项目进程、双语资源不会漂移、Skill 构建与文件引用保持稳定。揭熔阳提出的规则文件动态发现与 `AGENTS.team.md` 维护方式也尚未形成可见决定。[群聊](s3://lifekernel/data/daily_log/2026/08/26/runs/20260827T080650%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
 
@@ -71,7 +71,7 @@ x-lifekernel:
 
 ### 当前状态
 
-- 状态: 前一日报记录的“2026-08-26 晚跑通”目标没有获得本窗口内可见的完成或验收证据；14:20 的 Release 当前快照仍将整体流程跑通列为未完成，但没有可比快照，不能据此确定当天具体进展。[Release 文档](s3://lifekernel/data/daily_log/2026/08/26/runs/20260827T080650%2B0800/drafts/doc__Release_0828_.md)[period-baseline](/episodic/2026/08/25/days/facts.md)
+- 状态: 前一日报记录的“2026-08-26 晚跑通”目标没有获得本窗口内可见的完成或验收证据；14:20 的 Release 当前快照仍将整体流程跑通列为未完成，但没有可比快照，不能据此确定当天具体进展。[Release 文档](s3://lifekernel/data/daily_log/2026/08/26/runs/20260827T080650%2B0800/drafts/doc__Release_0828_.md)[period-baseline](/archive/records/episodic/2026/08/25/days/facts.md)
 - 结果或产出: 写作助手首版范围与质量问题集中在一份 Release 清单中，另有一项“证据驱动调研”进入汤少坤的个人任务记录；本窗口没有证明两者已经执行完成。[Release 文档](s3://lifekernel/data/daily_log/2026/08/26/runs/20260827T080650%2B0800/drafts/doc__Release_0828_.md)[任务](s3://lifekernel/data/daily_log/2026/08/26/runs/20260827T080650%2B0800/drafts/tasks.md)
 - 待跟进: 核对写作助手是否已经完成端到端跑通和首版验收，明确通用、专报、皮书与配置权限的实际首版边界；个人任务中的“证据驱动调研”仍需后续拆解或执行证据。[Release 文档](s3://lifekernel/data/daily_log/2026/08/26/runs/20260827T080650%2B0800/drafts/doc__Release_0828_.md)[任务](s3://lifekernel/data/daily_log/2026/08/26/runs/20260827T080650%2B0800/drafts/tasks.md)
 
@@ -120,17 +120,17 @@ x-lifekernel:
 
 ## 遗留事项状态
 
-- **待确认 | 量化表格混合类型 PR #708**: 本窗口没有 PR #708 的前端适配、联合验证、合入或部署记录，不能沿用上一日的“等待前端适配”作为已确认当前状态。[period-baseline](/episodic/2026/08/25/days/facts.md)
-- **继续 | 写作助手方案与阶段合同**: 14:20 的 Release 当前快照仍将整体流程跑通、首版 bug、UI、Prompt 调整及首版范围列为未完成；本窗口没有刘洋或汤少坤的完成验收记录。[Release 文档](s3://lifekernel/data/daily_log/2026/08/26/runs/20260827T080650%2B0800/drafts/doc__Release_0828_.md)[period-baseline](/episodic/2026/08/25/days/facts.md)
-- **待确认 | 设计文档治理 PR #705**: 本窗口没有 PR #705 的评审、合并、回归或部署记录。[period-baseline](/episodic/2026/08/25/days/facts.md)
-- **待确认 | DeepSeek 计价修正 PR #706**: 本窗口没有 PR #706 的合并、生效、影响统计或用户补救记录。[period-baseline](/episodic/2026/08/25/days/facts.md)
-- **待确认 | Jarvis Wiki 图谱检索与 Prompt 冗余治理**: 本窗口的人生管理器交流不能证明上一日进入任务队列的 Wiki 图谱检索和 Prompt 冗余治理继续执行；没有逐项完成、放弃或延期证据。[period-baseline](/episodic/2026/08/25/days/facts.md)
-- **完成 | Prompt 国际化核心代码改造**: PR #710 已由汤少坤在群聊中确认合入，覆盖统一语言链路、双版本 Prompt/Skill、取消 Assistant 输出投影及相关回归测试；PR #712 进一步隔离 Skill 语言目录资源。当前证据不证明生产部署，但上一日定义的核心代码改造已形成合入闭环。[群聊](s3://lifekernel/data/daily_log/2026/08/26/runs/20260827T080650%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[原始群聊](s3://lifekernel/data/daily_log/2026/08/26/runs/20260827T080650%2B0800/raw/raw_group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.json)[period-baseline](/episodic/2026/08/25/days/facts.md)
-- **继续 | Prompt 国际化的用户可见展示问题**: 当前 Release 快照仍在汤少坤名下列出 modal 中英文不分，以及文件路径 code 节点缺失和链接表达问题；没有修复或验收记录。[Release 文档](s3://lifekernel/data/daily_log/2026/08/26/runs/20260827T080650%2B0800/drafts/doc__Release_0828_.md)[period-baseline](/episodic/2026/08/25/days/facts.md)
-- **待确认 | Sandbox 历史会话迁移与前端文件链接兼容**: PR #710 陈述已收敛 Sandbox 业务路径并保留 Workspace API 合同，但本窗口没有逐项说明上一日遗留的历史会话迁移与前端文件链接是否已经完成。[群聊](s3://lifekernel/data/daily_log/2026/08/26/runs/20260827T080650%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[period-baseline](/episodic/2026/08/25/days/facts.md)
-- **继续 | 数据库连接治理**: PR #712 包含 PostgreSQL 连接耗尽事故记录和应用生命周期统一，但本窗口没有连接重新出现原因、释放路径、连接池修复或生产验证，不能认定连接问题已经解决。[群聊](s3://lifekernel/data/daily_log/2026/08/26/runs/20260827T080650%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[period-baseline](/episodic/2026/08/25/days/facts.md)
-- **待确认 | DSH main/develop 双版本进程探索**: 上一日报将其标为放弃，本窗口没有重新启用或继续维持放弃决定的新证据，因此当前只能待确认。[period-baseline](/episodic/2026/08/25/days/facts.md)
-- **待确认 | Codex 额度约束及其他未展开遗留**: 本窗口没有账号额度、配置调整或足以逐项核对其余聚合遗留的新证据。[period-baseline](/episodic/2026/08/25/days/facts.md)
+- **待确认 | 量化表格混合类型 PR #708**: 本窗口没有 PR #708 的前端适配、联合验证、合入或部署记录，不能沿用上一日的“等待前端适配”作为已确认当前状态。[period-baseline](/archive/records/episodic/2026/08/25/days/facts.md)
+- **继续 | 写作助手方案与阶段合同**: 14:20 的 Release 当前快照仍将整体流程跑通、首版 bug、UI、Prompt 调整及首版范围列为未完成；本窗口没有刘洋或汤少坤的完成验收记录。[Release 文档](s3://lifekernel/data/daily_log/2026/08/26/runs/20260827T080650%2B0800/drafts/doc__Release_0828_.md)[period-baseline](/archive/records/episodic/2026/08/25/days/facts.md)
+- **待确认 | 设计文档治理 PR #705**: 本窗口没有 PR #705 的评审、合并、回归或部署记录。[period-baseline](/archive/records/episodic/2026/08/25/days/facts.md)
+- **待确认 | DeepSeek 计价修正 PR #706**: 本窗口没有 PR #706 的合并、生效、影响统计或用户补救记录。[period-baseline](/archive/records/episodic/2026/08/25/days/facts.md)
+- **待确认 | Jarvis Wiki 图谱检索与 Prompt 冗余治理**: 本窗口的人生管理器交流不能证明上一日进入任务队列的 Wiki 图谱检索和 Prompt 冗余治理继续执行；没有逐项完成、放弃或延期证据。[period-baseline](/archive/records/episodic/2026/08/25/days/facts.md)
+- **完成 | Prompt 国际化核心代码改造**: PR #710 已由汤少坤在群聊中确认合入，覆盖统一语言链路、双版本 Prompt/Skill、取消 Assistant 输出投影及相关回归测试；PR #712 进一步隔离 Skill 语言目录资源。当前证据不证明生产部署，但上一日定义的核心代码改造已形成合入闭环。[群聊](s3://lifekernel/data/daily_log/2026/08/26/runs/20260827T080650%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[原始群聊](s3://lifekernel/data/daily_log/2026/08/26/runs/20260827T080650%2B0800/raw/raw_group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.json)[period-baseline](/archive/records/episodic/2026/08/25/days/facts.md)
+- **继续 | Prompt 国际化的用户可见展示问题**: 当前 Release 快照仍在汤少坤名下列出 modal 中英文不分，以及文件路径 code 节点缺失和链接表达问题；没有修复或验收记录。[Release 文档](s3://lifekernel/data/daily_log/2026/08/26/runs/20260827T080650%2B0800/drafts/doc__Release_0828_.md)[period-baseline](/archive/records/episodic/2026/08/25/days/facts.md)
+- **待确认 | Sandbox 历史会话迁移与前端文件链接兼容**: PR #710 陈述已收敛 Sandbox 业务路径并保留 Workspace API 合同，但本窗口没有逐项说明上一日遗留的历史会话迁移与前端文件链接是否已经完成。[群聊](s3://lifekernel/data/daily_log/2026/08/26/runs/20260827T080650%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[period-baseline](/archive/records/episodic/2026/08/25/days/facts.md)
+- **继续 | 数据库连接治理**: PR #712 包含 PostgreSQL 连接耗尽事故记录和应用生命周期统一，但本窗口没有连接重新出现原因、释放路径、连接池修复或生产验证，不能认定连接问题已经解决。[群聊](s3://lifekernel/data/daily_log/2026/08/26/runs/20260827T080650%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[period-baseline](/archive/records/episodic/2026/08/25/days/facts.md)
+- **待确认 | DSH main/develop 双版本进程探索**: 上一日报将其标为放弃，本窗口没有重新启用或继续维持放弃决定的新证据，因此当前只能待确认。[period-baseline](/archive/records/episodic/2026/08/25/days/facts.md)
+- **待确认 | Codex 额度约束及其他未展开遗留**: 本窗口没有账号额度、配置调整或足以逐项核对其余聚合遗留的新证据。[period-baseline](/archive/records/episodic/2026/08/25/days/facts.md)
 
 ## 数据覆盖与缺口
 

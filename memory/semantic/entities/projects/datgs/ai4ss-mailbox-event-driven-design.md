@@ -39,6 +39,6 @@ sources:
 
 [仓库记录《开发机origin/develop固定基线；本设计核查的Session、Mailbox、运行协调、仓储及测试》](git://datgs-backend/f336d72d88bcda778cacf744faed5b577bfbaf3b) · [仓库记录《2026-11-04事件驱动接续实现；关停准备清理、原子收尾及真实PG/Redis测试》](git://datgs-backend/995ea6f45c5c970c1844bf6fba169dd318d4f526)
 
-延伸阅读　[LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki](/semantic/entities/projects/lifekernel/wiki-retrieval-runtime.md) · [AI4SS 前端页面与组件约定](/semantic/entities/projects/datgs/ai4ss-frontend-components.md)
+延伸阅读　[LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki](/archive/records/semantic/entities/projects/lifekernel/wiki-retrieval-runtime.md) · [AI4SS 前端页面与组件约定](/semantic/entities/projects/datgs/ai4ss-frontend-components.md)
 
 [《AI4SS 消息盒子按轮次接续设计》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/ai4ss-mailbox-event-driven-design.md)

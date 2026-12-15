@@ -13,7 +13,7 @@ generated:
 sources:
 - resource: /archive/records/episodic/2026/11/24/days/daily-weekly-catch-up.md
   title: 截至11月24日的日周合看：最近做了什么，哪几道坎反复出现（重写前全文）
-- resource: "/semantic/entities/life/2026-10-18-weekly-review.md"
+- resource: "/episodic/2026/10/18/personal-review.md"
   title: "2026-10-18 周复盘：收获很多，仍然累，但压力在减轻"
 - resource: "/episodic/2026/11/06/days/review.md"
   title: "2026-11-06 复盘：规范化目标、Skill协作与交付前提"
@@ -23,29 +23,29 @@ sources:
   title: "2026-W45 周复盘：明确问题与验收依据"
 - resource: "/episodic/weeks/2026/2026-W46/review.md"
   title: "2026-W46 周复盘：从模型结果追到标签，把协作要求落实到动手前"
-- resource: "/semantic/entities/projects/lifekernel/periodic-review/experience-feedback.md"
+- resource: "/semantic/methods/review.md"
   title: "周期复盘体验与分析反馈"
 - resource: "/semantic/entities/projects/codex-yard/independent-scheduling.md"
   title: "Codex Yard 独立定时任务"
-- resource: "/episodic/weeks/2026/2026-W39/analysis.md"
+- resource: "/episodic/weeks/2026/2026-W39.md"
   title: "2026-W39 周分析"
 - resource: "/semantic/entities/projects/lifekernel/periodic-review/implementation-history.md"
   title: "周期复盘实施与旧采集流程历史"
-- resource: "/semantic/entities/projects/fayu/weekly-2026-10-19.md"
+- resource: "/episodic/2026/10/19/fayu-weekly.md"
   title: "Fayu 周报正文：2026-10-19 当周"
-- resource: "/semantic/entities/projects/fayu/weekly-2026-10-26.md"
+- resource: "/episodic/2026/10/26/fayu-weekly.md"
   title: "Fayu 周报：2026-10-26 当周"
-- resource: "/semantic/entities/projects/fayu/weekly-2026-11-02.md"
+- resource: "/episodic/2026/11/02/fayu-weekly.md"
   title: "Fayu 周报：2026-11-02 当周"
-- resource: "/semantic/entities/projects/fayu/weekly-2026-11-09.md"
+- resource: "/episodic/2026/11/09/fayu-weekly.md"
   title: "Fayu 周报：2026-11-09 当周"
-- resource: "/semantic/entities/projects/fayu/weekly-2026-11-16.md"
+- resource: "/episodic/2026/11/16/fayu-weekly.md"
   title: "Fayu 周报：2026-11-16 当周"
-- resource: "/episodic/2026/09/26/days/analysis.md"
+- resource: "/episodic/2026/09/26.md"
   title: "2026-09-26 当日分析"
 - resource: "/episodic/2026/10/02/days/reflection.md"
   title: "2026-10-02 本人复盘补充"
-- resource: "/episodic/2026/10/04/days/analysis.md"
+- resource: "/episodic/2026/10/04.md"
   title: "2026-10-04：帮忙查清解析链路，蓝藻增强继续准备"
 - resource: "/episodic/2026/10/09/days/reflection.md"
   title: "2026-10-09 本人复盘补充"
@@ -73,7 +73,7 @@ sources:
   title: "蓝藻分类 v1.1.2：NIMA 原图重训"
 - resource: "/episodic/2026/11/24/experiments/cyanobacteria-185-losses-validation.md"
   title: "185张五级分割的三组损失与日期留出验证"
-- resource: "/semantic/entities/projects/lifekernel-pre-question-judgments.md"
+- resource: "/semantic/methods/independent-judgment.md"
   title: "提问前判断记录"
 ---
 
@@ -97,6 +97,6 @@ W40至W47都缺正式周稿，W45聊过，W46有准备稿。10月18日另做过�
 
 少坤也和蛋炒饭看《繁花》《魅影神捕》，去景枫、金鹰逛街。她的ReID项目由她主导，少坤提出蒸馏路线、要求对齐官方基线，助手跑实验。他愿意一直帮。我想从一次具体的帮忙聊起，听听那一步她想自己试、一起想，还是请他动手。
 
-延伸阅读　[蓝藻标注工作台上线与分类复核历史（11月13—22日）](/semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md) · [AI4SS 原文入库缺少检索投影的恢复记录](/semantic/entities/projects/datgs/knowledge-base-v2/original-index-recovery-20261124.md) · [person-reid 行人重识别项目](/semantic/entities/projects/person-reid.md) · [2026-11-24 复盘准备：明确评价取舍，接手知识构建](/episodic/2026/11/24/days/review.md)
+延伸阅读　[蓝藻标注工作台上线与分类复核历史（11月13—22日）](/episodic/2026/11/13/cyanobacteria-workspace-20261113-22.md) · [AI4SS 原文入库缺少检索投影的恢复记录](/episodic/2026/11/24/ai4ss-index.md) · [person-reid 行人重识别项目](/semantic/entities/projects/person-reid.md) · [2026-11-24 复盘准备：明确评价取舍，接手知识构建](/episodic/2026/11/24/days/review.md)
 
 [《截至11月24日的日周合看：最近做了什么，哪几道坎反复出现》的完整记录与原始材料](/archive/records/episodic/2026/11/24/days/daily-weekly-catch-up.md)

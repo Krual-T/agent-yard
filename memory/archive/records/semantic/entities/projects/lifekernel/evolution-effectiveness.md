@@ -45,7 +45,7 @@ sources:
 
 2026-08-26 00:48（北京时间），汤少坤在原会话中明确提出：“也不用定时自进化”，希望建立可量化的规则，通过本人的感知讨论迭代方向，再以量化结果作为参考，例如约定三天或一周看数据变化，并说明先从量化开始。00:52 又提出，每个改进作为一个 `item:dict` 可视化展示。[原始会话](conversation://codex/01a0369a-9458-7321-913b-178dd8056583)
 
-因此本轮的评估标准是：能否让具体反馈产生可观察的变化，并在后续讨论中提供可用的数据与决定。取消周期能力扫描符合当时的明确选择，不能把未运行自动扫描作为失败证据。能力的长期定位仍见 [LifeKernel](/semantic/entities/projects/lifekernel.md)，Prompt 演进背景见 [Jarvis 个人助手演进](/semantic/entities/projects/lifekernel/jarvis-assistant.md)。
+因此本轮的评估标准是：能否让具体反馈产生可观察的变化，并在后续讨论中提供可用的数据与决定。取消周期能力扫描符合当时的明确选择，不能把未运行自动扫描作为失败证据。能力的长期定位仍见 [LifeKernel](/semantic/entities/projects/lifekernel.md)，Prompt 演进背景见 [Jarvis 个人助手演进](/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md)。
 
 ## 已发生的作用与缺口
 

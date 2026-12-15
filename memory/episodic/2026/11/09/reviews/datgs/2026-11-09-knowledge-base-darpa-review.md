@@ -35,6 +35,6 @@ sources:
 
 DARPA 另有 URL 输入、图片及扫描件 OCR、音频转录、取消处理、分块预览和历史回退、逐请求混合检索及重排等能力。DATGS 部分更新会整体替换子配置，并增加研究空间权限、会话和计算成果收藏、原件分析及编辑器。真实资料的检索覆盖、引用完整性、生成质量与恢复效果仍需同批对照。
 
-延伸阅读　[DATGS 知识库 v2](/semantic/entities/projects/datgs/knowledge-base-v2.md) · [DATGS Wiki 的生成链路、并发与冲突](/semantic/entities/projects/datgs/knowledge-base-v2/wiki-generation-and-concurrency.md) · [后续三项P2修复、验证和两仓PR普通合入记录](/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md)
+延伸阅读　[DATGS 知识库 v2](/semantic/entities/projects/datgs/knowledge-base-v2.md) · [DATGS Wiki 的生成链路、并发与冲突](/semantic/entities/projects/datgs/knowledge-base-v2/wiki-generation-and-concurrency.md) · [后续三项P2修复、验证和两仓PR普通合入记录](/episodic/2026/11/06/datgs-delivery.md)
 
 [《DATGS 知识库 v2 与 DARPA 的能力审阅（2026-11-09）》的完整记录与原始材料](/archive/records/episodic/2026/11/09/reviews/datgs/2026-11-09-knowledge-base-darpa-review.md)

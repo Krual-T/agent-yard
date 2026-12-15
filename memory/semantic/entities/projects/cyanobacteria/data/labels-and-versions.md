@@ -15,7 +15,7 @@ generated:
 sources:
 - resource: /archive/records/semantic/entities/projects/cyanobacteria/data/labels-and-versions.md
   title: 蓝藻数据、标签与版本（重写前全文）
-- resource: "/semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md"
+- resource: "/episodic/2026/11/13/cyanobacteria-workspace-20261113-22.md"
   title: "蓝藻标注工作台上线与分类复核历史（11月13—22日）"
 - resource: "/semantic/entities/projects/cyanobacteria/experiments/classification-v111-e0.md"
   title: "蓝藻分类 v1.1.1：人工复核后的 E0 重训"
@@ -61,7 +61,7 @@ sources:
   title: "蓝藻标注工作台：多人协作"
 - resource: "/semantic/entities/projects/cyanobacteria/segmentation.md"
   title: "蓝藻分割研究"
-- resource: "/semantic/entities/projects/cyanobacteria/data/sample-inventory-20261109.md"
+- resource: "/episodic/2026/11/09/cyanobacteria-sample-inventory-20261109.md"
   title: "2026-11-09 蓝藻原图样本导入与盘点"
 ---
 

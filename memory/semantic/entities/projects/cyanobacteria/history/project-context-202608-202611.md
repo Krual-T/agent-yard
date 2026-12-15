@@ -43,7 +43,7 @@ sources:
   title: "河海硕士学业与蓝藻项目规划"
 - resource: "/semantic/entities/projects/cyanobacteria/history/classification-morphology-v2.md"
   title: "蓝藻旧形态分类 MAE v2：协议与历史结果"
-- resource: "/semantic/entities/projects/cyanobacteria/data/sample-inventory-20261109.md"
+- resource: "/episodic/2026/11/09/cyanobacteria-sample-inventory-20261109.md"
   title: "2026-11-09 蓝藻原图样本导入与盘点"
 - resource: "/episodic/2026/10/20/days/reflection.md"
   title: "2026-10-20 本人复盘补充"
@@ -51,9 +51,9 @@ sources:
   title: "蓝藻水华视觉识别项目总览"
 - resource: "/semantic/entities/projects/cyanobacteria/data/labels-and-versions.md"
   title: "蓝藻数据、标签与版本"
-- resource: "/semantic/entities/projects/cyanobacteria/annotation/history/terra-reassessment-20261104.md"
+- resource: "/episodic/2026/11/04/cyanobacteria-terra-reassessment-20261104.md"
   title: "蓝藻待重评：Terra 复核与反光两阶段试验"
-- resource: "/semantic/entities/projects/cyanobacteria/annotation/history/color-partition-20261030.md"
+- resource: "/episodic/2026/10/30/cyanobacteria-color-partition-20261030.md"
   title: "蓝藻颜色分区：8 张随机原图小试"
 - resource: "/episodic/2026/10/15/experiments/cyanobacteria/segmentation/MAE_V2_ORIGINAL_TEST_20261015.md"
   title: "MAE 在 V2 原图测试集上的表现"
@@ -107,6 +107,6 @@ V1逐图随机划分下，RecepNet 迁移的验证 mIoU 为0.8803，低于直接
 
 [对话《编写蓝藻标注转换专利交底书，并明确方案可拓展多个等级》](conversation://codex/01a1c438-5cfd-7ca3-b9ca-ff83d2836c4b)
 
-延伸阅读　[整组转T、审核Agent工具及11月10日历史重改与扁平界面已上线7860](/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md) · [蓝藻标注转换专利V0.6交底要素与授权案例](/semantic/entities/projects/cyanobacteria/patent/20261112-%E4%BA%A4%E5%BA%95%E8%A6%81%E7%B4%A0%E4%B8%8E%E6%8E%88%E6%9D%83%E6%A1%88%E4%BE%8B.md) · [蓝藻多级标注转换专利V0.5真实性与技术交底复核](/semantic/entities/projects/cyanobacteria/patent/20261112-V0.5%E5%A4%8D%E6%A0%B8%E6%8A%A5%E5%91%8A.md) · [蓝藻标注工作台上线与分类复核历史（11月13—22日）](/semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md)
+延伸阅读　[整组转T、审核Agent工具及11月10日历史重改与扁平界面已上线7860](/episodic/2026/11/02/cyanobacteria-luna-workbench-20261102-10.md) · [蓝藻标注转换专利V0.6交底要素与授权案例](/semantic/entities/projects/cyanobacteria/patent/20261112-%E4%BA%A4%E5%BA%95%E8%A6%81%E7%B4%A0%E4%B8%8E%E6%8E%88%E6%9D%83%E6%A1%88%E4%BE%8B.md) · [蓝藻多级标注转换专利V0.5真实性与技术交底复核](/semantic/entities/projects/cyanobacteria/patent/20261112-V0.5%E5%A4%8D%E6%A0%B8%E6%8A%A5%E5%91%8A.md) · [蓝藻标注工作台上线与分类复核历史（11月13—22日）](/episodic/2026/11/13/cyanobacteria-workspace-20261113-22.md)
 
 [《蓝藻项目背景与阶段记录（2026年8—11月）》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/history/project-context-202608-202611.md)

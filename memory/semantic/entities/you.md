@@ -45,7 +45,7 @@ sources:
   title: "DATGS 知识库 v2：11月设计讨论与判断依据"
 - resource: "/semantic/concepts/agents/human-collaboration/development-handoffs.md"
   title: "开发协作中怎样说明改动、传递设计理由并支持接手"
-- resource: "/semantic/entities/projects/lifekernel-pre-question-judgments.md"
+- resource: "/semantic/methods/independent-judgment.md"
   title: "提问前判断记录"
 - resource: "/semantic/entities/projects/cyanobacteria/experiments/deeplab-v13-20261124.md"
   title: "DeepLab五级分割156张重训与v1.3覆盖"

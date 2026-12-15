@@ -23,7 +23,7 @@ sources:
   title: "蓝藻分类 E0 失败场景与过拟合分析"
 - resource: "/semantic/entities/projects/cyanobacteria/data/labels-and-versions.md"
   title: "蓝藻数据、标签与版本"
-- resource: "/semantic/entities/projects/lifekernel-pre-question-judgments.md"
+- resource: "/semantic/methods/independent-judgment.md"
   title: "提问前判断记录"
 - resource: "/semantic/entities/projects/cyanobacteria/severity-research.md"
   title: "蓝藻水华严重程度的研究问题"

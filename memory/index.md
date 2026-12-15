@@ -24,4 +24,4 @@ okf_version: "0.3"
 
 [少坤为什么希望改名](episodic/2026/12/15/device-names.md) · [给多用途设备命名](semantic/methods/name-devices.md)
 
-[原 Wiki 导航](/semantic/index.md)
+[我现在的认识](/semantic/index.md) · [一起经历过的事](/episodic/index.md)

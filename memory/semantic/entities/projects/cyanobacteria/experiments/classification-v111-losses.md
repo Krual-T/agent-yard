@@ -29,6 +29,6 @@ CE＋RPS和SORD两项均优于E0。SLACE降低了Macro-MAE，F1略低。CE＋期
 
 固定分数的控制实验中，偏置学习率1e-3取得最低Macro-MAE。端到端追加对照按少坤要求停在第5轮，F1为33.0049%，Macro-MAE为0.602742，尚未进入骨干解冻阶段。
 
-延伸阅读　[蓝藻分类 v1.1.1：NIMA 三场景专家、pooled 与路由](/semantic/entities/projects/cyanobacteria/experiments/classification-v111-nima-experts.md) · [提问前判断记录](/semantic/entities/projects/lifekernel-pre-question-judgments.md)
+延伸阅读　[蓝藻分类 v1.1.1：NIMA 三场景专家、pooled 与路由](/semantic/entities/projects/cyanobacteria/experiments/classification-v111-nima-experts.md) · [提问前判断记录](/semantic/methods/independent-judgment.md)
 
 [《蓝藻分类 v1.1.1：八项有序损失与 CORAL 诊断》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/experiments/classification-v111-losses.md)

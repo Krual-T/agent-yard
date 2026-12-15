@@ -37,6 +37,6 @@ PR1409让首页首发、空闲发送和引导使用 `immediate`，运行中普�
 
 [现场记录《AI4SS客户构建、5000切换与公网及代理验证》](ssh://fayu-dev-tsk/home/tsk/projects/datgs/.dev/ai4ss-redeploy-20261111.YOGoe6/verified-result.json)
 
-延伸阅读　[AI4SS UI 问题入口](/semantic/entities/projects/datgs/ai4ss-ui-issues.md) · [AI4SS 10月31日集成与续验记录](/semantic/entities/projects/datgs/ai4ss/acceptance-2026-10-31.md) · [AI4SS 10月前端部署与验收历史](/semantic/entities/projects/datgs/ai4ss/frontend-deployment-2026-10.md) · [AI4SS 前端页面与组件约定](/semantic/entities/projects/datgs/ai4ss-frontend-components.md)
+延伸阅读　[AI4SS UI 问题入口](/semantic/entities/projects/datgs/ai4ss-ui-issues.md) · [AI4SS 10月31日集成与续验记录](/episodic/2026/10/31/ai4ss-acceptance-2026-10-31.md) · [AI4SS 10月前端部署与验收历史](/semantic/entities/projects/datgs/ai4ss/frontend-deployment-2026-10.md) · [AI4SS 前端页面与组件约定](/semantic/entities/projects/datgs/ai4ss-frontend-components.md)
 
 [《AI4SS 对话、搜索与运行问题》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/ai4ss/ui/conversation-and-search.md)

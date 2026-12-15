@@ -30,3 +30,5 @@ sources:
 [我在两台机器上核对仓库、工作树和容器的记录](/episodic/2026/12/15/datgs.md)保留了当时的分支和监听情况。
 
 [《DATGS / AI4SS》的完整记录和引用](/archive/records/semantic/entities/projects/datgs.md)
+
+[文档入库失败后从哪一步恢复](/semantic/methods/ingestion-recovery.md)

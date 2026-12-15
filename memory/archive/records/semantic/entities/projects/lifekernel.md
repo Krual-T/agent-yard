@@ -33,12 +33,12 @@ sources:
 
 | 想查什么 | 入口 |
 | --- | --- |
-| Jarvis 当前指令、协作约定与演进依据 | [个人助手](/semantic/entities/projects/lifekernel/jarvis-assistant.md) |
+| Jarvis 当前指令、协作约定与演进依据 | [个人助手](/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md) |
 | 按当前问题选择思考方法、任务工作流与可调用能力 | [方法论与技能使用地图](/semantic/entities/projects/lifekernel/skills-map.md) |
-| 记忆检索、索引同步与待验收部分 | [Wiki 运行层](/semantic/entities/projects/lifekernel/wiki-retrieval-runtime.md) |
+| 记忆检索、索引同步与待验收部分 | [Wiki 运行层](/archive/records/semantic/entities/projects/lifekernel/wiki-retrieval-runtime.md) |
 | 原始证据、对象存储与迁移余项 | [证据存储](/semantic/entities/projects/lifekernel/evidence-storage.md) |
 | 公共能力提取与私人实例边界 | [公共上游](/semantic/entities/projects/lifekernel/template-upstream.md) |
 | 周期复盘的已确认决定和当前进展 | [周期复盘 v2](/semantic/entities/projects/lifekernel-periodic-review-v2.md) |
-| 实质讨论中的事前判断与回答后变化 | [提问前判断记录](/semantic/entities/projects/lifekernel-pre-question-judgments.md) |
+| 实质讨论中的事前判断与回答后变化 | [提问前判断记录](/archive/records/semantic/entities/projects/lifekernel-pre-question-judgments.md) |
 
 其他相关页面见 [LifeKernel 专题目录](/semantic/entities/projects/lifekernel/index.md)。

@@ -19,7 +19,7 @@ sources:
   - id: vc
     resource: s3://lifekernel/data/daily_log/2026/08/15/runs/20260818T000224%2B0800/drafts/vc.md
   - id: period-baseline
-    resource: /episodic/2026/08/14/days/facts.md
+    resource: /archive/records/episodic/2026/08/14/days/facts.md
     title: 2026-08-14 当日事实记录
 x-lifekernel:
   period: day
@@ -52,7 +52,7 @@ x-lifekernel:
 
 ## 遗留事项状态
 
-- **待确认 | 上一日全部 53 项遗留**: 本窗口没有任何与上一日报遗留事项直接关联的新证据，因此不能把其中任何一项判为已完成、继续或放弃；各项状态均保持待确认，具体清单追溯至上一日事实记录。[period-baseline](/episodic/2026/08/14/days/facts.md)[manifest](s3://lifekernel/data/daily_log/2026/08/15/runs/20260818T000224%2B0800/manifest.json?versionId=9e17561e-5b7e-4fd8-8c94-177c0d4c7a30)
+- **待确认 | 上一日全部 53 项遗留**: 本窗口没有任何与上一日报遗留事项直接关联的新证据，因此不能把其中任何一项判为已完成、继续或放弃；各项状态均保持待确认，具体清单追溯至上一日事实记录。[period-baseline](/archive/records/episodic/2026/08/14/days/facts.md)[manifest](s3://lifekernel/data/daily_log/2026/08/15/runs/20260818T000224%2B0800/manifest.json?versionId=9e17561e-5b7e-4fd8-8c94-177c0d4c7a30)
 
 ## 数据覆盖与缺口
 

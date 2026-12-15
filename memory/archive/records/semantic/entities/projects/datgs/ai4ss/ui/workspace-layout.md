@@ -162,7 +162,7 @@ Jarvis 当前建议在项目标题旁放带文字的“项目文件”入口，�
 
 ## 12. 空间项目管理与视觉统一验收（2026-10-31）
 
-前端PR1310与后端PR952分别交付后，主控将它们与既有PR1309、PR950普通merge到临时分支，重新构建并部署5000/5006；当时四份正式PR均未由该会话合入develop。前端1309、1310随后与连体侧栏1316按本人新授权合入并重新部署5000，5006保持原组合。最新运行SHA、日志与环境核验见[当前部署](/semantic/entities/projects/datgs/ai4ss-frontend-components.md#空间项目管理与视觉统一当前)，本节选测命令和数量见[开发Checklist](/semantic/entities/projects/datgs/ai4ss/acceptance-2026-10-31.md#空间项目管理与视觉统一的集中验证)。
+前端PR1310与后端PR952分别交付后，主控将它们与既有PR1309、PR950普通merge到临时分支，重新构建并部署5000/5006；当时四份正式PR均未由该会话合入develop。前端1309、1310随后与连体侧栏1316按本人新授权合入并重新部署5000，5006保持原组合。最新运行SHA、日志与环境核验见[当前部署](/semantic/entities/projects/datgs/ai4ss-frontend-components.md#空间项目管理与视觉统一当前)，本节选测命令和数量见[开发Checklist](/archive/records/semantic/entities/projects/datgs/ai4ss/acceptance-2026-10-31.md#空间项目管理与视觉统一的集中验证)。
 
 Chrome沿用已有登录，新建独立空间“界面管理验收1031”和甲、乙两个项目。全部输入为合成验收内容，结束时经真实UI删除本轮空间和项目，既有“AI4SS集成验收1031”及其两个项目保留。
 

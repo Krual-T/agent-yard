@@ -43,19 +43,19 @@ sources:
 | --- | --- |
 | `lifekernel-evidence-storage.md` | [`lifekernel/evidence-storage.md`](/semantic/entities/projects/lifekernel/evidence-storage.md) |
 | `lifekernel-evolution-effectiveness.md` | [`lifekernel/evolution-effectiveness.md`](/semantic/entities/projects/lifekernel/evolution-effectiveness.md) |
-| `lifekernel-jarvis-assistant.md` | [`lifekernel/jarvis-assistant.md`](/semantic/entities/projects/lifekernel/jarvis-assistant.md) |
+| `lifekernel-jarvis-assistant.md` | [`lifekernel/jarvis-assistant.md`](/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md) |
 | `lifekernel-skills-map.md` | [`lifekernel/skills-map.md`](/semantic/entities/projects/lifekernel/skills-map.md) |
 | `lifekernel-template-upstream.md` | [`lifekernel/template-upstream.md`](/semantic/entities/projects/lifekernel/template-upstream.md) |
-| `lifekernel-wiki-retrieval-runtime.md` | [`lifekernel/wiki-retrieval-runtime.md`](/semantic/entities/projects/lifekernel/wiki-retrieval-runtime.md) |
+| `lifekernel-wiki-retrieval-runtime.md` | [`lifekernel/wiki-retrieval-runtime.md`](/archive/records/semantic/entities/projects/lifekernel/wiki-retrieval-runtime.md) |
 | `fayu-business-architecture.md` | [`fayu/business-architecture.md`](/semantic/entities/projects/fayu/business-architecture.md) |
 | `fayu-codex-cli-startup.md` | [`fayu/codex-cli-startup.md`](/semantic/entities/projects/fayu/codex-cli-startup.md) |
 | `fayu-okr-assessment.md` | [`fayu/okr-assessment.md`](/semantic/entities/projects/fayu/okr-assessment.md) |
 | `fayu-paddle-ocr-api-key.md` | [`fayu/paddle-ocr-api-key.md`](/semantic/entities/projects/fayu/paddle-ocr-api-key.md) |
-| `fayu-weekly-2026-10-19.md` | [`fayu/weekly-2026-10-19.md`](/semantic/entities/projects/fayu/weekly-2026-10-19.md) |
-| `fayu-weekly-2026-10-26.md` | [`fayu/weekly-2026-10-26.md`](/semantic/entities/projects/fayu/weekly-2026-10-26.md) |
-| `fayu-work-plans.md` | [`fayu/work-plans.md`](/semantic/entities/projects/fayu/work-plans.md) |
+| `fayu-weekly-2026-10-19.md` | [`fayu/weekly-2026-10-19.md`](/archive/records/semantic/entities/projects/fayu/weekly-2026-10-19.md) |
+| `fayu-weekly-2026-10-26.md` | [`fayu/weekly-2026-10-26.md`](/archive/records/semantic/entities/projects/fayu/weekly-2026-10-26.md) |
+| `fayu-work-plans.md` | [`fayu/work-plans.md`](/archive/records/semantic/entities/projects/fayu/work-plans.md) |
 
-技能地图的现行入口、历史盘点、方法归并候选分为三页；原候选继续保持待批准，活动技能 ID 和安装未改动。[Jarvis 记录](/semantic/entities/projects/lifekernel/jarvis-assistant.md)区分当前状态、历史验证和历史交付，保留原有事实与日期。
+技能地图的现行入口、历史盘点、方法归并候选分为三页；原候选继续保持待批准，活动技能 ID 和安装未改动。[Jarvis 记录](/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md)区分当前状态、历史验证和历史交付，保留原有事实与日期。
 
 [跨会话工具调研](/semantic/concepts/codex/protocol/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md)由 9055 行概览与完整参考混排，整理为 212 行概览和 8 页参考：环境历史、返回样本、App 工具、子智能体工具、App Server 方法、状态事件、协议类型与 CLI 增量。原章节全文与来源保留，旧锚点引用改接所属参考页；没有重新宣称旧实验适用于当前版本。
 

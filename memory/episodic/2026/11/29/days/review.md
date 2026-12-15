@@ -24,9 +24,9 @@ sources:
   title: "DATGS 知识库 v2"
 - resource: "/semantic/entities/projects/datgs/knowledge-base-v2/design-discussions-2026-11.md"
   title: "DATGS 知识库 v2：11月设计讨论与判断依据"
-- resource: "/semantic/entities/projects/fayu/weekly-2026-11-23.md"
+- resource: "/episodic/2026/11/23/fayu-weekly.md"
   title: "Fayu 周报：2026-11-23 当周"
-- resource: "/semantic/entities/projects/lifekernel-pre-question-judgments.md"
+- resource: "/semantic/methods/independent-judgment.md"
   title: "提问前判断记录"
 ---
 

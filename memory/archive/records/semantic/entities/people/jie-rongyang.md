@@ -13,7 +13,7 @@ sources:
     resource: conversation://codex/01a15718-aced-79b0-81d9-c80adb134e2d
     author: human:tang-shaokun
   - id: feishu-contact-archive-2026w24
-    resource: /episodic/weeks/2026/2026-W24/facts.md
+    resource: /archive/records/episodic/weeks/2026/2026-W24/facts.md
     author: process:lifekernel
     title: 2026-W24 周报事实与飞书联系人画像归档（2026-06）
 ---

@@ -37,13 +37,13 @@ sources:
     resource: /semantic/entities/projects/hhu-masters-research-planning.md
     author: agent:jarvis
   - id: annotation-tools-and-accepted-timing
-    resource: /semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md
+    resource: /archive/records/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md
     author: agent:jarvis
   - id: cyanobacteria-project
     resource: /semantic/entities/projects/cyanobacteria-water-bloom-vision.md
     author: agent:jarvis
   - id: new-image-inventory
-    resource: /semantic/entities/projects/cyanobacteria/data/sample-inventory-20261109.md
+    resource: /archive/records/semantic/entities/projects/cyanobacteria/data/sample-inventory-20261109.md
     author: agent:jarvis
   - id: classification-plan
     resource: /semantic/entities/projects/cyanobacteria/history/classification-morphology-first-round.md
@@ -58,7 +58,7 @@ sources:
     resource: /episodic/2026/11/09/reviews/datgs/2026-11-09-knowledge-base-darpa-review.md
     author: agent:jarvis
   - id: knowledge-base-delivery
-    resource: /semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md
+    resource: /archive/records/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md
     author: agent:jarvis
   - id: backend-explanation-idea-and-feedback
     resource: /semantic/concepts/ideas/ai-backend-design-explanation.md
@@ -70,7 +70,7 @@ sources:
     resource: /semantic/entities/life/daily-moments.md
     author: human:tang-shaokun
   - id: review-experience
-    resource: /semantic/entities/projects/lifekernel/periodic-review/experience-feedback.md
+    resource: /archive/records/semantic/entities/projects/lifekernel/periodic-review/experience-feedback.md
     author: agent:jarvis
   - id: experimental-design-reference
     resource: https://www.itl.nist.gov/div898/handbook/pri/section3/pri332.htm
@@ -96,17 +96,17 @@ sources:
 
 ## 蓝藻审核：此前提出的纠正手段已经上线
 
-5日本人提出将现有A区域直接设为T、再聚类A/B，并设想让审核Agent自行操作；6日进一步明确优先争取“每张图少花时间”，认可将操作、等待和返工一起计入评价。今天本人要求开发页面按钮、审核工具及prompt，助手完成实现，并按后续授权在23:22更新正式7860。操作沿用原标注范围固定、T最终也分轻重的约束；部署回读确认351条既有采纳保持一致。[已采纳目标与后续交付](/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md#复盘补充复用现有分组设置-t2026-11-05)、[正式上线](/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md#整组转-t-与审核-agent-工具2026-11-09)
+5日本人提出将现有A区域直接设为T、再聚类A/B，并设想让审核Agent自行操作；6日进一步明确优先争取“每张图少花时间”，认可将操作、等待和返工一起计入评价。今天本人要求开发页面按钮、审核工具及prompt，助手完成实现，并按后续授权在23:22更新正式7860。操作沿用原标注范围固定、T最终也分轻重的约束；部署回读确认351条既有采纳保持一致。[已采纳目标与后续交付](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md#复盘补充复用现有分组设置-t2026-11-05)、[正式上线](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md#整组转-t-与审核-agent-工具2026-11-09)
 
 **Jarvis的判断：从表达纠正意图，到提供可用操作，这次已有完整的后续进展；实际使用收益进入下一次回看。** 工程验收中，整组操作到显示新分组约需6.6秒；一次被验收指令触发的真实模型审核完整耗时约268.5秒。另两张自然审核没有调用工具。现有记录支持操作和反馈链路可运行，自主选择质量及人工等待由后续实际使用评估。下一次沿已认可的逐图口径，观察哪些样本减少圈选、哪些样本增加等待或返工，再判断适用范围；本轮未新增正式人工判级。
 
-新增原图和分类安排也有进展：2,946张原图已导入R740并完整解码，尚无标签；同批图片间隔很近，后续划分需考虑采集批次。[样本盘点](/semantic/entities/projects/cyanobacteria/data/sample-inventory-20261109.md)保存数据边界。分类MAE形成了数据隔离、三专家、独立pooled基线、路由和统一评测的[推进方案](/semantic/entities/projects/cyanobacteria/history/classification-morphology-first-round.md)，首轮加复现的工期属于助手建议。已读计划没有新训练或新划分，历史分类复测继续按诊断成绩解释。这些材料各按项目用途保存，论文第二点仍依照上述目标推进。
+新增原图和分类安排也有进展：2,946张原图已导入R740并完整解码，尚无标签；同批图片间隔很近，后续划分需考虑采集批次。[样本盘点](/archive/records/semantic/entities/projects/cyanobacteria/data/sample-inventory-20261109.md)保存数据边界。分类MAE形成了数据隔离、三专家、独立pooled基线、路由和统一评测的[推进方案](/semantic/entities/projects/cyanobacteria/history/classification-morphology-first-round.md)，首轮加复现的工期属于助手建议。已读计划没有新训练或新划分，历史分类复测继续按诊断成绩解释。这些材料各按项目用途保存，论文第二点仍依照上述目标推进。
 
 ## 知识库交付与方案讲解：核对的对象更清楚了
 
 7日核查生成流程后完成DARPA主体迁入；今天本人继续要求审阅完整知识库能力。源码审阅确认三项具体问题：搜索字段和排序不全，超过10,000分块时生成引用提交受限，跨分页Wiki链接需要额外手动加载。本人要求全部修复并提PR合并，助手完成后端PR1017及前端PR1393交付。URL、OCR/VLM、取消与检索配置等能力差异仍按各自范围保留。[能力审阅与后续修复](/episodic/2026/11/09/reviews/datgs/2026-11-09-knowledge-base-darpa-review.md)
 
-部署状态有两个时点：21时按本人要求更新5006，运行的是包含PR1001分层生成器的版本；22时后合入的三项修复，本轮没有继续更新共享5000/5006，测试机版本也未复验。7日留下的开发机运行版本缺口已有新证据，三项新修复的使用效果仍需相应版本和真实流程验证。[更新与合入记录](/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md#11月9日三项p2修复与合入)
+部署状态有两个时点：21时按本人要求更新5006，运行的是包含PR1001分层生成器的版本；22时后合入的三项修复，本轮没有继续更新共享5000/5006，测试机版本也未复验。7日留下的开发机运行版本缺口已有新证据，三项新修复的使用效果仍需相应版本和真实流程验证。[更新与合入记录](/archive/records/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md#11月9日三项p2修复与合入)
 
 同日，本人主动记录了让AI讲清后端方案的想法：说明模块层级和职责、新方案依赖与新增的方法、双方交流使用的名称，并沿调用链展示。对初版交互示例反馈“感觉可以”，随后要求展示包含关系，询问时序图是否更合适。助手据此提供包含图与时序图两个视图，共用名称与变更标记。[本人想法与试用反馈](/semantic/concepts/ideas/ai-backend-design-explanation.md)
 
@@ -132,13 +132,13 @@ sources:
 
 ## 11月10日续聊：审核工具的实际使用
 
-本人在原会话说“开始复盘”，沿既有草稿接续11月9日，保留原回看窗口。开场回看5日提出整组转T、6日明确逐图省时、9日工具上线这一过程。[提问前判断](/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-10--11月9日复盘审核自动化的实际负担)保存暂定结论、依据、改判条件与开场问题。
+本人在原会话说“开始复盘”，沿既有草稿接续11月9日，保留原回看窗口。开场回看5日提出整组转T、6日明确逐图省时、9日工具上线这一过程。[提问前判断](/archive/records/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-10--11月9日复盘审核自动化的实际负担)保存暂定结论、依据、改判条件与开场问题。
 
 **本人补充（2026-11-10T00:22:49+08:00，记录时间）：** 对新版实际使用的提问回答“还没用过”。实际效果留到后续使用时回看，本轮不再追问，不新增试用任务；不据此推定未使用的原因或满意度。既有三项认可状态不变。
 
 ## 11月10日续聊：ReID比较条件与路线认识
 
-Jarvis将话题接到9日追问论文成绩、实际模型与训练方式后启动官方重跑的经历。当前判断是，解释蒸馏收益应同时讲清教师、学生与比较条件，助手应在开跑前说明所作简化及实验问题；该建议由助手提出，尚未记为本人采纳。[提问前判断](/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-10--11月9日复盘reid比较条件与路线认识)保存原判断及接续问题。
+Jarvis将话题接到9日追问论文成绩、实际模型与训练方式后启动官方重跑的经历。当前判断是，解释蒸馏收益应同时讲清教师、学生与比较条件，助手应在开跑前说明所作简化及实验问题；该建议由助手提出，尚未记为本人采纳。[提问前判断](/archive/records/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-10--11月9日复盘reid比较条件与路线认识)保存原判断及接续问题。
 
 **本人补充（2026-11-10T01:00:43+08:00，记录时间）：** 对路线想法是否变化回答“暂时没有”，并说明“接下来需要了解视觉领域有哪些蒸馏方式，其中 clip 到 Mamba 的蒸馏研究有哪些”。据此保留路线认识暂未变化的本人反馈，将下一步交流接到方法与文献理解。
 
@@ -150,4 +150,4 @@ Jarvis按这一需求完成代表性文献梳理，核对四项由CLIP直接指�
 
 **实际覆盖为selected。** 本轮没有全量阅读Codex、飞书活动或PR差异，没有重新登录项目服务器、启动训练、改动业务服务或复验生产状态。原页中的工具结果沿其原时间与范围引用。官方ReID套件启动后的结果、分类计划后的实施、标注真实逐图耗时和自主选择质量、知识库最新服务及业务效果、当天其他会议与个人感受均未覆盖；这些来源没有被视为空记录。
 
-浏览全库目录分布、篇幅及本日更新线索后，完成两项相关整理：将蓝藻新增原图的详细盘点拆到[独立数据页](/semantic/entities/projects/cyanobacteria/data/sample-inventory-20261109.md)，项目原章节保留导航及原锚点，源记录和日期完整保留；将[ReID工程页](/semantic/entities/projects/person-reid.md)重复的教师及学生恢复说明合并。较长协议、字段参考与带日期研究材料沿用其独立查阅用途，本轮未扩大重组。导航、OKF校验和检索同步按Using Wiki执行；其他任务的未完成修改保留。
+浏览全库目录分布、篇幅及本日更新线索后，完成两项相关整理：将蓝藻新增原图的详细盘点拆到[独立数据页](/archive/records/semantic/entities/projects/cyanobacteria/data/sample-inventory-20261109.md)，项目原章节保留导航及原锚点，源记录和日期完整保留；将[ReID工程页](/semantic/entities/projects/person-reid.md)重复的教师及学生恢复说明合并。较长协议、字段参考与带日期研究材料沿用其独立查阅用途，本轮未扩大重组。导航、OKF校验和检索同步按Using Wiki执行；其他任务的未完成修改保留。

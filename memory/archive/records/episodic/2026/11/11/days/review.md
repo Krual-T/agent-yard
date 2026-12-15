@@ -60,7 +60,7 @@ sources:
     resource: /semantic/entities/projects/private-favorites-library.md
     author: agent:jarvis
   - id: review-experience
-    resource: /semantic/entities/projects/lifekernel/periodic-review/experience-feedback.md
+    resource: /archive/records/semantic/entities/projects/lifekernel/periodic-review/experience-feedback.md
     author: agent:jarvis
   - id: human-ai-guidelines
     resource: https://www.microsoft.com/en-us/research/blog/guidelines-for-human-ai-interaction-design/
@@ -139,7 +139,7 @@ sources:
 
 本人要求继续下一个topic，Jarvis据既有接续位置转向分类MAE。先回看11日从IoU追问分类监督的讨论，再读取11月12日已完成的v2统一测试及[低收益诊断](/episodic/2026/11/12/experiments/cyanobacteria/classification/morphology-v2-diagnosis.md)。这些是窗口结束后的后续信息，11日原20:02快照继续按当时状态理解。
 
-Jarvis的当前判断是，后续按“有没有专家能答对”与“路由是否挑对”分别分析改进，当前系统相对固定单专家的测试收益很小，两类错误均有实际记录。本人对路线的认识尚待补充；[事前判断](/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-12--11月11日复盘分类mae的实际收益与路线认识)保存了依据、具体缺口及改判条件。接续询问本人对按场景训练专家、再由路由选择一个的思路是否有新想法，本轮未新增实验或选题决定。
+Jarvis的当前判断是，后续按“有没有专家能答对”与“路由是否挑对”分别分析改进，当前系统相对固定单专家的测试收益很小，两类错误均有实际记录。本人对路线的认识尚待补充；[事前判断](/archive/records/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-12--11月11日复盘分类mae的实际收益与路线认识)保存了依据、具体缺口及改判条件。接续询问本人对按场景训练专家、再由路由选择一个的思路是否有新想法，本轮未新增实验或选题决定。
 
 ## 实际阅读范围与Wiki整理
 

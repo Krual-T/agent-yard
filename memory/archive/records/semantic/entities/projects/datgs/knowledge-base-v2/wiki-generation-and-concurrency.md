@@ -13,7 +13,7 @@ sources:
     author: agent:jarvis
     title: 晚间开发机已启动DARPA解析实现，配套develop PR待评审合入
   - id: original-index-recovery-20261124
-    resource: /semantic/entities/projects/datgs/knowledge-base-v2/original-index-recovery-20261124.md
+    resource: /archive/records/semantic/entities/projects/datgs/knowledge-base-v2/original-index-recovery-20261124.md
     author: agent:jarvis
     title: 补齐检索投影后，真实PDF和DOCX的索引、导读及Wiki恢复
   - id: darpa-paddle-introduction
@@ -89,7 +89,7 @@ sources:
     author: agent:jarvis
     title: AI4SS与WeKnora在相同输入和事件下的Wiki内核机制对照
   - id: parity-fixes-delivery-20261109
-    resource: /semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md
+    resource: /archive/records/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md
     author: agent:jarvis
     title: 三项P2修复、真实数据库容量回归与合入记录
   - id: parity-review-20261109
@@ -132,13 +132,13 @@ sources:
 
 # DATGS Wiki 的生成链路、并发与冲突
 
-11月25日蓝藻开题报告在Wiki第3批抽取连续三次校验失败后进入`partial`，手动重试复用成功批次并完成发布。当晚已在PR1127修复严格Schema、字段反馈和有限延迟续跑，原批次回放及Langfuse回读通过；前后端PR均已合入develop，修复尚未部署。参数、复用边界和证据统一见[故障与恢复记录](/semantic/entities/projects/datgs/knowledge-base-v2/wiki-map-retry-20261125.md#修复与验证)，下文保留其标明日期的构建快照。
+11月25日蓝藻开题报告在Wiki第3批抽取连续三次校验失败后进入`partial`，手动重试复用成功批次并完成发布。当晚已在PR1127修复严格Schema、字段反馈和有限延迟续跑，原批次回放及Langfuse回读通过；前后端PR均已合入develop，修复尚未部署。参数、复用边界和证据统一见[故障与恢复记录](/archive/records/semantic/entities/projects/datgs/knowledge-base-v2/wiki-map-retry-20261125.md#修复与验证)，下文保留其标明日期的构建快照。
 
 ## 当前原文构建链（2026-11-24）
 
 本人在与陈泽交接后表示还不清楚知识构建过程，要求用HTML动态讲解。本节主体记录11月24日午间的只读核查：后端`develop@5f89f260`、前端`develop@5c6b87b45`，会议中的原文列表走`/originals`，由`originals_service.py`和`IngestAgent`编排。下表和代码定位按这份固定快照理解；该次核查未操作业务数据、调用模型或复验线上运行版本。11月19日的material／ingest-batches报告保留其历史适用范围。
 
-**11月24日晚间开发机状态：** 资料与知识素材已接入DARPA共享解析，默认PDF／图片走PaddleOCR-VL，Office走AnyDoc；实现已从任务工作树启动，当时前后端develop PR仍待评审合入，见[解析迁入实施记录](/semantic/entities/projects/datgs/knowledge-base-v2/darpa-parsing-migration-design.md#实施状态与验证2026-11-24)。当晚两份原文的解析结果曾被后续索引失败阻断；补齐独立检索投影后，PDF和DOCX的索引、导读及Wiki均完成，见[真实入库恢复](/semantic/entities/projects/datgs/knowledge-base-v2/original-index-recovery-20261124.md)。下表用于回查午间的构建机制与解析边界，开发机运行状态沿上述晚间记录恢复。
+**11月24日晚间开发机状态：** 资料与知识素材已接入DARPA共享解析，默认PDF／图片走PaddleOCR-VL，Office走AnyDoc；实现已从任务工作树启动，当时前后端develop PR仍待评审合入，见[解析迁入实施记录](/semantic/entities/projects/datgs/knowledge-base-v2/darpa-parsing-migration-design.md#实施状态与验证2026-11-24)。当晚两份原文的解析结果曾被后续索引失败阻断；补齐独立检索投影后，PDF和DOCX的索引、导读及Wiki均完成，见[真实入库恢复](/archive/records/semantic/entities/projects/datgs/knowledge-base-v2/original-index-recovery-20261124.md)。下表用于回查午间的构建机制与解析边界，开发机运行状态沿上述晚间记录恢复。
 
 | 环节 | 输入、处理与交接 |
 | --- | --- |
@@ -174,7 +174,7 @@ sources:
 | 11月7日，DATGS `68ce448c3`，后经PR1001合入 | Shaokun.Tang | 按本人要求迁入DARPA分层Wiki生成器，PDF解析继续使用本地附件provider。 |
 | 11月20日，DATGS `c61d4b141` | 陈泽 | 新增原文PDF入库与逐页检索；`originals_parser.parse_pdf()`从引入时就直接调用`PdfLocalProvider`。11月21日`2ab78e88b`调整分块，保留该provider。 |
 
-上述两条AI4SS原生链在引入时就使用本地PDF解析器，相关路径的全分支历史中未见接入Paddle后再移除的提交。11月6日的[交付记录](/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md#当前实施状态2026-11-06)和11月7日的[生成器迁入修正](#darpa生成器迁入修正2026-11-07)保存了当时执行与验收范围；[11月9日能力审阅](/episodic/2026/11/09/reviews/datgs/2026-11-09-knowledge-base-darpa-review.md#其他通用能力与产品范围)已经记录PDF／图片OCR差异。午间核查的develop快照仍有此项遗漏；晚间任务分支已补齐并在开发机启动，合入状态见[解析迁入实施记录](/semantic/entities/projects/datgs/knowledge-base-v2/darpa-parsing-migration-design.md#提交与开发机运行)。
+上述两条AI4SS原生链在引入时就使用本地PDF解析器，相关路径的全分支历史中未见接入Paddle后再移除的提交。11月6日的[交付记录](/archive/records/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md#当前实施状态2026-11-06)和11月7日的[生成器迁入修正](#darpa生成器迁入修正2026-11-07)保存了当时执行与验收范围；[11月9日能力审阅](/episodic/2026/11/09/reviews/datgs/2026-11-09-knowledge-base-darpa-review.md#其他通用能力与产品范围)已经记录PDF／图片OCR差异。午间核查的develop快照仍有此项遗漏；晚间任务分支已补齐并在开发机启动，合入状态见[解析迁入实施记录](/semantic/entities/projects/datgs/knowledge-base-v2/darpa-parsing-migration-design.md#提交与开发机运行)。
 
 针对午间固定版本的原文解析器，把同一段文字生成文字层PDF、纯图片PDF和混合PDF进行最小实验：文字层PDF正常产出分块，纯图片PDF为0个分块并记录`text_missing`，混合PDF只产出文字页分块；三次解析的网络连接调用次数均为0。源码将无分块的原文标为`unreadable`，存在非空白页缺口的原文标为`partial`。该次核查未发起业务OCR任务或修改服务。
 
@@ -236,15 +236,15 @@ sources:
 
 ## 既有交付与历史快照
 
-11月9日的[完整能力审阅](/episodic/2026/11/09/reviews/datgs/2026-11-09-knowledge-base-darpa-review.md)确认分层生成主体已保留，同时发现超过10,000个有效分块时的生成提交限制。该限制随后通过PR1017修复并合入`develop`，自动生成完整保留引用，10,000与10,001分块的生成、保存、编辑和恢复回归通过，实际范围见[三项修复交付](/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md#11月9日三项p2修复与合入)。开发机共享5006此前已按本人要求更新到包含PR1001的版本并重启，API与10个worker检查通过，见[开发机更新](/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md#11月9日开发机5006更新)；三项修复合入后本轮未再更新5000/5006，测试机运行未复验。
+11月9日的[完整能力审阅](/episodic/2026/11/09/reviews/datgs/2026-11-09-knowledge-base-darpa-review.md)确认分层生成主体已保留，同时发现超过10,000个有效分块时的生成提交限制。该限制随后通过PR1017修复并合入`develop`，自动生成完整保留引用，10,000与10,001分块的生成、保存、编辑和恢复回归通过，实际范围见[三项修复交付](/archive/records/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md#11月9日三项p2修复与合入)。开发机共享5006此前已按本人要求更新到包含PR1001的版本并重启，API与10个worker检查通过，见[开发机更新](/archive/records/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md#11月9日开发机5006更新)；三项修复合入后本轮未再更新5000/5006，测试机运行未复验。
 
-2026年11月7日，先按本人要求核查已部署版本并制作交互HTML；本人随后明确要求“修正，直接以DARPA现成生成器为基线迁入”，已实施、验证并交付PR1001。同日按本人后续授权，PR1001已合入 `develop`，当晚自动部署受缺失审验迁移阻断。11月8日复核团队后续部署流水线241、242均成功，最新业务运行版本与流程尚未在本轮复验。实际合入与部署记录见[交付与故障记录](/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md#11月8日部署流水线恢复)。
+2026年11月7日，先按本人要求核查已部署版本并制作交互HTML；本人随后明确要求“修正，直接以DARPA现成生成器为基线迁入”，已实施、验证并交付PR1001。同日按本人后续授权，PR1001已合入 `develop`，当晚自动部署受缺失审验迁移阻断。11月8日复核团队后续部署流水线241、242均成功，最新业务运行版本与流程尚未在本轮复验。实际合入与部署记录见[交付与故障记录](/archive/records/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md#11月8日部署流水线恢复)。
 
 ## DARPA生成器迁入修正（2026-11-07）
 
-初始实施使用开发机独立工作树 `datgs-backend/darpa-wiki-generator`，分支 `user/tangshaokun/darpa-wiki-generator`，基于真实PR目标 `origin/develop@66a612ab`。直接复制DARPA `2c2317f8` 的 `app/modules/knowledge/wiki/generation/wiki_generation.py`，迁入DATGS同领域模块；保留原提取、摘要和撰写提示词，以及12,000字符分段、精确slug归组、分层摘要收敛检查、固定 `knowledge/{资料ID}` 摘要页、候选上限与逐页写作。交付后证据已移至[部署记录中的私有归档目录](/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md#env-部署失败排查2026-11-07)，来源分支和提交保留。
+初始实施使用开发机独立工作树 `datgs-backend/darpa-wiki-generator`，分支 `user/tangshaokun/darpa-wiki-generator`，基于真实PR目标 `origin/develop@66a612ab`。直接复制DARPA `2c2317f8` 的 `app/modules/knowledge/wiki/generation/wiki_generation.py`，迁入DATGS同领域模块；保留原提取、摘要和撰写提示词，以及12,000字符分段、精确slug归组、分层摘要收敛检查、固定 `knowledge/{资料ID}` 摘要页、候选上限与逐页写作。交付后证据已移至[部署记录中的私有归档目录](/archive/records/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md#env-部署失败排查2026-11-07)，来源分支和提交保留。
 
-已交付[后端PR1001](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1001)，初始来源 `68ce448c329cccd3eebf09d5190e1d3585e586b2`。11月7日先合入ES鉴权PR998，再以普通merge同步 `develop@9fdb4d71`；文档保留两项能力，审验测试采用目标分支已有的等价异常身份断言。最终来源 `c8077f7abc087dfcf84806fcca54f42d8d3af39b`，已通过正常评审流程以普通merge合入 `develop@1b52a9c1d1b1214d6d76fb7040b4981bc8e42b60`。同步后的实际来源新增103项组合回归全部通过，含真实worker接续、ES认证及冲突相关审验用例，实际pre-commit通过。自动流水线240的部署结果与恢复条件统一见[部署记录](/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md#env-部署失败排查2026-11-07)。
+已交付[后端PR1001](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1001)，初始来源 `68ce448c329cccd3eebf09d5190e1d3585e586b2`。11月7日先合入ES鉴权PR998，再以普通merge同步 `develop@9fdb4d71`；文档保留两项能力，审验测试采用目标分支已有的等价异常身份断言。最终来源 `c8077f7abc087dfcf84806fcca54f42d8d3af39b`，已通过正常评审流程以普通merge合入 `develop@1b52a9c1d1b1214d6d76fb7040b4981bc8e42b60`。同步后的实际来源新增103项组合回归全部通过，含真实worker接续、ES认证及冲突相关审验用例，实际pre-commit通过。自动流水线240的部署结果与恢复条件统一见[部署记录](/archive/records/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md#env-部署失败排查2026-11-07)。
 
 必要适配包括DATGS的 `summary_model_id` 与JSON object输出、生成配置字段、现有slug规范化、只使用启用分块、服务端补全真实出处，以及各来源贡献的别名保存与重算。原人工页保护、编辑版本检查、来源校验和页面历史继续复用。各模型阶段改为 `TaskGroup`，失败时取消并等待同组请求；每项操作720秒，Celery每条消息最多处理一项，完成后通知接续，Beat每60秒补扫，外层840／900秒及900秒租约保持原配置。
 
@@ -273,7 +273,7 @@ sources:
 
 human消息有四个字段：`title`、`description`、`chunks[{id,text}]`、`codebooks[{resource_id,content}]`。title为资料当前标题，description取本次任务的输入快照。本份资料当前分块按顺序完整输入；数据字典原件会重新解析为Markdown再输入。说明和字典文本也已参与前面的资料分块。模型通过知识库的 `summary_model_id` 选择。
 
-此前太湖方案得到33个分块、10页的处理结果见[故障恢复记录](/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md#蓝藻文档故障与es切换2026-11-06)。33是证据分块数，10是当次最终页面数，具体页数由生成响应与配置上限共同决定。
+此前太湖方案得到33个分块、10页的处理结果见[故障恢复记录](/archive/records/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md#蓝藻文档故障与es切换2026-11-06)。33是证据分块数，10是当次最终页面数，具体页数由生成响应与配置上限共同决定。
 
 下面为虚构示意；C1、C2、A、B代表真实系统的UUID，未调用模型：
 

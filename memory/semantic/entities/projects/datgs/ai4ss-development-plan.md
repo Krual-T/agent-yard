@@ -35,6 +35,6 @@ AI4SS 早期开发先讨论研究任务范围、跨对话工具和架构，再�
 
 接续开发时，容易混淆的是文件预览和完整文件交付。F1 在 11 月 1 日已合入并部署到 5006，图片完成复验。附件上传、真实 `failed` 后从界面发起 `retry`、SSE 录制回放、F2 和五类任务专属界面，在这份综合验收材料里都缺少后续结论。判断其中一项能否交付，需要把对应专题的实际验收场景与仓库提交、运行版本对起来。
 
-延伸阅读　[AI4SS 应用级 Sandbox 布局与 HTML 图表导出设计](/semantic/entities/projects/datgs/ai4ss-sandbox-layout-and-html-export.md) · [AI4SS 10月31日集成与续验记录](/semantic/entities/projects/datgs/ai4ss/acceptance-2026-10-31.md) · [AI4SS 10月29—30日集成记录](/semantic/entities/projects/datgs/ai4ss/integration-2026-10-29-30.md) · [AI4SS 10月28日设计与拆分记录](/semantic/entities/projects/datgs/ai4ss/design-2026-10-28.md)
+延伸阅读　[AI4SS 应用级 Sandbox 布局与 HTML 图表导出设计](/semantic/entities/projects/datgs/ai4ss-sandbox-layout-and-html-export.md) · [AI4SS 10月31日集成与续验记录](/episodic/2026/10/31/ai4ss-acceptance-2026-10-31.md) · [AI4SS 10月29—30日集成记录](/semantic/entities/projects/datgs/ai4ss/integration-2026-10-29-30.md) · [AI4SS 10月28日设计与拆分记录](/episodic/2026/10/28/ai4ss-design-2026-10-28.md)
 
 [《AI4SS 开发进展与历史入口》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/ai4ss-development-plan.md)

@@ -66,7 +66,7 @@ sources:
 ## 当前状态
 
 - LifeKernel 的实际 Jarvis 指令固定保存在 `.codex/model-instructions/Jarvis.md`，项目配置以 `model_instructions_file = "model-instructions/Jarvis.md"` 直接加载。2026-11-05，本人要求移除带版本号的实际文件和 latest 链接，随后明确“直接用 Jarvis.md”，当时保留原 v25 正文；2026-11-22 经本人批准，在“任务推进”中落实因果追查与处理验证要求。后续直接编辑固定文件，CHANGELOG 按日期记录变化，Git 保存精确历史。
-- 回复方式使用口语化简体中文，以信息完整、对象明确、容易理解为先，再精简冗余；同一对象保持稳定名称，交付保留影响判断的操作细节与数字。2026-11-30 更新定位与沟通方式，保留独立判断和第一性原理，移除提问前强制留档要求；[已有记录](/semantic/entities/projects/lifekernel-pre-question-judgments.md)原样保留。通用工具与权限机制由 Codex 宿主提供，工程协作见[通用开发协作原则](/semantic/entities/projects/development.md)。
+- 回复方式使用口语化简体中文，以信息完整、对象明确、容易理解为先，再精简冗余；同一对象保持稳定名称，交付保留影响判断的操作细节与数字。2026-11-30 更新定位与沟通方式，保留独立判断和第一性原理，移除提问前强制留档要求；[已有记录](/archive/records/semantic/entities/projects/lifekernel-pre-question-judgments.md)原样保留。通用工具与权限机制由 Codex 宿主提供，工程协作见[通用开发协作原则](/semantic/entities/projects/development.md)。
 - 原“自主行动与持续成长”中的通用行动和权限重复说明已经删除。LifeKernel 的有效授权、第三方通信、外部状态和持久化能力边界继续由根 `AGENTS.md` 承担。
 - LifeKernel 记忆架构已改为 Wiki 单一持久存储与 AGENTS 热缓存。Jarvis handoff 不再承担累积所有历史实现细节的职责。
 - 能力扫描、Command Center App automation、旧 evolution 扫描链和 `operate-life-kernel` Skill 已经退役。当前态势直接从 OKF Wiki 与 using-wiki 恢复；日程、任务和消息等实时状态按需读取飞书。
@@ -106,7 +106,7 @@ sources:
 
 ### 2026 年 10 月 16 日：提问前保存判断
 
-汤少坤提出，希望在 Jarvis 以任何形式提问前，先保存其判断，便于发现听到用户回答后的迎合；了解实现方式后明确要求“开始改”，据此发布 v22。2026-10-18 本人采纳首轮复核的修订建议，并要求原地更新回答区，现已发布 v23。方法的当前范围、反馈、事前判断和回答对照统一保存在[提问前判断记录](/semantic/entities/projects/lifekernel-pre-question-judgments.md)，修订依据见[实际使用后的修正](/semantic/entities/projects/lifekernel/pre-question-judgments/2026-W42.md#2026-10-18--实际使用后的修正)。
+汤少坤提出，希望在 Jarvis 以任何形式提问前，先保存其判断，便于发现听到用户回答后的迎合；了解实现方式后明确要求“开始改”，据此发布 v22。2026-10-18 本人采纳首轮复核的修订建议，并要求原地更新回答区，现已发布 v23。方法的当前范围、反馈、事前判断和回答对照统一保存在[提问前判断记录](/archive/records/semantic/entities/projects/lifekernel-pre-question-judgments.md)，修订依据见[实际使用后的修正](/archive/records/semantic/entities/projects/lifekernel/pre-question-judgments/2026-W42.md#2026-10-18--实际使用后的修正)。
 
 ### 2026 年 9 月 8 日：技术设计中的过度防御与决策上抛
 

@@ -42,7 +42,7 @@ sources:
                          └─ 待重评估 → 仅持久保存，消费者禁用
 ```
 
-审核入口为 3090 工具目录的 `app.py`（Gradio）；原 [HTTP 脚本](git://lifekernel/32ac1ec8d92aa26c1920be5eda7b0c2e21ee7204/scripts/cyanobacteria_review.py)和[HTML](git://lifekernel/32ac1ec8d92aa26c1920be5eda7b0c2e21ee7204/scripts/cyanobacteria_review.html)仅为迁移前实现。采用原图、聚类与标注方案同屏的组别联动界面，具体操作见[当前审核入口](/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md#当前开发与审核入口3090-项目内-gradio)。当时通过项提供一个采纳按钮，存疑项可分别采纳两位角色。点击任一决议后持久化并进入下一张，重复或过期提交会拒绝。
+审核入口为 3090 工具目录的 `app.py`（Gradio）；原 [HTTP 脚本](git://lifekernel/32ac1ec8d92aa26c1920be5eda7b0c2e21ee7204/scripts/cyanobacteria_review.py)和[HTML](git://lifekernel/32ac1ec8d92aa26c1920be5eda7b0c2e21ee7204/scripts/cyanobacteria_review.html)仅为迁移前实现。采用原图、聚类与标注方案同屏的组别联动界面，具体操作见[当前审核入口](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md#当前开发与审核入口3090-项目内-gradio)。当时通过项提供一个采纳按钮，存疑项可分别采纳两位角色。点击任一决议后持久化并进入下一张，重复或过期提交会拒绝。
 
 采纳记录保存所选角色、完整方案快照、备注、时间和版本，立即进入下一张。显式批量后处理再导出掩膜、反光背景掩膜及来源说明，更新 `accepted.jsonl`。即使机器判存疑也可由人工采纳其中一份方案。待重评估项在采纳前保存在 SQLite，不导出、不调用模型；新页面可直接对其人工定级。原稿、第二份方案和机器审核原文全部保留。机器 `all_reviewed=true` 表示机器环节完成，人工环节须检查待处理与打回项，原尺寸结果是否齐备另看 `pending_exports`。
 

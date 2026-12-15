@@ -33,7 +33,7 @@ sources:
   - id: vc
     resource: s3://lifekernel/data/daily_log/2026/09/29/runs/20260930T080716%2B0800/drafts/vc.md
   - id: period-baseline
-    resource: /episodic/2026/09/28/days/facts.md
+    resource: /archive/records/episodic/2026/09/28/days/facts.md
 x-lifekernel:
   period: day
   period_id: 2026-09-29
@@ -89,7 +89,7 @@ x-lifekernel:
 
 - 状态: 写作模型切换仍是陈泽提出的建议，未形成汤少坤的明确决定；DARPA 的对标镜鉴与问答已被确认是同一事项，避免重复计算任务。[与陈泽私聊](s3://lifekernel/data/daily_log/2026/09/29/runs/20260930T080716%2B0800/drafts/p2p_%E9%99%88%E6%B3%BD.md)
 - 结果或产出: 模型现状和任务边界各澄清了一处，但都没有新增可独立验证的交付结果。[与陈泽私聊](s3://lifekernel/data/daily_log/2026/09/29/runs/20260930T080716%2B0800/drafts/p2p_%E9%99%88%E6%B3%BD.md)
-- 待跟进: 写作是否改用 V4 仍需结合上一日已经提出的稳定性与写作质量评估再决定。[与陈泽私聊](s3://lifekernel/data/daily_log/2026/09/29/runs/20260930T080716%2B0800/drafts/p2p_%E9%99%88%E6%B3%BD.md) [上一日事实](/episodic/2026/09/28/days/facts.md)
+- 待跟进: 写作是否改用 V4 仍需结合上一日已经提出的稳定性与写作质量评估再决定。[与陈泽私聊](s3://lifekernel/data/daily_log/2026/09/29/runs/20260930T080716%2B0800/drafts/p2p_%E9%99%88%E6%B3%BD.md) [上一日事实](/archive/records/episodic/2026/09/28/days/facts.md)
 
 ## 零散事实
 

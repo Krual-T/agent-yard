@@ -27,7 +27,7 @@ sources:
   - id: p2p-chenze
     resource: s3://lifekernel/data/daily_log/2026/09/24/runs/20260925T080738%2B0800/drafts/p2p_%E9%99%88%E6%B3%BD.md
   - id: period-baseline
-    resource: /episodic/2026/09/23/days/facts.md
+    resource: /archive/records/episodic/2026/09/23/days/facts.md
 x-lifekernel:
   period: day
   period_id: 2026-09-24
@@ -48,14 +48,14 @@ x-lifekernel:
 ### 时间线
 
 - **09-24 08:08–10:14** | 与刘洋私聊 | 汤少坤发起对齐 DARPA BAA 组织形式的讨论，目标是设计能满足 Agent 查询需求的 RAG 检索工具；会议范围随后收敛为先由两人对齐，不额外拉陈泽。[私聊](s3://lifekernel/data/daily_log/2026/09/24/runs/20260925T080738%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)
-- **09-24 10:59–11:02** | 与刘洋私聊 | 刘洋称前一日被汤少坤判定“可以合”的变更已经合入，并为 IP 部署场景补了 UUID 相关修改；实际合并范围和运行结果来自刘洋陈述，本日报没有读取代码平台或 Git。[上期事实](/episodic/2026/09/23/days/facts.md) [私聊](s3://lifekernel/data/daily_log/2026/09/24/runs/20260925T080738%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)
+- **09-24 10:59–11:02** | 与刘洋私聊 | 刘洋称前一日被汤少坤判定“可以合”的变更已经合入，并为 IP 部署场景补了 UUID 相关修改；实际合并范围和运行结果来自刘洋陈述，本日报没有读取代码平台或 Git。[上期事实](/archive/records/episodic/2026/09/23/days/facts.md) [私聊](s3://lifekernel/data/daily_log/2026/09/24/runs/20260925T080738%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)
 - **09-24 11:08–11:23** | 与刘洋私聊、云文档 | 汤少坤先生成一版实体关系图并请刘洋核对，随后创建[“DARPA 项目、公告、预算与授予记录 E-R 图”](s3://lifekernel/data/daily_log/2026/09/24/runs/20260925T080738%2B0800/drafts/doc_DARPA_%E9%A1%B9%E7%9B%AE_%E5%85%AC%E5%91%8A_%E9%A2%84%E7%AE%97%E4%B8%8E%E6%8E%88%E4%BA%88%E8%AE%B0%E5%BD%95_E-R_%E5%9B%BE.md)，文档按总览、公告与资料、预算、授予记录拆分关系图。刘洋认为问题列表和模拟检索路径比单张总图更有价值，并继续整理说明文档。[私聊](s3://lifekernel/data/daily_log/2026/09/24/runs/20260925T080738%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)
 - **09-24 16:13–16:19** | 与刘洋私聊 | 两人接受“总览图加分块详图和文字”的表达方式。汤少坤提出以项目为入口，同时保留泛搜索以发现可能相关的项目；他明确认为只按项目检索是否会漏召回需要实验判断。[私聊](s3://lifekernel/data/daily_log/2026/09/24/runs/20260925T080738%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)
 - **09-24 15:59–16:01** | 云文档 | 刘洋维护的[“DARPA 项目数据全景：核心实体、原始数据与关联关系”](s3://lifekernel/data/daily_log/2026/09/24/runs/20260925T080738%2B0800/drafts/doc_DARPA_%E9%A1%B9%E7%9B%AE%E6%95%B0%E6%8D%AE%E5%85%A8%E6%99%AF_%E6%A0%B8%E5%BF%83%E5%AE%9E%E4%BD%93_%E5%8E%9F%E5%A7%8B%E6%95%B0%E6%8D%AE%E4%B8%8E%E5%85%B3%E8%81%94%E5%85%B3%E7%B3%BB.md)形成当前快照：公告、预算、合同与项目缺少单一稳定键，公告 PDF 章节结构存在解析缺口，合同筛选应看出资机构而非签约机构，预算与合同不宜直接对账。文档建议优先做可修复的规则清洗、章节归属和首页元数据抽取，不先用 LLM 改写成字段；刘洋评论询问这一环节是否应先做。当前快照没有上一版本，不能把全文逐句归为本窗口新增。
 
 ### 当前状态
 
-- 状态: 上一窗口的前后端变更由刘洋报告已合入；检索问题已经从“选哪种向量数据库”进一步具体化为实体关系、解析缺口和入口策略，但“项目入口加泛搜索”的召回效果仍待实验。[上期事实](/episodic/2026/09/23/days/facts.md) [私聊](s3://lifekernel/data/daily_log/2026/09/24/runs/20260925T080738%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md) [数据文档](s3://lifekernel/data/daily_log/2026/09/24/runs/20260925T080738%2B0800/drafts/doc_DARPA_%E9%A1%B9%E7%9B%AE%E6%95%B0%E6%8D%AE%E5%85%A8%E6%99%AF_%E6%A0%B8%E5%BF%83%E5%AE%9E%E4%BD%93_%E5%8E%9F%E5%A7%8B%E6%95%B0%E6%8D%AE%E4%B8%8E%E5%85%B3%E8%81%94%E5%85%B3%E7%B3%BB.md)
+- 状态: 上一窗口的前后端变更由刘洋报告已合入；检索问题已经从“选哪种向量数据库”进一步具体化为实体关系、解析缺口和入口策略，但“项目入口加泛搜索”的召回效果仍待实验。[上期事实](/archive/records/episodic/2026/09/23/days/facts.md) [私聊](s3://lifekernel/data/daily_log/2026/09/24/runs/20260925T080738%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md) [数据文档](s3://lifekernel/data/daily_log/2026/09/24/runs/20260925T080738%2B0800/drafts/doc_DARPA_%E9%A1%B9%E7%9B%AE%E6%95%B0%E6%8D%AE%E5%85%A8%E6%99%AF_%E6%A0%B8%E5%BF%83%E5%AE%9E%E4%BD%93_%E5%8E%9F%E5%A7%8B%E6%95%B0%E6%8D%AE%E4%B8%8E%E5%85%B3%E8%81%94%E5%85%B3%E7%B3%BB.md)
 - 结果或产出: 一份按数据域拆分的 E-R 图文档、一份覆盖项目、公告、预算、合同和原始数据限制的关系说明，以及待比较的检索路径。[E-R 图](s3://lifekernel/data/daily_log/2026/09/24/runs/20260925T080738%2B0800/drafts/doc_DARPA_%E9%A1%B9%E7%9B%AE_%E5%85%AC%E5%91%8A_%E9%A2%84%E7%AE%97%E4%B8%8E%E6%8E%88%E4%BA%88%E8%AE%B0%E5%BD%95_E-R_%E5%9B%BE.md) [数据文档](s3://lifekernel/data/daily_log/2026/09/24/runs/20260925T080738%2B0800/drafts/doc_DARPA_%E9%A1%B9%E7%9B%AE%E6%95%B0%E6%8D%AE%E5%85%A8%E6%99%AF_%E6%A0%B8%E5%BF%83%E5%AE%9E%E4%BD%93_%E5%8E%9F%E5%A7%8B%E6%95%B0%E6%8D%AE%E4%B8%8E%E5%85%B3%E8%81%94%E5%85%B3%E7%B3%BB.md)
 - 待跟进: 用同一组真实问题比较项目入口、泛搜索及组合路径的召回与引用结果，并核对前后端变更的实际部署状态；规则清洗是否先做仍待团队决定。[私聊](s3://lifekernel/data/daily_log/2026/09/24/runs/20260925T080738%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md) [数据文档](s3://lifekernel/data/daily_log/2026/09/24/runs/20260925T080738%2B0800/drafts/doc_DARPA_%E9%A1%B9%E7%9B%AE%E6%95%B0%E6%8D%AE%E5%85%A8%E6%99%AF_%E6%A0%B8%E5%BF%83%E5%AE%9E%E4%BD%93_%E5%8E%9F%E5%A7%8B%E6%95%B0%E6%8D%AE%E4%B8%8E%E5%85%B3%E8%81%94%E5%85%B3%E7%B3%BB.md)
 

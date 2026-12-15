@@ -19,13 +19,13 @@ sources:
   title: "DATGS develop 与 WeKnora v0.9 的 Wiki 生命周期审阅"
 - resource: "/episodic/2026/11/16/reviews/ai4ss/2026-11-16-weknora-wiki-comparison/pr1098-review.md"
   title: "DATGS 后端 PR1098：Wiki 内核对齐意图复审"
-- resource: "/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md"
+- resource: "/episodic/2026/11/06/datgs-delivery.md"
   title: "DATGS 知识库 v2：11月6日交付与后续部署故障"
 - resource: "/episodic/2026/11/09/reviews/datgs/2026-11-09-knowledge-base-darpa-review.md"
   title: "DATGS 知识库 v2 与 DARPA 的能力审阅（2026-11-09）"
 - resource: "/semantic/entities/projects/datgs/ai4ss/2026-11-04-knowledge-schema/darpa%E5%AD%97%E6%AE%B5%E6%89%8B%E5%86%8C.md"
   title: "DARPA 知识库数据库字段手册"
-- resource: "/semantic/entities/projects/datgs/knowledge-base-v2/wiki-map-retry-20261125.md"
+- resource: "/episodic/2026/11/25/ai4ss-wiki.md"
   title: "AI4SS 蓝藻开题报告的 Wiki 批次失败与重试恢复"
 - resource: "/semantic/entities/projects/datgs/knowledge-base-v2.md"
   title: "DATGS 知识库 v2"
@@ -56,6 +56,6 @@ PR1001 迁入了 DARPA 分层生成器，OCR 当时遗漏。上述原文版本�
 
 [9月21日Shaokun.Tang引入自部署与云端PaddleOCR-VL解析器](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/commit/4832b9716ed926b960f28f995bd378069c3a4992) · [原文列表使用originals入口；分块数、已发布卡片和文件状态与会议截图对应](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/blob/5c6b87b451a25818415bafd39ac136101e8cd073/src/components/ai4ss/OriginalLibrary.tsx)
 
-延伸阅读　[补齐检索投影后，真实PDF和DOCX的索引、导读及Wiki恢复](/semantic/entities/projects/datgs/knowledge-base-v2/original-index-recovery-20261124.md) · [最新develop的存储、权限版本、并发、双层ingest、向量与Agent接口核查](/semantic/entities/projects/datgs/2026-11-19-wiki-storage-ingest-agent/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md) · [晚间开发机已启动DARPA解析实现，配套develop PR待评审合入](/semantic/entities/projects/datgs/knowledge-base-v2/darpa-parsing-migration-design.md) · [AI4SS与WeKnora在相同输入和事件下的Wiki内核机制对照](/semantic/entities/projects/datgs/ai4ss/2026-11-16-weknora-wiki-comparison/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md)
+延伸阅读　[补齐检索投影后，真实PDF和DOCX的索引、导读及Wiki恢复](/episodic/2026/11/24/ai4ss-index.md) · [最新develop的存储、权限版本、并发、双层ingest、向量与Agent接口核查](/semantic/entities/projects/datgs/2026-11-19-wiki-storage-ingest-agent/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md) · [晚间开发机已启动DARPA解析实现，配套develop PR待评审合入](/semantic/entities/projects/datgs/knowledge-base-v2/darpa-parsing-migration-design.md) · [AI4SS与WeKnora在相同输入和事件下的Wiki内核机制对照](/semantic/entities/projects/datgs/ai4ss/2026-11-16-weknora-wiki-comparison/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md)
 
 [《DATGS Wiki 的生成链路、并发与冲突》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/knowledge-base-v2/wiki-generation-and-concurrency.md)

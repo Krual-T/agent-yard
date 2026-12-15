@@ -15,7 +15,7 @@ generated:
 sources:
 - resource: /archive/records/semantic/entities/projects/datgs/knowledge-base-v2.md
   title: DATGS 知识库 v2（重写前全文）
-- resource: "/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md"
+- resource: "/episodic/2026/11/06/datgs-delivery.md"
   title: "DATGS 知识库 v2：11月6日交付与后续部署故障"
 - resource: "/semantic/entities/projects/datgs/knowledge-base-v2/design-discussions-2026-11.md"
   title: "DATGS 知识库 v2：11月设计讨论与判断依据"
@@ -50,3 +50,5 @@ sources:
 延伸阅读　[DARPA 解析流程迁入 DATGS 的技术设计](/semantic/entities/projects/datgs/knowledge-base-v2/darpa-parsing-migration-design.md) · [AI4SS 知识库数据库设计与 DARPA、WeKnora 对照](/semantic/entities/projects/datgs/ai4ss/2026-11-04-knowledge-schema/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md) · [DATGS 知识库 v2 与 DARPA 的能力审阅（2026-11-09）](/episodic/2026/11/09/reviews/datgs/2026-11-09-knowledge-base-darpa-review.md) · [DATGS Wiki 的生成链路、并发与冲突](/semantic/entities/projects/datgs/knowledge-base-v2/wiki-generation-and-concurrency.md)
 
 [《DATGS 知识库 v2》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/knowledge-base-v2.md)
+
+[从解析、检索和 Wiki 生成结果判断该重试哪一步](/semantic/methods/ingestion-recovery.md)

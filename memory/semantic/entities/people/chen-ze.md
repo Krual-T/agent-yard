@@ -21,7 +21,7 @@ generated:
 sources:
 - resource: /archive/records/semantic/entities/people/chen-ze.md
   title: 陈泽（重写前全文）
-- resource: "/episodic/weeks/2026/2026-W24/facts.md"
+- resource: "/archive/records/episodic/weeks/2026/2026-W24/facts.md"
   title: "2026-W24 周事实记录（历史迁移）"
 ---
 
@@ -40,3 +40,5 @@ sources:
 在[飞书协作记录汇总](/archive/records/episodic/weeks/2026/2026-W24/facts.md)里，他常带着截图、链接或复现场景来问。遇到这类消息，我会先回答他关心的现象能否复现，接着讲我们改了什么，哪一步需要他拍板。已经修好的问题，带上对应的 PR、合入情况、测试结果和发版进度，他就能判断用户现在能不能看到变化。
 
 [《陈泽》的完整记录和引用](/archive/records/semantic/entities/people/chen-ze.md)
+
+[法雨各周的工作与交付](/episodic/fayu/index.md)

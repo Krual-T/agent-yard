@@ -33,6 +33,6 @@ PR1307首版桌面空间栏采用280／88px，窄屏200／72px，画布顶留12p
 
 首页、项目初始页和已有对话统一使用白色透明度0.53的容器与中性聚焦阴影，避开文本框描边被裁成红线的问题。主按钮用 `#e7505d` 配白色图形，用量圆环同色。真实知识加工任务在Bash等待时暂停，空输入继续后完成，全程只有一条公开输入，耗时53秒。两处项目图标统一为18px透明底文档线框，空间上传区改为紧凑浅色样式，当时上传功能仍未开放。
 
-延伸阅读　[AI4SS UI 问题入口](/semantic/entities/projects/datgs/ai4ss-ui-issues.md) · [AI4SS 10月前端部署与验收历史](/semantic/entities/projects/datgs/ai4ss/frontend-deployment-2026-10.md) · [AI4SS 前端页面与组件约定](/semantic/entities/projects/datgs/ai4ss-frontend-components.md) · [AI4SS 10月31日集成与续验记录](/semantic/entities/projects/datgs/ai4ss/acceptance-2026-10-31.md)
+延伸阅读　[AI4SS UI 问题入口](/semantic/entities/projects/datgs/ai4ss-ui-issues.md) · [AI4SS 10月前端部署与验收历史](/semantic/entities/projects/datgs/ai4ss/frontend-deployment-2026-10.md) · [AI4SS 前端页面与组件约定](/semantic/entities/projects/datgs/ai4ss-frontend-components.md) · [AI4SS 10月31日集成与续验记录](/episodic/2026/10/31/ai4ss-acceptance-2026-10-31.md)
 
 [《AI4SS 工作区布局与首轮修订》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/ai4ss/ui/workspace-layout.md)

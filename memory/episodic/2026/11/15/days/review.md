@@ -26,7 +26,7 @@ sources:
   title: "蓝藻标注工作台"
 - resource: "/semantic/entities/projects/cyanobacteria/annotation/segmentation-editor.md"
   title: "蓝藻五级分割区域编辑器"
-- resource: "/semantic/entities/projects/fayu/weekly-2026-11-09.md"
+- resource: "/episodic/2026/11/09/fayu-weekly.md"
   title: "Fayu 周报：2026-11-09 当周"
 ---
 
@@ -52,6 +52,6 @@ Yard打不开约14MB的Word，原因是宿主读取上限10MiB，查看器收到
 
 经少坤授权，AI4SS、DATGS、Langfuse和Service Hub的16项工作与5项下周计划写入周报，revision 141回读核对了16个PR链接。后端PR1078当时仍有冲突，六类专报处于方案阶段，Langfuse约95%的降幅来自合成长历史OTLP对照，生产存储效果尚待观察。
 
-延伸阅读　[Codex Yard 11月交互与宿主修复](/semantic/entities/projects/codex-yard/interaction-fixes-2026-11.md) · [蓝藻标注工作台上线与分类复核历史（11月13—22日）](/semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md) · [河海硕士学业与蓝藻项目规划](/semantic/entities/projects/hhu-masters-research-planning.md) · [蓝藻五级分割编辑器开发与上线历史（11月14—21日）](/semantic/entities/projects/cyanobacteria/annotation/history/segmentation-editor-20261114-21.md)
+延伸阅读　[Codex Yard 11月交互与宿主修复](/semantic/entities/projects/codex-yard/interaction-fixes-2026-11.md) · [蓝藻标注工作台上线与分类复核历史（11月13—22日）](/episodic/2026/11/13/cyanobacteria-workspace-20261113-22.md) · [河海硕士学业与蓝藻项目规划](/semantic/entities/projects/hhu-masters-research-planning.md) · [蓝藻五级分割编辑器开发与上线历史（11月14—21日）](/episodic/2026/11/14/cyanobacteria-segmentation-editor-20261114-21.md)
 
 [《2026-11-15 复盘准备：让重标数据的版本可区分，数据能继续使用》的完整记录与原始材料](/archive/records/episodic/2026/11/15/days/review.md)

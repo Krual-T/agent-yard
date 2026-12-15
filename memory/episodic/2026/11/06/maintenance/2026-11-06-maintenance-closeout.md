@@ -32,11 +32,11 @@ sources:
   title: "法雨团队采用 OKR 的成本收益判断"
 - resource: "/semantic/entities/projects/fayu/paddle-ocr-api-key.md"
   title: "Fayu PaddleOCR 公网鉴权与 API Key 管理"
-- resource: "/semantic/entities/projects/fayu/weekly-2026-10-19.md"
+- resource: "/episodic/2026/10/19/fayu-weekly.md"
   title: "Fayu 周报正文：2026-10-19 当周"
-- resource: "/semantic/entities/projects/fayu/weekly-2026-10-26.md"
+- resource: "/episodic/2026/10/26/fayu-weekly.md"
   title: "Fayu 周报：2026-10-26 当周"
-- resource: "/semantic/entities/projects/fayu/work-plans.md"
+- resource: "/episodic/2026/10/19/fayu-plans.md"
   title: "Fayu 工作计划"
 - resource: "/semantic/concepts/codex/protocol/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md"
   title: "Codex 跨对话与子智能体工具全景及调用契约"
@@ -60,6 +60,6 @@ sources:
 
 本机恢复入口为 `~/.local/share/lifekernel/backups/maintenance-20261106/README.md`，目录权限 700。`worktrees.json` 对应分支、提交和保留材料，`cache-rebuild.md` 说明如何按锁文件重装和构建。清理后 RustFS 与工作台均返回 HTTP 200。
 
-延伸阅读　[LifeKernel Jarvis 个人助手演进](/semantic/entities/projects/lifekernel/jarvis-assistant.md) · [LifeKernel 数据放置与 Git 策略](/semantic/methods/decisions/lifekernel-data-placement.md) · [LifeKernel 现状盘点与整理顺序（2026-11-05）](/episodic/2026/11/05/maintenance/2026-11-05-state-audit.md) · [LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki](/semantic/entities/projects/lifekernel/wiki-retrieval-runtime.md)
+延伸阅读　[LifeKernel Jarvis 个人助手演进](/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md) · [LifeKernel 数据放置与 Git 策略](/semantic/methods/decisions/lifekernel-data-placement.md) · [LifeKernel 现状盘点与整理顺序（2026-11-05）](/episodic/2026/11/05/maintenance/2026-11-05-state-audit.md) · [LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki](/archive/records/semantic/entities/projects/lifekernel/wiki-retrieval-runtime.md)
 
 [《LifeKernel 四项整理回执（2026-11-06）》的完整记录与原始材料](/archive/records/episodic/2026/11/06/maintenance/2026-11-06-maintenance-closeout.md)

@@ -21,7 +21,7 @@ sources:
     resource: /episodic/2026/11/04/days/review.md
     author: agent:jarvis
   - id: diagnosis-principle
-    resource: /semantic/entities/projects/lifekernel/jarvis-assistant.md
+    resource: /archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md
     author: agent:jarvis
   - id: segmentation-overview
     resource: /semantic/entities/projects/cyanobacteria/segmentation.md
@@ -48,10 +48,10 @@ sources:
     resource: /semantic/entities/projects/datgs/knowledge-base-v2/darpa-parsing-migration-design.md
     author: agent:jarvis
   - id: ingest-recovery
-    resource: /semantic/entities/projects/datgs/knowledge-base-v2/original-index-recovery-20261124.md
+    resource: /archive/records/semantic/entities/projects/datgs/knowledge-base-v2/original-index-recovery-20261124.md
     author: agent:jarvis
   - id: wiki-organization
-    resource: /semantic/entities/projects/lifekernel/wiki-organization-ingest.md
+    resource: /archive/records/semantic/entities/projects/lifekernel/wiki-organization-ingest.md
     author: agent:jarvis
   - id: wiki-cutover
     resource: /episodic/2026/11/24/maintenance/wiki-layout-ingest.md
@@ -66,7 +66,7 @@ sources:
     resource: /semantic/entities/projects/codex-yard/holographic-workspace-20261124/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md
     author: agent:jarvis
   - id: decisions-and-feedback
-    resource: /semantic/entities/projects/lifekernel-pre-question-judgments.md
+    resource: /archive/records/semantic/entities/projects/lifekernel-pre-question-judgments.md
     author: agent:jarvis
   - id: experiment-navigation
     resource: /semantic/entities/projects/cyanobacteria/experiments/catalog.md
@@ -88,7 +88,7 @@ sources:
 
 [昨天的准备](/episodic/2026/11/23/days/review.md)重点是分类路由的固定专家比较及开题依据。今天推进的是水面像素0—4级的五级分割，任务和指标各自保留。你要求用孔星宇与qirz的人工标注重训初步模型，明确排除杜星宇来源，并要求增大batch、覆盖临时v1.3。助手按来源冻结156份人标，完成全量训练，继承人标并生成其余1,044张初稿；随后按你的要求比较SORD和EMD加Dice。[全量训练及发布](/semantic/entities/projects/cyanobacteria/experiments/deeplab-v13-20261124.md)、[156张损失对照](/episodic/2026/11/24/experiments/cyanobacteria-sord-emd-dice.md)
 
-晚间新增29份可信人标后，你确认合并185份、统一回v1.2，并将qirz全部进度和待标任务转到tangshaokun。助手冻结129张训练、56张验证，按整日期隔离，三组各训练40轮、按验证mIoU选模。任务负责人转移后，历史仍保留实际保存者；新增29份的来源账号均为qirz，不能据任务新归属改写操作者。[本人选择与版本修正](/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-24--新增五级分割标注的训练来源)、[标签来源及日期划分](/episodic/2026/11/24/experiments/cyanobacteria-185-losses-validation.md#标签来源与统计)、[任务迁移](/semantic/entities/projects/cyanobacteria/annotation/multiuser.md#qirz进度与任务转到tangshaokun2026-11-24)
+晚间新增29份可信人标后，你确认合并185份、统一回v1.2，并将qirz全部进度和待标任务转到tangshaokun。助手冻结129张训练、56张验证，按整日期隔离，三组各训练40轮、按验证mIoU选模。任务负责人转移后，历史仍保留实际保存者；新增29份的来源账号均为qirz，不能据任务新归属改写操作者。[本人选择与版本修正](/archive/records/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-24--新增五级分割标注的训练来源)、[标签来源及日期划分](/episodic/2026/11/24/experiments/cyanobacteria-185-losses-validation.md#标签来源与统计)、[任务迁移](/semantic/entities/projects/cyanobacteria/annotation/multiuser.md#qirz进度与任务转到tangshaokun2026-11-24)
 
 统一MAP解码的留出mIoU为CE **35.08%**、SORD **38.79%**、EMD² **36.50%**；SORD的Macro-MAE较低，EMD²的重度Recall为 **55.48%**，高于SORD的 **35.73%**。156张记录中的约74%用于训练拟合，本轮分数用于新划分下的跨日期验证，两份协议分别解释。56张验证图同时参与选模，当前仍为单seed、一次日期划分，独立测试尚缺。[完整七项指标与条件](/episodic/2026/11/24/experiments/cyanobacteria-185-losses-validation.md#验证结果)
 
@@ -104,13 +104,13 @@ sources:
 
 你追问自己此前开发过的PaddleOCR是否还在、要求复用DARPA为何没有带过来。历史核查确认：DARPA原能力保留，AI4SS两条原生链首次接入时采用本地解析，早先迁入留下了OCR缺口。你要求1:1迁入后，助手补齐共享解析并启动开发机环境，前后端PR1127／1463指向develop，按当晚记录均待评审合入。[遗漏形成过程](/semantic/entities/projects/datgs/knowledge-base-v2/wiki-generation-and-concurrency.md#pdf-ocr的迁入历史2026-11-24核查)、[实施与交付状态](/semantic/entities/projects/datgs/knowledge-base-v2/darpa-parsing-migration-design.md#实施状态与验证2026-11-24)
 
-晚间真实PDF和DOCX又遇到入库失败。两份文件的解析结果已保存，失败来自API和worker所用数据库漏建独立检索投影。助手补齐既有初始化步骤，沿原解析版本重试，22:19记录中两份文件的索引、导读和Wiki均恢复。**这是本日一条完整的因果定位：沿已保存的阶段产物找到实际失败位置，再复用原版本恢复。** 部署说明遗漏由助手补正；本次恢复没有要求你重新上传或重做OCR。[具体原因、处理及真实检索验证](/semantic/entities/projects/datgs/knowledge-base-v2/original-index-recovery-20261124.md)
+晚间真实PDF和DOCX又遇到入库失败。两份文件的解析结果已保存，失败来自API和worker所用数据库漏建独立检索投影。助手补齐既有初始化步骤，沿原解析版本重试，22:19记录中两份文件的索引、导读和Wiki均恢复。**这是本日一条完整的因果定位：沿已保存的阶段产物找到实际失败位置，再复用原版本恢复。** 部署说明遗漏由助手补正；本次恢复没有要求你重新上传或重做OCR。[具体原因、处理及真实检索验证](/archive/records/semantic/entities/projects/datgs/knowledge-base-v2/original-index-recovery-20261124.md)
 
 **Jarvis的理解：解析补齐解决了接手知识构建时的一项实际前置条件，社科内容质量接下来需要独立验收。** 六类目录提案已经提出了可检验的要求：概念保留多重定义，论断带样本、地区和年份，冲突保留各自语境。下一次相关交付适合用一份真实社科资料走完处理，再核对生成知识是否保留这些信息。当前材料尚未给出社科skill或上述内容质量的完成依据。
 
 ## Wiki与Yard：保存依据的流程落地，交互继续接受真实反馈
 
-你批准Wiki按来源摘要、复用知识、项目状态和过程记录分开组织，原件使用RustFS保存与回读。当天迁移已完成，旧待聊文档可从新路径恢复，原有复盘调度已恢复；首份蒸馏论文摘要保留具体阅读范围和未读章节，原PDF已按固定版本回读核对。[本人目标与现行流程](/semantic/entities/projects/lifekernel/wiki-organization-ingest.md)、[切换验收](/episodic/2026/11/24/maintenance/wiki-layout-ingest.md)、[首份来源摘要](/semantic/entities/sources/papers/hinton-2015-distilling.md)
+你批准Wiki按来源摘要、复用知识、项目状态和过程记录分开组织，原件使用RustFS保存与回读。当天迁移已完成，旧待聊文档可从新路径恢复，原有复盘调度已恢复；首份蒸馏论文摘要保留具体阅读范围和未读章节，原PDF已按固定版本回读核对。[本人目标与现行流程](/archive/records/semantic/entities/projects/lifekernel/wiki-organization-ingest.md)、[切换验收](/episodic/2026/11/24/maintenance/wiki-layout-ingest.md)、[首份来源摘要](/semantic/entities/sources/papers/hinton-2015-distilling.md)
 
 **Jarvis的判断：这项安排为后续压缩记忆保留了可回查的依据。** 项目页可以集中说明当前结论，实验条件和历史选择仍有独立入口，来源摘要也保留其实际阅读边界。本轮准备已直接恢复迁移后的23日草稿，并取得24日新路径；这是窗口闭合后的使用观察。长期检索是否更容易、整理投入是否合适，继续按实际使用反馈判断。
 
@@ -122,7 +122,7 @@ Yard当天补上斜杠命令、技能与插件发现及文件夹上传；你指�
 
 | 已认可方向 | 本日证据与后续验证 |
 | --- | --- |
-| 追到现象的具体机制并验证处理 | 重度召回已追到裁剪、日期覆盖与预测分布，入库失败已追到检索投影并恢复。两条仍有本人追问触发，Jarvis在下一次诊断应主动完成这条链，按是否仍需重复提醒回看效果。[22日批准](/semantic/entities/projects/lifekernel/jarvis-assistant.md#已确认原则) |
+| 追到现象的具体机制并验证处理 | 重度召回已追到裁剪、日期覆盖与预测分布，入库失败已追到检索投影并恢复。两条仍有本人追问触发，Jarvis在下一次诊断应主动完成这条链，按是否仍需重复提醒回看效果。[22日批准](/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md#已确认原则) |
 | 交付先讲通完整任务 | 今天本人仍需追问知识构建如何运作，说明此前交付在理解与接手上还有缺口。Jarvis下次相关交付用实际资料讲清输入、处理、知识产出及来源，再观察是否仍需本人补问连接关系。[4日认可](/episodic/2026/11/04/days/review.md#已认可的改进与后续验证) |
 | 按操作、等待与返工合计用时评价标注改进 | 本轮有新预标模型、进度归属与界面修正，尚无可比的人工逐图总用时。Jarvis在下次自然使用反馈时继续恢复实际效果，保持待验证。 |
 

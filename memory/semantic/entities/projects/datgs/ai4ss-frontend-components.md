@@ -27,7 +27,7 @@ sources:
   title: "AI4SS 消息盒子按轮次接续设计"
 - resource: "/semantic/entities/projects/datgs/2026-11-03-ai4ss-target-structure.md"
   title: "AI4SS 与共享对话能力的目标目录及迁移清单"
-- resource: "/semantic/entities/projects/datgs/ai4ss/acceptance-2026-10-31.md"
+- resource: "/episodic/2026/10/31/ai4ss-acceptance-2026-10-31.md"
   title: "AI4SS 10月31日集成与续验记录"
 ---
 

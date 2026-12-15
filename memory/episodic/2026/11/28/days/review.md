@@ -20,7 +20,7 @@ sources:
   title: "2026-11-04 复盘：讲清交付流程，减少逐图用时"
 - resource: "/semantic/entities/projects/cyanobacteria/segmentation.md"
   title: "蓝藻分割研究"
-- resource: "/semantic/entities/projects/lifekernel-pre-question-judgments.md"
+- resource: "/semantic/methods/independent-judgment.md"
   title: "提问前判断记录"
 - resource: "/semantic/entities/projects/cyanobacteria/mae-method.md"
   title: "蓝藻 MAE：样本构造、监督与课程演变"

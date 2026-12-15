@@ -85,7 +85,7 @@ DARPA 另保留 14 个辅助工作树及两个主工作区：
 
 三个尚未在主目录相同路径找到的文件合计 **357,779 字节，约 349 KiB**，原来均位于开发机 `/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/worktrees/darpa-delivery-ingestion/data/knowledge/objects/8cc68ae0-616a-4808-9ac8-fa985462b250/883fe263-057e-454d-bbfa-fa8fba2c4c43/parsed/`：`IUMfEDtPCw63cddjszJcog`、`2VcvimZjVbkbNxM9g7TdAw.md`、`zSKG0fkjYqgpi_hQPHlslw`。11:57 复核时尚未执行归档，也未核对其他路径的副本；后续已完成备份与清理，见下节。
 
-两处 Git 故障现场各有 2,254 个 data 文件，均与主目录同路径文件逐字节一致；没有发现这部分数据独有或不同的文件。目录中大量“未跟踪”主要与测试改写 HEAD、index 有关，不能据此判断存在数百项未完成需求。历史依据见[转换修复与故障现场](/semantic/entities/projects/darpa/2026-10-13-conversion-cleanup-design.md)、[测试门禁修复](/episodic/2026/10/14/investigations/darpa/2026-10-14-testing-policy-audit.md)。对话容量用途见[上下文整理](/semantic/entities/projects/darpa/agent/context-memory.md)，PR 用途见[发布记录](/semantic/entities/projects/darpa/development-history.md)。
+两处 Git 故障现场各有 2,254 个 data 文件，均与主目录同路径文件逐字节一致；没有发现这部分数据独有或不同的文件。目录中大量“未跟踪”主要与测试改写 HEAD、index 有关，不能据此判断存在数百项未完成需求。历史依据见[转换修复与故障现场](/archive/records/semantic/entities/projects/darpa/2026-10-13-conversion-cleanup-design.md)、[测试门禁修复](/episodic/2026/10/14/investigations/darpa/2026-10-14-testing-policy-audit.md)。对话容量用途见[上下文整理](/semantic/entities/projects/darpa/agent/context-memory.md)，PR 用途见[发布记录](/semantic/entities/projects/darpa/development-history.md)。
 
 ### 继续清理（12:10）
 

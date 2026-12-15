@@ -98,7 +98,7 @@ generated:
 
 ### 沙箱不可用原因排查（2026-10-16）
 
-以下为修复前的排查证据。后续已完成统一启动改造、依赖恢复及开发服务重启，当前规则和验证结果见[统一启动实施记录](/semantic/entities/projects/darpa/2026-10-16-unified-startup.md)。
+以下为修复前的排查证据。后续已完成统一启动改造、依赖恢复及开发服务重启，当前规则和验证结果见[统一启动实施记录](/archive/records/semantic/entities/projects/darpa/2026-10-16-unified-startup.md)。
 
 用户要求排查后，在 `fayu-dev-tsk` 主工作区 `develop` 只读核对了实际日志、Docker 资源及启动代码。直接阻塞是启用代理模式时所需的 `sandbox_network` 不存在；`sandbox-squid-proxy` 也不存在。`agent-harness/sandbox:latest` 与 `ubuntu/squid:latest` 镜像均已存在，Docker 查询正常，创建并发计数为空。
 

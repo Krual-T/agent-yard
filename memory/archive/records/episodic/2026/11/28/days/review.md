@@ -33,7 +33,7 @@ sources:
     resource: /episodic/2026/11/28/experiments/cyanobacteria-v16-dual-historical-matched.md
     author: agent:jarvis
   - id: initialization-and-budget
-    resource: /semantic/entities/projects/lifekernel-pre-question-judgments.md
+    resource: /archive/records/semantic/entities/projects/lifekernel-pre-question-judgments.md
     author: agent:jarvis
   - id: mae-method
     resource: /semantic/entities/projects/cyanobacteria/mae-method.md
@@ -84,9 +84,9 @@ sources:
 
 ## 继承旧实验：初值和预算都要落回本次条件
 
-上午共同初值的选择有明确理由：助手核对旧二值训练清单，发现包含当前43张验证图中的33张。你认可保留217／43划分、四组从通用预训练骨干和同一新双头初值重训。这个选择保留了当前开发比较的来源隔离。[事前判断、核对依据与本人回应](/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-28--六类-mae-的共同初值)
+上午共同初值的选择有明确理由：助手核对旧二值训练清单，发现包含当前43张验证图中的33张。你认可保留217／43划分、四组从通用预训练骨干和同一新双头初值重训。这个选择保留了当前开发比较的来源隔离。[事前判断、核对依据与本人回应](/archive/records/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-28--六类-mae-的共同初值)
 
-预算继承则再次返工。09:28启动的旧队列把二值版60轮和早停一起带入，单专家与混合基线每遍历一次分别更新41和122次，上限变成2,460／7,320次。你确认各800步后，09:40停止唯一已开训的暗光组，四组从共同初值重开，学习率与半监督进度从第一步就按800步计算；正式四组均完成800次成功更新、跳步0次。这里应由执行者主动落实此前已明确的预算。今天的修正完成了本轮交付，后续是否仍需要你纠正同类问题，还有待观察。[本次预算决定](/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-28--六类-mae-的-800-步训练预算)、[停训与正式完成](/episodic/2026/11/28/experiments/cyanobacteria-v16-mae-scene-ssl.md#已停的60轮队列)
+预算继承则再次返工。09:28启动的旧队列把二值版60轮和早停一起带入，单专家与混合基线每遍历一次分别更新41和122次，上限变成2,460／7,320次。你确认各800步后，09:40停止唯一已开训的暗光组，四组从共同初值重开，学习率与半监督进度从第一步就按800步计算；正式四组均完成800次成功更新、跳步0次。这里应由执行者主动落实此前已明确的预算。今天的修正完成了本轮交付，后续是否仍需要你纠正同类问题，还有待观察。[本次预算决定](/archive/records/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-28--六类-mae-的-800-步训练预算)、[停训与正式完成](/episodic/2026/11/28/experiments/cyanobacteria-v16-mae-scene-ssl.md#已停的60轮队列)
 
 800步同时对齐了更新次数和半监督进度，但专家与混合基线分别约遍历有标视图19.5次和6.6次。这一差别随结果保留，后续若改变比较目标，再决定是否按相同遍历次数另作实验。四组最佳教师均在第240—360步，末步严格五级成绩均回落；完整完成预算与采用哪个检查点需要分别交代。
 

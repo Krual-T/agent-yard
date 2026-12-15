@@ -23,7 +23,7 @@ sources:
   - id: vc
     resource: s3://lifekernel/data/daily_log/2026/08/30/runs/20260831T080710%2B0800/drafts/vc.md
   - id: period-baseline
-    resource: /episodic/2026/08/29/days/facts.md
+    resource: /archive/records/episodic/2026/08/29/days/facts.md
     title: 2026-08-29 当日事实记录
 x-lifekernel:
   period: day
@@ -54,7 +54,7 @@ x-lifekernel:
 
 ### 当前状态
 
-- 状态: 后端统一 Agent Runtime 已由上一窗口的“有骨架但未跑通”推进到汤少坤两次明确表示链路已经跑通、分支已经 commit/push，刘洋也开始基于实际代码修改和测试前端；但额度 bug、后端与数据库版本不匹配、Workspace Tree 返回情况和阶段输出展示仍未闭环，不能表述为端到端完成。[私聊](s3://lifekernel/data/daily_log/2026/08/30/runs/20260831T080710%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)[上日事实](/episodic/2026/08/29/days/facts.md)
+- 状态: 后端统一 Agent Runtime 已由上一窗口的“有骨架但未跑通”推进到汤少坤两次明确表示链路已经跑通、分支已经 commit/push，刘洋也开始基于实际代码修改和测试前端；但额度 bug、后端与数据库版本不匹配、Workspace Tree 返回情况和阶段输出展示仍未闭环，不能表述为端到端完成。[私聊](s3://lifekernel/data/daily_log/2026/08/30/runs/20260831T080710%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)[上日事实](/archive/records/episodic/2026/08/29/days/facts.md)
 - 结果或产出: 形成了可供前端联调的重构分支、明确的阶段顺序、一套十维逐阶段审查框架，以及“前序阶段产出应可回看”的产品方向。团队文档当前快照还记录了 4 个正式提交和 91 项相关测试通过，但该文档没有可比快照，测试未在本次日报中独立复验。[私聊](s3://lifekernel/data/daily_log/2026/08/30/runs/20260831T080710%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)[团队文档](s3://lifekernel/data/daily_log/2026/08/30/runs/20260831T080710%2B0800/drafts/doc_0824_____0828___.md)
 - 待跟进: 排查额度 bug 和后端/数据库不匹配，确认 Workspace Tree 的真实返回与前端消费，完成 UI 中阶段历史展示和长会话联调；按十维框架细化每阶段 Prompt、产出、权限和迁移，并决定最终修订阶段是否仍派发子智能体。[私聊](s3://lifekernel/data/daily_log/2026/08/30/runs/20260831T080710%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)
 
@@ -73,24 +73,24 @@ x-lifekernel:
 
 ## 遗留事项状态
 
-- **待确认 | 写作测试环境旧门禁误杀与版本同步**: 本窗口出现新的后端与数据库不匹配反馈，但没有证据表明上一窗口的旧门禁误杀、测试机更新或跨后端版本同步已经解决；两类问题不能直接等同。[私聊](s3://lifekernel/data/daily_log/2026/08/30/runs/20260831T080710%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)[period-baseline](/episodic/2026/08/29/days/facts.md)
-- **继续 | 写作助手方案与阶段合同**: 核心链路已跑通并进入前端联调，阶段顺序和十维审查框架进一步明确；额度 bug、迁移 drift、真实长会话、UI 展示、Workspace Tree 和最终修订子智能体决策仍待收口。[私聊](s3://lifekernel/data/daily_log/2026/08/30/runs/20260831T080710%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)[团队文档](s3://lifekernel/data/daily_log/2026/08/30/runs/20260831T080710%2B0800/drafts/doc_0824_____0828___.md)[period-baseline](/episodic/2026/08/29/days/facts.md)
-- **待确认 | 新会话标题 PR #715**: 团队文档当前快照仍记录标题异步生成任务流程已设计并实现，但文档没有可比快照，本窗口也没有 PR 合入、前端轮询适配或三类会话列表验收的新证据。[团队文档](s3://lifekernel/data/daily_log/2026/08/30/runs/20260831T080710%2B0800/drafts/doc_0824_____0828___.md)[period-baseline](/episodic/2026/08/29/days/facts.md)
-- **待确认 | 量化表格混合类型 PR #708**: 团队文档当前快照称修复、测试和 PR 已完成，并明确了前端自动转换提示合同；没有可比快照，也没有本窗口的前端适配、联合验证、合入或部署记录。[团队文档](s3://lifekernel/data/daily_log/2026/08/30/runs/20260831T080710%2B0800/drafts/doc_0824_____0828___.md)[period-baseline](/episodic/2026/08/29/days/facts.md)
-- **待确认 | 设计文档治理 PR #705**: 团队文档当前快照将 PR #705 列为已提交并描述了文档重组结果，但没有可比快照或本窗口评审、合并、回归、部署证据。[团队文档](s3://lifekernel/data/daily_log/2026/08/30/runs/20260831T080710%2B0800/drafts/doc_0824_____0828___.md)[period-baseline](/episodic/2026/08/29/days/facts.md)
-- **待确认 | DeepSeek 计价修正 PR #706**: 本窗口没有合并、生效、影响统计或用户补救记录。[period-baseline](/episodic/2026/08/29/days/facts.md)
-- **待确认 | Jarvis Wiki 图谱检索与 Prompt 冗余治理**: 本窗口没有代码、索引同步、回归测试或新的原则调整记录。[period-baseline](/episodic/2026/08/29/days/facts.md)
-- **完成 | Prompt 国际化核心代码改造**: 团队文档当前快照仍记录 runtime_language 双语 Prompt、Skill 和动态上下文改造已完成，本窗口没有反证；这不等于所有用户可见双语展示均已验收。[团队文档](s3://lifekernel/data/daily_log/2026/08/30/runs/20260831T080710%2B0800/drafts/doc_0824_____0828___.md)[period-baseline](/episodic/2026/08/29/days/facts.md)
-- **待确认 | PR #712 的实际运行验证**: 团队文档当前快照称 PR #712 已合入，但文档没有可比快照，本窗口也没有 DSH 进程、Skill 根目录隔离或生产运行验证记录。[团队文档](s3://lifekernel/data/daily_log/2026/08/30/runs/20260831T080710%2B0800/drafts/doc_0824_____0828___.md)[period-baseline](/episodic/2026/08/29/days/facts.md)
-- **待确认 | Prompt 国际化的用户可见展示问题**: 本窗口没有新的双语界面复核证据。[period-baseline](/episodic/2026/08/29/days/facts.md)
-- **待确认 | Sandbox 历史会话迁移与前端文件链接兼容**: 当前前端讨论集中在写作阶段展示，未出现 Sandbox 历史会话或既有文件链接兼容验证。[period-baseline](/episodic/2026/08/29/days/facts.md)
-- **待确认 | 数据库连接治理**: 刘洋反馈的是当前分支后端代码与数据库似乎不匹配，尚不足以判断此前 PostgreSQL 连接耗尽问题的原因、修复或生产验证状态。[私聊](s3://lifekernel/data/daily_log/2026/08/30/runs/20260831T080710%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)[period-baseline](/episodic/2026/08/29/days/facts.md)
-- **待确认 | DSH main/develop 双版本进程探索**: 本窗口没有重新启用或改变此前决定的新证据。[period-baseline](/episodic/2026/08/29/days/facts.md)
-- **继续 | Codex 额度约束及其他未展开遗留**: 汤少坤明确报告额度相关 bug 并正在排查，证据中没有修复结果、数值或有效期，资源约束不能视为解除。[私聊](s3://lifekernel/data/daily_log/2026/08/30/runs/20260831T080710%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)[period-baseline](/episodic/2026/08/29/days/facts.md)
-- **放弃 | 全量发现规则文件的建议**: 上一窗口已明确放弃，本窗口没有恢复该方向的证据。[period-baseline](/episodic/2026/08/29/days/facts.md)
-- **待确认 | 智能对话 Excel/CSV 上传解析**: 团队文档当前快照记录 CSV、XLSX 附件链路和混合类型导入修复已有进展，但没有可比快照，也没有本窗口对智能对话入口的负责人、联合验收或上线记录。[团队文档](s3://lifekernel/data/daily_log/2026/08/30/runs/20260831T080710%2B0800/drafts/doc_0824_____0828___.md)[period-baseline](/episodic/2026/08/29/days/facts.md)
-- **待确认 | 人生管理器同伴交流**: 本窗口没有与揭熔阳约定时间、查看微信视频或继续交流的可见记录。[period-baseline](/episodic/2026/08/29/days/facts.md)
-- **待确认 | “Research，证据驱动调研”个人任务**: 本窗口飞书任务列表为空，不能据此判断上一任务已完成、删除或放弃。[任务](s3://lifekernel/data/daily_log/2026/08/30/runs/20260831T080710%2B0800/drafts/tasks.md)[period-baseline](/episodic/2026/08/29/days/facts.md)
+- **待确认 | 写作测试环境旧门禁误杀与版本同步**: 本窗口出现新的后端与数据库不匹配反馈，但没有证据表明上一窗口的旧门禁误杀、测试机更新或跨后端版本同步已经解决；两类问题不能直接等同。[私聊](s3://lifekernel/data/daily_log/2026/08/30/runs/20260831T080710%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)[period-baseline](/archive/records/episodic/2026/08/29/days/facts.md)
+- **继续 | 写作助手方案与阶段合同**: 核心链路已跑通并进入前端联调，阶段顺序和十维审查框架进一步明确；额度 bug、迁移 drift、真实长会话、UI 展示、Workspace Tree 和最终修订子智能体决策仍待收口。[私聊](s3://lifekernel/data/daily_log/2026/08/30/runs/20260831T080710%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)[团队文档](s3://lifekernel/data/daily_log/2026/08/30/runs/20260831T080710%2B0800/drafts/doc_0824_____0828___.md)[period-baseline](/archive/records/episodic/2026/08/29/days/facts.md)
+- **待确认 | 新会话标题 PR #715**: 团队文档当前快照仍记录标题异步生成任务流程已设计并实现，但文档没有可比快照，本窗口也没有 PR 合入、前端轮询适配或三类会话列表验收的新证据。[团队文档](s3://lifekernel/data/daily_log/2026/08/30/runs/20260831T080710%2B0800/drafts/doc_0824_____0828___.md)[period-baseline](/archive/records/episodic/2026/08/29/days/facts.md)
+- **待确认 | 量化表格混合类型 PR #708**: 团队文档当前快照称修复、测试和 PR 已完成，并明确了前端自动转换提示合同；没有可比快照，也没有本窗口的前端适配、联合验证、合入或部署记录。[团队文档](s3://lifekernel/data/daily_log/2026/08/30/runs/20260831T080710%2B0800/drafts/doc_0824_____0828___.md)[period-baseline](/archive/records/episodic/2026/08/29/days/facts.md)
+- **待确认 | 设计文档治理 PR #705**: 团队文档当前快照将 PR #705 列为已提交并描述了文档重组结果，但没有可比快照或本窗口评审、合并、回归、部署证据。[团队文档](s3://lifekernel/data/daily_log/2026/08/30/runs/20260831T080710%2B0800/drafts/doc_0824_____0828___.md)[period-baseline](/archive/records/episodic/2026/08/29/days/facts.md)
+- **待确认 | DeepSeek 计价修正 PR #706**: 本窗口没有合并、生效、影响统计或用户补救记录。[period-baseline](/archive/records/episodic/2026/08/29/days/facts.md)
+- **待确认 | Jarvis Wiki 图谱检索与 Prompt 冗余治理**: 本窗口没有代码、索引同步、回归测试或新的原则调整记录。[period-baseline](/archive/records/episodic/2026/08/29/days/facts.md)
+- **完成 | Prompt 国际化核心代码改造**: 团队文档当前快照仍记录 runtime_language 双语 Prompt、Skill 和动态上下文改造已完成，本窗口没有反证；这不等于所有用户可见双语展示均已验收。[团队文档](s3://lifekernel/data/daily_log/2026/08/30/runs/20260831T080710%2B0800/drafts/doc_0824_____0828___.md)[period-baseline](/archive/records/episodic/2026/08/29/days/facts.md)
+- **待确认 | PR #712 的实际运行验证**: 团队文档当前快照称 PR #712 已合入，但文档没有可比快照，本窗口也没有 DSH 进程、Skill 根目录隔离或生产运行验证记录。[团队文档](s3://lifekernel/data/daily_log/2026/08/30/runs/20260831T080710%2B0800/drafts/doc_0824_____0828___.md)[period-baseline](/archive/records/episodic/2026/08/29/days/facts.md)
+- **待确认 | Prompt 国际化的用户可见展示问题**: 本窗口没有新的双语界面复核证据。[period-baseline](/archive/records/episodic/2026/08/29/days/facts.md)
+- **待确认 | Sandbox 历史会话迁移与前端文件链接兼容**: 当前前端讨论集中在写作阶段展示，未出现 Sandbox 历史会话或既有文件链接兼容验证。[period-baseline](/archive/records/episodic/2026/08/29/days/facts.md)
+- **待确认 | 数据库连接治理**: 刘洋反馈的是当前分支后端代码与数据库似乎不匹配，尚不足以判断此前 PostgreSQL 连接耗尽问题的原因、修复或生产验证状态。[私聊](s3://lifekernel/data/daily_log/2026/08/30/runs/20260831T080710%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)[period-baseline](/archive/records/episodic/2026/08/29/days/facts.md)
+- **待确认 | DSH main/develop 双版本进程探索**: 本窗口没有重新启用或改变此前决定的新证据。[period-baseline](/archive/records/episodic/2026/08/29/days/facts.md)
+- **继续 | Codex 额度约束及其他未展开遗留**: 汤少坤明确报告额度相关 bug 并正在排查，证据中没有修复结果、数值或有效期，资源约束不能视为解除。[私聊](s3://lifekernel/data/daily_log/2026/08/30/runs/20260831T080710%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)[period-baseline](/archive/records/episodic/2026/08/29/days/facts.md)
+- **放弃 | 全量发现规则文件的建议**: 上一窗口已明确放弃，本窗口没有恢复该方向的证据。[period-baseline](/archive/records/episodic/2026/08/29/days/facts.md)
+- **待确认 | 智能对话 Excel/CSV 上传解析**: 团队文档当前快照记录 CSV、XLSX 附件链路和混合类型导入修复已有进展，但没有可比快照，也没有本窗口对智能对话入口的负责人、联合验收或上线记录。[团队文档](s3://lifekernel/data/daily_log/2026/08/30/runs/20260831T080710%2B0800/drafts/doc_0824_____0828___.md)[period-baseline](/archive/records/episodic/2026/08/29/days/facts.md)
+- **待确认 | 人生管理器同伴交流**: 本窗口没有与揭熔阳约定时间、查看微信视频或继续交流的可见记录。[period-baseline](/archive/records/episodic/2026/08/29/days/facts.md)
+- **待确认 | “Research，证据驱动调研”个人任务**: 本窗口飞书任务列表为空，不能据此判断上一任务已完成、删除或放弃。[任务](s3://lifekernel/data/daily_log/2026/08/30/runs/20260831T080710%2B0800/drafts/tasks.md)[period-baseline](/archive/records/episodic/2026/08/29/days/facts.md)
 
 ## 数据覆盖与缺口
 

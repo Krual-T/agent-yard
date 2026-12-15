@@ -49,7 +49,7 @@ sources:
   - id: datgs
     resource: s3://lifekernel/data/daily_log/2026/10/14/runs/20261014T233235%2B0800/project-dialogues/codex-datgs-backend/drafts/codex-datgs-backend-2026-10-14.md
   - id: period-baseline
-    resource: /episodic/2026/10/13/days/facts.md
+    resource: /archive/records/episodic/2026/10/13/days/facts.md
   - id: personal-reflection
     resource: /episodic/2026/10/14/days/reflection.md
 x-lifekernel:
@@ -125,7 +125,7 @@ x-lifekernel:
 
 ### 时间线
 
-13 日的状态是独立运行时接入、与 Celery 并存，未接入正式任务。14 日 19:25 本人要求合入 develop；20:01 助手称完成，但尚未启用正式任务。20:08 本人要求在测试库实际验证，随后助手报告文档入库、检索和重复提交结果；这些回报不能证明吞吐或崩溃恢复。[此前状态](/episodic/2026/10/13/days/facts.md) [合入及真实文档尝试](s3://lifekernel/data/daily_log/2026/10/14/runs/20261014T233235%2B0800/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-14-dialogue-0005.md)
+13 日的状态是独立运行时接入、与 Celery 并存，未接入正式任务。14 日 19:25 本人要求合入 develop；20:01 助手称完成，但尚未启用正式任务。20:08 本人要求在测试库实际验证，随后助手报告文档入库、检索和重复提交结果；这些回报不能证明吞吐或崩溃恢复。[此前状态](/archive/records/episodic/2026/10/13/days/facts.md) [合入及真实文档尝试](s3://lifekernel/data/daily_log/2026/10/14/runs/20261014T233235%2B0800/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-14-dialogue-0005.md)
 
 20:28，本人要求检查十并发可靠性，并比较取消和错误处理。最初业务数据库全局并发上限仍是五，仅提高 worker 配置不足以得到十并发；后续隔离实验回报实际达到十并发，并覆盖取消、重复提交、租约恢复及 ES 暂停后恢复，正式上限仍为五。[并发限制与隔离实验](s3://lifekernel/data/daily_log/2026/10/14/runs/20261014T233235%2B0800/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-14-dialogue-0006.md)
 

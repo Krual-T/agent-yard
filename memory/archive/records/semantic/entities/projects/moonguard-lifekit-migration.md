@@ -273,7 +273,7 @@ Git 撤回内容后仍保留 F 及公共提交的祖先关系。再次采用该�
 
 根 AGENTS 已改为“记忆地图、记忆维护、项目运行边界、最近”，以 Wiki 路径引用项目状态，移除迁移、更名、能力接入清单与初始化验收叙述；本地路径和 main 约定继续保留。Luna 人格仅保留维护位置，未增加手动读取要求。原有五个近期入口及 ReID 固定标记保持。提交 `f3dd5b3` 已在目标 WSL 本地快进合入 main；任务工作树与最终根 ensure 均返回 ok=true、fresh=true，任务工作树已正常回收。
 
-11月6日复盘中，本人进一步指出部署时反复写入没有必要的迁移话术。该反馈及日常入口的信息筛选原则统一保存在[Jarvis已确认原则](/semantic/entities/projects/lifekernel/jarvis-assistant.md#已确认原则)，后续按该条评价此类交付。
+11月6日复盘中，本人进一步指出部署时反复写入没有必要的迁移话术。该反馈及日常入口的信息筛选原则统一保存在[Jarvis已确认原则](/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md#已确认原则)，后续按该条评价此类交付。
 
 实施前的未提交 AGENTS 正文与差异保存在 WSL `/home/clingmoon/.local/share/moonguard/backups/agents-entry-20261105.3Zo69W/`，可以恢复。该次提交只修改根 AGENTS，没有修改人格、宿主配置或自动任务。
 

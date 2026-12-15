@@ -34,9 +34,9 @@ sources:
   title: "AI4SS 对话、搜索与运行问题"
 - resource: "/semantic/entities/infrastructure/fayu-langfuse-performance.md"
   title: "Langfuse 部署、DARPA 轨迹观察与数据保留"
-- resource: "/semantic/entities/projects/lifekernel/wiki-retrieval-runtime.md"
+- resource: "/archive/records/semantic/entities/projects/lifekernel/wiki-retrieval-runtime.md"
   title: "LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki"
-- resource: "/semantic/entities/projects/lifekernel/periodic-review/experience-feedback.md"
+- resource: "/semantic/methods/review.md"
   title: "周期复盘体验与分析反馈"
 - resource: "/semantic/entities/life/daily-moments.md"
   title: "日常生活片段"
@@ -62,6 +62,6 @@ ReID 的 160 轮强基线套件截至 10:08 完成 2／7 组，无蒸馏 mAP 89.
 
 陈泽追问不同角色怎么评测，我按输入、预期和规则重写培训材料，经少坤审核授权发送第二版。专报四体裁形成 Team 和提示词规则，缺少示例时暂缓引入体裁 Skill。蓝藻多级标注转换专利形成 V0.5 技术稿，待发明人核实，尚未申请。
 
-延伸阅读　[Fayu Service Hub](/semantic/entities/projects/company-dashboard.md) · [蓝藻三类标注工作台与审核 Agent 历史（11月2—10日）](/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md) · [person-reid 行人重识别项目](/semantic/entities/projects/person-reid.md) · [专报系列撰写智能体 Team](/semantic/entities/projects/zhuanbao-writing-agent-team.md)
+延伸阅读　[Fayu Service Hub](/semantic/entities/projects/company-dashboard.md) · [蓝藻三类标注工作台与审核 Agent 历史（11月2—10日）](/episodic/2026/11/02/cyanobacteria-luna-workbench-20261102-10.md) · [person-reid 行人重识别项目](/semantic/entities/projects/person-reid.md) · [专报系列撰写智能体 Team](/semantic/entities/projects/zhuanbao-writing-agent-team.md)
 
 [《2026-11-10 复盘准备：人的介入位置与方法的实际收益》的完整记录与原始材料](/archive/records/episodic/2026/11/10/days/review.md)

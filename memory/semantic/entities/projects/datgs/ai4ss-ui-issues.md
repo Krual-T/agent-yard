@@ -17,7 +17,7 @@ sources:
   title: AI4SS UI 问题入口（重写前全文）
 - resource: "/semantic/entities/projects/datgs/ai4ss/ui/navigation-refinements.md"
   title: "AI4SS 导航与面板细化"
-- resource: "/semantic/entities/projects/datgs/ai4ss/acceptance-2026-10-31.md"
+- resource: "/episodic/2026/10/31/ai4ss-acceptance-2026-10-31.md"
   title: "AI4SS 10月31日集成与续验记录"
 - resource: "/semantic/entities/projects/datgs/ai4ss/ui/visual-evidence.md"
   title: "AI4SS UI 截图依据"

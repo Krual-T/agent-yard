@@ -5,7 +5,7 @@ description: 记录 journal 短日期、研究正文分流、RustFS 论文接收
 status: stable
 sources:
   - id: approved-design
-    resource: /semantic/entities/projects/lifekernel/wiki-organization-ingest.md
+    resource: /archive/records/semantic/entities/projects/lifekernel/wiki-organization-ingest.md
   - id: file-map
     resource: git://lifekernel/32ac1ec8d92aa26c1920be5eda7b0c2e21ee7204/scripts/wiki-layout-20261124.json
   - id: owner-approval
@@ -17,7 +17,7 @@ generated:
 
 # Wiki 目录迁移与 ingest 验收
 
-2026年11月24日，本人批准 [Wiki 分层与接收归档方案](/semantic/entities/projects/lifekernel/wiki-organization-ingest.md)。实施基线为 `ef091e4d`，目标为 ThinkPad LifeKernel 的本地 main，任务分支 `user/tangshaokun/wiki-layout-ingest`。
+2026年11月24日，本人批准 [Wiki 分层与接收归档方案](/archive/records/semantic/entities/projects/lifekernel/wiki-organization-ingest.md)。实施基线为 `ef091e4d`，目标为 ThinkPad LifeKernel 的本地 main，任务分支 `user/tangshaokun/wiki-layout-ingest`。
 
 旧 logs 382个跟踪文件整体迁移到 journal，105个日目录从完整日期缩短为 DD。旧 research 的255篇正文和4份配套文件按用途归类：61份进入 topics，86份进入 projects，112份进入 journal（包括4份配套文件）。[逐文件清单](git://lifekernel/32ac1ec8d92aa26c1920be5eda7b0c2e21ee7204/scripts/wiki-layout-20261124.json)保存目标和理由，生成导航重新构建。PlantUML 源码、两份可复现实验脚本随对应资料保留；用例 HTML 含独立交互、概览与布局，随项目保留为可维护展示源。
 

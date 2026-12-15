@@ -42,16 +42,16 @@ sources:
     resource: /semantic/entities/projects/datgs/knowledge-base-v2.md
     author: agent:jarvis
   - id: deployment-follow-up
-    resource: /semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md
+    resource: /archive/records/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md
     author: agent:jarvis
   - id: company-weekly-report
-    resource: /semantic/entities/projects/fayu/weekly-2026-11-02.md
+    resource: /archive/records/semantic/entities/projects/fayu/weekly-2026-11-02.md
     author: agent:jarvis
   - id: personal-life
     resource: /semantic/entities/life/daily-moments.md
     author: human:tang-shaokun
   - id: review-experience
-    resource: /semantic/entities/projects/lifekernel/periodic-review/experience-feedback.md
+    resource: /archive/records/semantic/entities/projects/lifekernel/periodic-review/experience-feedback.md
     author: agent:jarvis
   - id: factorial-design-reference
     resource: https://itl.nist.gov/div898/handbook/pri/section3/pri333.htm
@@ -102,9 +102,9 @@ AR讨论给目标约束留下了具体案例。本人想把页面和三维物体
 
 这延续了7日复盘关心的实际运行条件：当一项能力需要桌面、插件或调度服务时，无App场景的依赖也要进入交付范围。今天有了对应场景的执行记录；此前的定时任务需要继续按到期运行、可读草稿和通知回执观察，单次桌面操作的验证按其自身范围解释。
 
-**DATGS昨日的部署阻塞已有后续变化。** 8日下午准备公司周报时，只读核验到流水线241、242在当日凌晨成功，242的测试后端主机部署作业也成功，触发者为陈泽。该团队进展与本人此前推动的PR合入分别归因；缺失迁移如何恢复、实际进程和知识库业务流程，本轮记录仍未复验。[部署后续](/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md#11月8日部署流水线恢复)
+**DATGS昨日的部署阻塞已有后续变化。** 8日下午准备公司周报时，只读核验到流水线241、242在当日凌晨成功，242的测试后端主机部署作业也成功，触发者为陈泽。该团队进展与本人此前推动的PR合入分别归因；缺失迁移如何恢复、实际进程和知识库业务流程，本轮记录仍未复验。[部署后续](/archive/records/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md#11月8日部署流水线恢复)
 
-公司周报已按本人授权由助手写入本人一行，并回读核对。其下周计划包含真实研究链路、知识处理交错、发送反馈、Wiki质量与原生压缩调研；这些是已发布的后续安排，按计划状态保留。[公司周报与发布记录](/semantic/entities/projects/fayu/weekly-2026-11-02.md)
+公司周报已按本人授权由助手写入本人一行，并回读核对。其下周计划包含真实研究链路、知识处理交错、发送反馈、Wiki质量与原生压缩调研；这些是已发布的后续安排，按计划状态保留。[公司周报与发布记录](/archive/records/semantic/entities/projects/fayu/weekly-2026-11-02.md)
 
 **生活补充直接接续已有陈述。** 8日本人澄清上周每天都有和蛋炒饭一起放松的时间，最近一起看《魅影神捕》，觉得“还可以”。这填补了此前频率不明的缺口；具体作息、休息效果及8日当晚感受仍未说明。7日对本周成就感与疲惫“都有”的回答继续按原语境保留。[本人补充](/semantic/entities/life/daily-moments.md#2026-11-07-回看本周放松)、[周复盘](/episodic/weeks/2026/2026-W45/review.md#续聊规范化纠错与可靠运行)
 
@@ -122,7 +122,7 @@ AR讨论给目标约束留下了具体案例。本人想把页面和三维物体
 
 **开场时Jarvis的判断：** 方法组合可以作为探索起点，同条件对照帮助决定下一步值得追什么。8日特征蒸馏与关系蒸馏的增益不同，提供了收窄研究问题的线索；当时ReID的实际用途尚缺本人说明。此前从实际问题出发的选题认识、蓝藻第二点独立贡献及一页候选目标按原记录保留。
 
-本轮定点读取ReID项目与ideas当前记录，看到9日首轮完成和官方复现的后续进展；这些信息按后续日期理解。原草稿的8日23:08快照继续保留，未用后来结果替换当时信息。事前判断与回答后的修正沿[同一判断条目](/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-10--11月8日复盘reid探索的用途与下一步判断)保存。
+本轮定点读取ReID项目与ideas当前记录，看到9日首轮完成和官方复现的后续进展；这些信息按后续日期理解。原草稿的8日23:08快照继续保留，未用后来结果替换当时信息。事前判断与回答后的修正沿[同一判断条目](/archive/records/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-10--11月8日复盘reid探索的用途与下一步判断)保存。
 
 **本人补充（11月10日）：** “帮 dcf 快速启动 这个是她的项目”。项目归属与协助目的已保存到[ReID项目页](/semantic/entities/projects/person-reid.md#项目归属与协助目标)，该页作为后续回忆的权威入口。
 

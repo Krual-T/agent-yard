@@ -27,7 +27,7 @@ sources:
   - id: vc
     resource: s3://lifekernel/data/daily_log/2026/09/22/runs/20260923T080753%2B0800/drafts/vc.md
   - id: period-baseline
-    resource: /episodic/2026/09/21/days/facts.md
+    resource: /archive/records/episodic/2026/09/21/days/facts.md
 x-lifekernel:
   period: day
   period_id: 2026-09-22
@@ -53,7 +53,7 @@ x-lifekernel:
 
 ### 当前状态
 
-- 状态: 相比上一窗口主要汇总重构范围，今天已经出现来自真实案例的语言与排版反馈，并把模型选择重新拉回实际输出质量；但一个案例仍重复出现“而非”，模型切换和左对齐调整都没有可观察的落地记录。[上期事实](/episodic/2026/09/21/days/facts.md) [私聊](s3://lifekernel/data/daily_log/2026/09/22/runs/20260923T080753%2B0800/drafts/p2p_%E9%99%88%E6%B3%BD.md)
+- 状态: 相比上一窗口主要汇总重构范围，今天已经出现来自真实案例的语言与排版反馈，并把模型选择重新拉回实际输出质量；但一个案例仍重复出现“而非”，模型切换和左对齐调整都没有可观察的落地记录。[上期事实](/archive/records/episodic/2026/09/21/days/facts.md) [私聊](s3://lifekernel/data/daily_log/2026/09/22/runs/20260923T080753%2B0800/drafts/p2p_%E9%99%88%E6%B3%BD.md)
 - 结果或产出: 一份新的 PR 范围说明，以及专报命名、正文对齐方式和模型选择的具体反馈线索。[开发组](s3://lifekernel/data/daily_log/2026/09/22/runs/20260923T080753%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md) [私聊](s3://lifekernel/data/daily_log/2026/09/22/runs/20260923T080753%2B0800/drafts/p2p_%E9%99%88%E6%B3%BD.md)
 - 待跟进: 明确写作主模型的最终配置，用同一案例复核“而非”表达、版式对齐和阶段交接；当前证据不足以判断 PR #795 已合并或案例问题已关闭。[开发组](s3://lifekernel/data/daily_log/2026/09/22/runs/20260923T080753%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md) [私聊](s3://lifekernel/data/daily_log/2026/09/22/runs/20260923T080753%2B0800/drafts/p2p_%E9%99%88%E6%B3%BD.md)
 
@@ -88,7 +88,7 @@ x-lifekernel:
 
 ### 当前状态
 
-- 状态: 上一窗口尚未跑通的 DARPA/RAG 工作没有被误当作可合并成果；两个相关变更继续保持 WIP，实际运行状态仍待确认。[上期事实](/episodic/2026/09/21/days/facts.md) [私聊](s3://lifekernel/data/daily_log/2026/09/22/runs/20260923T080753%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)
+- 状态: 上一窗口尚未跑通的 DARPA/RAG 工作没有被误当作可合并成果；两个相关变更继续保持 WIP，实际运行状态仍待确认。[上期事实](/archive/records/episodic/2026/09/21/days/facts.md) [私聊](s3://lifekernel/data/daily_log/2026/09/22/runs/20260923T080753%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)
 - 待跟进: 在端到端链路和验收条件明确后再决定合并，不应以代码已存在替代运行验证。[私聊](s3://lifekernel/data/daily_log/2026/09/22/runs/20260923T080753%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)
 
 ## 零散事实

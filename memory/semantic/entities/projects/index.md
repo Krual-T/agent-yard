@@ -26,7 +26,7 @@
 * [前端开发 Skills 的选型与安装](/semantic/entities/projects/frontend-development-skills.md) - Vercel 三件套与 Anthropic frontend-design 的本人选择、本机安装范围、上游版本与验证结果
 * [河海硕士学业与蓝藻项目规划](/semantic/entities/projects/hhu-masters-research-planning.md) - 11月23日修订Word的独立评审入口；已整理零上下文实验资料，明确数据快照、权重、训练与评分条件及未完成事项
 * [LifeKernel 周期复盘](/semantic/entities/projects/lifekernel-periodic-review-v2.md) - RustFS 静默日摘要、Wiki 每周人工复盘及历史记录的入口
-* [提问前判断记录](/semantic/entities/projects/lifekernel-pre-question-judgments.md) - 保存实质讨论中的事前立场，并在原条目更新回答后的判断与理由
+* [提问前判断记录](/semantic/methods/independent-judgment.md) - 保存实质讨论中的事前立场，并在原条目更新回答后的判断与理由
 * [LifeKernel](/semantic/entities/projects/lifekernel.md) - LifeKernel 私人实例服务本人，已选择提取可复用公共能力；保存个人系统定位与公共上游边界
 * [Moonguard 与 LifeKit 的接入和更新](/semantic/entities/projects/moonguard-lifekit-migration.md) - KIT 0614de2已发布；Moonguard通过普通合并接入并交付到main 6084ca0，12项Skill、记忆与文档能力验收通过
 * [Musicli 音乐项目与配套技能](/semantic/entities/projects/musicli.md) - 小新 WSL 的 music 项目已于 2026-10-27 迁入 ThinkPad，保留源码、音频与 APK，并安装 use-musicli 技能

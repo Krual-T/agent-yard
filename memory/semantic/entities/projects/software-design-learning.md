@@ -22,6 +22,6 @@ sources:
 
 他当时有两个相互牵连的疑问。继续读软件架构书，能否补足他在实践中感到欠缺的知识？自己对优雅的追求里，又有多少可能来自完美主义、教条主义或其他常见误区？这些都是他在考虑的可能性。当时还没有选定书目、阅读计划或需要重构的模块。
 
-延伸阅读　[汤少坤](/semantic/entities/you.md) · [提问前判断记录：2026-W43](/semantic/entities/projects/lifekernel/pre-question-judgments/2026-W43.md)
+延伸阅读　[汤少坤](/semantic/entities/you.md) · [提问前判断记录：2026-W43](/archive/records/semantic/entities/projects/lifekernel/pre-question-judgments/2026-W43.md)
 
 [《后端架构设计的学习困惑》的完整记录和引用](/archive/records/semantic/entities/projects/software-design-learning.md)

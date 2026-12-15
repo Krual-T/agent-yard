@@ -38,6 +38,6 @@ sources:
 
 [对话《少坤要求管理员可以修改其他成员负责的标注，并授权更新网站》](conversation://codex/01a20221-b5a4-70b3-a031-767fe52c46c0) · [对话《少坤要求修复管理员个人任务入口，明确我的任务文案，并授权修改后部署》](conversation://codex/01a1ea38-a735-7063-b4d3-28871691bcb2)
 
-延伸阅读　[工作台的数据集、标注版本与恢复入口](/semantic/entities/projects/cyanobacteria/annotation/workspace.md) · [蓝藻五级分割编辑器开发与上线历史（11月14—21日）](/semantic/entities/projects/cyanobacteria/annotation/history/segmentation-editor-20261114-21.md) · [185张五级分割的三组损失与日期留出验证](/episodic/2026/11/24/experiments/cyanobacteria-185-losses-validation.md) · [提问前判断记录](/semantic/entities/projects/lifekernel-pre-question-judgments.md)
+延伸阅读　[工作台的数据集、标注版本与恢复入口](/semantic/entities/projects/cyanobacteria/annotation/workspace.md) · [蓝藻五级分割编辑器开发与上线历史（11月14—21日）](/episodic/2026/11/14/cyanobacteria-segmentation-editor-20261114-21.md) · [185张五级分割的三组损失与日期留出验证](/episodic/2026/11/24/experiments/cyanobacteria-185-losses-validation.md) · [提问前判断记录](/semantic/methods/independent-judgment.md)
 
 [《蓝藻标注工作台：多人协作》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/annotation/multiuser.md)

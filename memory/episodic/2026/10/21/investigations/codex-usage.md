@@ -14,7 +14,7 @@ generated:
 sources:
 - resource: /archive/records/episodic/2026/10/21/investigations/codex-usage.md
   title: 2026-10-21 Codex 使用变化：并发增加的表现与原因（重写前全文）
-- resource: "/semantic/entities/life/2026-10-18-weekly-review.md"
+- resource: "/episodic/2026/10/18/personal-review.md"
   title: "2026-10-18 周复盘：收获很多，仍然累，但压力在减轻"
 ---
 

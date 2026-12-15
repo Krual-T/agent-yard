@@ -26,13 +26,13 @@ sources:
   title: "AR 空间工作台构想"
 - resource: "/semantic/entities/projects/agent-task-workbench.md"
   title: "Agent Yard"
-- resource: "/semantic/entities/projects/fayu/weekly-2026-11-02.md"
+- resource: "/episodic/2026/11/02/fayu-weekly.md"
   title: "Fayu 周报：2026-11-02 当周"
 - resource: "/semantic/entities/life/daily-moments.md"
   title: "日常生活片段"
-- resource: "/semantic/entities/projects/lifekernel/periodic-review/experience-feedback.md"
+- resource: "/semantic/methods/review.md"
   title: "周期复盘体验与分析反馈"
-- resource: "/semantic/entities/projects/lifekernel-pre-question-judgments.md"
+- resource: "/semantic/methods/independent-judgment.md"
   title: "提问前判断记录"
 ---
 
@@ -56,6 +56,6 @@ sources:
 
 陈泽触发的 DATGS 流水线 241、242 凌晨成功，242 测试后端部署通过，迁移恢复经过和业务运行尚未复验。我也按授权写入并核对了少坤的公司周报。他补充上周每天都有时间和蛋炒饭一起放松，最近一起看《魅影神捕》，觉得“还可以”。
 
-延伸阅读　[person-reid 研究 ideas：CLIP／SigLIP 教师指导 Mamba 学生](/semantic/entities/projects/person-reid/ideas.md) · [person-reid 行人重识别项目](/semantic/entities/projects/person-reid.md) · [DATGS 知识库 v2：11月6日交付与后续部署故障](/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md) · [DATGS 知识库 v2](/semantic/entities/projects/datgs/knowledge-base-v2.md)
+延伸阅读　[person-reid 研究 ideas：CLIP／SigLIP 教师指导 Mamba 学生](/semantic/entities/projects/person-reid/ideas.md) · [person-reid 行人重识别项目](/semantic/entities/projects/person-reid.md) · [DATGS 知识库 v2：11月6日交付与后续部署故障](/episodic/2026/11/06/datgs-delivery.md) · [DATGS 知识库 v2](/semantic/entities/projects/datgs/knowledge-base-v2.md)
 
 [《2026-11-08 复盘准备：让设想接受实验与使用反馈》的完整记录与原始材料](/archive/records/episodic/2026/11/08/days/review.md)

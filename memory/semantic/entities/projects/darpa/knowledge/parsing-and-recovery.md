@@ -11,7 +11,7 @@ sources:
   title: DARPA 解析、失败恢复与收尾（重写前全文）
 - resource: "/semantic/entities/projects/darpa/2026-10-13-knowledge-content-safety.md"
   title: "知识库模型内容审核选项"
-- resource: "/semantic/entities/projects/darpa/2026-10-13-import-progress-errors.md"
+- resource: "/episodic/2026/10/13/darpa-import.md"
   title: "DARPA 导入进度与失败分类"
 - resource: "/semantic/entities/projects/darpa/task-queue.md"
   title: "DARPA 后台任务与 Taskiq 切换"
@@ -33,6 +33,8 @@ sources:
 
 重试复用匹配的正文、摘要和问题生成结果，版本失效或索引缺失时按同一 ID 覆盖。正文已入库后出现收尾异常，保留正文完成状态。该批次四种 DashScope 模型分别传递 `disable_content_safety: true`，真实调用验证通过。图片供应商曾报 `invalid_parameter_error`，同图复测成功，因原请求详细参数未保存，原因仍未知。
 
-延伸阅读　[Office 转换超时与收尾修复方案](/semantic/entities/projects/darpa/2026-10-13-conversion-cleanup-design.md) · [DARPA 入库后失败恢复与重复写入](/episodic/2026/10/13/investigations/darpa/2026-10-13-resume-idempotency-fix.md) · [DARPA 交付材料导入与验收](/semantic/entities/projects/darpa/knowledge/import-status.md) · [DARPA 文档解析与批次故障恢复](/semantic/entities/projects/darpa/2026-10-12-parsing-reliability-fixes.md)
+延伸阅读　[Office 转换超时与收尾修复方案](/episodic/2026/10/13/darpa-conversion.md) · [DARPA 入库后失败恢复与重复写入](/episodic/2026/10/13/investigations/darpa/2026-10-13-resume-idempotency-fix.md) · [DARPA 交付材料导入与验收](/semantic/entities/projects/darpa/knowledge/import-status.md) · [DARPA 文档解析与批次故障恢复](/episodic/2026/10/12/darpa-parsing.md)
 
 [《DARPA 解析、失败恢复与收尾》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/knowledge/parsing-and-recovery.md)
+
+[从解析、检索和 Wiki 生成结果判断该重试哪一步](/semantic/methods/ingestion-recovery.md)

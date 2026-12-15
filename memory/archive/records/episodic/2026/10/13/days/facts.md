@@ -49,7 +49,7 @@ sources:
   - id: vc
     resource: s3://lifekernel/data/daily_log/2026/10/13/runs/20261013T233138%2B0800/drafts/vc.md
   - id: period-baseline
-    resource: /episodic/2026/10/12/days/facts.md
+    resource: /archive/records/episodic/2026/10/12/days/facts.md
   - id: personal-reflection
     resource: /episodic/2026/10/13/days/reflection.md
 x-lifekernel:
@@ -71,7 +71,7 @@ x-lifekernel:
 
 ### 时间线
 
-13 日上午回顾 12 日时，本人仍在担心现有成果是否足够支撑第一个创新点，并认可先形成有文献和实验依据的评估。前日报因此保留了这一阶段的判断，不能将之后的导师反馈倒写成当时已经明确。[此前状态](/episodic/2026/10/12/days/facts.md) [早间复盘](s3://lifekernel/data/daily_log/2026/10/13/runs/20261013T233138%2B0800/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-13-dialogue-0002.md)
+13 日上午回顾 12 日时，本人仍在担心现有成果是否足够支撑第一个创新点，并认可先形成有文献和实验依据的评估。前日报因此保留了这一阶段的判断，不能将之后的导师反馈倒写成当时已经明确。[此前状态](/archive/records/episodic/2026/10/12/days/facts.md) [早间复盘](s3://lifekernel/data/daily_log/2026/10/13/runs/20261013T233138%2B0800/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-13-dialogue-0002.md)
 
 13 日 13:37，助手报告找回与 MAE 路由思路相近的裂缝分割论文《Adaptive Expert Selection for Crack Segmentation Using a Top-K Mixture-of-Experts Framework with Out-of-Fold Supervision》及本地调研笔记，并说明本地没有论文 PDF。该结果来自检索回报，本次未重新核查论文。[找回论文](s3://lifekernel/data/daily_log/2026/10/13/runs/20261013T233138%2B0800/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-13-dialogue-0003.md)
 
@@ -85,7 +85,7 @@ x-lifekernel:
 
 ### 时间线
 
-12 日已把整包处理改为独立文档任务并恢复运行。13 日 10:12，助手报告当时有 19 份失败，其中 5 份等待模型并发名额超过 120 秒且未重试，其余涉及摘要审核、Office 转换和图片。10:16 本人决定接入等待超时重试，先重排这 5 份，初始不重启正在运行的服务。10:34 助手报告改动已提交未部署、5 份已重新排队；其余 14 份为 10 份摘要、2 份 Office、2 份图片。[前日任务粒度变化](/episodic/2026/10/12/days/facts.md) [重试缺口与首轮处理](s3://lifekernel/data/daily_log/2026/10/13/runs/20261013T233138%2B0800/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-13-dialogue-0001.md)
+12 日已把整包处理改为独立文档任务并恢复运行。13 日 10:12，助手报告当时有 19 份失败，其中 5 份等待模型并发名额超过 120 秒且未重试，其余涉及摘要审核、Office 转换和图片。10:16 本人决定接入等待超时重试，先重排这 5 份，初始不重启正在运行的服务。10:34 助手报告改动已提交未部署、5 份已重新排队；其余 14 份为 10 份摘要、2 份 Office、2 份图片。[前日任务粒度变化](/archive/records/episodic/2026/10/12/days/facts.md) [重试缺口与首轮处理](s3://lifekernel/data/daily_log/2026/10/13/runs/20261013T233138%2B0800/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-13-dialogue-0001.md)
 
 10:43 的回报进一步指出：摘要已保存而索引失败会重复生成，正文后处理失败可能退回重解析。10:46 本人要求修复，重放写入覆盖同一业务结果；10:48 又明确“可重复不等于每次重做”，完成的步骤应先跳过。审计回报称分段、ES 和摘要已有覆盖语义，但上传与物理删除异常仍可能留下孤儿资源，没有自动清理。11:07 助手报告恢复修复已提交未部署。[恢复语义与残余边界](s3://lifekernel/data/daily_log/2026/10/13/runs/20261013T233138%2B0800/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-13-dialogue-0001.md)
 
@@ -115,7 +115,7 @@ x-lifekernel:
 
 ### 时间线
 
-12 日末本人已授权 Taskiq 与 Celery 同级接入，保持现有 Celery 不受影响。13 日 00:04，助手报告独立运行时已接入 12 类知识库任务，包含 worker、scheduler 和 CLI，使用独立数据库和目录，与 Celery 并存。[前日授权](/episodic/2026/10/12/days/facts.md) [Taskiq 接入回报](s3://lifekernel/data/daily_log/2026/10/13/runs/20261013T233138%2B0800/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-13-dialogue-0002.md)
+12 日末本人已授权 Taskiq 与 Celery 同级接入，保持现有 Celery 不受影响。13 日 00:04，助手报告独立运行时已接入 12 类知识库任务，包含 worker、scheduler 和 CLI，使用独立数据库和目录，与 Celery 并存。[前日授权](/archive/records/episodic/2026/10/12/days/facts.md) [Taskiq 接入回报](s3://lifekernel/data/daily_log/2026/10/13/runs/20261013T233138%2B0800/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-13-dialogue-0002.md)
 
 ### 当前状态
 

@@ -27,7 +27,7 @@ sources:
     resource: /semantic/entities/projects/datgs/writing-ui-design.md
     author: agent:jarvis
   - id: annotation-workflow
-    resource: /semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md
+    resource: /archive/records/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md
     author: agent:jarvis
   - id: service-hub
     resource: /semantic/entities/projects/company-dashboard.md
@@ -57,10 +57,10 @@ sources:
     resource: /semantic/entities/infrastructure/fayu-langfuse-performance.md
     author: agent:jarvis
   - id: wiki-retrieval-exploration
-    resource: /semantic/entities/projects/lifekernel/wiki-retrieval-runtime.md
+    resource: /archive/records/semantic/entities/projects/lifekernel/wiki-retrieval-runtime.md
     author: agent:jarvis
   - id: review-experience
-    resource: /semantic/entities/projects/lifekernel/periodic-review/experience-feedback.md
+    resource: /archive/records/semantic/entities/projects/lifekernel/periodic-review/experience-feedback.md
     author: agent:jarvis
   - id: life-context
     resource: /semantic/entities/life/daily-moments.md
@@ -77,7 +77,7 @@ sources:
 
 **白山撰写从多阶段展示收敛到三节点和一个中央工作区。** 你要求首条消息发送后同时出现“写作意图、研究方案、启动撰写”；阶段确认时中央显示所需文本，其他时候展示对应Agent的处理过程。内部阶段归入连接进度，沿用任务与方案两处确认。你对这一方向说“差不多是我想要的状态”，随后要求复用现有问答组件、梳理API并更新离线动态原型。助手已交付参考稿和接口映射，最新视觉细节及真实业务接入仍待后续反馈。[多轮要求、当前方案与交付范围](/semantic/entities/projects/datgs/writing-ui-design.md)
 
-**蓝藻复核把回看、纠正和保存放到同一个操作区。** 你指出历史图片难以重选、界面嵌套过多，要求能跳转到第N张图片和下一张未采纳的图片、图片旁的模型依据入口，以及同框分级、选区和保存。助手按授权于22:27更新7860，旧修订和正式记录保留。凌晨重审样例还留下一个具体后续：#284的审核Agent自主将A转T并重聚类，其他样例仍有分级错误。人工纠正入口与模型自主选择质量各有了新的可观察材料。[界面调整与上线](/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md#历史回看编号跳转与界面扁平化2026-11-10)、[首批重审样例](/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md#未采纳图片用新版审核重跑2026-11-10)
+**蓝藻复核把回看、纠正和保存放到同一个操作区。** 你指出历史图片难以重选、界面嵌套过多，要求能跳转到第N张图片和下一张未采纳的图片、图片旁的模型依据入口，以及同框分级、选区和保存。助手按授权于22:27更新7860，旧修订和正式记录保留。凌晨重审样例还留下一个具体后续：#284的审核Agent自主将A转T并重聚类，其他样例仍有分级错误。人工纠正入口与模型自主选择质量各有了新的可观察材料。[界面调整与上线](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md#历史回看编号跳转与界面扁平化2026-11-10)、[首批重审样例](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md#未采纳图片用新版审核重跑2026-11-10)
 
 **Fayu Service Hub有了真实依赖，阅读顺序仍需改善。** 你确定名称、开发机直接访问及7006端口，推动目录与采集上线；助手登记真实服务关系并交付交互网络。之后你仍反馈图很乱、没有层次，要求先分析树状结构是否更合适。Jarvis提出按入口、应用、后台与下游、基础设施分层并折叠同类节点，当前仍是建议，尚未确认或实施。[目标、交付与最新反馈](/semantic/entities/projects/company-dashboard.md)
 
@@ -108,7 +108,7 @@ ReID也有了新的比较条件。10:08核查时，160轮强基线套件完成2/
 - **评测培训由总体讲解细化到具体角色。** 陈泽追问审验、搜索以及两产品不同智能体怎样评价；你推动第二版按角色写输入、预期与规则，先给本人审核，再授权只发文件。助手已于16:28发送第二版。样题和阈值仍属待审核建议，对方的使用与反馈尚未取得。这给“讲通完整任务”留下了一个实际交付样本。[需求、两版材料与发送结果](/semantic/entities/projects/zhenyan-agent-evaluation.md)
 - **专报四体裁进入开发计划与模块规则阶段。** 你明确体裁名称、完整Team范围、每个角色的Prompt路径与缺失回退，并决定当前缺少示例时先不引入体裁Skill。已有计划和规则，运行代码尚未实施，真实成文质量尚未验证。[当前范围](/semantic/entities/projects/zhuanbao-writing-agent-team.md#开发计划与模块规则)
 - **蓝藻多级标注转换专利形成V0.5技术稿。** 你要求概括到可配置多等级，补充Agent与连续细分，并要求局限逐项对应调研文献；当前文稿待发明人核实，尚未提交申请。学业页已有的“一页第二点候选”目标仍需单独回看，本日已读材料未见该页成稿。[专利进展](/semantic/entities/projects/cyanobacteria/history/project-context-202608-202611.md#多级标签转换发明专利)、[学业目标](/semantic/entities/projects/hhu-masters-research-planning.md#当前阶段)
-- **已有工程问题继续分阶段推进。** DATGS对话并发PR1038于21:13完成5006更新；普通发送与队列乐观显示PR1409仍待合入部署。凌晨开发机Langfuse已按授权回收删除掩码，并把物理回收接入原每日入口；本轮未回查当天03:20的自动运行日志。Wiki检索完成方案调研，具体工具对照与部署尚未执行。[对话交付记录](/semantic/entities/projects/datgs/ai4ss/ui/conversation-and-search.md)、[开发机清理后续](/semantic/entities/infrastructure/fayu-langfuse-performance.md#开发机回收与定时任务衔接)、[检索探索](/semantic/entities/projects/lifekernel/wiki-retrieval-runtime.md#下一步)
+- **已有工程问题继续分阶段推进。** DATGS对话并发PR1038于21:13完成5006更新；普通发送与队列乐观显示PR1409仍待合入部署。凌晨开发机Langfuse已按授权回收删除掩码，并把物理回收接入原每日入口；本轮未回查当天03:20的自动运行日志。Wiki检索完成方案调研，具体工具对照与部署尚未执行。[对话交付记录](/semantic/entities/projects/datgs/ai4ss/ui/conversation-and-search.md)、[开发机清理后续](/semantic/entities/infrastructure/fayu-langfuse-performance.md#开发机回收与定时任务衔接)、[检索探索](/archive/records/semantic/entities/projects/lifekernel/wiki-retrieval-runtime.md#下一步)
 
 ## 已认可改进与下次接续
 

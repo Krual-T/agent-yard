@@ -35,7 +35,7 @@ sources:
 
 ## 分析质量与本人反馈
 
-本人在10月21日认可跨期比较带来的理解；10月26日反馈逐项概括缺少回应空间；11月5日指出重复全量取材、消耗大和变化分析不足；11月6日对5日复盘明确反馈没有获得新增理解。这些反馈的原话、适用范围、六层收获要求和后续助手分析集中在[体验与分析反馈](/semantic/entities/projects/lifekernel/periodic-review/experience-feedback.md)。
+本人在10月21日认可跨期比较带来的理解；10月26日反馈逐项概括缺少回应空间；11月5日指出重复全量取材、消耗大和变化分析不足；11月6日对5日复盘明确反馈没有获得新增理解。这些反馈的原话、适用范围、六层收获要求和后续助手分析集中在[体验与分析反馈](/archive/records/semantic/entities/projects/lifekernel/periodic-review/experience-feedback.md)。
 
 11月5日复盘已经本人明确收尾并成稿，见[当日记录](/episodic/2026/11/05/days/review.md)。本人尚未评价补充分析的效果。
 
@@ -48,7 +48,7 @@ sources:
 | 需要恢复什么 | 入口 |
 | --- | --- |
 | 准备、交流、成稿及通知的现行约定 | [周期复盘实例](git://lifekernel/32ac1ec8d92aa26c1920be5eda7b0c2e21ee7204/.agents/skills/memory-pack/periodic-review/AGENTS.md) |
-| 本人对复盘价值、分析及交互的具体反馈 | [体验与分析反馈](/semantic/entities/projects/lifekernel/periodic-review/experience-feedback.md) |
+| 本人对复盘价值、分析及交互的具体反馈 | [体验与分析反馈](/archive/records/semantic/entities/projects/lifekernel/periodic-review/experience-feedback.md) |
 | 旧采集事务、覆盖问题、验收和暂停决定 | [实施历史](/semantic/entities/projects/lifekernel/periodic-review/implementation-history.md) |
 | 周简报、已完成周复盘及历史日报 | [周复盘流程](git://lifekernel/32ac1ec8d92aa26c1920be5eda7b0c2e21ee7204/.agents/skills/memory-pack/periodic-review/references/instance-automation.md#人工复盘和成稿)及[周期日志](/episodic/index.md) |
-| 提问前判断与回答后的变化 | [判断记录](/semantic/entities/projects/lifekernel-pre-question-judgments.md) |
+| 提问前判断与回答后的变化 | [判断记录](/archive/records/semantic/entities/projects/lifekernel-pre-question-judgments.md) |

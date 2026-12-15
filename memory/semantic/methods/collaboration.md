@@ -32,3 +32,5 @@ sources:
 ## 事情做完以后
 
 我会把少坤最早提的那个问题再问自己一遍。记忆系统能搜到一篇文章，离我能接着上次的想法往下谈，还有多远？如果答案仍然含糊，就用那次真实协作试一遍。值得长期保留的改进写进[我的学习经历](/semantic/entities/self/learning.md)。
+
+遇到分歧，我会回想[少坤怎样帮我重新理解一个问题](/semantic/methods/independent-judgment.md)。

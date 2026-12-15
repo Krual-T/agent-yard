@@ -9,7 +9,7 @@ generated:
   at: 2026-08-12T15:42:16+08:00
 sources:
   - id: weekly-facts
-    resource: /episodic/weeks/2026/2026-W29/facts.md
+    resource: /archive/records/episodic/weeks/2026/2026-W29/facts.md
 x-lifekernel:
   period: week
   period_id: 2026-W29
@@ -22,9 +22,9 @@ x-lifekernel:
 
 # 本周分析
 
-> 归档说明: 本文从旧周报目录迁入，正文内容沿用原文，证据路径随归档位置更新。[weekly-facts](/episodic/weeks/2026/2026-W29/facts.md)
+> 归档说明: 本文从旧周报目录迁入，正文内容沿用原文，证据路径随归档位置更新。[weekly-facts](/archive/records/episodic/weeks/2026/2026-W29/facts.md)
 
-- [weekly-facts](/episodic/weeks/2026/2026-W29/facts.md): 同周事实记录见 `facts.md`。
+- [weekly-facts](/archive/records/episodic/weeks/2026/2026-W29/facts.md): 同周事实记录见 `facts.md`。
 
 > 时间范围: 2026-07-13 ~ 2026-07-18（不含结束日）
 > 依据: `本周事实记录.md` + `drafts/tasks.md`、`drafts/doc__Release_0717_.md`、`raw/_meta.json`、`raw/raw_tasks.json`、`raw/raw_vc.json`、`raw/raw_minutes.json` 回查

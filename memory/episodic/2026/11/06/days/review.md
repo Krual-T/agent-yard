@@ -26,13 +26,13 @@ sources:
   title: "蓝藻 PyTorch 工程性审查与模板迁移（2026-11-06）"
 - resource: "/semantic/entities/projects/codex-yard/independent-scheduling.md"
   title: "Codex Yard 独立定时任务"
-- resource: "/semantic/entities/projects/lifekernel/periodic-review/experience-feedback.md"
+- resource: "/semantic/methods/review.md"
   title: "周期复盘体验与分析反馈"
 - resource: "/semantic/entities/projects/datgs/knowledge-base-v2/wiki-generation-and-concurrency.md"
   title: "DATGS Wiki 的生成链路、并发与冲突"
 - resource: "/semantic/entities/projects/agent-task-workbench.md"
   title: "Agent Yard"
-- resource: "/semantic/entities/projects/lifekernel-pre-question-judgments.md"
+- resource: "/semantic/methods/independent-judgment.md"
   title: "提问前判断记录"
 ---
 
@@ -60,6 +60,6 @@ sources:
 
 我此前漏查运行记录，每日任务虽标为 `ACTIVE`，实际已经停顿。经少坤授权，Yard 接管日、周、月、年四项准备，旧 App 任务暂停，并实际准备了11月5日材料。持续可靠性还要看后续到期执行、产出和通知。7日少坤提出 Yard 参照 DeepSeek Superagent 发展，可借鉴开源 DSH 插件。具体方案尚未确定。
 
-延伸阅读　[DATGS 知识库 v2：11月6日交付与后续部署故障](/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md) · [DATGS 知识库 v2：11月设计讨论与判断依据](/semantic/entities/projects/datgs/knowledge-base-v2/design-discussions-2026-11.md) · [DATGS 知识库 v2](/semantic/entities/projects/datgs/knowledge-base-v2.md) · [DATGS 知识库 v2：早期提案与外部参考](/semantic/entities/projects/datgs/knowledge-base-v2/early-proposals-and-references.md)
+延伸阅读　[DATGS 知识库 v2：11月6日交付与后续部署故障](/episodic/2026/11/06/datgs-delivery.md) · [DATGS 知识库 v2：11月设计讨论与判断依据](/semantic/entities/projects/datgs/knowledge-base-v2/design-discussions-2026-11.md) · [DATGS 知识库 v2](/semantic/entities/projects/datgs/knowledge-base-v2.md) · [DATGS 知识库 v2：早期提案与外部参考](/semantic/entities/projects/datgs/knowledge-base-v2/early-proposals-and-references.md)
 
 [《2026-11-06 复盘：规范化目标、Skill协作与交付前提》的完整记录与原始材料](/archive/records/episodic/2026/11/06/days/review.md)

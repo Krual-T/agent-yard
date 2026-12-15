@@ -35,7 +35,7 @@ sources:
   - id: group-dev
     resource: s3://lifekernel/data/daily_log/2026/08/17/runs/20260818T080718%2B0800/drafts/group_%E5%BC%80%E5%8F%91%E7%BE%A4.md
   - id: period-baseline
-    resource: /episodic/2026/08/16/days/facts.md
+    resource: /archive/records/episodic/2026/08/16/days/facts.md
     title: 2026-08-16 当日事实记录
 x-lifekernel:
   period: day
@@ -105,7 +105,7 @@ x-lifekernel:
 
 ## 遗留事项状态
 
-- **待确认 | 前一日报承接的 53 项聚合遗留**: 前一日报没有展开这 53 项的直接清单，本窗口虽然出现写作助手、Deep Research 和发版的新进展，但无法逐项与该聚合遗留建立可靠映射，因此不把它们批量判为完成、继续或放弃。[period-baseline](/episodic/2026/08/16/days/facts.md)
+- **待确认 | 前一日报承接的 53 项聚合遗留**: 前一日报没有展开这 53 项的直接清单，本窗口虽然出现写作助手、Deep Research 和发版的新进展，但无法逐项与该聚合遗留建立可靠映射，因此不把它们批量判为完成、继续或放弃。[period-baseline](/archive/records/episodic/2026/08/16/days/facts.md)
 - **继续 | 写作助手方案评审**: 本窗口已经形成首轮评审意见，下一状态取决于刘洋修订、开发方案二次评审和与陈泽对齐。[私聊](s3://lifekernel/data/daily_log/2026/08/17/runs/20260818T080718%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)[方案文档](s3://lifekernel/data/daily_log/2026/08/17/runs/20260818T080718%2B0800/drafts/doc_%E6%92%B0%E5%86%99%E6%96%B9%E6%A1%88%E7%AE%80%E8%BF%B0.md)
 - **继续 | Deep Research 相关事项**: 一项相关修改已推送，但测试、评审以及会议列出的其他问题仍未获得完成证据。[会议补充](s3://lifekernel/data/daily_log/2026/08/17/supplements/datgs-rag-sync-meeting.md?versionId=16272873-0338-42ad-8775-960c6c941d83)[私聊](s3://lifekernel/data/daily_log/2026/08/17/runs/20260818T080718%2B0800/drafts/p2p_%E6%8F%AD%E7%86%94%E9%98%B3.md)
 - **继续 | main 发版与数据库同步**: 发版任务仍为 `todo`；部署脚本改造要到后续使用新版脚本时才能验证。[任务](s3://lifekernel/data/daily_log/2026/08/17/runs/20260818T080718%2B0800/drafts/tasks.md)[私聊](s3://lifekernel/data/daily_log/2026/08/17/runs/20260818T080718%2B0800/drafts/p2p_%E6%BD%98%E5%AD%9D%E6%9D%83.md)

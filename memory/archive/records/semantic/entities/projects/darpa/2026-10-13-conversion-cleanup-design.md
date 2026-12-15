@@ -14,7 +14,7 @@ generated:
 
 # Office 转换超时与收尾修复方案
 
-状态：后端 `21c55ab` 已完成验证，合并为 `d61836e` 并于 2026-10-14 01:06 重启部署，01:09:40 恢复队列。六份文档已于 2026-10-13 22:43:05–06 通过正式 retry 接口重新入队；用新版对原件进行的转换复验全部通过，正式任务仍按队列执行。诊断见[六份失败核查](/semantic/entities/projects/darpa/2026-10-13-import-progress-errors.md#2230-六份转换失败核查)。
+状态：后端 `21c55ab` 已完成验证，合并为 `d61836e` 并于 2026-10-14 01:06 重启部署，01:09:40 恢复队列。六份文档已于 2026-10-13 22:43:05–06 通过正式 retry 接口重新入队；用新版对原件进行的转换复验全部通过，正式任务仍按队列执行。诊断见[六份失败核查](/archive/records/semantic/entities/projects/darpa/2026-10-13-import-progress-errors.md#2230-六份转换失败核查)。
 
 目标仓库为开发机 `fayu-dev-tsk:/home/tsk/projects/darpa_fullstack/darpa_backend`，设计初次读取基线 `10f1f0c`，实施基线 `3f5df9f`。实现、验证和部署状态见下方记录。
 

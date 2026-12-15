@@ -35,7 +35,7 @@ sources:
   - id: vc
     resource: s3://lifekernel/data/daily_log/2026/08/19/runs/20260820T080755%2B0800/drafts/vc.md
   - id: period-baseline
-    resource: /episodic/2026/08/18/days/facts.md
+    resource: /archive/records/episodic/2026/08/18/days/facts.md
     title: 2026-08-18 当日事实记录
 x-lifekernel:
   period: day
@@ -104,12 +104,12 @@ x-lifekernel:
 
 ## 遗留事项状态
 
-- **待确认 | 前一日报承接的 53 项聚合遗留**: 本窗口仍没有可逐项核对的完整清单，不能依据若干 PR 或发布文档批量判定完成状态。[period-baseline](/episodic/2026/08/18/days/facts.md)
-- **待确认 | 写作助手方案评审**: 《Release/0821》当前快照仍列出通用撰写、专报撰写和研究设计，但没有可比快照、明确开发合同、MVP 验收标准或交付日期，因此不能把发布清单视为本窗口的新进展。[发布清单](s3://lifekernel/data/daily_log/2026/08/19/runs/20260820T080755%2B0800/drafts/doc__Release_0821_.md)[period-baseline](/episodic/2026/08/18/days/facts.md)
-- **继续 | Deep Research 相关事项**: PR 694 给出更名、中文化和工作区文件恢复的明确提交说明，团队也表示文件已恢复；README、Quick/标准版区分、异常关闭、评审、测试和合入仍无完整证据。[群聊](s3://lifekernel/data/daily_log/2026/08/19/runs/20260820T080755%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[period-baseline](/episodic/2026/08/18/days/facts.md)
-- **继续 | main 发版与数据库同步**: 多个 PR 和发布准备事项在本窗口推进，但没有主分支流水线通过、数据库同步完成或正式部署成功的记录。[群聊](s3://lifekernel/data/daily_log/2026/08/19/runs/20260820T080755%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[period-baseline](/episodic/2026/08/18/days/facts.md)
-- **放弃 | 探索 DSH 是否支持 main/develop 双版本进程**: 汤少坤明确表示后续不再使用 DSH，上一窗口为此建立的探索任务不再需要继续；当日任务来源返回 0 条，不能单凭任务消失判断完成，但个人决定足以说明该探索线已放弃。[私聊](s3://lifekernel/data/daily_log/2026/08/19/runs/20260820T080755%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)[任务](s3://lifekernel/data/daily_log/2026/08/19/runs/20260820T080755%2B0800/drafts/tasks.md)[period-baseline](/episodic/2026/08/18/days/facts.md)
-- **继续 | Codex 额度约束**: 团队临时增加 300 额度，汤少坤下调推理配置并停止 DSH 试用；是否需要新增账号仍取决于后续使用观察。[私聊](s3://lifekernel/data/daily_log/2026/08/19/runs/20260820T080755%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)[period-baseline](/episodic/2026/08/18/days/facts.md)
+- **待确认 | 前一日报承接的 53 项聚合遗留**: 本窗口仍没有可逐项核对的完整清单，不能依据若干 PR 或发布文档批量判定完成状态。[period-baseline](/archive/records/episodic/2026/08/18/days/facts.md)
+- **待确认 | 写作助手方案评审**: 《Release/0821》当前快照仍列出通用撰写、专报撰写和研究设计，但没有可比快照、明确开发合同、MVP 验收标准或交付日期，因此不能把发布清单视为本窗口的新进展。[发布清单](s3://lifekernel/data/daily_log/2026/08/19/runs/20260820T080755%2B0800/drafts/doc__Release_0821_.md)[period-baseline](/archive/records/episodic/2026/08/18/days/facts.md)
+- **继续 | Deep Research 相关事项**: PR 694 给出更名、中文化和工作区文件恢复的明确提交说明，团队也表示文件已恢复；README、Quick/标准版区分、异常关闭、评审、测试和合入仍无完整证据。[群聊](s3://lifekernel/data/daily_log/2026/08/19/runs/20260820T080755%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[period-baseline](/archive/records/episodic/2026/08/18/days/facts.md)
+- **继续 | main 发版与数据库同步**: 多个 PR 和发布准备事项在本窗口推进，但没有主分支流水线通过、数据库同步完成或正式部署成功的记录。[群聊](s3://lifekernel/data/daily_log/2026/08/19/runs/20260820T080755%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[period-baseline](/archive/records/episodic/2026/08/18/days/facts.md)
+- **放弃 | 探索 DSH 是否支持 main/develop 双版本进程**: 汤少坤明确表示后续不再使用 DSH，上一窗口为此建立的探索任务不再需要继续；当日任务来源返回 0 条，不能单凭任务消失判断完成，但个人决定足以说明该探索线已放弃。[私聊](s3://lifekernel/data/daily_log/2026/08/19/runs/20260820T080755%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)[任务](s3://lifekernel/data/daily_log/2026/08/19/runs/20260820T080755%2B0800/drafts/tasks.md)[period-baseline](/archive/records/episodic/2026/08/18/days/facts.md)
+- **继续 | Codex 额度约束**: 团队临时增加 300 额度，汤少坤下调推理配置并停止 DSH 试用；是否需要新增账号仍取决于后续使用观察。[私聊](s3://lifekernel/data/daily_log/2026/08/19/runs/20260820T080755%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)[period-baseline](/archive/records/episodic/2026/08/18/days/facts.md)
 
 ## 数据覆盖与缺口
 

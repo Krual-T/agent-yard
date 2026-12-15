@@ -11,7 +11,7 @@ sources:
   title: 蓝藻项目交付与导师汇报（重写前全文）
 - resource: "/semantic/entities/projects/hhu-masters-research-planning.md"
   title: "河海硕士学业与蓝藻项目规划"
-- resource: "/semantic/entities/projects/cyanobacteria/delivery/advisor-report-20261009.md"
+- resource: "/episodic/2026/10/09/cyanobacteria-advisor-report-20261009.md"
   title: "蓝藻分割项目进度汇报"
 - resource: "/semantic/entities/projects/cyanobacteria-water-bloom-vision.md"
   title: "蓝藻水华视觉识别项目总览"

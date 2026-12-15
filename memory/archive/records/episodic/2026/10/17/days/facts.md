@@ -9,7 +9,7 @@ generated:
   at: "2026-12-15T20:30:43+08:00"
 sources:
   - id: period-baseline
-    resource: /episodic/2026/10/16/days/facts.md
+    resource: /archive/records/episodic/2026/10/16/days/facts.md
   - id: personal-reflection
     resource: /episodic/2026/10/17/days/reflection.md
   - id: calendar
@@ -75,7 +75,7 @@ x-lifekernel:
 
 ### 时间线
 
-- **期初与 16 日 23:36**：上一日窗口结束时，两套题已经启动，部分收卷，后续因运行版本身份处理暂停。进入本窗口后，汤少坤要求先重新部署前后端，再开展评测。助手将运行版本的获取方式从误用共享工作区 HEAD 改为读取服务启动版本，并精确终结确定拒绝的残留 reservation，保留旧批历史。[16 日期末状态](/episodic/2026/10/16/days/facts.md)、[本窗口要求与处理](s3://lifekernel/data/daily_log/2026/10/17/runs/20261018T102430%2B0800/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-17-dialogue-0001.md)
+- **期初与 16 日 23:36**：上一日窗口结束时，两套题已经启动，部分收卷，后续因运行版本身份处理暂停。进入本窗口后，汤少坤要求先重新部署前后端，再开展评测。助手将运行版本的获取方式从误用共享工作区 HEAD 改为读取服务启动版本，并精确终结确定拒绝的残留 reservation，保留旧批历史。[16 日期末状态](/archive/records/episodic/2026/10/16/days/facts.md)、[本窗口要求与处理](s3://lifekernel/data/daily_log/2026/10/17/runs/20261018T102430%2B0800/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-17-dialogue-0001.md)
 - **17 日凌晨**：Git 可见固定运行身份、明确拒绝后终结，以及会话树快照和历史分页等配套变化；这些差异支持具体实现，提交本身不证明运行成功。[运行身份实现](s3://lifekernel/data/daily_log/2026/10/17/runs/20261018T102430%2B0800/project-dialogues/git-darpa-backend/drafts/git-darpa-backend-2026-10-17-git-0001.md)、[状态与历史配套](s3://lifekernel/data/daily_log/2026/10/17/runs/20261018T102430%2B0800/project-dialogues/git-darpa-backend/drafts/git-darpa-backend-2026-10-17-git-0002.md)
 - **00:09 起**：新一批主场景 S05/S06 因评测适配器重复追加“其他”选项，被接口以 HTTP 400、`invalid_resume_payload` 拒绝。助手报告修复后另开完整新批；Git 可见复用现有“其他”选项、无效尝试取消收卷的变化。这是评测执行缺陷，不视为应用答题能力不足。[接口错误回执](s3://lifekernel/data/daily_log/2026/10/17/runs/20261018T102430%2B0800/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-17-dialogue-0002.md)、[适配器修复](s3://lifekernel/data/daily_log/2026/10/17/runs/20261018T102430%2B0800/project-dialogues/git-darpa-backend/drafts/git-darpa-backend-2026-10-17-git-0002.md)
 - **00:36—00:55**：工具显示新批六道主场景执行完毕；00:55 助手报告两套共 24 题的真实执行和独立 Agent 评分完成，可用于内部回归。其报告的主场景结果为 2 道完成、4 道部分完成，诊断题为 9 道 pass、9 道 fail；问题包括事实与证据边界、引用可回查性、条件遗漏、将计划当实测等。执行完毕与评分通过不同，整批评分及内部可用性仍为助手报告，本次没有独立重审全部判分。[整批结果声明](s3://lifekernel/data/daily_log/2026/10/17/runs/20261018T102430%2B0800/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-17-dialogue-0001.md)、[执行与评分经过](s3://lifekernel/data/daily_log/2026/10/17/runs/20261018T102430%2B0800/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-17-dialogue-0002.md)
@@ -132,7 +132,7 @@ x-lifekernel:
 
 ### 时间线
 
-- **期初**：16 日窗口末仍在构建与验证，尚无最终重启完成声明。本人此前要求区分计划与真实委派记录，并改进 Thinking 展示。[此前进度](/episodic/2026/10/16/days/facts.md)
+- **期初**：16 日窗口末仍在构建与验证，尚无最终重启完成声明。本人此前要求区分计划与真实委派记录，并改进 Thinking 展示。[此前进度](/archive/records/episodic/2026/10/16/days/facts.md)
 - **17 日 00:38—00:39**：工具回执支持 Web 重建启动，随后健康入口返回 200，版本 4.59.0、revision e249156f9。中间一次页面导航超时不等于持续不可用。[启动与健康回执](s3://lifekernel/data/daily_log/2026/10/17/runs/20261018T102430%2B0800/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-17-dialogue-0002.md)
 - **00:41—00:44**：助手报告历史 Thinking 可展开收起、原工具调用保留、追踪写入并读回。对话还说明 ESM/CJS 构建冲突及资源链接修复；完整页面与追踪验收主要为助手声明。此前资源限制、关闭 source map 等交接回顾不因报告出现在本窗口就一律算作当天新改动。[交互与追踪声明](s3://lifekernel/data/daily_log/2026/10/17/runs/20261018T102430%2B0800/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-17-dialogue-0002.md)、[构建修复说明](s3://lifekernel/data/daily_log/2026/10/17/runs/20261018T102430%2B0800/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-17-dialogue-0003.md)
 

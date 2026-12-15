@@ -34,7 +34,7 @@ sources:
 | 长对话滚动、搜索、运行冲突与消息编辑 | [对话与搜索](/semantic/entities/projects/datgs/ai4ss/ui/conversation-and-search.md) |
 | Dashboard、目录、面板和页签细化 | [导航与面板](/semantic/entities/projects/datgs/ai4ss/ui/navigation-refinements.md) |
 | 示例清理、成果打开失败与预览工具栏 | [文件与预览](/semantic/entities/projects/datgs/ai4ss/ui/files-and-previews.md) |
-| 10月31日真实UI和前后端续验 | [集成验收](/semantic/entities/projects/datgs/ai4ss/acceptance-2026-10-31.md#10月31日集成验收) |
+| 10月31日真实UI和前后端续验 | [集成验收](/archive/records/semantic/entities/projects/datgs/ai4ss/acceptance-2026-10-31.md#10月31日集成验收) |
 | 截图原件与编号 | [截图依据](/semantic/entities/projects/datgs/ai4ss/ui/visual-evidence.md) |
 
 ## 按原问题编号查找

@@ -11,7 +11,7 @@ sources:
   - id: manifest
     resource: s3://lifekernel/data/daily_log/2026/09/18/runs/20260919T080704%2B0800/manifest.json?versionId=902551d6-0788-4f03-a796-b24adf7c5d7b
   - id: period-baseline
-    resource: /episodic/2026/09/17/days/facts.md
+    resource: /archive/records/episodic/2026/09/17/days/facts.md
     title: 2026-09-17 当日事实记录
   - id: calendar
     resource: s3://lifekernel/data/daily_log/2026/09/18/runs/20260919T080704%2B0800/drafts/calendar.md
@@ -76,7 +76,7 @@ x-lifekernel:
 
 ### 时间线
 
-- **上一窗口** | 基线 | DARPA 迁移已有本人合入与前端“跑通”陈述，业务范围转向先处理 BAA；对话前端、弃用 Agent 模块删除和 weknora 尝试尚未形成完整验收。[上期事实](/episodic/2026/09/17/days/facts.md)
+- **上一窗口** | 基线 | DARPA 迁移已有本人合入与前端“跑通”陈述，业务范围转向先处理 BAA；对话前端、弃用 Agent 模块删除和 weknora 尝试尚未形成完整验收。[上期事实](/archive/records/episodic/2026/09/17/days/facts.md)
 - **09-18 11:14–11:21** | 私聊刘洋 | 汤少坤表示 Agent 已跑通，准备提交前后端 PR，并建议由刘洋后续部署；同时把自己的近期工作收敛为先用 10–20 个 BAA 跑通数据组织，再讨论检索、Prompt 与 Skill，并希望产品定位、首页、Logo、对标镜鉴及长期对话形态由刘洋统筹。刘洋计划在 PR 后先做本地检查，再部署并继续改前端。[刘洋对话](s3://lifekernel/data/daily_log/2026/09/18/runs/20260919T080704%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)
 - **09-18 11:34–11:35** | 私聊刘洋 | 汤少坤发送 DARPA 前端 PR #2 与后端 PR #26 摘要：前者接入 Agent 会话、流式消息、附件和工作区，后者重组后端并补入 Agent、知识库、异步摄取及进程管理；他另称 weknora 只开发了一半，先暂停并请刘洋验证当前工程能否运行。以上是 PR 与本人状态陈述，本次没有代码平台或部署记录可独立核验。[刘洋对话](s3://lifekernel/data/daily_log/2026/09/18/runs/20260919T080704%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)
 - **09-18 14:58–15:08** | 私聊刘洋 | 汤少坤向刘洋移交了完整运行环境配置，并讨论新增 Redis 库号；原消息包含数据库、云存储、搜索与模型等凭据，正式报告不复制任何敏感值。现有证据没有说明这些凭据是临时值，也没有轮换记录。[刘洋对话](s3://lifekernel/data/daily_log/2026/09/18/runs/20260919T080704%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)
@@ -105,7 +105,7 @@ x-lifekernel:
 
 ### 当前状态
 
-- 状态: 皮书模块从前一窗口的规则和方案编辑，推进为一套可逐步检查的端到端案例；流程已产生完整文档链和一次审读—返修循环，但不等于研究内容已通过人工或独立事实核验。[上期事实](/episodic/2026/09/17/days/facts.md)[案例入口](s3://lifekernel/data/daily_log/2026/09/18/runs/20260919T080704%2B0800/drafts/doc_%E7%9A%AE%E4%B9%A6_v2_case_1.md)
+- 状态: 皮书模块从前一窗口的规则和方案编辑，推进为一套可逐步检查的端到端案例；流程已产生完整文档链和一次审读—返修循环，但不等于研究内容已通过人工或独立事实核验。[上期事实](/archive/records/episodic/2026/09/17/days/facts.md)[案例入口](s3://lifekernel/data/daily_log/2026/09/18/runs/20260919T080704%2B0800/drafts/doc_%E7%9A%AE%E4%B9%A6_v2_case_1.md)
 - 结果或产出: 大纲智能体、皮书 v2 流程说明、案例索引，以及从意图到返修的全套案例文档；审读已经暴露主题保持、双向论证、绝对判断和来源层级问题。[大纲智能体](s3://lifekernel/data/daily_log/2026/09/18/runs/20260919T080704%2B0800/drafts/doc_%E5%A4%A7%E7%BA%B2%E6%99%BA%E8%83%BD%E4%BD%93.md)[皮书 v2](s3://lifekernel/data/daily_log/2026/09/18/runs/20260919T080704%2B0800/drafts/doc_%E7%9A%AE%E4%B9%A6_v2.md)[审读记录](s3://lifekernel/data/daily_log/2026/09/18/runs/20260919T080704%2B0800/drafts/doc_%E7%9A%AE%E4%B9%A6%E6%A1%88%E4%BE%8B_%E5%85%A8%E7%90%83AI%E6%B2%BB%E7%90%86%E4%B8%8E%E5%A4%A7%E5%9B%BD%E5%8D%9A%E5%BC%88_08_%E5%AE%A1%E8%AF%BB%E8%AE%B0%E5%BD%95.md)
 - 待跟进: 核对返修是否关闭高优先级意见，尤其是“第一次”和“软法—成文制度”的口径；用人工目标和真实业务样例判断流程质量，而不是以产物数量或链路完成替代效果验收。[正文返修稿](s3://lifekernel/data/daily_log/2026/09/18/runs/20260919T080704%2B0800/drafts/doc_%E7%9A%AE%E4%B9%A6%E6%A1%88%E4%BE%8B_%E5%85%A8%E7%90%83AI%E6%B2%BB%E7%90%86%E4%B8%8E%E5%A4%A7%E5%9B%BD%E5%8D%9A%E5%BC%88_08_%E6%AD%A3%E6%96%87%E8%BF%94%E4%BF%AE%E7%A8%BF.md)[交付说明](s3://lifekernel/data/daily_log/2026/09/18/runs/20260919T080704%2B0800/drafts/doc_%E7%9A%AE%E4%B9%A6%E6%A1%88%E4%BE%8B_%E5%85%A8%E7%90%83AI%E6%B2%BB%E7%90%86%E4%B8%8E%E5%A4%A7%E5%9B%BD%E5%8D%9A%E5%BC%88_%E5%90%84%E6%99%BA%E8%83%BD%E4%BD%93%E4%BA%A4%E4%BB%98%E8%AF%B4%E6%98%8E.md)
 

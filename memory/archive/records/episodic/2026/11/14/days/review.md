@@ -45,7 +45,7 @@ sources:
     resource: /semantic/entities/projects/cyanobacteria-water-bloom-vision.md
     author: agent:jarvis
   - id: selection-protection-assumption
-    resource: /semantic/entities/projects/lifekernel-pre-question-judgments.md
+    resource: /archive/records/semantic/entities/projects/lifekernel-pre-question-judgments.md
     author: agent:jarvis
   - id: annotation-guidelines-reference
     resource: https://www.cvat.ai/resources/blog/how-to-create-data-annotation-guidelines
@@ -72,11 +72,11 @@ sources:
 
 你在标注质疑后要求下载SAM3实际试效果。固定28张诊断图的文字预标对提示和阈值敏感：`green algae`在整图、概念置信度0.5／0.2时，分别有5／28和13／28张产生非空掩膜。A01交互点选会把指定为背景的反光点纳入，B02点框则提供了满足提示的靠岸候选。这些是有意选择样本上的表现，原页建议将SAM3用于候选生成和人工辅助；本人尚未采纳该批新掩膜。[试验口径与结果](/semantic/entities/projects/cyanobacteria/experiments/sam3-v1-pilot.md#实测结果与判断)
 
-随后你明确基于现有数据重标，要求合并分区、框选模型候选、可选聚类块数，沿用分类五级类别，并要求区域名统一。五级区域编辑器于09:21按你的指令切到正式7860，采用独立库和新一轮人工完成状态，旧1200张采纳决定保留。新区域默认0无水华，人工点击完成后才进入本轮导出；存疑／忽略以无效区域保存。0与1的局部语义判据仍待样例统一。[五级分割与保存边界](/semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md#五级分割重标2026-11-14已上线7860)
+随后你明确基于现有数据重标，要求合并分区、框选模型候选、可选聚类块数，沿用分类五级类别，并要求区域名统一。五级区域编辑器于09:21按你的指令切到正式7860，采用独立库和新一轮人工完成状态，旧1200张采纳决定保留。新区域默认0无水华，人工点击完成后才进入本轮导出；存疑／忽略以无效区域保存。0与1的局部语义判据仍待样例统一。[五级分割与保存边界](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md#五级分割重标2026-11-14已上线7860)
 
-当天的后续反馈都落在实际改图动作上：原图与单区显示、图内分区菜单、撤销重做、多边形锚点拖动、自由圈选，以及新选区避让已有人工区域。你还要求E0与SAM3常驻GPU0，助手实现复用模型进程；同一选框的第二次正式接口请求记录为E0约1.69秒、SAM3约1.60秒。此前“每张图少花时间”的目标已有可检查的操作路径，完整人工用时仍需包含看图、等待和返工一起比较。[交互与常驻记录](/semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md#五级分割重标2026-11-14已上线7860)
+当天的后续反馈都落在实际改图动作上：原图与单区显示、图内分区菜单、撤销重做、多边形锚点拖动、自由圈选，以及新选区避让已有人工区域。你还要求E0与SAM3常驻GPU0，助手实现复用模型进程；同一选框的第二次正式接口请求记录为E0约1.69秒、SAM3约1.60秒。此前“每张图少花时间”的目标已有可检查的操作路径，完整人工用时仍需包含看图、等待和返工一起比较。[交互与常驻记录](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md#五级分割重标2026-11-14已上线7860)
 
-**Jarvis的解释是，人工纠正现在更容易直接落到具体区域。** 统一候选与确认后的名称、颜色和像素范围，避免你再次对应结果；撤销和选区保护则让已有判断可以保留并继续修改。收益要结合真实使用反馈判断。新选区保护哪些分区，当前仍有一项助手实现假设：保护人工新建、明确赋级、存疑／忽略和T区，初始默认0参考区可继续圈选；本人尚未直接回答两个范围选项。[事前判断及实施假设](/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-14--标注选区自动扣除交集的保护范围)
+**Jarvis的解释是，人工纠正现在更容易直接落到具体区域。** 统一候选与确认后的名称、颜色和像素范围，避免你再次对应结果；撤销和选区保护则让已有判断可以保留并继续修改。收益要结合真实使用反馈判断。新选区保护哪些分区，当前仍有一项助手实现假设：保护人工新建、明确赋级、存疑／忽略和T区，初始默认0参考区可继续圈选；本人尚未直接回答两个范围选项。[事前判断及实施假设](/archive/records/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-14--标注选区自动扣除交集的保护范围)
 
 ## 开题：两条研究主线明确了，问题与贡献继续收拢
 

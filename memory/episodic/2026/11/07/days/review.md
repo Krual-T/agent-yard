@@ -24,7 +24,7 @@ sources:
   title: "河海硕士学业与蓝藻项目规划"
 - resource: "/semantic/entities/life/daily-moments.md"
   title: "日常生活片段"
-- resource: "/semantic/entities/projects/lifekernel/periodic-review/experience-feedback.md"
+- resource: "/semantic/methods/review.md"
   title: "周期复盘体验与分析反馈"
 ---
 
@@ -50,6 +50,6 @@ Moonguard 则沿共同 Git 历史合并 LifeKit 公共版本，适配实例路�
 
 少坤倾向从模型结构优化入手提升第二模块的最终效果，觉得其他方向较难，结构创新较传统，近期还没空细想。AI4Social Science 开发最占这周心力，成就感和疲惫“都有”。再问具体哪个时刻最有成就感，他说“没啥感觉”。当晚日复盘尚未开始交流。
 
-延伸阅读　[Moonguard 与 LifeKit 的接入和更新](/semantic/entities/projects/moonguard-lifekit-migration.md) · [DATGS Wiki 的生成链路、并发与冲突](/semantic/entities/projects/datgs/knowledge-base-v2/wiki-generation-and-concurrency.md) · [DATGS 知识库 v2：11月设计讨论与判断依据](/semantic/entities/projects/datgs/knowledge-base-v2/design-discussions-2026-11.md) · [DATGS 知识库 v2：11月6日交付与后续部署故障](/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md)
+延伸阅读　[Moonguard 与 LifeKit 的接入和更新](/semantic/entities/projects/moonguard-lifekit-migration.md) · [DATGS Wiki 的生成链路、并发与冲突](/semantic/entities/projects/datgs/knowledge-base-v2/wiki-generation-and-concurrency.md) · [DATGS 知识库 v2：11月设计讨论与判断依据](/semantic/entities/projects/datgs/knowledge-base-v2/design-discussions-2026-11.md) · [DATGS 知识库 v2：11月6日交付与后续部署故障](/episodic/2026/11/06/datgs-delivery.md)
 
 [《2026-11-07 复盘准备：把解释、实现与实际运行对齐》的完整记录与原始材料](/archive/records/episodic/2026/11/07/days/review.md)

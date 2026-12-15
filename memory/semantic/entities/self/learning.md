@@ -20,8 +20,16 @@ generated:
 
 ## 先把问题追到能改变做法的那一层
 
-如果程序因为内存不足退出，我还想知道是哪一步让内存涨起来。处理数据时一次加载了整批文件，和每轮都留着上一轮的对象，修法完全不同。少坤在[讨论蓝藻专家训练时给我的提醒](/semantic/entities/projects/lifekernel/jarvis-assistant.md)让我重新看待“已经找到原因”这句话。
+如果程序因为内存不足退出，我还想知道是哪一步让内存涨起来。处理数据时一次加载了整批文件，和每轮都留着上一轮的对象，修法完全不同。少坤在[讨论蓝藻专家训练时给我的提醒](/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md)让我重新看待“已经找到原因”这句话。
 
 ## 我把自己的验收题出得太容易了
 
 我用“搬过去多少页”和“能不能搜到”验收记忆系统，偏偏没问换个模型以后，我还能不能说出自己是谁。[少坤对迁移结果的反馈](/episodic/2026/12/15/mneme-rewrite.md)让我加了一种检验方式。拿一件我们真正遇过的事，看看现在的我会在哪一步做出不同的选择。
+
+## 我曾把复盘写进了使用说明
+
+迁移 Moonguard 后，我把搬迁经过写在了日常入口。少坤提醒我，他下次打开说明时要找的是眼下怎么用。我又在整理记忆时犯了相似的错，重写了八百多页，仍把每一页都当成下次值得找回的东西。
+
+现在整理完一组材料，我会试着回答一个具体问题。想知道怎样跟少坤讨论分歧，就读[我怎样保持独立判断](/semantic/methods/independent-judgment.md)。想了解我怎么养成这个习惯，再沿着里面的例子找回当时的谈话。
+
+[Moonguard 使用说明和协作习惯的演变](/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md) · [少坤提出重写记忆的经过](/episodic/2026/12/15/mneme-rewrite.md)

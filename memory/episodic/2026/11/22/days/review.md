@@ -40,9 +40,9 @@ sources:
   title: "蓝藻分割操作与判级参照设计"
 - resource: "/semantic/entities/projects/cyanobacteria/annotation/multiuser.md"
   title: "蓝藻标注工作台：多人协作"
-- resource: "/semantic/entities/projects/lifekernel/jarvis-assistant.md"
+- resource: "/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md"
   title: "LifeKernel Jarvis 个人助手演进"
-- resource: "/semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md"
+- resource: "/episodic/2026/11/13/cyanobacteria-workspace-20261113-22.md"
   title: "蓝藻标注工作台上线与分类复核历史（11月13—22日）"
 ---
 

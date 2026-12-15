@@ -30,6 +30,6 @@ sources:
 
 我们就此结束了 18 日的回顾，协作事件没有新增的个人评价。
 
-延伸阅读　[DARPA 对标镜鉴应用与查询契约](/semantic/entities/projects/darpa/agent/benchmarking.md) · [2026-10-18 周复盘：收获很多，仍然累，但压力在减轻](/semantic/entities/life/2026-10-18-weekly-review.md)
+延伸阅读　[DARPA 对标镜鉴应用与查询契约](/semantic/entities/projects/darpa/agent/benchmarking.md) · [2026-10-18 周复盘：收获很多，仍然累，但压力在减轻](/episodic/2026/10/18/personal-review.md)
 
 [《2026-10-18 本人复盘补充》的完整记录与原始材料](/archive/records/episodic/2026/10/18/days/reflection.md)

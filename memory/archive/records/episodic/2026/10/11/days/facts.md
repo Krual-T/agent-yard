@@ -33,7 +33,7 @@ sources:
   - id: vc
     resource: s3://lifekernel/data/daily_log/2026/10/11/runs/20261011T233237%2B0800/drafts/vc.md
   - id: period-baseline
-    resource: /episodic/2026/10/10/days/facts.md
+    resource: /archive/records/episodic/2026/10/10/days/facts.md
   - id: personal-reflection
     resource: /episodic/2026/10/11/days/reflection.md
 x-lifekernel:
@@ -55,7 +55,7 @@ x-lifekernel:
 
 ### 时间线
 
-前一日报记录了本人把毕业条件确认为主要矛盾、保留法雨工作时间弹性的选择。这是理解本日休息安排的背景，不表示本日又作了一次相同决定。[前日事实](/episodic/2026/10/10/days/facts.md)
+前一日报记录了本人把毕业条件确认为主要矛盾、保留法雨工作时间弹性的选择。这是理解本日休息安排的背景，不表示本日又作了一次相同决定。[前日事实](/archive/records/episodic/2026/10/10/days/facts.md)
 
 11 日 09:59，本人向刘洋说明 ES 容量似乎已满、无法写入；10:11 解释并非独立实例，陈泽可能在忙。刘洋 10:27 表示当天在外。10:58 本人说已经出门走到地铁，准备走回去删除 DARPA 数据；11:04 向刘洋、陈泽回复“done”。这些消息能证明本人的沟通与返回安排，删除范围和结果另按助手回报保存。[与刘洋的沟通](s3://lifekernel/data/daily_log/2026/10/11/runs/20261011T233237%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md) [与陈泽的沟通](s3://lifekernel/data/daily_log/2026/10/11/runs/20261011T233237%2B0800/drafts/p2p_%E9%99%88%E6%B3%BD.md)
 

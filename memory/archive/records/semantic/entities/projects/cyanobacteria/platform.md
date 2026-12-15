@@ -36,7 +36,7 @@ generated:
 
 ## 首轮设计协作（2026-12-07）
 
-[协作启动会](/semantic/entities/projects/cyanobacteria/delivery/platform-kickoff-20261207.md)明确先梳理需求和后端设计，前端先用于演示和自测，按 12 月底目标倒排。建议孔星雨负责 API 与结果契约、杜欣宇负责任务状态与异步执行；个人分工、初稿时间及对接未决事项仍待少坤确认，详见会议页。河海项目飞书协作使用本机 `hhu-lab` 配置（读取本人资源时显式指定 `--profile hhu-lab --as user`），不切换本机默认的 `fayu` 配置。
+[协作启动会](/archive/records/semantic/entities/projects/cyanobacteria/delivery/platform-kickoff-20261207.md)明确先梳理需求和后端设计，前端先用于演示和自测，按 12 月底目标倒排。建议孔星雨负责 API 与结果契约、杜欣宇负责任务状态与异步执行；个人分工、初稿时间及对接未决事项仍待少坤确认，详见会议页。河海项目飞书协作使用本机 `hhu-lab` 配置（读取本人资源时显式指定 `--profile hhu-lab --as user`），不切换本机默认的 `fayu` 配置。
 
 ## 当前恢复入口
 
@@ -132,4 +132,4 @@ PNG 独立编码实测 4.274 → 1.297 秒，文件从 10,910,818 → 12,508,319
 
 - [项目实施方案](../../../projects/lab/蓝藻水华图像自适应智能识别模型库及水华面积算法研发/文档/蓝藻水华图像自适应智能识别模型库及水华面积算法研发实施方案.docx)：第 3.3.4 节为 MAE 动态选择，第 3.4 节为面积测算，第 3.5 节为集成、接口、部署及测试，第 5 章列交付成果。模型成果包括权重、配置、输入输出规范及版本记录；模块成果包括 MAE、推理、面积程序与接口说明，另有部署和测试材料。原第 3.5 节采用 Vue3/TDesign、MLflow、PostgreSQL；本轮按本人新指定的 React/TS、SQLite、Taskiq/Redis 选型编写 README，原文描述的基础模型回退规则亦需按实际研究版本核对。
 - [12 月 2 日导师交付沟通](/semantic/entities/projects/cyanobacteria/delivery/proposal-and-delivery-meeting.md)：先取得面积与接口资料，把分割及面积封装为同一 API，复用到外部平台和自己的简版演示系统，之后推进 Docker 联调。导师提到“系统加模型”；纪要仍待本人审阅，正式合同指标需回查原文。
-- [10 月 9 日导师进度汇报](/semantic/entities/projects/cyanobacteria/delivery/advisor-report-20261009.md)：第 4 节按实施方案梳理研发、交付整理和后续集成事项；是当时进度记录，最新模型结果应回查研究项目页。
+- [10 月 9 日导师进度汇报](/archive/records/semantic/entities/projects/cyanobacteria/delivery/advisor-report-20261009.md)：第 4 节按实施方案梳理研发、交付整理和后续集成事项；是当时进度记录，最新模型结果应回查研究项目页。

@@ -28,6 +28,6 @@ sources:
 
 后来他问“下一个对话呢”，我提前转向 20 日。他追问“19号的结束了？”，又说“想清楚我现在需要干嘛：完成复盘”。我才收尾 19 日，整理事实与分析。20 日的正式复盘当时还没开始。
 
-延伸阅读　[LifeKernel 周期复盘](/semantic/entities/projects/lifekernel-periodic-review-v2.md) · [LifeKernel 数据放置与 Git 策略](/semantic/methods/decisions/lifekernel-data-placement.md) · [周期复盘体验与分析反馈](/semantic/entities/projects/lifekernel/periodic-review/experience-feedback.md) · [2026-10-18 日事实记录](/episodic/2026/10/18/days/facts.md)
+延伸阅读　[LifeKernel 周期复盘](/semantic/entities/projects/lifekernel-periodic-review-v2.md) · [LifeKernel 数据放置与 Git 策略](/semantic/methods/decisions/lifekernel-data-placement.md) · [周期复盘体验与分析反馈](/semantic/methods/review.md) · [2026-10-18 日事实记录](/archive/records/episodic/2026/10/18/days/facts.md)
 
 [《2026-10-19 本人复盘补充》的完整记录与原始材料](/archive/records/episodic/2026/10/19/days/reflection.md)

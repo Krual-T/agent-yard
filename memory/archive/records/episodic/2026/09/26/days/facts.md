@@ -27,7 +27,7 @@ sources:
   - id: vc
     resource: s3://lifekernel/data/daily_log/2026/09/26/runs/20260927T080714%2B0800/drafts/vc.md
   - id: period-baseline
-    resource: /episodic/2026/09/25/days/facts.md
+    resource: /archive/records/episodic/2026/09/25/days/facts.md
 x-lifekernel:
   period: day
   period_id: 2026-09-26
@@ -62,7 +62,7 @@ x-lifekernel:
 ### 时间线
 
 - **本窗口内（小时级筛选）** | 云文档 | 汤少坤编辑并打开“0920 ◖▙▟◗ 0924 🥮【中秋快乐版】”。当前快照汇总了 DATGS 写作链路、DARPA 知识库、共享 OCR 服务、项目数据与界面等多条阶段进展；因为没有上一份可比快照，无法确定哪些条目由汤少坤在本窗口新增或改写。[阶段总结](s3://lifekernel/data/daily_log/2026/09/26/runs/20260927T080714%2B0800/drafts/doc_0920______0924___%E4%B8%AD%E7%A7%8B%E5%BF%AB%E4%B9%90%E7%89%88_.md)
-- **本窗口内（搜索命中）** | 云文档 | 汤少坤再次打开前一晚 one-on-one 使用的“0925 中秋”；文档当前仍以技术与综合、产品、团队提升、产品分类、客户接待宣传和客户类型为骨架，但本窗口没有可比快照证明正文发生了哪些变化。[会面文档](s3://lifekernel/data/daily_log/2026/09/26/runs/20260927T080714%2B0800/drafts/doc_0925_%E4%B8%AD%E7%A7%8B.md) [上期事实](/episodic/2026/09/25/days/facts.md)
+- **本窗口内（搜索命中）** | 云文档 | 汤少坤再次打开前一晚 one-on-one 使用的“0925 中秋”；文档当前仍以技术与综合、产品、团队提升、产品分类、客户接待宣传和客户类型为骨架，但本窗口没有可比快照证明正文发生了哪些变化。[会面文档](s3://lifekernel/data/daily_log/2026/09/26/runs/20260927T080714%2B0800/drafts/doc_0925_%E4%B8%AD%E7%A7%8B.md) [上期事实](/archive/records/episodic/2026/09/25/days/facts.md)
 
 ### 当前状态
 

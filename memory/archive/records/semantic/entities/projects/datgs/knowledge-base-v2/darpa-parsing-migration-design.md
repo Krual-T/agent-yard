@@ -82,7 +82,7 @@ sources:
 
 ### 晚间修复与合入
 
-Wiki字段诊断反馈与有限续跑修复完成后，再次rebase两端最新develop，保留上游沙箱交付、深度研究及默认联网行为。后端既有`assistant_mode`修复已被上游吸收。后端227个、前端331个不同用例最终通过；后端完整151个PR文件通过正式commit门禁，前端AI4SS类型检查通过。原故障第3批真实回放、Langfuse诊断回读及达梦验证边界见[Wiki修复记录](/semantic/entities/projects/datgs/knowledge-base-v2/wiki-map-retry-20261125.md#修复与验证)。
+Wiki字段诊断反馈与有限续跑修复完成后，再次rebase两端最新develop，保留上游沙箱交付、深度研究及默认联网行为。后端既有`assistant_mode`修复已被上游吸收。后端227个、前端331个不同用例最终通过；后端完整151个PR文件通过正式commit门禁，前端AI4SS类型检查通过。原故障第3批真实回放、Langfuse诊断回读及达梦验证边界见[Wiki修复记录](/archive/records/semantic/entities/projects/datgs/knowledge-base-v2/wiki-map-retry-20261125.md#修复与验证)。
 
 随后本人明确要求“帮我合并了”。来源与上一轮验证提交一致，目标分支没有继续前移；完成平台要求的评审批准后，前后端均以`ff-only`合入develop，服务端返回`MERGED`，全部门禁通过。重新抓取远端确认如下：
 

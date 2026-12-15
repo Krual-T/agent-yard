@@ -9,7 +9,7 @@ generated:
   at: "2026-12-15T20:27:20+08:00"
 sources:
   - id: period-baseline
-    resource: /episodic/2026/10/17/days/facts.md
+    resource: /archive/records/episodic/2026/10/17/days/facts.md
   - id: personal-reflection
     resource: /episodic/2026/10/18/days/reflection.md
   - id: p2p
@@ -65,7 +65,7 @@ x-lifekernel:
 
 ### 时间线
 
-- **期初**：17日期末，前后端两份PR已创建，窗口内仍为待合并；评测及调试台已经有前期实现，后续集成包含此前工作。[17日期末状态](/episodic/2026/10/17/days/facts.md)
+- **期初**：17日期末，前后端两份PR已创建，窗口内仍为待合并；评测及调试台已经有前期实现，后续集成包含此前工作。[17日期末状态](/archive/records/episodic/2026/10/17/days/facts.md)
 - **18日00:09—02:18**：本人要求将评测界面及知识工具、研究者修复并入现有前后端PR，同时更新线上说明、本地副本，并把两份完整文案放进同一飞书文档发给自己。助手先报告追加评测界面，随后报告工具修复也已推送，两个PR仍待合并。飞书保存了[前后端PR内容文档](s3://lifekernel/data/daily_log/2026/10/18/runs/20261018T233438%2B0800/drafts/doc_DARPA_%E5%89%8D%E5%90%8E%E7%AB%AF_PR_%E5%86%85%E5%AE%B9_2026-10-18.md)的创建及编辑记录；推送与发送结果保留助手声明性质。[追加评测与本地副本](s3://lifekernel/data/daily_log/2026/10/18/runs/20261018T233438%2B0800/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-18-dialogue-0001.md)、[工具修复与文案发送声明](s3://lifekernel/data/daily_log/2026/10/18/runs/20261018T233438%2B0800/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-18-dialogue-0002.md)
 - **10:48—14:33**：本人询问合并和部署安排。刘洋表示可以当天部署再在线检查；本人指出尚未有人验收，并询问是否有人使用。得知甲方可能查看后，本人提出等下周两人验收再部署，说“我心里也没底的”，刘洋同意。[合并、验收与部署讨论](s3://lifekernel/data/daily_log/2026/10/18/runs/20261018T233438%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)
 - **14:35**：封存Git证据可见前端`f85000b7`、后端`83686719`的累计合并差异，包含应用与会话界面、评测、角色装配等内容。累计merge也包含此前及可能由他人完成的工作，不能按提交日期将其全部归为本人当天新写。[前端累计集成](s3://lifekernel/data/daily_log/2026/10/18/runs/20261018T233438%2B0800/project-dialogues/git-darpa-frontend/drafts/git-darpa-frontend-2026-10-18-git-0014.md)、[后端累计集成](s3://lifekernel/data/daily_log/2026/10/18/runs/20261018T233438%2B0800/project-dialogues/git-darpa-backend/drafts/git-darpa-backend-2026-10-18-git-0017.md)

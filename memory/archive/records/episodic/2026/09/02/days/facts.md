@@ -37,7 +37,7 @@ sources:
   - id: vc
     resource: s3://lifekernel/data/daily_log/2026/09/02/runs/20260903T080814%2B0800/drafts/vc.md
   - id: period-baseline
-    resource: /episodic/2026/09/01/days/facts.md
+    resource: /archive/records/episodic/2026/09/01/days/facts.md
     title: 2026-09-01 当日事实记录
 x-lifekernel:
   period: day
@@ -103,24 +103,24 @@ x-lifekernel:
 
 ## 遗留事项状态
 
-- **继续 | 写作测试环境旧门禁误杀与版本同步**: 本窗口合入了两项后端修复与重构，并发现部署流水线持续失败；没有统一版本上的完整写作会话和部署验收，因此旧门禁与版本同步问题仍不能关闭。[群聊](s3://lifekernel/data/daily_log/2026/09/02/runs/20260903T080814%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[私聊](s3://lifekernel/data/daily_log/2026/09/02/runs/20260903T080814%2B0800/drafts/p2p_%E6%BD%98%E5%AD%9D%E6%9D%83.md)[上期事实](/episodic/2026/09/01/days/facts.md)
-- **继续 | 写作助手方案与阶段合同**: 统一 Runtime 后出现明确的批注导航、diff、锚定与 citation 体验需求，说明主线已进入交互打磨，但本窗口没有完整会话验收或阶段退回合同的新结论。[私聊](s3://lifekernel/data/daily_log/2026/09/02/runs/20260903T080814%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)[上期事实](/episodic/2026/09/01/days/facts.md)
-- **待确认 | 新会话标题 PR #715**: 本窗口没有合入、轮询适配或三类会话列表验收的新证据。[上期事实](/episodic/2026/09/01/days/facts.md)
-- **待确认 | 量化表格混合类型 PR #708**: 本窗口没有前端适配、联合验证、合入或部署的新证据。[上期事实](/episodic/2026/09/01/days/facts.md)
-- **待确认 | 设计文档治理 PR #705**: 本窗口没有评审、合并、回归或部署的新证据。[上期事实](/episodic/2026/09/01/days/facts.md)
-- **待确认 | DeepSeek 计价修正 PR #706**: 本窗口的 Codex 529 交流涉及服务过载，不是 DeepSeek 计价修正的进展；没有合并、生效或影响统计的新证据。[开发群](s3://lifekernel/data/daily_log/2026/09/02/runs/20260903T080814%2B0800/drafts/group_%E5%BC%80%E5%8F%91%E7%BE%A4.md)[上期事实](/episodic/2026/09/01/days/facts.md)
-- **待确认 | Jarvis Wiki 图谱检索与 Prompt 冗余治理**: 本窗口没有索引同步、Prompt 治理、回归测试或实施决定的新证据。[上期事实](/episodic/2026/09/01/days/facts.md)
-- **已完成 | Prompt 国际化核心代码改造**: 上期已记录核心改造完成，本窗口没有反证；这仍不等于全部用户可见双语展示已经验收。[上期事实](/episodic/2026/09/01/days/facts.md)
-- **待确认 | PR #712 的实际运行验证**: 本窗口没有 DSH 进程、Skill 根目录隔离或生产运行验证记录。[上期事实](/episodic/2026/09/01/days/facts.md)
-- **待确认 | Prompt 国际化的用户可见展示问题**: 本窗口没有汤少坤负责的双语界面复核或完成证据。[上期事实](/episodic/2026/09/01/days/facts.md)
-- **待确认 | Sandbox 历史会话迁移与前端文件链接兼容**: 本窗口统一了文档导出链路，但没有 Sandbox 历史会话迁移或既有前端文件链接兼容的专项验证，不能用相邻重构关闭该项。[群聊](s3://lifekernel/data/daily_log/2026/09/02/runs/20260903T080814%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[上期事实](/episodic/2026/09/01/days/facts.md)
-- **待确认 | 数据库连接治理**: 潘孝权怀疑部署流水线的数据库同步脚本有问题，但没有证据把它与此前 PostgreSQL 连接耗尽归为同一故障，也没有修复或生产验证。[私聊](s3://lifekernel/data/daily_log/2026/09/02/runs/20260903T080814%2B0800/drafts/p2p_%E6%BD%98%E5%AD%9D%E6%9D%83.md)[上期事实](/episodic/2026/09/01/days/facts.md)
-- **待确认 | DSH main/develop 双版本进程探索**: 本窗口没有重新启用或改变此前决定的新证据。[上期事实](/episodic/2026/09/01/days/facts.md)
-- **待确认 | Codex 额度约束及其他未展开遗留**: 本窗口识别了一次 529 官方过载交流，但没有额度 bug 的修复结果、数值或有效期，不能据此关闭额度问题。[开发群](s3://lifekernel/data/daily_log/2026/09/02/runs/20260903T080814%2B0800/drafts/group_%E5%BC%80%E5%8F%91%E7%BE%A4.md)[私聊](s3://lifekernel/data/daily_log/2026/09/02/runs/20260903T080814%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)[上期事实](/episodic/2026/09/01/days/facts.md)
-- **放弃 | 全量发现规则文件的建议**: 上期已明确放弃，本窗口没有恢复该方向的证据。[上期事实](/episodic/2026/09/01/days/facts.md)
-- **待确认 | 智能对话 Excel/CSV 上传解析**: 团队知识加工 Skill 的 PR 摘要提到导出 CSV/XLSX，但这不是智能对话上传解析；本窗口没有负责人、适配、联合验收或上线记录。[群聊](s3://lifekernel/data/daily_log/2026/09/02/runs/20260903T080814%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[上期事实](/episodic/2026/09/01/days/facts.md)
-- **待确认 | 人生管理器同伴交流**: 本窗口没有与揭熔阳约定时间、查看微信视频或继续交流的可见记录。[上期事实](/episodic/2026/09/01/days/facts.md)
-- **继续 | “Research，证据驱动调研”个人任务**: 当前 Release 快照仍将该项列为未完成；本窗口的统一导出链路和团队知识加工 Skill 都与研究产物能力相邻，但没有汤少坤完成该任务或形成用户验收的证据。[Release](s3://lifekernel/data/daily_log/2026/09/02/runs/20260903T080814%2B0800/drafts/doc__Release_0904_.md)[群聊](s3://lifekernel/data/daily_log/2026/09/02/runs/20260903T080814%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[上期事实](/episodic/2026/09/01/days/facts.md)
+- **继续 | 写作测试环境旧门禁误杀与版本同步**: 本窗口合入了两项后端修复与重构，并发现部署流水线持续失败；没有统一版本上的完整写作会话和部署验收，因此旧门禁与版本同步问题仍不能关闭。[群聊](s3://lifekernel/data/daily_log/2026/09/02/runs/20260903T080814%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[私聊](s3://lifekernel/data/daily_log/2026/09/02/runs/20260903T080814%2B0800/drafts/p2p_%E6%BD%98%E5%AD%9D%E6%9D%83.md)[上期事实](/archive/records/episodic/2026/09/01/days/facts.md)
+- **继续 | 写作助手方案与阶段合同**: 统一 Runtime 后出现明确的批注导航、diff、锚定与 citation 体验需求，说明主线已进入交互打磨，但本窗口没有完整会话验收或阶段退回合同的新结论。[私聊](s3://lifekernel/data/daily_log/2026/09/02/runs/20260903T080814%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)[上期事实](/archive/records/episodic/2026/09/01/days/facts.md)
+- **待确认 | 新会话标题 PR #715**: 本窗口没有合入、轮询适配或三类会话列表验收的新证据。[上期事实](/archive/records/episodic/2026/09/01/days/facts.md)
+- **待确认 | 量化表格混合类型 PR #708**: 本窗口没有前端适配、联合验证、合入或部署的新证据。[上期事实](/archive/records/episodic/2026/09/01/days/facts.md)
+- **待确认 | 设计文档治理 PR #705**: 本窗口没有评审、合并、回归或部署的新证据。[上期事实](/archive/records/episodic/2026/09/01/days/facts.md)
+- **待确认 | DeepSeek 计价修正 PR #706**: 本窗口的 Codex 529 交流涉及服务过载，不是 DeepSeek 计价修正的进展；没有合并、生效或影响统计的新证据。[开发群](s3://lifekernel/data/daily_log/2026/09/02/runs/20260903T080814%2B0800/drafts/group_%E5%BC%80%E5%8F%91%E7%BE%A4.md)[上期事实](/archive/records/episodic/2026/09/01/days/facts.md)
+- **待确认 | Jarvis Wiki 图谱检索与 Prompt 冗余治理**: 本窗口没有索引同步、Prompt 治理、回归测试或实施决定的新证据。[上期事实](/archive/records/episodic/2026/09/01/days/facts.md)
+- **已完成 | Prompt 国际化核心代码改造**: 上期已记录核心改造完成，本窗口没有反证；这仍不等于全部用户可见双语展示已经验收。[上期事实](/archive/records/episodic/2026/09/01/days/facts.md)
+- **待确认 | PR #712 的实际运行验证**: 本窗口没有 DSH 进程、Skill 根目录隔离或生产运行验证记录。[上期事实](/archive/records/episodic/2026/09/01/days/facts.md)
+- **待确认 | Prompt 国际化的用户可见展示问题**: 本窗口没有汤少坤负责的双语界面复核或完成证据。[上期事实](/archive/records/episodic/2026/09/01/days/facts.md)
+- **待确认 | Sandbox 历史会话迁移与前端文件链接兼容**: 本窗口统一了文档导出链路，但没有 Sandbox 历史会话迁移或既有前端文件链接兼容的专项验证，不能用相邻重构关闭该项。[群聊](s3://lifekernel/data/daily_log/2026/09/02/runs/20260903T080814%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[上期事实](/archive/records/episodic/2026/09/01/days/facts.md)
+- **待确认 | 数据库连接治理**: 潘孝权怀疑部署流水线的数据库同步脚本有问题，但没有证据把它与此前 PostgreSQL 连接耗尽归为同一故障，也没有修复或生产验证。[私聊](s3://lifekernel/data/daily_log/2026/09/02/runs/20260903T080814%2B0800/drafts/p2p_%E6%BD%98%E5%AD%9D%E6%9D%83.md)[上期事实](/archive/records/episodic/2026/09/01/days/facts.md)
+- **待确认 | DSH main/develop 双版本进程探索**: 本窗口没有重新启用或改变此前决定的新证据。[上期事实](/archive/records/episodic/2026/09/01/days/facts.md)
+- **待确认 | Codex 额度约束及其他未展开遗留**: 本窗口识别了一次 529 官方过载交流，但没有额度 bug 的修复结果、数值或有效期，不能据此关闭额度问题。[开发群](s3://lifekernel/data/daily_log/2026/09/02/runs/20260903T080814%2B0800/drafts/group_%E5%BC%80%E5%8F%91%E7%BE%A4.md)[私聊](s3://lifekernel/data/daily_log/2026/09/02/runs/20260903T080814%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)[上期事实](/archive/records/episodic/2026/09/01/days/facts.md)
+- **放弃 | 全量发现规则文件的建议**: 上期已明确放弃，本窗口没有恢复该方向的证据。[上期事实](/archive/records/episodic/2026/09/01/days/facts.md)
+- **待确认 | 智能对话 Excel/CSV 上传解析**: 团队知识加工 Skill 的 PR 摘要提到导出 CSV/XLSX，但这不是智能对话上传解析；本窗口没有负责人、适配、联合验收或上线记录。[群聊](s3://lifekernel/data/daily_log/2026/09/02/runs/20260903T080814%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[上期事实](/archive/records/episodic/2026/09/01/days/facts.md)
+- **待确认 | 人生管理器同伴交流**: 本窗口没有与揭熔阳约定时间、查看微信视频或继续交流的可见记录。[上期事实](/archive/records/episodic/2026/09/01/days/facts.md)
+- **继续 | “Research，证据驱动调研”个人任务**: 当前 Release 快照仍将该项列为未完成；本窗口的统一导出链路和团队知识加工 Skill 都与研究产物能力相邻，但没有汤少坤完成该任务或形成用户验收的证据。[Release](s3://lifekernel/data/daily_log/2026/09/02/runs/20260903T080814%2B0800/drafts/doc__Release_0904_.md)[群聊](s3://lifekernel/data/daily_log/2026/09/02/runs/20260903T080814%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[上期事实](/archive/records/episodic/2026/09/01/days/facts.md)
 
 ## 数据覆盖与缺口
 

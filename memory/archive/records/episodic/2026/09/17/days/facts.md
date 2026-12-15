@@ -11,7 +11,7 @@ sources:
   - id: manifest
     resource: s3://lifekernel/data/daily_log/2026/09/17/runs/20260918T080832%2B0800/manifest.json?versionId=bc55ec1d-8ae6-4cba-af76-5839d45200e0
   - id: period-baseline
-    resource: /episodic/2026/09/16/days/facts.md
+    resource: /archive/records/episodic/2026/09/16/days/facts.md
     title: 2026-09-16 当日事实记录
   - id: calendar
     resource: s3://lifekernel/data/daily_log/2026/09/17/runs/20260918T080832%2B0800/drafts/calendar.md
@@ -58,7 +58,7 @@ x-lifekernel:
 
 ### 时间线
 
-- **上一窗口** | 基线 | 汤少坤已接下 RAG 评估，发送后端异步改造和页面修复的 PR 说明，并请刘洋继续验证；ERI 是否仅有 X Office 正常尚未收到答复。[上期事实](/episodic/2026/09/16/days/facts.md)
+- **上一窗口** | 基线 | 汤少坤已接下 RAG 评估，发送后端异步改造和页面修复的 PR 说明，并请刘洋继续验证；ERI 是否仅有 X Office 正常尚未收到答复。[上期事实](/archive/records/episodic/2026/09/16/days/facts.md)
 - **09-17 09:42–09:43** | 私聊刘洋 | 刘洋表示当天会检查，并答复当前基本只有该办公室，可能存在零星其他记录。此答复澄清了前一窗口的数据疑问，但不是完整数据核查结果。[刘洋对话](s3://lifekernel/data/daily_log/2026/09/17/runs/20260918T080832%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)
 - **09-17 09:58** | 私聊刘洋 | 刘洋计划先整理 DARPA 业务逻辑，再与汤少坤确定对话方案；本条是刘洋的计划。[刘洋对话](s3://lifekernel/data/daily_log/2026/09/17/runs/20260918T080832%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)
 - **09-17 10:01** | 私聊刘洋 | 汤少坤称迁移已接近完成，同时明确“还没测试”；本轮迁移的具体对象与前一窗口两份 PR 的对应关系没有在消息中写明。[刘洋对话](s3://lifekernel/data/daily_log/2026/09/17/runs/20260918T080832%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)
@@ -74,7 +74,7 @@ x-lifekernel:
 
 ### 当前状态
 
-- 状态: DARPA 工作从前一窗口的 PR 交付陈述推进到本人合入陈述，并继续推进对话前端改造；晚间有“跑通”反馈，业务对话方案与 RAG 效果未见完整验收。[上期事实](/episodic/2026/09/16/days/facts.md)[刘洋对话](s3://lifekernel/data/daily_log/2026/09/17/runs/20260918T080832%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)
+- 状态: DARPA 工作从前一窗口的 PR 交付陈述推进到本人合入陈述，并继续推进对话前端改造；晚间有“跑通”反馈，业务对话方案与 RAG 效果未见完整验收。[上期事实](/archive/records/episodic/2026/09/16/days/facts.md)[刘洋对话](s3://lifekernel/data/daily_log/2026/09/17/runs/20260918T080832%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)
 - 结果或产出: 合入与运行反馈、双方对删除已弃用 Agent 模块的共识、业务背景附件交接，以及先聚焦 BAA 的范围转述；代码改动和附件正文未独立检查。[刘洋对话](s3://lifekernel/data/daily_log/2026/09/17/runs/20260918T080832%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)
 - 待跟进: 确认实际合入对象、前端改造范围及联调结果，明确 BAA 文档规模与解析边界；弃用模块删除和 weknora 尝试仍无结果证据。[刘洋对话](s3://lifekernel/data/daily_log/2026/09/17/runs/20260918T080832%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)[BAA附件](s3://lifekernel/data/daily_log/2026/09/17/runs/20260918T080832%2B0800/drafts/doc_BAA%E9%99%84%E4%BB%B6.md)
 

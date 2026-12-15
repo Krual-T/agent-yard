@@ -8,7 +8,7 @@ generated:
   by: agent:jarvis
   at: "2026-12-15T20:19:15+08:00"
 sources:
-  - resource: /semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md
+  - resource: /archive/records/semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md
   - resource: /semantic/entities/projects/cyanobacteria/experiments/classification-severity-v11.md
   - resource: /semantic/entities/projects/cyanobacteria/experiments/classification-v111-e0.md
   - resource: /semantic/entities/projects/cyanobacteria/experiments/classification-v112-nima.md
@@ -60,7 +60,7 @@ sources:
 | v1.1.3，11月22日14:16冻结 | 本轮382张有保存记录，相对v1.1.2改级111张；分布710／707／1968／666／110 | [重度诊断](/episodic/2026/11/22/experiments/cyanobacteria/classification/diagnostics/minority-labels-20261122.md)、[固定NIMA预测重评分](/episodic/2026/11/22/experiments/cyanobacteria/classification/routing/nima-final-validation-audit.md) |
 | v1.1.4，11月25日22:03发布 | 接续原在线v1.1.3的4,161张图片及其中383张的本轮保存记录，相对v1.1.2改级112张；分布710／706／1969／666／110。与11月22日v1.1.3冻结相比，仅#3338从1改为2 | 当前分类人工修订入口；预测继续沿用v1.1.2标签训练的NIMA第19轮EMA，[接续与部署](/semantic/entities/projects/cyanobacteria/annotation/version-visibility.md) |
 
-有效标签采用 `coalesce(label, original_label)`；本轮未复核图片继承冻结的上一版人工标签。模型预测供本人看图复核，人工标签与模型标签分别保存。完整迭代流程、各轮模型来源和上线证据见[工作台历史](/semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md#分类标签与模型的逐轮迭代2026-11-21本人确认)。
+有效标签采用 `coalesce(label, original_label)`；本轮未复核图片继承冻结的上一版人工标签。模型预测供本人看图复核，人工标签与模型标签分别保存。完整迭代流程、各轮模型来源和上线证据见[工作台历史](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md#分类标签与模型的逐轮迭代2026-11-21本人确认)。
 
 **v1.1.1是独立训练发布快照。** 当时在线v1.1继续接收复核，冻结SQLite内部仍可能带v1.1元数据；其数据和协议位于v1.1.1实验运行根。11月23日实查在线分类目录为v1.0、v1.1、v1.1.2、v1.1.3；11月25日新增v1.1.4。是否存在同名在线目录不决定v1.1.1实验是否存在。当前分类旧四版标为弃用并保留入口，状态与来源由[版本记录](/semantic/entities/projects/cyanobacteria/annotation/version-visibility.md)维护。
 
@@ -99,8 +99,8 @@ sources:
 
 11月24日晚，本人确认将v1.2后补14份和v1.3新标15份合并到v1.2，共185份可信人标，按129训练／56验证完成三组损失对照。原qirz的任务和已完成进度已迁到tangshaokun；历史操作者保留。来源、原尺寸像素比例与固定日期划分见[185张实验](/episodic/2026/11/24/experiments/cyanobacteria-185-losses-validation.md)，账号进度见[多人协作](/semantic/entities/projects/cyanobacteria/annotation/multiuser.md#qirz进度与任务转到tangshaokun2026-11-24)。
 
-v1.2.1的88张和11月24日v1.3的156张均全部用于训练，验证与测试清单为空；更早70张快照的43训练／27验证是独立的历史探索。v1.3最初的GPT五图预标已覆盖，五图留出评测仍按原试点的标签与协议回看。详见[分割研究](/semantic/entities/projects/cyanobacteria/segmentation.md)、[自动标注试点](/semantic/entities/projects/cyanobacteria/annotation/auto-annotation-pilot.md)和[工作台版本历史](/semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md#分割标注版本2026-11-15)。
+v1.2.1的88张和11月24日v1.3的156张均全部用于训练，验证与测试清单为空；更早70张快照的43训练／27验证是独立的历史探索。v1.3最初的GPT五图预标已覆盖，五图留出评测仍按原试点的标签与协议回看。详见[分割研究](/semantic/entities/projects/cyanobacteria/segmentation.md)、[自动标注试点](/semantic/entities/projects/cyanobacteria/annotation/auto-annotation-pilot.md)和[工作台版本历史](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md#分割标注版本2026-11-15)。
 
 ## 新增原图与材料
 
-11月9日另导入2,946张待标注原图，尚无分类或轻重标签，未自动并入上述冻结实验。设备、采集间隔、压缩包导入和独立来源清单见[原图盘点](/semantic/entities/projects/cyanobacteria/data/sample-inventory-20261109.md)。全部图像、标签快照、实验矩阵、预测与权重的位置见[产物清单](/semantic/entities/projects/cyanobacteria/data/artifacts.md)。
+11月9日另导入2,946张待标注原图，尚无分类或轻重标签，未自动并入上述冻结实验。设备、采集间隔、压缩包导入和独立来源清单见[原图盘点](/archive/records/semantic/entities/projects/cyanobacteria/data/sample-inventory-20261109.md)。全部图像、标签快照、实验矩阵、预测与权重的位置见[产物清单](/semantic/entities/projects/cyanobacteria/data/artifacts.md)。

@@ -59,6 +59,6 @@ sources:
 
 用 `git status --short --ignored` 检查分类，按明确路径暂存，检查暂存差异中的凭据和大文件。交互任务范围清楚、验证通过且少坤未要求免提交时，可主动本地提交。自动化还须事先获授权，开始时目标范围有修改就停止。禁止 `git add -A`，不夹带原有无关修改，不自动推送或改写历史。
 
-延伸阅读　[LifeKernel Wiki 的 sources、topics、journal 与 ingest 流程](/semantic/entities/projects/lifekernel/wiki-organization-ingest.md) · [LifeKernel 对象存储与知识归档](/semantic/entities/projects/lifekernel/evidence-storage.md) · [LifeKernel 对象存储：技术选型与知识归档范围](/semantic/entities/projects/lifekernel/storage/2026-10-19/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md) · [LifeKernel Jarvis 个人助手演进](/semantic/entities/projects/lifekernel/jarvis-assistant.md)
+延伸阅读　[LifeKernel Wiki 的 sources、topics、journal 与 ingest 流程](/archive/records/semantic/entities/projects/lifekernel/wiki-organization-ingest.md) · [LifeKernel 对象存储与知识归档](/semantic/entities/projects/lifekernel/evidence-storage.md) · [LifeKernel 对象存储：技术选型与知识归档范围](/semantic/entities/projects/lifekernel/storage/2026-10-19/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md) · [LifeKernel Jarvis 个人助手演进](/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md)
 
 [《LifeKernel 数据放置与 Git 策略》的完整记录和引用](/archive/records/semantic/methods/decisions/lifekernel-data-placement.md)

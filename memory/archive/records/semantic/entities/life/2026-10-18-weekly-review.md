@@ -18,7 +18,7 @@ sources:
   - id: thesis-progress
     resource: /semantic/entities/projects/hhu-masters-research-planning.md
   - id: work-interests
-    resource: /semantic/entities/projects/lifekernel-pre-question-judgments.md
+    resource: /archive/records/semantic/entities/projects/lifekernel-pre-question-judgments.md
   - id: shared-life
     resource: /semantic/entities/life/daily-moments.md
 ---
@@ -53,7 +53,7 @@ Skill 建设是另一条很明显的线。回忆材料里既有 output-style 的
 
 你觉得自己的兴趣挺广泛，很难直接概括喜欢什么工作。但你给出了一个清楚的例子：团队 Skill 是你主动建立的，没有人要求交付；你想提高团队效率，有时间还想继续设计能推动效率的东西。[主动投入的说明](/semantic/entities/projects/darpa/learning-and-reflection.md)
 
-我的理解是，你对“发现大家做事时的问题，并自己设计工具和方法来改善”有主动投入的兴趣；自主探索、参与整体设计、把想法做成可用工具，是目前几段经历中的共同点。这是 Jarvis 基于本次交流形成的暂定理解，可以留待以后的经历继续印证。此前的判断及你的回应保存在[工作兴趣讨论记录](/semantic/entities/projects/lifekernel-pre-question-judgments.md)。
+我的理解是，你对“发现大家做事时的问题，并自己设计工具和方法来改善”有主动投入的兴趣；自主探索、参与整体设计、把想法做成可用工具，是目前几段经历中的共同点。这是 Jarvis 基于本次交流形成的暂定理解，可以留待以后的经历继续印证。此前的判断及你的回应保存在[工作兴趣讨论记录](/archive/records/semantic/entities/projects/lifekernel-pre-question-judgments.md)。
 
 ## 论文有了一个确定的进展
 

@@ -95,4 +95,4 @@ Jarvis 据此修正首轮评价：保留原帖具体用途的描述，同时将�
 
 ## 后续讨论入口
 
-智能体记忆的本轮建议已并入[既有研究页](/semantic/concepts/agents/wiki-memory.md#2026-11-11anthropic-分层记忆与-dreaming)。讨论开始前的判断、依据及后续回应保存在[提问前判断记录](/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-11--智能体记忆架构对-lifekernel-的价值)。本轮未实施检索替换、全库自动整理或新外部集成。
+智能体记忆的本轮建议已并入[既有研究页](/semantic/concepts/agents/wiki-memory.md#2026-11-11anthropic-分层记忆与-dreaming)。讨论开始前的判断、依据及后续回应保存在[提问前判断记录](/archive/records/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-11--智能体记忆架构对-lifekernel-的价值)。本轮未实施检索替换、全库自动整理或新外部集成。

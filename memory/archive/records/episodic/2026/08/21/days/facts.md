@@ -37,7 +37,7 @@ sources:
   - id: stage-control-meeting
     resource: s3://lifekernel/data/daily_log/2026/08/21/supplements/write-v6-stage-control-meeting.md?versionId=5cda858c-2777-4eff-9da4-e21c307ae2e1
   - id: period-baseline
-    resource: /episodic/2026/08/20/days/facts.md
+    resource: /archive/records/episodic/2026/08/20/days/facts.md
     title: 2026-08-20 当日事实记录
 x-lifekernel:
   period: day
@@ -118,12 +118,12 @@ x-lifekernel:
 
 ## 遗留事项状态
 
-- **继续 | 写作助手方案评审**: 前一日报的总体方案评审在本窗口推进为意图阶段合同、V6 机制复盘和阶段控制讨论，但完整流程、宏观调研合同及端到端验证仍未完成。[写作意图文档](s3://lifekernel/data/daily_log/2026/08/21/runs/20260822T080728%2B0800/drafts/doc_%E5%86%99%E4%BD%9C%E6%84%8F%E5%9B%BE%E8%AF%86%E5%88%AB%E9%98%B6%E6%AE%B5.md)[复盘文档](s3://lifekernel/data/daily_log/2026/08/21/runs/20260822T080728%2B0800/drafts/doc_%E8%BF%90%E8%A1%8C%E6%9C%BA%E5%88%B6%E4%B8%8E%E8%AE%BE%E8%AE%A1%E5%A4%8D%E7%9B%98.md)[阶段控制会议](s3://lifekernel/data/daily_log/2026/08/21/supplements/write-v6-stage-control-meeting.md?versionId=5cda858c-2777-4eff-9da4-e21c307ae2e1)[period-baseline](/episodic/2026/08/20/days/facts.md)
-- **继续 | main 发版与数据库同步**: 整合 PR #702 声明已汇总 Write V6、数据库迁移和相关功能分支，但没有主分支合并、数据库同步或正式部署成功的直接证据。[群聊](s3://lifekernel/data/daily_log/2026/08/21/runs/20260822T080728%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[period-baseline](/episodic/2026/08/20/days/facts.md)
-- **待确认 | Deep Research 其他遗留**: Release 当前快照将 DeepResearch 改名标为完成，但前一日报所列 README、Quick/标准版区分、异常关闭、PR 评审和测试等事项没有新的可核对证据。[Release](s3://lifekernel/data/daily_log/2026/08/21/runs/20260822T080728%2B0800/drafts/release.md)[period-baseline](/episodic/2026/08/20/days/facts.md)
-- **放弃 | 探索 DSH 是否支持 main/develop 双版本进程**: 本窗口没有重新启用该探索的证据，沿用上一日报已放弃状态。[period-baseline](/episodic/2026/08/20/days/facts.md)
-- **待确认 | Codex 额度约束**: 本窗口没有账号额度、配置调整或成本充足性的新证据。[period-baseline](/episodic/2026/08/20/days/facts.md)
-- **待确认 | 前一日报未展开的聚合遗留**: 除上述可匹配主题外，本窗口没有足以逐项核对其余聚合遗留的完整清单或新证据，不能批量宣告完成。[period-baseline](/episodic/2026/08/20/days/facts.md)
+- **继续 | 写作助手方案评审**: 前一日报的总体方案评审在本窗口推进为意图阶段合同、V6 机制复盘和阶段控制讨论，但完整流程、宏观调研合同及端到端验证仍未完成。[写作意图文档](s3://lifekernel/data/daily_log/2026/08/21/runs/20260822T080728%2B0800/drafts/doc_%E5%86%99%E4%BD%9C%E6%84%8F%E5%9B%BE%E8%AF%86%E5%88%AB%E9%98%B6%E6%AE%B5.md)[复盘文档](s3://lifekernel/data/daily_log/2026/08/21/runs/20260822T080728%2B0800/drafts/doc_%E8%BF%90%E8%A1%8C%E6%9C%BA%E5%88%B6%E4%B8%8E%E8%AE%BE%E8%AE%A1%E5%A4%8D%E7%9B%98.md)[阶段控制会议](s3://lifekernel/data/daily_log/2026/08/21/supplements/write-v6-stage-control-meeting.md?versionId=5cda858c-2777-4eff-9da4-e21c307ae2e1)[period-baseline](/archive/records/episodic/2026/08/20/days/facts.md)
+- **继续 | main 发版与数据库同步**: 整合 PR #702 声明已汇总 Write V6、数据库迁移和相关功能分支，但没有主分支合并、数据库同步或正式部署成功的直接证据。[群聊](s3://lifekernel/data/daily_log/2026/08/21/runs/20260822T080728%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[period-baseline](/archive/records/episodic/2026/08/20/days/facts.md)
+- **待确认 | Deep Research 其他遗留**: Release 当前快照将 DeepResearch 改名标为完成，但前一日报所列 README、Quick/标准版区分、异常关闭、PR 评审和测试等事项没有新的可核对证据。[Release](s3://lifekernel/data/daily_log/2026/08/21/runs/20260822T080728%2B0800/drafts/release.md)[period-baseline](/archive/records/episodic/2026/08/20/days/facts.md)
+- **放弃 | 探索 DSH 是否支持 main/develop 双版本进程**: 本窗口没有重新启用该探索的证据，沿用上一日报已放弃状态。[period-baseline](/archive/records/episodic/2026/08/20/days/facts.md)
+- **待确认 | Codex 额度约束**: 本窗口没有账号额度、配置调整或成本充足性的新证据。[period-baseline](/archive/records/episodic/2026/08/20/days/facts.md)
+- **待确认 | 前一日报未展开的聚合遗留**: 除上述可匹配主题外，本窗口没有足以逐项核对其余聚合遗留的完整清单或新证据，不能批量宣告完成。[period-baseline](/archive/records/episodic/2026/08/20/days/facts.md)
 
 ## 数据覆盖与缺口
 

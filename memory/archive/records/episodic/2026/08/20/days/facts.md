@@ -37,7 +37,7 @@ sources:
   - id: vc
     resource: s3://lifekernel/data/daily_log/2026/08/20/runs/20260821T080624%2B0800/drafts/vc.md
   - id: period-baseline
-    resource: /episodic/2026/08/19/days/facts.md
+    resource: /archive/records/episodic/2026/08/19/days/facts.md
     title: 2026-08-19 当日事实记录
 x-lifekernel:
   period: day
@@ -115,12 +115,12 @@ x-lifekernel:
 
 ## 遗留事项状态
 
-- **待确认 | 前一日报承接的 53 项聚合遗留**: 本窗口没有可逐项核对的完整清单，不能根据当天零散活动批量判断状态。[period-baseline](/episodic/2026/08/19/days/facts.md)
-- **继续 | 写作助手方案评审**: 汤少坤当天编辑并复看《撰写方案简述》，说明该主题仍在推进；但缺少 diff、当日评论、开发合同和首版验收口径，尚不能判定完成。[方案文档](s3://lifekernel/data/daily_log/2026/08/20/runs/20260821T080624%2B0800/drafts/doc_%E6%92%B0%E5%86%99%E6%96%B9%E6%A1%88%E7%AE%80%E8%BF%B0.md)[period-baseline](/episodic/2026/08/19/days/facts.md)
-- **待确认 | Deep Research 相关事项**: 本窗口没有 README、Quick/标准版区分、异常关闭、PR 评审、测试或合入的新证据。[period-baseline](/episodic/2026/08/19/days/facts.md)
-- **继续 | main 发版与数据库同步**: 团队出现测试环境、文件链接和构建命令相关活动，但没有主分支流水线通过、数据库同步完成或正式部署成功的直接记录。[群聊](s3://lifekernel/data/daily_log/2026/08/20/runs/20260821T080624%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[私聊](s3://lifekernel/data/daily_log/2026/08/20/runs/20260821T080624%2B0800/drafts/p2p_%E8%9B%8B%E7%82%92%E9%A5%AD.md)[period-baseline](/episodic/2026/08/19/days/facts.md)
-- **放弃 | 探索 DSH 是否支持 main/develop 双版本进程**: 本窗口没有重新启用 DSH 的证据，上一日报中汤少坤明确放弃该探索的状态不变。[period-baseline](/episodic/2026/08/19/days/facts.md)
-- **继续 | Codex 额度约束**: 团队建议使用 `sol medium` 提高速度并降低 token 成本，但没有汤少坤是否进一步调整配置或账号额度是否充足的新证据。[开发群](s3://lifekernel/data/daily_log/2026/08/20/runs/20260821T080624%2B0800/drafts/group_%E5%BC%80%E5%8F%91%E7%BE%A4.md)[period-baseline](/episodic/2026/08/19/days/facts.md)
+- **待确认 | 前一日报承接的 53 项聚合遗留**: 本窗口没有可逐项核对的完整清单，不能根据当天零散活动批量判断状态。[period-baseline](/archive/records/episodic/2026/08/19/days/facts.md)
+- **继续 | 写作助手方案评审**: 汤少坤当天编辑并复看《撰写方案简述》，说明该主题仍在推进；但缺少 diff、当日评论、开发合同和首版验收口径，尚不能判定完成。[方案文档](s3://lifekernel/data/daily_log/2026/08/20/runs/20260821T080624%2B0800/drafts/doc_%E6%92%B0%E5%86%99%E6%96%B9%E6%A1%88%E7%AE%80%E8%BF%B0.md)[period-baseline](/archive/records/episodic/2026/08/19/days/facts.md)
+- **待确认 | Deep Research 相关事项**: 本窗口没有 README、Quick/标准版区分、异常关闭、PR 评审、测试或合入的新证据。[period-baseline](/archive/records/episodic/2026/08/19/days/facts.md)
+- **继续 | main 发版与数据库同步**: 团队出现测试环境、文件链接和构建命令相关活动，但没有主分支流水线通过、数据库同步完成或正式部署成功的直接记录。[群聊](s3://lifekernel/data/daily_log/2026/08/20/runs/20260821T080624%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[私聊](s3://lifekernel/data/daily_log/2026/08/20/runs/20260821T080624%2B0800/drafts/p2p_%E8%9B%8B%E7%82%92%E9%A5%AD.md)[period-baseline](/archive/records/episodic/2026/08/19/days/facts.md)
+- **放弃 | 探索 DSH 是否支持 main/develop 双版本进程**: 本窗口没有重新启用 DSH 的证据，上一日报中汤少坤明确放弃该探索的状态不变。[period-baseline](/archive/records/episodic/2026/08/19/days/facts.md)
+- **继续 | Codex 额度约束**: 团队建议使用 `sol medium` 提高速度并降低 token 成本，但没有汤少坤是否进一步调整配置或账号额度是否充足的新证据。[开发群](s3://lifekernel/data/daily_log/2026/08/20/runs/20260821T080624%2B0800/drafts/group_%E5%BC%80%E5%8F%91%E7%BE%A4.md)[period-baseline](/archive/records/episodic/2026/08/19/days/facts.md)
 
 ## 数据覆盖与缺口
 

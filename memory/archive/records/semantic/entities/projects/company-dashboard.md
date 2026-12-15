@@ -72,7 +72,7 @@ generated:
 
 2026-11-10，汤少坤要求在开发机开发公司全栈看板，管理服务、部署位置、env等配置、服务依赖，以及通过API读取运行状态，例如DATGS负载。服务较少，抽象保持适度。公司名称以[本人身份记录](/semantic/entities/you.md#当前技术角色)中的确认原文为准。指定SQLite，允许SQLAlchemy、FastAPI和React；后端采用API → Service → Repository三层，Service依赖抽象仓储，由FastAPI注入具体实现；队列使用Taskiq，代码使用Git。
 
-本人确认产品名 **Fayu Service Hub**、仓库名 **fayu-service-hub**，授权通过yx创建仓库和开发，接入数据库、Redis等资源，并询问网页访问与保密权限。随后明确要求合并并部署，确认DATGS应合入 **develop**。名称讨论及原Fayu Hub候选见[提问前判断](/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-10--公司看板的名称与首版边界)。
+本人确认产品名 **Fayu Service Hub**、仓库名 **fayu-service-hub**，授权通过yx创建仓库和开发，接入数据库、Redis等资源，并询问网页访问与保密权限。随后明确要求合并并部署，确认DATGS应合入 **develop**。名称讨论及原Fayu Hub候选见[提问前判断](/archive/records/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-10--公司看板的名称与首版边界)。
 
 2026-11-11，本人明确 **`ragservice` 与 `paddleocr` 各自为独立项目**。此前目录将两者合为“RAG与OCR”的归类错误；后续项目、服务、部署及配置归属分别登记，实际调用关系通过跨项目依赖表示。RAG API、HTTPS 网关、知识库和审验 Worker 归 `ragservice`；PaddleOCR 网关、HPS 和模型服务归 `paddleocr`。
 
@@ -118,7 +118,7 @@ Jarvis建议以Software/Service Catalog为入口，集成配置管理、关联�
 
 公司暂时没有工作台域名，当前使用带IP SAN的自签名证书；首次访问会提示不受信任。公有证书在服务器`var/tls/server.crt`，可经可信渠道配置终端信任；私钥不交付给访问者。用户明确要求开发机直接访问，旧Hub Tailscale Serve8443 handler已撤下，LifeKernel隧道已停用，仓库隧道unit已删除；其他Serve配置保持原样。
 
-2026-11-10在空闲候选端口临时监听，从LifeKernel与本人Windows核实：4000、6000、6006、6007、7006当时空闲且网络可达；5000、5006已有服务且可达；2000、2024、4006、5007、7000、7007超时。2222由Langfuse占用且可达。6000随后在实际Chrome中触发`ERR_UNSAFE_PORT`，本人明确改选7006；[端口选择与依据](/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-10--service-hub-的浏览器访问端口)保留原判断及回答。临时监听和测试容器已撤除。网络可访问范围取决于现有规则，应用逐请求验证账号和角色。
+2026-11-10在空闲候选端口临时监听，从LifeKernel与本人Windows核实：4000、6000、6006、6007、7006当时空闲且网络可达；5000、5006已有服务且可达；2000、2024、4006、5007、7000、7007超时。2222由Langfuse占用且可达。6000随后在实际Chrome中触发`ERR_UNSAFE_PORT`，本人明确改选7006；[端口选择与依据](/archive/records/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-10--service-hub-的浏览器访问端口)保留原判断及回答。临时监听和测试容器已撤除。网络可访问范围取决于现有规则，应用逐请求验证账号和角色。
 
 首次管理员用户名`admin`，引导密码在固定仓库`.env`的 **`FAYU_HUB_ADMIN_PASSWORD`** 中；仅用户表为空时引导，已有密码以数据库为准。账号由管理员创建，无公开注册。密码、Token和加密密钥不写入Wiki或Git。
 

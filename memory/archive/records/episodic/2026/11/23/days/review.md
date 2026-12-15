@@ -21,7 +21,7 @@ sources:
     resource: /episodic/2026/11/11/days/review.md
     author: agent:jarvis
   - id: diagnosis-principle
-    resource: /semantic/entities/projects/lifekernel/jarvis-assistant.md
+    resource: /archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md
     author: agent:jarvis
   - id: date-oof-results
     resource: /semantic/entities/projects/cyanobacteria/experiments/nima-date-oof-a10024.md
@@ -51,10 +51,10 @@ sources:
     resource: /semantic/entities/projects/codex-yard/document-network-20261123/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md
     author: agent:jarvis
   - id: design-and-checkpoint-decisions
-    resource: /semantic/entities/projects/lifekernel-pre-question-judgments.md
+    resource: /archive/records/semantic/entities/projects/lifekernel-pre-question-judgments.md
     author: agent:jarvis
   - id: company-weekly-report
-    resource: /semantic/entities/projects/fayu/weekly-2026-11-16.md
+    resource: /archive/records/semantic/entities/projects/fayu/weekly-2026-11-16.md
     author: agent:jarvis
   - id: notes-snapshot
     resource: git://lifekernel/dc35e94bfaf1b1feaf598c40743c4c04afdb8719/wiki/
@@ -69,7 +69,7 @@ sources:
 
 ## 折外路由：昨天等待的结果，今天形成了有条件的结论
 
-[昨天的草稿](/episodic/2026/11/22/days/review.md#路由用简单基线确定下一轮需要解释什么)记录A100队列刚启动，结果待定。今天六位临时教师跑完，发现样本内暗光教师的折内F1从第10轮66.46%降至末轮55.56%，重度命中从8/9降至0/9。你选择保留预定末轮，另加六位教师各自按折内F1选出的最佳轮，分别生成监督、进行训练并生成报告，其他条件固定。[本人决定与事前判断](/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-23--单次日期折外路由的教师应选哪一轮)
+[昨天的草稿](/episodic/2026/11/22/days/review.md#路由用简单基线确定下一轮需要解释什么)记录A100队列刚启动，结果待定。今天六位临时教师跑完，发现样本内暗光教师的折内F1从第10轮66.46%降至末轮55.56%，重度命中从8/9降至0/9。你选择保留预定末轮，另加六位教师各自按折内F1选出的最佳轮，分别生成监督、进行训练并生成报告，其他条件固定。[本人决定与事前判断](/archive/records/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-23--单次日期折外路由的教师应选哪一轮)
 
 两套均已完成。在同一正式三专家、v1.1.1标签、25个开发日与6,390个变体上，场景直连F1为79.49%；允许改选的G3，末轮监督为79.50%，折内最佳监督为79.49%，两套重度召回均与直连相同。末轮G3平均只改选9个变体。固定每组临时专家、将选人训练也限制到同样8天的补充比较，仍未见稳定增益。两套均未达到预设五折启动条件，测试集未启封。你随后明确后续只比较场景直连与允许改选，每次固定同一组三位专家。[最终结果](/semantic/entities/projects/cyanobacteria/experiments/nima-date-oof-a10024.md)、[八日组内比较及按日期估计的区间](/episodic/2026/11/23/experiments/cyanobacteria/classification/routing/nima-within-pool-fairness.md#固定三位专家的八日组内对照)
 
@@ -93,15 +93,15 @@ sources:
 
 根据你对文档网络的“拥挤、样式欠佳、统计价值低”反馈，继续追查到前240篇截断及目录导航漏算的问题。随后改为完整图谱、后台解析与布局，并将统计连接到可打开的具体页面；当日后续部署记录为 `a55d987e`。这些记录接续了昨天要求的具体机制诊断，也显示实际内容规模会改变验收结果。[关系漏算、绘制范围与实施验收](/semantic/entities/projects/codex-yard/document-network-20261123/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md#实施与验收)
 
-会话导航则仍处原型阶段。你希望同时切换活跃会话、检索历史和观察任务，随后提出平板上的科幻空间体验；几轮反馈逐渐明确为轮盘总控、中央独立对话窗口。晚间你继续删除重复提示、筛选计数和底部旋钮，要求直接拖动卡片旋转，助手在同一原型落实。**Jarvis的判断：这条探索正在形成更具体的操作要求——会话与进度容易找到，中央对话保持独立，常用动作直接作用于卡片。** 正式产品尚未接入，实体平板上的持续使用体验仍缺。[本人逐轮反馈及原型状态](/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-23--单项目下的会话导航形态)
+会话导航则仍处原型阶段。你希望同时切换活跃会话、检索历史和观察任务，随后提出平板上的科幻空间体验；几轮反馈逐渐明确为轮盘总控、中央独立对话窗口。晚间你继续删除重复提示、筛选计数和底部旋钮，要求直接拖动卡片旋转，助手在同一原型落实。**Jarvis的判断：这条探索正在形成更具体的操作要求——会话与进度容易找到，中央对话保持独立，常用动作直接作用于卡片。** 正式产品尚未接入，实体平板上的持续使用体验仍缺。[本人逐轮反馈及原型状态](/archive/records/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-23--单项目下的会话导航形态)
 
-另有一项当日交付：[11月16日当周公司周报](/semantic/entities/projects/fayu/weekly-2026-11-16.md)经你确认后写入，并回读核对。报告中的研发工作按其原事件日期理解；11月23日发生的是确认与提交周报。
+另有一项当日交付：[11月16日当周公司周报](/archive/records/semantic/entities/projects/fayu/weekly-2026-11-16.md)经你确认后写入，并回读核对。报告中的研发工作按其原事件日期理解；11月23日发生的是确认与提交周报。
 
 ## 此前改进的后续与本次建议
 
 | 已认可方向 | 本日证据与接续验证 |
 | --- | --- |
-| 诊断追到具体机制并验证处理 | Yard多段回复丢失与文档图截断已有具体触发机制和修复记录。Jarvis在下次诊断继续主动完成这条链，结合是否仍需本人反复提醒来判断改进效果。[22日批准](/semantic/entities/projects/lifekernel/jarvis-assistant.md#已确认原则) |
+| 诊断追到具体机制并验证处理 | Yard多段回复丢失与文档图截断已有具体触发机制和修复记录。Jarvis在下次诊断继续主动完成这条链，结合是否仍需本人反复提醒来判断改进效果。[22日批准](/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md#已确认原则) |
 | 交付讲通完整任务，执行前讲清计划和做法 | 无历史上下文的实验交接资料已形成；独立接手是否顺畅仍待评审反馈。由Jarvis在后续交接说明问题、条件、结果和缺口，并依据接手者实际疑问补正。[4日认可](/episodic/2026/11/04/days/review.md#已认可的改进与后续验证)、[12日补充](/episodic/2026/11/11/days/review.md#11月12日续聊概述需要用具体经历解释) |
 | 按逐图操作、等待和返工合计用时评价标注改进 | 本轮未取得新增可比用时，继续保留待验证状态；下一次自然使用反馈时再回看。 |
 

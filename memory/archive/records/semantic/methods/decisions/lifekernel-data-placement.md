@@ -50,7 +50,7 @@ LifeKernel 是私有仓库。数据先按所有者、可重建性、审计价值
 
 ## 已确认的迁移目标
 
-2026年11月24日，本人批准 [Wiki 分层、ingest 与归档方案](/semantic/entities/projects/lifekernel/wiki-organization-ingest.md)：日常与过程记录使用 journal；可复用知识使用 topics；精读来源摘要使用 sources，PDF 等原件保存到 RustFS。接收暂存位于 `tmp/ingest/<材料>/`；原件按指定版本回读核验、正文及导航验证并提交后，再清理本次暂存。每周整理、每月归档明确结项的项目，原件保留策略沿用现有授权。
+2026年11月24日，本人批准 [Wiki 分层、ingest 与归档方案](/archive/records/semantic/entities/projects/lifekernel/wiki-organization-ingest.md)：日常与过程记录使用 journal；可复用知识使用 topics；精读来源摘要使用 sources，PDF 等原件保存到 RustFS。接收暂存位于 `tmp/ingest/<材料>/`；原件按指定版本回读核验、正文及导航验证并提交后，再清理本次暂存。每周整理、每月归档明确结项的项目，原件保留策略沿用现有授权。
 
 2026 年 10 月 19 日，汤少坤选择先试用 RustFS，并明确纠正归档范围：飞书正式日志、个人复盘和研究正文归 Wiki，证据与业务数据进入对象存储；收藏按平台组织、不加日期层，旧周报证据放入 `legacy`。本人要求按实际用途分清保留与剔除；此前“完整 research 进入对象存储”已由最新说明替代，对 `improvements/` 也不再整目录照搬。[本人确认与纠正](conversation://codex/01a152cf-812f-7530-a02c-e6d77ce2e485)
 
@@ -103,7 +103,7 @@ LifeKernel 是私有仓库。数据先按所有者、可重建性、审计价值
 - LifeKernel 自有自动化与技能：`.agents/skills/memory-pack/periodic-review/`、`.agents/skills/memory-pack/using-wiki/`、`.agents/skills/engineering-pack/orchestrate-subagents/`、`.agents/skills/engineering-pack/write-technical-design/`。
 - LifeKernel 自有、profile 无关的 OKF Wiki 检索工具与集成模板：`projects/okf-retrieval/`。该目录虽位于默认忽略的 `projects/` 下，但作为可复用工具代码精确放行；派生索引和部署副本不进入 Git。
 - Agent Yard 源码、测试、说明与运行必需的固定界面和工具适配器快照：`projects/agent-yard/`。2026-10-30 按本人要求迁回 LifeKernel 统一维护，独立仓库 `main` 历史随源码导入；模块 `.local/`、依赖、凭据与私人验收材料继续忽略。[维护位置决定](/semantic/entities/projects/agent-task-workbench.md)
-- 项目级 Codex 配置、固定上游模型目录与 Jarvis 指令资产：`.codex/config.toml`、`.codex/model-catalogs/`、`.codex/model-instructions/`。实际指令固定为 `Jarvis.md`，由项目配置直接加载；`CHANGELOG.md` 记录变化，Git 保存精确历史，`baseline/` 保存注明来源的上游比较材料。维护约定见 [Jarvis 指令说明](git://lifekernel/32ac1ec8d92aa26c1920be5eda7b0c2e21ee7204/.codex/model-instructions/README.md)，当前状态见 [Jarvis 演进记录](/semantic/entities/projects/lifekernel/jarvis-assistant.md)。
+- 项目级 Codex 配置、固定上游模型目录与 Jarvis 指令资产：`.codex/config.toml`、`.codex/model-catalogs/`、`.codex/model-instructions/`。实际指令固定为 `Jarvis.md`，由项目配置直接加载；`CHANGELOG.md` 记录变化，Git 保存精确历史，`baseline/` 保存注明来源的上游比较材料。维护约定见 [Jarvis 指令说明](git://lifekernel/32ac1ec8d92aa26c1920be5eda7b0c2e21ee7204/.codex/model-instructions/README.md)，当前状态见 [Jarvis 演进记录](/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md)。
 - 有明确消费者且不含密钥的共享配置，放在消费者所属模块并进入 Git；无消费者的配置直接删除，不为保留目录而保留。
 - 有持续用途的笔记、研究报告、分析结论与交接说明统一进入 `wiki/topics/`、`wiki/projects/` 或 `wiki/journal/`；保留来源、适用日期与验证边界，不因迁移自动升级为已人工复核。原 `research/` 与 `reports/` 已于 2026-12-09 退役，目录清空后不再接收新文件。
 - 项目级技术设计审阅角色：`.codex/agents/technical_design_reviewer.toml`；只保存角色说明与只读设置，不保存运行会话或鉴权信息。

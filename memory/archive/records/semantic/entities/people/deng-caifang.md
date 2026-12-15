@@ -26,7 +26,7 @@ sources:
     resource: conversation://lifekernel/2026-08-26-deng-caifang-relationship
     author: human:tang-shaokun
   - id: feishu-contact-archive-2026w24
-    resource: /episodic/weeks/2026/2026-W24/facts.md
+    resource: /archive/records/episodic/weeks/2026/2026-W24/facts.md
     author: process:lifekernel
     title: 2026-W24 周报事实与飞书联系人工作协作归档（2026-06）
 ---
@@ -41,4 +41,4 @@ sources:
 
 判断关系状态时要留意最近一次确认的日期。后续没有新说明时，不永久推定状态不变；只有汤少坤主动说明变化时才更新，也不主动追踪两人的私人相处细节。
 
-汤少坤的规范身份见 [`汤少坤`](/semantic/entities/you.md)。工作侧交集上（截至 2026-06 / `2026-W24` 周报归档），邓采方同属法雨工程技术中心二组协作者，曾参与工具链、研发环境、SSH 与云效资料对接（见 [2026-W24 周报](/episodic/weeks/2026/2026-W24/facts.md)）。飞书账号 ID 映射保留在 [联系人配置](git://lifekernel/32ac1ec8d92aa26c1920be5eda7b0c2e21ee7204/feishu/%E8%81%94%E7%B3%BB%E4%BA%BA/%E8%9B%8B%E7%82%92%E9%A5%AD/meta.yaml)，不在本页复制 `open_id`、邮箱或低置信度互动画像。
+汤少坤的规范身份见 [`汤少坤`](/semantic/entities/you.md)。工作侧交集上（截至 2026-06 / `2026-W24` 周报归档），邓采方同属法雨工程技术中心二组协作者，曾参与工具链、研发环境、SSH 与云效资料对接（见 [2026-W24 周报](/archive/records/episodic/weeks/2026/2026-W24/facts.md)）。飞书账号 ID 映射保留在 [联系人配置](git://lifekernel/32ac1ec8d92aa26c1920be5eda7b0c2e21ee7204/feishu/%E8%81%94%E7%B3%BB%E4%BA%BA/%E8%9B%8B%E7%82%92%E9%A5%AD/meta.yaml)，不在本页复制 `open_id`、邮箱或低置信度互动画像。

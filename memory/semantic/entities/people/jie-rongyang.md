@@ -28,6 +28,6 @@ sources:
 
 遇到跨模块故障，我会把复现步骤、接口字段、状态含义、错误码和日志放在一起，指出实际返回与预期从哪一步开始分岔。涉及迁移时，可以和他逐段拆解改动、风险和验证方法。
 
-延伸阅读　[2026-W24 周报事实与飞书联系人画像归档（2026-06）](/episodic/weeks/2026/2026-W24/facts.md)
+延伸阅读　[2026-W24 周报事实与飞书联系人画像归档（2026-06）](/archive/records/episodic/weeks/2026/2026-W24/facts.md)
 
 [《揭熔阳》的完整记录和引用](/archive/records/semantic/entities/people/jie-rongyang.md)

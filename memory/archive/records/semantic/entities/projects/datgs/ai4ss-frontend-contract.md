@@ -28,7 +28,7 @@ sources:
 
 2026-10-31。本人要求前后端按预先明确的接口并行开发；能够复用 DARPA 的部分直接复用，后端未就绪时用符合实际协议的 mock 数据继续开发。本文供 FE4 与后端 E/D 共同接续，内部实现由对应代码仓库的设计负责。本人已授权子智能体同时开发前后端，各自提交 PR；主控在临时集成分支部署5000/5006后验收。
 
-10月31日续验：前后端现已分别交付PR1309与PR950，并临时集成部署；下文最初盘点中的“尚未接入”描述保留当时依据。当前运行版本见[部署记录](/semantic/entities/projects/datgs/ai4ss/frontend-deployment-2026-10.md#10月31日fe4与ed临时集成)，实际通过、失败及未覆盖场景见[UI问题记录](/semantic/entities/projects/datgs/ai4ss/acceptance-2026-10-31.md#10月31日集成验收)。压缩后的安全拒绝与断流恢复约定随本轮修订补充如下。
+10月31日续验：前后端现已分别交付PR1309与PR950，并临时集成部署；下文最初盘点中的“尚未接入”描述保留当时依据。当前运行版本见[部署记录](/semantic/entities/projects/datgs/ai4ss/frontend-deployment-2026-10.md#10月31日fe4与ed临时集成)，实际通过、失败及未覆盖场景见[UI问题记录](/archive/records/semantic/entities/projects/datgs/ai4ss/acceptance-2026-10-31.md#10月31日集成验收)。压缩后的安全拒绝与断流恢复约定随本轮修订补充如下。
 
 ## 已有基础与本次取舍
 

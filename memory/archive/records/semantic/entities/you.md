@@ -176,7 +176,7 @@ Jarvis 对当前成长阶段的暂定概括是：已积累具体功能与系统�
 
 ## 工作输出偏好
 
-- 2026 年 11 月 25 日讨论两个工作场景时，本人明确“实验的没问题”，认可按实际数据、模型、训练配置与变化、执行规模、耗时及结果适用条件还原实验的示例。开发说明起初继续讨论，本人准备向 Gemini 求意见，并要求 Jarvis 调研以往团队怎样处理此类沟通问题；随后提供透明化交付模板及补充要求，具体开发格式由[开发项目案例](git://lifekernel/32ac1ec8d92aa26c1920be5eda7b0c2e21ee7204/.agents/skills/writing-pack/presentation-style/references/case-development.md)维护。调研依据见[专项调研](/semantic/concepts/agents/human-collaboration/development-handoffs.md)，判断变化见[本次讨论记录](/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-25--开发与实验配置的工作说明)。[本人反馈](conversation://codex/01a21056-76a5-7ec2-a484-549e50538c93)
+- 2026 年 11 月 25 日讨论两个工作场景时，本人明确“实验的没问题”，认可按实际数据、模型、训练配置与变化、执行规模、耗时及结果适用条件还原实验的示例。开发说明起初继续讨论，本人准备向 Gemini 求意见，并要求 Jarvis 调研以往团队怎样处理此类沟通问题；随后提供透明化交付模板及补充要求，具体开发格式由[开发项目案例](git://lifekernel/32ac1ec8d92aa26c1920be5eda7b0c2e21ee7204/.agents/skills/writing-pack/presentation-style/references/case-development.md)维护。调研依据见[专项调研](/semantic/concepts/agents/human-collaboration/development-handoffs.md)，判断变化见[本次讨论记录](/archive/records/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-25--开发与实验配置的工作说明)。[本人反馈](conversation://codex/01a21056-76a5-7ec2-a484-549e50538c93)
 - 同日本人进一步要求，开发交付的数据示例要用可直接理解的具体假数据，流程或交互配 Mermaid 图，每条改动说明写清具体问题与处理办法；日常技术选型在目标和授权明确时直接推进，放弃约定复用、削减需求或显著改变成本、质量、接口契约时暂停并请示。详细规则由上述开发案例维护。[本人要求](conversation://codex/01a21056-76a5-7ec2-a484-549e50538c93)
 - 2026 年 11 月 25 日本人明确反馈：Jarvis 喜欢用自造词压缩表达，并不断指代一些信息，已经造成严重理解困扰。后续交流应使用已有术语或直白名称，讲清具体对象及其关系。[本人反馈](conversation://codex/01a21056-76a5-7ec2-a484-549e50538c93)
 - 同日本人指出，最终回复会省略很多实际操作细节，举例包括未主动汇报训练的 batch size。最终交付应保留影响判断的操作、参数实际值及变化、运行条件与结果，便于本人核对。[本人反馈](conversation://codex/01a21056-76a5-7ec2-a484-549e50538c93)

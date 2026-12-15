@@ -21,7 +21,7 @@ sources:
     resource: /episodic/2026/10/16/days/reflection.md
     author: human:tang-shaokun
   - id: weekly-reflection
-    resource: /semantic/entities/life/2026-10-18-weekly-review.md
+    resource: /archive/records/semantic/entities/life/2026-10-18-weekly-review.md
     author: human:tang-shaokun
   - id: learning
     resource: /semantic/entities/projects/darpa/learning-and-reflection.md
@@ -81,7 +81,7 @@ sources:
 
 **其他可能因素的权重应当克制。** 最近人工对话的模型上下文均标为 `gpt-6-astra`；10 月 8—14 日的样本已经主要使用同一模型，但并发指标仍较低。因此，主模型变化不足以单独解释最近一周的跃升，日志也不能分离模型能力、响应时间、任务类型和本人习惯的影响。每对话的子智能体数量从此前 60 天的 0.97 到近期的 1.17，增幅明显小于每个活跃日交互的主对话数量的增幅；8 月就已有主动探索子智能体的明确记录，不能把近期变化简单写成“开始使用子智能体”。
 
-本人 18 日还报告早睡、减少无目的刷手机、MAE 进展与第一创新点确定带来的压力减轻，同时明确表示并发 4—6 个 Codex 对话让自己挺累。这些可以作为近期精力状态的背景；没有总睡眠时长和对照数据，不能确定其因果贡献，也不能把并发增加解释为负担下降。[既有周复盘](/semantic/entities/life/2026-10-18-weekly-review.md)
+本人 18 日还报告早睡、减少无目的刷手机、MAE 进展与第一创新点确定带来的压力减轻，同时明确表示并发 4—6 个 Codex 对话让自己挺累。这些可以作为近期精力状态的背景；没有总睡眠时长和对照数据，不能确定其因果贡献，也不能把并发增加解释为负担下降。[既有周复盘](/archive/records/semantic/entities/life/2026-10-18-weekly-review.md)
 
 **接下来更需要关注验收与整合。** 21 日出现的“模型替换是否执行”、多 PR 冲突与依赖问题，是已发生的协调问题。它们说明独立任务增加后，成果是否进入同一个可运行版本需要单独管理；不能仅凭任务完成消息认定整体交付完成。相关 PR 状态会继续变化，本报告只使用当天问题作为工作方式的案例，不将当前未合并清单写成长期状态。[当日核查](/episodic/2026/10/21/investigations/darpa/2026-10-21-pr-merge-audit.md)
 

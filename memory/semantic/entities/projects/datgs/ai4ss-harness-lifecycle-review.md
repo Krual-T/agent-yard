@@ -39,6 +39,6 @@ PR #935 已合入。普通 DATGS 在隔离实例通过真实模型追问、重�
 
 [对话《2026-10-31授权FE4与E/D临时集成部署5000/5006，已执行v2真实UI验收》](conversation://codex/01a18cd8-071e-7262-b81b-4521322d3f89) · [对话《2026-10-30 确认按事件版本保留旧客户端接续行为，优先验证普通DATGS，v2及真实SSE录制回放延期》](conversation://codex/01a18c26-4a34-7150-9f6e-99f3ed3ab2dc)
 
-延伸阅读　[AI4SS 10月前端部署与验收历史](/semantic/entities/projects/datgs/ai4ss/frontend-deployment-2026-10.md) · [AI4SS 10月31日集成与续验记录](/semantic/entities/projects/datgs/ai4ss/acceptance-2026-10-31.md)
+延伸阅读　[AI4SS 10月前端部署与验收历史](/semantic/entities/projects/datgs/ai4ss/frontend-deployment-2026-10.md) · [AI4SS 10月31日集成与续验记录](/episodic/2026/10/31/ai4ss-acceptance-2026-10-31.md)
 
 [《DATGS 会话结束流程与客户端版本兼容》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/ai4ss-harness-lifecycle-review.md)

@@ -38,7 +38,7 @@ generated:
 
 同轮讨论工作兴趣时，本人进一步说明，团队 Skill 是自己主动建立的，没有人要求交付；动机是提高团队效率，有时间还想设计更多推动团队效率的事情。这确认了自主发起与团队效率目标，不限定为某个已知 Skill 的具体名称，也不把动机写成已经取得量化效率收益。本人表达了继续设计的意愿，尚未具体描述同一工具在交付后的长期维护经历。[本人对主动投入的说明](conversation://codex/01a14d21-e76f-7303-b40c-58462a8718ab)
 
-回看入口包括：12—13 日的 output-style 新建及文本表达规则修订；14 日的科研入门指南接入、DARPA 观测 Skill、测试与代理规则修改；15 日的研究、写作和编排 Skill 调整；16 日接入的前端技能与评测主持 Skill；17 日的产品经理总入口及技能盘点。新增、接入已有内容、修改和复用是不同经历，不能把它们都记为从零编写；安装和交付也不代表所有方法已经实际验证。具体状态沿用[12 日事实](/episodic/2026/10/12/days/facts.md)、[13 日事实](/episodic/2026/10/13/days/facts.md)、[14 日事实](/episodic/2026/10/14/days/facts.md)、[15 日事实](/episodic/2026/10/15/days/facts.md)、[16 日事实](/episodic/2026/10/16/days/facts.md)和[17 日事实](/episodic/2026/10/17/days/facts.md)，产品经理 77 项内容的组织方式见[单入口记录](/semantic/entities/projects/product-management-skills.md)。
+回看入口包括：12—13 日的 output-style 新建及文本表达规则修订；14 日的科研入门指南接入、DARPA 观测 Skill、测试与代理规则修改；15 日的研究、写作和编排 Skill 调整；16 日接入的前端技能与评测主持 Skill；17 日的产品经理总入口及技能盘点。新增、接入已有内容、修改和复用是不同经历，不能把它们都记为从零编写；安装和交付也不代表所有方法已经实际验证。具体状态沿用[12 日事实](/archive/records/episodic/2026/10/12/days/facts.md)、[13 日事实](/archive/records/episodic/2026/10/13/days/facts.md)、[14 日事实](/archive/records/episodic/2026/10/14/days/facts.md)、[15 日事实](/archive/records/episodic/2026/10/15/days/facts.md)、[16 日事实](/archive/records/episodic/2026/10/16/days/facts.md)和[17 日事实](/archive/records/episodic/2026/10/17/days/facts.md)，产品经理 77 项内容的组织方式见[单入口记录](/semantic/entities/projects/product-management-skills.md)。
 
 本轮还从 LifeKernel 本地提交恢复了 using-wiki 的主动整理与递归组织改动（2026-10-15，07428e0），以及复盘增加 DARPA Git 来源、将变化说明方法接入写作和复盘 Skill 的改动（2026-10-18，d80a63c、99ba87f、93b847e）。这些是本次查阅得到的实施记录；它们是否分别构成本人的新理解，仍以本人后续表达为准。
 

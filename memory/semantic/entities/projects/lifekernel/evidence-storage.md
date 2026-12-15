@@ -17,7 +17,7 @@ sources:
   title: LifeKernel 对象存储与知识归档（重写前全文）
 - resource: "/episodic/2026/10/05/experiments/cyanobacteria/segmentation/ROUTING_REVIEW_20261005.md"
   title: "V1 三专家性能监督路由：调研与推荐方案"
-- resource: "/semantic/entities/projects/cyanobacteria/delivery/advisor-report-20261009.md"
+- resource: "/episodic/2026/10/09/cyanobacteria-advisor-report-20261009.md"
   title: "蓝藻分割项目进度汇报"
 - resource: "/semantic/concepts/document-processing/pdf-parsing.md"
   title: "PDF 解析收藏核验"

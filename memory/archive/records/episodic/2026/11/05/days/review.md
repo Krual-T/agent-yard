@@ -39,7 +39,7 @@ sources:
     resource: /semantic/entities/projects/moonguard-lifekit-migration.md
     author: agent:jarvis
   - id: jarvis-instructions
-    resource: /semantic/entities/projects/lifekernel/jarvis-assistant.md
+    resource: /archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md
     author: agent:jarvis
   - id: service-proposal
     resource: /semantic/entities/projects/cyanobacteria/delivery/taihu/%E6%80%BB%E4%BD%93%E6%9C%8D%E5%8A%A1%E6%96%B9%E6%A1%88-%E7%BC%96%E5%86%99%E8%AF%B4%E6%98%8E.md
@@ -54,8 +54,8 @@ sources:
 
 - **蓝藻第二工作点继续探索，阅读从领域问题出发。** 3日已扩展到20个跨领域候选，数据可得性、偏水利和独立贡献都是本人提出的约束。5日本人要求先找分割／分类中的未解决问题，读综述的challenges和discussion，再联系已有轻重分级、反光处理及实际模型。Jarvis完成首轮文献与源码结构核查，第二点仍未确定，本轮没有改模型或启动训练。[学业与选题](/semantic/entities/projects/hhu-masters-research-planning.md#当前阶段)、[项目边界](/semantic/entities/projects/cyanobacteria/history/project-context-202608-202611.md#与毕业论文的关系)、[调研记录](/semantic/entities/projects/cyanobacteria/research-directions/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md#从目标推导调研顺序)
 - **知识库设计补充了实现归属与整体阅读路径。** 本人要求用例关联API、Service、Repository，随后要求接口提示、细节按需展开，以及面向未参与设计者的整体总览与可转交的单文件。窗口内应用仍在设计阶段，删页政策和部分收藏行为待明确。[设计与阅读反馈](/semantic/entities/projects/datgs/knowledge-base-v2/design-discussions-2026-11.md#当前数据库设计与对照2026-11-04)
-- **复盘取材与分析要求重新落实。** 本人指出停顿与消耗、耗时有关，要求复用已有Wiki，并帮助分析自身变化。流程由本人授权修改，同日开始11月4日复盘；交流中又提醒助手回到复盘约定。[反馈与实施](/semantic/entities/projects/lifekernel/periodic-review/experience-feedback.md#2026-11-05-因消耗与耗时停顿)、[真实交流校正](/semantic/entities/projects/lifekernel/periodic-review/experience-feedback.md#2026-11-05-真实复盘中的执行校正)
-- **Moonguard迁入LifeKit，日常入口经本人纠正后精简。** 本人审阅并授权六项能力迁入，后续要求核对旧会话接续、恢复Luna原生指令加载、精简根AGENTS，并批准ISTJ版Luna指令。迁移和修正由助手执行，旧现场与历史保留；真实宿主的Wiki Hook信任仍待完成。同日LifeKernel按本人要求固定使用Jarvis.md，Git保存精确历史。[迁移与修正](/semantic/entities/projects/moonguard-lifekit-migration.md#目标与当前交付)、[Jarvis入口](/semantic/entities/projects/lifekernel/jarvis-assistant.md#当前状态)
+- **复盘取材与分析要求重新落实。** 本人指出停顿与消耗、耗时有关，要求复用已有Wiki，并帮助分析自身变化。流程由本人授权修改，同日开始11月4日复盘；交流中又提醒助手回到复盘约定。[反馈与实施](/archive/records/semantic/entities/projects/lifekernel/periodic-review/experience-feedback.md#2026-11-05-因消耗与耗时停顿)、[真实交流校正](/archive/records/semantic/entities/projects/lifekernel/periodic-review/experience-feedback.md#2026-11-05-真实复盘中的执行校正)
+- **Moonguard迁入LifeKit，日常入口经本人纠正后精简。** 本人审阅并授权六项能力迁入，后续要求核对旧会话接续、恢复Luna原生指令加载、精简根AGENTS，并批准ISTJ版Luna指令。迁移和修正由助手执行，旧现场与历史保留；真实宿主的Wiki Hook信任仍待完成。同日LifeKernel按本人要求固定使用Jarvis.md，Git保存精确历史。[迁移与修正](/semantic/entities/projects/moonguard-lifekit-migration.md#目标与当前交付)、[Jarvis入口](/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md#当前状态)
 - **太湖总体服务方案形成了本人确认的最终文件。** 本人确认大纲、要求撰写并调整章节和业务流程，最后上传DOCX并明确其为最终版本。助手按上传原件保存归档，后续以该DOCX为准；Markdown及此前导出保留为编写历史。[最终版本](/semantic/entities/projects/cyanobacteria/delivery/taihu/%E6%80%BB%E4%BD%93%E6%9C%8D%E5%8A%A1%E6%96%B9%E6%A1%88-%E7%BC%96%E5%86%99%E8%AF%B4%E6%98%8E.md#最终版本2026年11月5日确认)
 
 ## 找题之后形成了从实际问题出发的新认识
@@ -74,7 +74,7 @@ Jarvis的分析是：候选发散拓宽了探索范围，实际选择仍需要�
 | Moonguard入口 | 本人明确指出迁移话术没有必要，现有写作规则也要求清理过渡说明 | 本人已知道期望结果，仍需纠正助手未落实的规则 | 助手按日常用途自行筛选，写明有效规则和必要事实 |
 | 蓝藻选题 | 先扩展候选，后形成从实际问题出发的认识 | 候选能否选择，取决于具体困难、既有解法不足和研究贡献的依据 | 先提供问题证据，再组织候选方法及贡献判断 |
 
-太湖审核经历与建议的权威记录见[编写说明的复盘补充](/semantic/entities/projects/cyanobacteria/delivery/taihu/%E6%80%BB%E4%BD%93%E6%9C%8D%E5%8A%A1%E6%96%B9%E6%A1%88-%E7%BC%96%E5%86%99%E8%AF%B4%E6%98%8E.md#2026年11月6日复盘补充理解验收标准与核对产出)；Moonguard反馈及可复用原则见[Jarvis已确认原则](/semantic/entities/projects/lifekernel/jarvis-assistant.md#已确认原则)。当前太湖需求对照仍按八章建议大纲定位，后续使用时需对齐最终七章稿。
+太湖审核经历与建议的权威记录见[编写说明的复盘补充](/semantic/entities/projects/cyanobacteria/delivery/taihu/%E6%80%BB%E4%BD%93%E6%9C%8D%E5%8A%A1%E6%96%B9%E6%A1%88-%E7%BC%96%E5%86%99%E8%AF%B4%E6%98%8E.md#2026年11月6日复盘补充理解验收标准与核对产出)；Moonguard反馈及可复用原则见[Jarvis已确认原则](/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md#已确认原则)。当前太湖需求对照仍按八章建议大纲定位，后续使用时需对齐最终七章稿。
 
 知识库也有类似的理解需求：4日已要求字段和流程，5日继续要求实现归属及整体总览。6日在上一日复盘中，本人将读懂交付的卡点具体为“整个流程怎么串起来”，并认可交付先讲通完整任务。这项反馈按实际日期保存在[知识库主题页](/semantic/entities/projects/datgs/knowledge-base-v2/design-discussions-2026-11.md#当前数据库设计与对照2026-11-04)。
 
@@ -86,7 +86,7 @@ Jarvis的分析是：候选发散拓宽了探索范围，实际选择仍需要�
 
 5日本人已经要求复用Wiki、减少重复取材，并将分析落到自身变化。6日本轮交流中，Jarvis仍多次停在复述、记录与承诺，让本人反复提醒进入下一个话题。Moonguard话题又被带向模板复用程度，本人将焦点纠正为助手反复写入多余话术。
 
-在询问本轮获得了哪些新增理解后，本人明确回答：“没有 感觉没分析出来什么”。原话与体验记录统一保存在[复盘项目页](/semantic/entities/projects/lifekernel/periodic-review/experience-feedback.md#2026-11-06-对11月5日复盘的直接反馈)。Jarvis随后补读10月21日分析，形成上节对不同判断工作及交付责任的解释。该补充分析保留为助手判断，效果未由本人评价。[事前立场与回答后修正](/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-06--11月5日复盘复盘投入是否带来新增理解)继续保留。
+在询问本轮获得了哪些新增理解后，本人明确回答：“没有 感觉没分析出来什么”。原话与体验记录统一保存在[复盘项目页](/archive/records/semantic/entities/projects/lifekernel/periodic-review/experience-feedback.md#2026-11-06-对11月5日复盘的直接反馈)。Jarvis随后补读10月21日分析，形成上节对不同判断工作及交付责任的解释。该补充分析保留为助手判断，效果未由本人评价。[事前立场与回答后修正](/archive/records/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-06--11月5日复盘复盘投入是否带来新增理解)继续保留。
 
 ## 后续做法与验证
 
@@ -109,4 +109,4 @@ Jarvis的分析是：候选发散拓宽了探索范围，实际选择仍需要�
 
 ### 接续位置
 
-本轮交流已收尾。后续相关复盘回看选题依据是否帮助筛选、常驻入口是否仍需重复清理，以及此前已认可交付与逐图用时改进的实际效果。各话题的原判断与修正统一保存在[提问前判断记录](/semantic/entities/projects/lifekernel-pre-question-judgments.md)。
+本轮交流已收尾。后续相关复盘回看选题依据是否帮助筛选、常驻入口是否仍需重复清理，以及此前已认可交付与逐图用时改进的实际效果。各话题的原判断与修正统一保存在[提问前判断记录](/archive/records/semantic/entities/projects/lifekernel-pre-question-judgments.md)。

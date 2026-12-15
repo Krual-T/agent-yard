@@ -39,6 +39,6 @@ DATGS 会话前缀为 `/agent-sessions`。首页先建“未命名”项目，�
 
 [仓库记录《本次只读 DARPA API、Pydantic 模型、公开事件与 Redis 快照测试》](git://darpa_backend/2c2317f8de51fdaba4fa0a47a47a90ed885dd4d6) · [仓库记录《开发机暂停前的 AI4SS 前端，核对共享客户端、类型、控制器、Research 创建与已有 HTTP/SSE 测试》](git://datgs-frontend/a1ace36e5c60a8603dfe821bbae3a194bbfbba56)
 
-延伸阅读　[AI4SS 10月前端部署与验收历史](/semantic/entities/projects/datgs/ai4ss/frontend-deployment-2026-10.md) · [AI4SS 10月31日集成与续验记录](/semantic/entities/projects/datgs/ai4ss/acceptance-2026-10-31.md) · [AI4SS 开发进展与历史入口](/semantic/entities/projects/datgs/ai4ss-development-plan.md)
+延伸阅读　[AI4SS 10月前端部署与验收历史](/semantic/entities/projects/datgs/ai4ss/frontend-deployment-2026-10.md) · [AI4SS 10月31日集成与续验记录](/episodic/2026/10/31/ai4ss-acceptance-2026-10-31.md) · [AI4SS 开发进展与历史入口](/semantic/entities/projects/datgs/ai4ss-development-plan.md)
 
 [《AI4SS 前端接口复用与 mock 开发约定》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/ai4ss-frontend-contract.md)

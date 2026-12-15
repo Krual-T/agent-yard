@@ -27,7 +27,7 @@ sources:
     resource: /semantic/entities/projects/datgs/knowledge-base-v2/design-discussions-2026-11.md
     author: agent:jarvis
   - id: deployment-evidence
-    resource: /semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md
+    resource: /archive/records/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md
     author: agent:jarvis
   - id: campus-network-recovery
     resource: /semantic/entities/infrastructure/pad6-hhu-autologin.md
@@ -42,7 +42,7 @@ sources:
     resource: /semantic/entities/life/daily-moments.md
     author: human:tang-shaokun
   - id: review-experience
-    resource: /semantic/entities/projects/lifekernel/periodic-review/experience-feedback.md
+    resource: /archive/records/semantic/entities/projects/lifekernel/periodic-review/experience-feedback.md
     author: agent:jarvis
   - id: end-to-end-reference
     resource: https://web.mit.edu/saltzer/www/publications/endtoend/endtoend.pdf
@@ -68,7 +68,7 @@ Jarvis认为，这次经历使已认可的说明方法更具体了：选一个�
 
 ## 自动化的实际目标，需要贯穿部署和故障恢复
 
-**DATGS的状态在当天继续推进，也遇到了新的部署阻塞。** PR998的ES鉴权修复和PR1001的生成器修正均已合入`develop`。两轮自动部署通过了原先失败的ENV加载，随后因共享数据库已执行`20261107_0001`审验迁移、仓库却缺少该迁移而停止。测试目录代码已更新，原服务进程尚未重启；白名单问题在23时的请求中已不再出现。新增字段含真实数据，后续需找回原迁移和配套代码，再恢复受管迁移链。本次准备复用当晚核验记录，没有再次操作业务服务。[合入、部署与恢复边界](/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md#env-部署失败排查2026-11-07)
+**DATGS的状态在当天继续推进，也遇到了新的部署阻塞。** PR998的ES鉴权修复和PR1001的生成器修正均已合入`develop`。两轮自动部署通过了原先失败的ENV加载，随后因共享数据库已执行`20261107_0001`审验迁移、仓库却缺少该迁移而停止。测试目录代码已更新，原服务进程尚未重启；白名单问题在23时的请求中已不再出现。新增字段含真实数据，后续需找回原迁移和配套代码，再恢复受管迁移链。本次准备复用当晚核验记录，没有再次操作业务服务。[合入、部署与恢复边界](/archive/records/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md#env-部署失败排查2026-11-07)
 
 **Pad校园网自动登录经历了初次启用和同日自然故障。** 本人审过方案后授权安装，中午手工与自然周期执行成功。下午16:11左右Wi-Fi关联丢失后，系统将目标网络设为禁止自动选择，原程序遇到未关联Wi-Fi直接跳过；21:32又发生第500轮周期任务持续`running`、后续不再执行的问题。记录将后者定位到调度历史裁剪缺口，修复和跨500轮回归尚未完成。Linux在相近时段进入休眠，21:50唤醒后约6秒完成认证；两台设备的恢复条件分别解释。[安装与故障诊断](/semantic/entities/infrastructure/pad6-hhu-autologin.md)
 
@@ -98,6 +98,6 @@ Jarvis认为，这次经历使已认可的说明方法更具体了：选一个�
 
 实际阅读覆盖选定Wiki与上述公开论文，未重新回查原始Codex线程、飞书活动、PR差异或远端服务。当前项目状态来自7日晚笔记中的核验记录；当天其他会议、DARPA项目活动、完整生活与工时未覆盖。没有记录的活动保持未知。
 
-按每日约定浏览全库目录、页面篇幅和更新线索，重点检查本日相关页面。较长的研究源码快照继续保留其独立查阅用途；本日相关主题沿用已有分组。整理了一处时效歧义：将[交付页的旧生成边界](/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md#11月6日生成边界历史快照)标明为11月6日部署快照，并连接7日迁入修正；当前状态统一回到现有主题入口。未接管其他任务的未完成修改。
+按每日约定浏览全库目录、页面篇幅和更新线索，重点检查本日相关页面。较长的研究源码快照继续保留其独立查阅用途；本日相关主题沿用已有分组。整理了一处时效歧义：将[交付页的旧生成边界](/archive/records/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md#11月6日生成边界历史快照)标明为11月6日部署快照，并连接7日迁入修正；当前状态统一回到现有主题入口。未接管其他任务的未完成修改。
 
 **接续位置：** 本日保持待聊，已有周复盘也仍在交流中。下一次可从“解释深入后发现复用遗漏，交付怎样提供足够判断依据”这一分析继续，关键未知是最终HTML的实际理解效果，以及今天这些接手与纠错对本人的具体影响。已说过的科研倾向、本周感受和放松情况直接复用；本人择时返回后从本页接续，明确收尾后成稿。

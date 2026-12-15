@@ -42,7 +42,7 @@ sources:
   title: "重度区域Copy-Paste的日期五折对照"
 - resource: "/semantic/entities/projects/hhu-masters-research-planning.md"
   title: "河海硕士学业与蓝藻项目规划"
-- resource: "/semantic/entities/projects/datgs/knowledge-base-v2/wiki-map-retry-20261125.md"
+- resource: "/episodic/2026/11/25/ai4ss-wiki.md"
   title: "AI4SS 蓝藻开题报告的 Wiki 批次失败与重试恢复"
 - resource: "/semantic/entities/projects/datgs/knowledge-base-v2/wiki-generation-and-concurrency.md"
   title: "DATGS Wiki 的生成链路、并发与冲突"
@@ -56,7 +56,7 @@ sources:
   title: "求是 Skill：总原则、九种方法与工作流"
 - resource: "/semantic/concepts/ml/pytorch-engineering.md"
   title: "PyTorch 训练工程：社区实践与 Skill 选型"
-- resource: "/semantic/entities/projects/lifekernel-pre-question-judgments.md"
+- resource: "/semantic/methods/independent-judgment.md"
   title: "提问前判断记录"
 ---
 

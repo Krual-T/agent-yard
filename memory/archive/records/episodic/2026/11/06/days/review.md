@@ -38,7 +38,7 @@ sources:
     resource: /semantic/entities/projects/lifekernel/methodology-consolidation-proposal.md
     author: agent:jarvis
   - id: knowledge-v2-delivery
-    resource: /semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md
+    resource: /archive/records/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md
     author: agent:jarvis
   - id: knowledge-v2-decisions
     resource: /semantic/entities/projects/datgs/knowledge-base-v2/design-discussions-2026-11.md
@@ -50,7 +50,7 @@ sources:
     resource: /semantic/entities/projects/codex-yard/independent-scheduling.md
     author: agent:jarvis
   - id: review-experience
-    resource: /semantic/entities/projects/lifekernel/periodic-review/experience-feedback.md
+    resource: /archive/records/semantic/entities/projects/lifekernel/periodic-review/experience-feedback.md
     author: agent:jarvis
   - id: elastic-allocation-explanation
     resource: https://www.elastic.co/docs/troubleshoot/elasticsearch/red-yellow-cluster-status
@@ -84,7 +84,7 @@ sources:
 
 **Jarvis的理解：** 架构为实验改动提供明确的职责位置，代码风格帮助理解实现，训练日志保存实际运行依据。这三项共同连接实验意图、代码实现与运行结果。下一次本来就要开展的研究实验，可以沿相关代码、实际配置和日志理解新工程，逐步形成自己的质量判断。此为助手建议，尚未形成新增行动安排。
 
-开场时Jarvis较多从减少后续重复工作理解迁移；本人说明后，评价重点已调整为工程规范化。完整的事前判断及修正保留在[原记录](/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-07--11月6日复盘有意义的复盘与可复用系统的投入)。
+开场时Jarvis较多从减少后续重复工作理解迁移；本人说明后，评价重点已调整为工程规范化。完整的事前判断及修正保留在[原记录](/archive/records/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-07--11月6日复盘有意义的复盘与可复用系统的投入)。
 
 ## Skill整理：混乱感定位到了入口之间的配合
 
@@ -98,11 +98,11 @@ sources:
 
 ## 知识库：云端部署预期需要准确落实
 
-知识库v2在6日进入部署和真实使用。本人指出管理页布局不协调及旧主题变化，助手修正页面并补齐体验构建的AI4SS客户配置；本人同时明确兼容范围应关注已有DATGS客户端，AI4SS当时尚无使用者。[当日交付与兼容范围](/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md#当前实施状态2026-11-06)
+知识库v2在6日进入部署和真实使用。本人指出管理页布局不协调及旧主题变化，助手修正页面并补齐体验构建的AI4SS客户配置；本人同时明确兼容范围应关注已有DATGS客户端，AI4SS当时尚无使用者。[当日交付与兼容范围](/archive/records/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md#当前实施状态2026-11-06)
 
-本人上传太湖蓝藻方案后遇到“解析失败”。当日核验记录显示原件完整、正文已提取，新建ES所在系统盘超过水位，索引写入受阻。本人要求停用该实例、指定已有云端algorag-22m；助手切换并重试后恢复33个分块和10个Wiki页面，无需重新上传原件。测试机白名单及鉴权修复PR仍按当日未完成状态保留。[故障、恢复与剩余条件](/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md#蓝藻文档故障与es切换2026-11-06)
+本人上传太湖蓝藻方案后遇到“解析失败”。当日核验记录显示原件完整、正文已提取，新建ES所在系统盘超过水位，索引写入受阻。本人要求停用该实例、指定已有云端algorag-22m；助手切换并重试后恢复33个分块和10个Wiki页面，无需重新上传原件。测试机白名单及鉴权修复PR仍按当日未完成状态保留。[故障、恢复与剩余条件](/archive/records/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md#蓝藻文档故障与es切换2026-11-06)
 
-本轮本人进一步纠正：“本来就应该用云端的 是我们之前没说清楚”。据此，这次切换应理解为补齐原有云端部署预期。Jarvis之前询问稳定性、资源复用等取舍，偏离了实际经过；[原判断](/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-07--11月6日复盘知识库故障后选择已有云端es)已据本人说明修正。
+本轮本人进一步纠正：“本来就应该用云端的 是我们之前没说清楚”。据此，这次切换应理解为补齐原有云端部署预期。Jarvis之前询问稳定性、资源复用等取舍，偏离了实际经过；[原判断](/archive/records/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-07--11月6日复盘知识库故障后选择已有云端es)已据本人说明修正。
 
 **Jarvis的判断：** 当天的布局、构建配置、索引和队列访问问题，让本人在接手后承担了一部分系统整合检查。部署前应沿现有配置和资源核实关键依赖实际使用哪个实例，并用真实任务检查写入、检索、生成及各消费者的访问条件。这项建议针对已经出现的遗漏；本轮未新增开发任务或改变服务。
 
@@ -116,7 +116,7 @@ sources:
 
 ## 此前改进的后续证据
 
-**先讲通完整流程。** 此前本人认可先串联一个实际任务的输入、处理、结果和责任，再关联字段与接口。6日已保存上传原件、索引与Wiki、研究分析、成果收藏回流的路径；本轮进一步询问理解变化时，本人提出希望深入了解Wiki具体怎样生成。Jarvis据此只读核对开发机后端 `108260f7`，围绕太湖方案说明模型输入、候选页面、引用校验和写回机制，详细依据见[Wiki生成与并发](/semantic/entities/projects/datgs/knowledge-base-v2/wiki-generation-and-concurrency.md#模型怎样决定页面)。本人尚未直接评价整条流程是否更容易理解，或此次解释的帮助程度。[原改进与验证约定](/episodic/2026/11/04/days/review.md#已认可的改进与后续验证)、[本轮判断及回答](/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-07--11月6日复盘交付流程说明的实际体验)
+**先讲通完整流程。** 此前本人认可先串联一个实际任务的输入、处理、结果和责任，再关联字段与接口。6日已保存上传原件、索引与Wiki、研究分析、成果收藏回流的路径；本轮进一步询问理解变化时，本人提出希望深入了解Wiki具体怎样生成。Jarvis据此只读核对开发机后端 `108260f7`，围绕太湖方案说明模型输入、候选页面、引用校验和写回机制，详细依据见[Wiki生成与并发](/semantic/entities/projects/datgs/knowledge-base-v2/wiki-generation-and-concurrency.md#模型怎样决定页面)。本人尚未直接评价整条流程是否更容易理解，或此次解释的帮助程度。[原改进与验证约定](/episodic/2026/11/04/days/review.md#已认可的改进与后续验证)、[本轮判断及回答](/archive/records/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-07--11月6日复盘交付流程说明的实际体验)
 
 **按逐图用时判断蓝藻审核收益。** 本次材料主要涉及训练工程，未取得审核操作、等待和返工的可比逐图用时；此前已认可的这项评价方式继续待验证。[原约定](/episodic/2026/11/04/days/review.md#已认可的改进与后续验证)
 
@@ -126,11 +126,11 @@ sources:
 2. **保留先查清具体问题再调整结构的做法。** 这是Jarvis根据本轮经历提出的建议，尚未形成新增固定流程。遇到症状清楚而原因未明的整理任务时，先盘点内容与关系；后续以问题是否被准确定位、改动是否回应它来评价。
 3. **用实际使用接上工程与Skill评价。** 下一次真实研究任务中，回看新架构、代码风格和日志的规范化体验，以及各Skill能否围绕任务配合。当前留作后续观察入口，尚未安排额外训练或专项验收。
 
-Jarvis同时承担两项已有问题的改进责任：实施前核清部署前提及实际运行条件；复盘时更早提出有事实依据的整体解释，再针对重要缺口交流。本轮前几次提问较碎，关于分步推进目的和云端切换原因的解释依赖本人纠正，整体分析给得较晚。此前11月5日复盘收到“没有 感觉没分析出来什么”的[直接反馈](/semantic/entities/projects/lifekernel/periodic-review/experience-feedback.md#2026-11-06-对11月5日复盘的直接反馈)，本轮按该要求改进；本人的“有道理”保存为对整体看法的概括性认可，具体新增理解继续按实际反馈记录。
+Jarvis同时承担两项已有问题的改进责任：实施前核清部署前提及实际运行条件；复盘时更早提出有事实依据的整体解释，再针对重要缺口交流。本轮前几次提问较碎，关于分步推进目的和云端切换原因的解释依赖本人纠正，整体分析给得较晚。此前11月5日复盘收到“没有 感觉没分析出来什么”的[直接反馈](/archive/records/semantic/entities/projects/lifekernel/periodic-review/experience-feedback.md#2026-11-06-对11月5日复盘的直接反馈)，本轮按该要求改进；本人的“有道理”保存为对整体看法的概括性认可，具体新增理解继续按实际反馈记录。
 
 ## 本次Wiki整理与阅读范围
 
-准备时浏览全库目录、篇幅及更新线索，重点阅读当日相关主题。知识库v2原页约78.5KB，当前状态、设计讨论与旧提案混在一起，本轮整理为[当前入口](/semantic/entities/projects/datgs/knowledge-base-v2.md)、[6日实施与故障恢复](/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md)、[设计讨论](/semantic/entities/projects/datgs/knowledge-base-v2/design-discussions-2026-11.md)和[早期提案](/semantic/entities/projects/datgs/knowledge-base-v2/early-proposals-and-references.md)，修正入链与历史状态说明。本人复盘补充合入对应权威主题页；事前判断及回答后的修正保留在[提问前判断记录](/semantic/entities/projects/lifekernel-pre-question-judgments.md)。整理发生于6日窗口闭合后的准备和交流阶段。
+准备时浏览全库目录、篇幅及更新线索，重点阅读当日相关主题。知识库v2原页约78.5KB，当前状态、设计讨论与旧提案混在一起，本轮整理为[当前入口](/semantic/entities/projects/datgs/knowledge-base-v2.md)、[6日实施与故障恢复](/archive/records/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md)、[设计讨论](/semantic/entities/projects/datgs/knowledge-base-v2/design-discussions-2026-11.md)和[早期提案](/semantic/entities/projects/datgs/knowledge-base-v2/early-proposals-and-references.md)，修正入链与历史状态说明。本人复盘补充合入对应权威主题页；事前判断及回答后的修正保留在[提问前判断记录](/archive/records/semantic/entities/projects/lifekernel-pre-question-judgments.md)。整理发生于6日窗口闭合后的准备和交流阶段。
 
 来源主要是相关Wiki、4日与5日复盘及本轮会话。准备前工作区为 `main@aaf5d827`，提交时间仅用于定位；事件日期按正文恢复。围绕Wiki生成机制补查了登记的开发机后端源码，围绕方法与Yard补查公开一手资料。本次未回查原始Codex对话导出或飞书工作活动，未重新核验部署、长训练、科研效果或当前PR状态。实现和常规验证归于助手执行；本人的行动包括提出目标、审阅选择、试用、指出偏差和授权切换。
 

@@ -42,6 +42,6 @@ sources:
 
 两人也有工作上的交集。2026 年上半年，邓采方曾是法雨工程技术中心二组的协作者，参与过工具链、研发环境、SSH 和云效资料的对接。
 
-延伸阅读　[2026-W24 周报事实与飞书联系人工作协作归档（2026-06）](/episodic/weeks/2026/2026-W24/facts.md) · [汤少坤](/semantic/entities/you.md)
+延伸阅读　[2026-W24 周报事实与飞书联系人工作协作归档（2026-06）](/archive/records/episodic/weeks/2026/2026-W24/facts.md) · [汤少坤](/semantic/entities/you.md)
 
 [《邓采方》的完整记录和引用](/archive/records/semantic/entities/people/deng-caifang.md)

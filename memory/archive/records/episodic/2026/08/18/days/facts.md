@@ -37,7 +37,7 @@ sources:
   - id: doc-zhenyan
     resource: s3://lifekernel/data/daily_log/2026/08/18/runs/20260819T080810%2B0800/drafts/doc_%E7%AE%B4%E7%A0%94___%E6%95%B0%E6%99%BA%E7%9A%AE%E4%B9%A6%E5%BF%AB%E5%8F%8D%E7%A0%94%E6%8A%A5%E5%B9%B3%E5%8F%B0.md
   - id: period-baseline
-    resource: /episodic/2026/08/17/days/facts.md
+    resource: /archive/records/episodic/2026/08/17/days/facts.md
     title: 2026-08-17 当日事实记录
 x-lifekernel:
   period: day
@@ -82,7 +82,7 @@ x-lifekernel:
 
 - 状态: 继续；团队把一批疑似由线上 Codex 生成的工作区文档视为本次合并阻塞来源，相关人员开始删除或撤回，但没有成功部署证据，PR 合入时间也仍未知。[群聊](s3://lifekernel/data/daily_log/2026/08/18/runs/20260819T080810%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[私聊](s3://lifekernel/data/daily_log/2026/08/18/runs/20260819T080810%2B0800/drafts/p2p_%E6%8F%AD%E7%86%94%E9%98%B3.md)
 - 结果或产出: 明确定位到会覆盖未跟踪文档的 Git 合并失败，并将处理方向收敛为移除或撤回这批疑似由线上 Codex 生成的文档。[群聊](s3://lifekernel/data/daily_log/2026/08/18/runs/20260819T080810%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
-- 待跟进: 确认相关 PR 已完成合入，重新验证 `main` 流水线与发版；前一日报提到的数据库同步是否完成、后续部署脚本是否生效，本窗口仍无直接证据。[私聊](s3://lifekernel/data/daily_log/2026/08/18/runs/20260819T080810%2B0800/drafts/p2p_%E6%8F%AD%E7%86%94%E9%98%B3.md)[period-baseline](/episodic/2026/08/17/days/facts.md)
+- 待跟进: 确认相关 PR 已完成合入，重新验证 `main` 流水线与发版；前一日报提到的数据库同步是否完成、后续部署脚本是否生效，本窗口仍无直接证据。[私聊](s3://lifekernel/data/daily_log/2026/08/18/runs/20260819T080810%2B0800/drafts/p2p_%E6%8F%AD%E7%86%94%E9%98%B3.md)[period-baseline](/archive/records/episodic/2026/08/17/days/facts.md)
 
 ## 主题: 执行资源与个人任务形成新的短期约束
 
@@ -101,10 +101,10 @@ x-lifekernel:
 
 ## 遗留事项状态
 
-- **待确认 | 前一日报承接的 53 项聚合遗留**: 前一日报仍未给出可逐项核对的直接清单，本窗口不能据写作助手、PR 或发版的新进展批量判定其状态。[period-baseline](/episodic/2026/08/17/days/facts.md)
+- **待确认 | 前一日报承接的 53 项聚合遗留**: 前一日报仍未给出可逐项核对的直接清单，本窗口不能据写作助手、PR 或发版的新进展批量判定其状态。[period-baseline](/archive/records/episodic/2026/08/17/days/facts.md)
 - **继续 | 写作助手方案评审**: 已从首轮文档评审推进到产品定位澄清和首版架构讨论，但开发合同、MVP、题材规则、责任分工和交付时间仍未闭环。[私聊](s3://lifekernel/data/daily_log/2026/08/18/runs/20260819T080810%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)[会议补充](s3://lifekernel/data/daily_log/2026/08/18/supplements/ai-writing-agent-planning-meeting.md?versionId=f24c2828-41f1-489f-bfe5-4d88f83c3ccd)
-- **继续 | Deep Research 相关事项**: 汤少坤主动询问相关 PR 的合入时间，但未收到回复；本窗口仍没有测试通过、评审完成或 README、Quick/标准版区分和 800 轮异常全部关闭的证据。[私聊](s3://lifekernel/data/daily_log/2026/08/18/runs/20260819T080810%2B0800/drafts/p2p_%E6%8F%AD%E7%86%94%E9%98%B3.md)[period-baseline](/episodic/2026/08/17/days/facts.md)
-- **继续 | main 发版与数据库同步**: 当天下午因演示暂停发版，之后又出现由未跟踪文档导致的合并失败；本窗口没有发版成功、数据库同步完成或新版部署脚本生效的直接证据。[群聊](s3://lifekernel/data/daily_log/2026/08/18/runs/20260819T080810%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[period-baseline](/episodic/2026/08/17/days/facts.md)
+- **继续 | Deep Research 相关事项**: 汤少坤主动询问相关 PR 的合入时间，但未收到回复；本窗口仍没有测试通过、评审完成或 README、Quick/标准版区分和 800 轮异常全部关闭的证据。[私聊](s3://lifekernel/data/daily_log/2026/08/18/runs/20260819T080810%2B0800/drafts/p2p_%E6%8F%AD%E7%86%94%E9%98%B3.md)[period-baseline](/archive/records/episodic/2026/08/17/days/facts.md)
+- **继续 | main 发版与数据库同步**: 当天下午因演示暂停发版，之后又出现由未跟踪文档导致的合并失败；本窗口没有发版成功、数据库同步完成或新版部署脚本生效的直接证据。[群聊](s3://lifekernel/data/daily_log/2026/08/18/runs/20260819T080810%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[period-baseline](/archive/records/episodic/2026/08/17/days/facts.md)
 
 ## 数据覆盖与缺口
 

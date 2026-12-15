@@ -27,7 +27,7 @@ sources:
   - id: vc
     resource: s3://lifekernel/data/daily_log/2026/08/23/runs/20260825T080756%2B0800/drafts/vc.md
   - id: period-baseline
-    resource: /episodic/2026/08/22/days/facts.md
+    resource: /archive/records/episodic/2026/08/22/days/facts.md
     title: 2026-08-22 当日事实记录
 x-lifekernel:
   period: day
@@ -75,13 +75,13 @@ x-lifekernel:
 
 ## 遗留事项状态
 
-- **待确认 | 写作助手方案与阶段合同**: 本窗口没有可在精确窗口内确认的真实任务验证、代码集成或端到端验收；周报文档当前正文虽提到相关方案推进，但缺少可比快照且最后编辑在窗口结束后，不能作为当日状态转换证据。[周报文档](s3://lifekernel/data/daily_log/2026/08/23/runs/20260825T080756%2B0800/drafts/doc_0817___0821__.md)[period-baseline](/episodic/2026/08/22/days/facts.md)
-- **待确认 | 写作意图合同验证与 V6 首版验收**: 本窗口没有可可靠定位到窗口内的意图五字段合同样例验证、UI、bug、确认门、回退、并发隔离或下游产物失效规则的新证据。[period-baseline](/episodic/2026/08/22/days/facts.md)
-- **待确认 | Prompt 治理、运行时上下文与 Release 合入**: 新出现的 PR #703 聚焦仓库文档生命周期和模块协作指引，不足以证明上一日报中的 PR #700、整合 PR #702、Release 项、数据库同步或生产验证已经完成。[群聊](s3://lifekernel/data/daily_log/2026/08/23/runs/20260825T080756%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[period-baseline](/episodic/2026/08/22/days/facts.md)
-- **待确认 | Deep Research 其他遗留**: 本窗口没有 README、Quick/标准版区分、异常关闭、PR 评审和测试等事项的新证据。[period-baseline](/episodic/2026/08/22/days/facts.md)
-- **放弃 | 探索 DSH 是否支持 main/develop 双版本进程**: 本窗口没有重新启用该探索的证据，沿用上一日报已放弃状态。[period-baseline](/episodic/2026/08/22/days/facts.md)
-- **待确认 | Codex 额度约束**: 本窗口没有账号额度、配置调整或成本充足性的新证据。[period-baseline](/episodic/2026/08/22/days/facts.md)
-- **待确认 | 前一日报未展开的聚合遗留**: 除上述可匹配主题外，本窗口没有足以逐项核对其余聚合遗留的新证据，不能批量宣告完成。[period-baseline](/episodic/2026/08/22/days/facts.md)
+- **待确认 | 写作助手方案与阶段合同**: 本窗口没有可在精确窗口内确认的真实任务验证、代码集成或端到端验收；周报文档当前正文虽提到相关方案推进，但缺少可比快照且最后编辑在窗口结束后，不能作为当日状态转换证据。[周报文档](s3://lifekernel/data/daily_log/2026/08/23/runs/20260825T080756%2B0800/drafts/doc_0817___0821__.md)[period-baseline](/archive/records/episodic/2026/08/22/days/facts.md)
+- **待确认 | 写作意图合同验证与 V6 首版验收**: 本窗口没有可可靠定位到窗口内的意图五字段合同样例验证、UI、bug、确认门、回退、并发隔离或下游产物失效规则的新证据。[period-baseline](/archive/records/episodic/2026/08/22/days/facts.md)
+- **待确认 | Prompt 治理、运行时上下文与 Release 合入**: 新出现的 PR #703 聚焦仓库文档生命周期和模块协作指引，不足以证明上一日报中的 PR #700、整合 PR #702、Release 项、数据库同步或生产验证已经完成。[群聊](s3://lifekernel/data/daily_log/2026/08/23/runs/20260825T080756%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[period-baseline](/archive/records/episodic/2026/08/22/days/facts.md)
+- **待确认 | Deep Research 其他遗留**: 本窗口没有 README、Quick/标准版区分、异常关闭、PR 评审和测试等事项的新证据。[period-baseline](/archive/records/episodic/2026/08/22/days/facts.md)
+- **放弃 | 探索 DSH 是否支持 main/develop 双版本进程**: 本窗口没有重新启用该探索的证据，沿用上一日报已放弃状态。[period-baseline](/archive/records/episodic/2026/08/22/days/facts.md)
+- **待确认 | Codex 额度约束**: 本窗口没有账号额度、配置调整或成本充足性的新证据。[period-baseline](/archive/records/episodic/2026/08/22/days/facts.md)
+- **待确认 | 前一日报未展开的聚合遗留**: 除上述可匹配主题外，本窗口没有足以逐项核对其余聚合遗留的新证据，不能批量宣告完成。[period-baseline](/archive/records/episodic/2026/08/22/days/facts.md)
 
 ## 数据覆盖与缺口
 

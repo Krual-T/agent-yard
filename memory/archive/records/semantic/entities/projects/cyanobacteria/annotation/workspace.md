@@ -7,7 +7,7 @@ generated:
   by: agent:jarvis
   at: "2026-12-15T20:10:40+08:00"
 sources:
-  - resource: /semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md
+  - resource: /archive/records/semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md
   - resource: /semantic/entities/projects/cyanobacteria/annotation/multiuser.md
   - resource: /semantic/entities/projects/cyanobacteria/annotation/segmentation-editor.md
   - resource: /semantic/entities/projects/cyanobacteria/data/labels-and-versions.md
@@ -31,7 +31,7 @@ sources:
 
 分类v1.0、v1.1、v1.1.2、v1.1.3及分割v1.0、v1.1、v1.2.1均标“弃用”，入口和历史数据保留。分类、分割及团队分工的版本下拉支持悬停查看用途与来源；分类自动入口优先未弃用版。正式发布、字段说明和分割#1核验见[版本弃用与来源说明](/semantic/entities/projects/cyanobacteria/annotation/version-visibility.md)。
 
-上一版有效人工标签保留在 `original_label`，本轮决定写入所选版本的 `label`；未复核图片继续继承上一版。标签定义、每版修订量及冻结关系统一见[数据与标签版本](/semantic/entities/projects/cyanobacteria/data/labels-and-versions.md)。各轮模型和预测来源、创建与上线验证见[工作台历史](/semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md#分类标签与模型的逐轮迭代2026-11-21本人确认)。
+上一版有效人工标签保留在 `original_label`，本轮决定写入所选版本的 `label`；未复核图片继续继承上一版。标签定义、每版修订量及冻结关系统一见[数据与标签版本](/semantic/entities/projects/cyanobacteria/data/labels-and-versions.md)。各轮模型和预测来源、创建与上线验证见[工作台历史](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md#分类标签与模型的逐轮迭代2026-11-21本人确认)。
 
 ## 数据与操作
 
@@ -55,8 +55,8 @@ sources:
 
 ## 浏览、缩放与参考图
 
-按编号或任务队列定位图片；分类支持在类别交集中连续前后翻图，切换任务与版本保留各自位置。分割的0—4级参考区域及透明度展示见[区域判级参照](/semantic/entities/projects/cyanobacteria/annotation/reference-stars.md)。历史缓存、导航与界面修复的逐项证据保留在[工作台历史](/semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md)。
+按编号或任务队列定位图片；分类支持在类别交集中连续前后翻图，切换任务与版本保留各自位置。分割的0—4级参考区域及透明度展示见[区域判级参照](/semantic/entities/projects/cyanobacteria/annotation/reference-stars.md)。历史缓存、导航与界面修复的逐项证据保留在[工作台历史](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md)。
 
 ## 访问与恢复
 
-正式服务入口为R740的7860，进度以所选版本页面或数据库的实时读取为准。分类与分割库、账号与分工分别存放；恢复时先保存最新数据库与人工决定，再按对应发布记录恢复源码和数据。具体发布备份、逐库核验与恢复边界分别见[工作台历史](/semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md)、[多人协作](/semantic/entities/projects/cyanobacteria/annotation/multiuser.md)和[分割开发历史](/semantic/entities/projects/cyanobacteria/annotation/history/segmentation-editor-20261114-21.md)。
+正式服务入口为R740的7860，进度以所选版本页面或数据库的实时读取为准。分类与分割库、账号与分工分别存放；恢复时先保存最新数据库与人工决定，再按对应发布记录恢复源码和数据。具体发布备份、逐库核验与恢复边界分别见[工作台历史](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md)、[多人协作](/semantic/entities/projects/cyanobacteria/annotation/multiuser.md)和[分割开发历史](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/segmentation-editor-20261114-21.md)。

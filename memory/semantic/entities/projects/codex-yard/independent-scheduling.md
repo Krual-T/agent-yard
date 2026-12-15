@@ -31,6 +31,6 @@ Scheduled 支持本机、SSH 和无项目会话。服务恢复时，同一任务
 
 [仓库记录《恢复Scheduled入口、旧项目引用与供应商模型路由》](git://lifekernel/b2ecf4e1/projects/codex-yard/src/native/automations.ts)
 
-延伸阅读　[Codex Yard 11月交互与宿主修复](/semantic/entities/projects/codex-yard/interaction-fixes-2026-11.md) · [Agent Yard](/semantic/entities/projects/agent-task-workbench.md) · [周期复盘体验与分析反馈](/semantic/entities/projects/lifekernel/periodic-review/experience-feedback.md)
+延伸阅读　[Codex Yard 11月交互与宿主修复](/semantic/entities/projects/codex-yard/interaction-fixes-2026-11.md) · [Agent Yard](/semantic/entities/projects/agent-task-workbench.md) · [周期复盘体验与分析反馈](/semantic/methods/review.md)
 
 [《Codex Yard 独立定时任务》的完整记录和引用](/archive/records/semantic/entities/projects/codex-yard/independent-scheduling.md)

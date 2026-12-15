@@ -221,4 +221,4 @@ sources:
 
 自动生成提示词尚未要求稳定输出页面双链，网络覆盖度需要完善；长文尚无分层生成与独立的上下文预算。已在两个人工样例核对原文保留与引用一致，真实研究语料的准确率和覆盖度评测待开展。
 
-主动删除 Wiki 页的政策继续待定，当前没有删页接口。后续部署到其他环境时，按后端 `docs/guides/AI4SS_KNOWLEDGE_V2.md` 核验数据库、ES/模型、Celery Beat及含R的Sandbox镜像；本轮已完成共享5000/5006的配置和更新，旧DATGS客户端兼容性按上文范围验收。DATGS 开发者 Wiki 的专用维护代码和 Skill 另已[退役](/semantic/entities/projects/lifekernel/wiki-retrieval-runtime.md#datgs-开发者-wiki-维护退役)。以下保留此前设计讨论与复用依据。
+主动删除 Wiki 页的政策继续待定，当前没有删页接口。后续部署到其他环境时，按后端 `docs/guides/AI4SS_KNOWLEDGE_V2.md` 核验数据库、ES/模型、Celery Beat及含R的Sandbox镜像；本轮已完成共享5000/5006的配置和更新，旧DATGS客户端兼容性按上文范围验收。DATGS 开发者 Wiki 的专用维护代码和 Skill 另已[退役](/archive/records/semantic/entities/projects/lifekernel/wiki-retrieval-runtime.md#datgs-开发者-wiki-维护退役)。以下保留此前设计讨论与复用依据。

@@ -36,6 +36,6 @@ Paddle 总期限为 102600 秒，原文任务原有硬上限仅 840 秒。专用
 
 [对话《2026年11月24日本人要求更新最新代码、追查PaddleOCR遗漏，并规划DARPA解析逻辑1:1迁入DATGS》](conversation://codex/01a20c6d-60e8-7473-95df-2745b14b5f72) · [DARPA解析配置与通用原文预览前端develop PR](https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1463)
 
-延伸阅读　[AI4SS 蓝藻开题报告的 Wiki 批次失败与重试恢复](/semantic/entities/projects/datgs/knowledge-base-v2/wiki-map-retry-20261125.md) · [DATGS Wiki 的生成链路、并发与冲突](/semantic/entities/projects/datgs/knowledge-base-v2/wiki-generation-and-concurrency.md) · [DATGS 开发分支与交付约定](/semantic/entities/projects/datgs/development-workflow.md)
+延伸阅读　[AI4SS 蓝藻开题报告的 Wiki 批次失败与重试恢复](/episodic/2026/11/25/ai4ss-wiki.md) · [DATGS Wiki 的生成链路、并发与冲突](/semantic/entities/projects/datgs/knowledge-base-v2/wiki-generation-and-concurrency.md) · [DATGS 开发分支与交付约定](/semantic/entities/projects/datgs/development-workflow.md)
 
 [《DARPA 解析流程迁入 DATGS 的技术设计》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/knowledge-base-v2/darpa-parsing-migration-design.md)

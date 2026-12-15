@@ -19,7 +19,7 @@ sources:
   title: "蓝藻数据与实验产物位置"
 - resource: "/semantic/entities/projects/cyanobacteria/annotation/reference-stars.md"
   title: "蓝藻分割操作与判级参照设计"
-- resource: "/semantic/entities/projects/cyanobacteria/annotation/history/segmentation-editor-20261114-21.md"
+- resource: "/episodic/2026/11/14/cyanobacteria-segmentation-editor-20261114-21.md"
   title: "蓝藻五级分割编辑器开发与上线历史（11月14—21日）"
 ---
 
@@ -39,6 +39,8 @@ v1.5首次使用这套流程时，3级误报前五张#284、#275、#287、#265�
 
 这43张都能打开只读的“模型原始预测”，查看原800步实验Student最佳第240步、四向翻转TTA、无偏置argmax的输出。冻结v1.6时，43张均已完成，在线恢复到260张已标、940张待标。少坤还改过队列外的图片，因此生成新快照时需要逐张比较全库保存结果。
 
-延伸阅读　[v1.5 Fold0：3级误报诊断与两组400步对照](/episodic/2026/11/26/experiments/cyanobacteria-v15-class3-400.md) · [蓝藻标注工作台上线与分类复核历史（11月13—22日）](/semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md) · [分割v1.6标注快照与固定双头权重重评分](/episodic/2026/11/27/investigations/cyanobacteria-segmentation-v16.md) · [蓝藻标注工作台：多人协作](/semantic/entities/projects/cyanobacteria/annotation/multiuser.md)
+延伸阅读　[v1.5 Fold0：3级误报诊断与两组400步对照](/episodic/2026/11/26/experiments/cyanobacteria-v15-class3-400.md) · [蓝藻标注工作台上线与分类复核历史（11月13—22日）](/episodic/2026/11/13/cyanobacteria-workspace-20261113-22.md) · [分割v1.6标注快照与固定双头权重重评分](/episodic/2026/11/27/investigations/cyanobacteria-segmentation-v16.md) · [蓝藻标注工作台：多人协作](/semantic/entities/projects/cyanobacteria/annotation/multiuser.md)
 
 [《蓝藻标注工作台》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/annotation/workspace.md)
+
+[工作台上线与分类复核的经过](/episodic/2026/11/13/cyanobacteria-workspace-20261113-22.md)

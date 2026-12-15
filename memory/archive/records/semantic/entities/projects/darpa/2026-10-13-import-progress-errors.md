@@ -35,7 +35,7 @@ generated:
 
 判断：当前强I/O拥堵、失败时间集中且六份复测均成功，支持资源争用导致转换超时；未清理完的后代进程与临时目录删除发生竞争，是三份Directory not empty的最有力解释，但缺故障当时的进程和文件写入追踪，保留为推断。建议修复超时/取消时完整进程组终止与等待，保留原异常并单独记录清理异常；先处理并行I/O压力，再考虑重试。没有直接提高时限或忽略目录清理错误而判为成功。
 
-2026-10-13 22:43:05–06，依本人要求，通过正式单文档 retry 接口将上述六份重新入队；六次均返回 accepted=true、queued=1，数据库回读全部 queued、parse_status=unprocessed，原件路径保留。未暂停、重启或调整优先级，尚未确认重试完成。执行脚本 `.test-impact/darpa-retry-six-20261013.py` 已执行，不应再次运行。后续[转换收尾修复方案](/semantic/entities/projects/darpa/2026-10-13-conversion-cleanup-design.md)处于设计阶段，未修改业务代码。
+2026-10-13 22:43:05–06，依本人要求，通过正式单文档 retry 接口将上述六份重新入队；六次均返回 accepted=true、queued=1，数据库回读全部 queued、parse_status=unprocessed，原件路径保留。未暂停、重启或调整优先级，尚未确认重试完成。执行脚本 `.test-impact/darpa-retry-six-20261013.py` 已执行，不应再次运行。后续[转换收尾修复方案](/archive/records/semantic/entities/projects/darpa/2026-10-13-conversion-cleanup-design.md)处于设计阶段，未修改业务代码。
 
 ## 20:54 TRACTOR 图片失败核查与重试
 

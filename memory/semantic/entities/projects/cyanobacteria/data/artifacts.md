@@ -40,6 +40,6 @@ v1的绝对概率阈值使跨日有效像素仅剩19.63%，其中背景占89.66%
 
 [现场记录《11月30日依授权仅删除78份已完成运行last.ckpt的实际回执》](ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-v2-deeplab-upper-bound-20261130/cleanup-receipt.json) · [现场记录《修正SORD逐类阈值与概率差过滤的2844张离线伪标，两档均通过水面类别占比熔断》](ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/data_hub/annotations/sixclass_pseudo/v2/manifest.json)
 
-延伸阅读　[蓝藻五级分类v1.1：日期划分、专家与路由](/semantic/entities/projects/cyanobacteria/experiments/classification-severity-v11.md) · [2026-11-09 蓝藻原图样本导入与盘点](/semantic/entities/projects/cyanobacteria/data/sample-inventory-20261109.md) · [蓝藻分割的 MAE：从二值方案到六类整图训练](/semantic/entities/projects/cyanobacteria/mae-v16-six-class-handoff.md) · [河海硕士学业与蓝藻项目规划](/semantic/entities/projects/hhu-masters-research-planning.md)
+延伸阅读　[蓝藻五级分类v1.1：日期划分、专家与路由](/semantic/entities/projects/cyanobacteria/experiments/classification-severity-v11.md) · [2026-11-09 蓝藻原图样本导入与盘点](/episodic/2026/11/09/cyanobacteria-sample-inventory-20261109.md) · [蓝藻分割的 MAE：从二值方案到六类整图训练](/semantic/entities/projects/cyanobacteria/mae-v16-six-class-handoff.md) · [河海硕士学业与蓝藻项目规划](/semantic/entities/projects/hhu-masters-research-planning.md)
 
 [《蓝藻数据与实验产物位置》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/data/artifacts.md)

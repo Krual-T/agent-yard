@@ -20,7 +20,7 @@ sources:
   title: "LifeKit 阅读式复盘提取与私人接入"
 - resource: "/semantic/entities/projects/moonguard-lifekit-migration.md"
   title: "Moonguard 与 LifeKit 的接入和更新"
-- resource: "/semantic/entities/projects/lifekernel/pre-question-judgments/2026-W43.md"
+- resource: "/archive/records/semantic/entities/projects/lifekernel/pre-question-judgments/2026-W43.md"
   title: "提问前判断记录：2026-W43"
 - resource: "/semantic/methods/decisions/lifekernel-data-placement.md"
   title: "LifeKernel 数据放置与 Git 策略"
@@ -50,6 +50,6 @@ LifeKit 提供助手模板、当时的 Wiki 导航检索、通用 Skills、阅�
 
 [对话《批准迁移并调整 pack 组织，补充核对 Assistant 与 AGENTS 初始化模板》](conversation://codex/01a1b18f-8658-7222-a001-83f421585de7)
 
-延伸阅读　[LifeKernel 到 LifeKit 的 Skill 同步盘点](/semantic/entities/projects/lifekernel/upstream/2026-11-06/%E5%90%8C%E6%AD%A5%E7%9B%98%E7%82%B9.md) · [LifeKernel Jarvis 个人助手演进](/semantic/entities/projects/lifekernel/jarvis-assistant.md) · [LifeKernel 模板复用与上游更新](/semantic/entities/projects/lifekernel/upstream/2026-10-19/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md) · [LifeKernel 全量功能边界与 Git 上游接入方案](/semantic/entities/projects/lifekernel/upstream/2026-10-19/T0%E6%8F%90%E5%8F%96%E6%96%B9%E6%A1%88.md)
+延伸阅读　[LifeKernel 到 LifeKit 的 Skill 同步盘点](/semantic/entities/projects/lifekernel/upstream/2026-11-06/%E5%90%8C%E6%AD%A5%E7%9B%98%E7%82%B9.md) · [LifeKernel Jarvis 个人助手演进](/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md) · [LifeKernel 模板复用与上游更新](/semantic/entities/projects/lifekernel/upstream/2026-10-19/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md) · [LifeKernel 全量功能边界与 Git 上游接入方案](/semantic/entities/projects/lifekernel/upstream/2026-10-19/T0%E6%8F%90%E5%8F%96%E6%96%B9%E6%A1%88.md)
 
 [《LifeKernel 能力源与 LifeKit 公共发布》的完整记录和引用](/archive/records/semantic/entities/projects/lifekernel/template-upstream.md)

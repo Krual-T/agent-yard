@@ -11,7 +11,7 @@ generated:
 sources:
 - resource: /archive/records/semantic/entities/projects/codex-yard/interaction-fixes-2026-11.md
   title: Codex Yard 11月交互与宿主修复（重写前全文）
-- resource: "/semantic/entities/projects/lifekernel-pre-question-judgments.md"
+- resource: "/semantic/methods/independent-judgment.md"
   title: "提问前判断记录"
 ---
 

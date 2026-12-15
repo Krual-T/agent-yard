@@ -11,7 +11,7 @@ sources:
   - id: manifest
     resource: s3://lifekernel/data/daily_log/2026/09/16/runs/20260917T080827%2B0800/manifest.json?versionId=c8c3bba9-e0e6-4bef-805e-16c441590d53
   - id: period-baseline
-    resource: /episodic/2026/09/15/days/facts.md
+    resource: /archive/records/episodic/2026/09/15/days/facts.md
     title: 2026-09-15 当日事实记录
   - id: calendar
     resource: s3://lifekernel/data/daily_log/2026/09/16/runs/20260917T080827%2B0800/drafts/calendar.md
@@ -64,12 +64,12 @@ x-lifekernel:
 
 ### 时间线
 
-- **上一窗口** | 基线 | 汤少坤与陈泽已决定删除 `spawn_agent.image_paths`，保留图片工具作为输入入口；当时只有承诺，没有实现结果。[上期事实](/episodic/2026/09/15/days/facts.md)
+- **上一窗口** | 基线 | 汤少坤与陈泽已决定删除 `spawn_agent.image_paths`，保留图片工具作为输入入口；当时只有承诺，没有实现结果。[上期事实](/archive/records/episodic/2026/09/15/days/facts.md)
 - **09-16 14:15** | DATGS 开发组 | 汤少坤发布[简化子智能体委派与图片工具合同](s3://lifekernel/data/daily_log/2026/09/16/runs/20260917T080827%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)（PR #770）的说明：移除历史图片路径参数和图片输入中间件，让多模态子智能体直接消费工具返回图片，并将原生查看与轻量视觉模型工具分别调整为 `view_image` 和 `image_reader`。群消息没有提供代码差异、评审或合入记录。[开发组](s3://lifekernel/data/daily_log/2026/09/16/runs/20260917T080827%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
 
 ### 当前状态
 
-- 状态: 前一日的接口简化决定已推进为 PR 陈述，职责边界由“委派参数携带图片路径”转向“工具返回图片、子智能体直接消费”；实现与合入状态仍待代码平台核验。[上期事实](/episodic/2026/09/15/days/facts.md)[开发组](s3://lifekernel/data/daily_log/2026/09/16/runs/20260917T080827%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
+- 状态: 前一日的接口简化决定已推进为 PR 陈述，职责边界由“委派参数携带图片路径”转向“工具返回图片、子智能体直接消费”；实现与合入状态仍待代码平台核验。[上期事实](/archive/records/episodic/2026/09/15/days/facts.md)[开发组](s3://lifekernel/data/daily_log/2026/09/16/runs/20260917T080827%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
 - 结果或产出: PR #770 的变更说明，覆盖委派参数、图片中间件、工具命名及相关 Prompt、Skill 和文档同步。[开发组](s3://lifekernel/data/daily_log/2026/09/16/runs/20260917T080827%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
 - 待跟进: 核对 PR 评审与合入结果，并确认调用方已经适配新的图片工具合同。[开发组](s3://lifekernel/data/daily_log/2026/09/16/runs/20260917T080827%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
 

@@ -37,7 +37,7 @@ sources:
   - id: weekly-report
     resource: s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/weekly_report.md
   - id: period-baseline
-    resource: /episodic/2026/08/27/days/facts.md
+    resource: /archive/records/episodic/2026/08/27/days/facts.md
     title: 2026-08-27 当日事实记录
 x-lifekernel:
   period: day
@@ -82,7 +82,7 @@ x-lifekernel:
 ### 当前状态
 
 - 状态: 写作助手不再只围绕第一版逐项补 bug，而是形成了由汤少坤主导的统一 Agent Runtime 重构方案、前后端分工、次日对齐安排和一版较完整接口合同；实际代码仍处在第一波改造和待测试阶段。[重构计划](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/doc_DATGS_%E5%86%99%E4%BD%9C_Assistant_%E7%BB%9F%E4%B8%80_Agent_Runtime_%E9%87%8D%E6%9E%84%E8%AE%A1%E5%88%92.md)[私聊](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)[群聊](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
-- 结果或产出: 形成了可供协作的重构文档、阶段/数据/API 边界和前端优先适配方向，并明确第二波再处理 Prompt；这比上一窗口的首版 PR 与修复清单更进一步收敛了长期架构。[重构计划](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/doc_DATGS_%E5%86%99%E4%BD%9C_Assistant_%E7%BB%9F%E4%B8%80_Agent_Runtime_%E9%87%8D%E6%9E%84%E8%AE%A1%E5%88%92.md)[私聊](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)[period-baseline](/episodic/2026/08/27/days/facts.md)
+- 结果或产出: 形成了可供协作的重构文档、阶段/数据/API 边界和前端优先适配方向，并明确第二波再处理 Prompt；这比上一窗口的首版 PR 与修复清单更进一步收敛了长期架构。[重构计划](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/doc_DATGS_%E5%86%99%E4%BD%9C_Assistant_%E7%BB%9F%E4%B8%80_Agent_Runtime_%E9%87%8D%E6%9E%84%E8%AE%A1%E5%88%92.md)[私聊](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)[period-baseline](/archive/records/episodic/2026/08/27/days/facts.md)
 - 待跟进: 次日共同核对现版本、方案与接口实际差异；验证第一波 AI 改造；确认 27 表到三表的数据策略、旧任务不迁移的影响、通用中断语义、Workspace 公共投影、正文 checkpoint 与批注并发合同；完成后再进入 Prompt 改造。[重构计划](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/doc_DATGS_%E5%86%99%E4%BD%9C_Assistant_%E7%BB%9F%E4%B8%80_Agent_Runtime_%E9%87%8D%E6%9E%84%E8%AE%A1%E5%88%92.md)[私聊](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)
 
 ## 主题: 新会话标题从产品权衡推进到后端 PR
@@ -93,7 +93,7 @@ x-lifekernel:
 
 ### 当前状态
 
-- 状态: 前一窗口仍处于“不计费、低优先级记录任务”的标题生成，已推进到作者陈述的后端实现和前端适配合同；尚未证明合入、上线或在三类会话列表中正确更新。[群聊](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[period-baseline](/episodic/2026/08/27/days/facts.md)
+- 状态: 前一窗口仍处于“不计费、低优先级记录任务”的标题生成，已推进到作者陈述的后端实现和前端适配合同；尚未证明合入、上线或在三类会话列表中正确更新。[群聊](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)[period-baseline](/archive/records/episodic/2026/08/27/days/facts.md)
 - 结果或产出: PR #715 与轮询更新字段要求。[群聊](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
 - 待跟进: 核对 PR 合入和前端适配，验证普通列表、文件夹列表及当前会话在异步标题到达后保持一致。[群聊](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/group_DATGS%E5%BC%80%E5%8F%91%E7%BB%84.md)
 
@@ -135,22 +135,22 @@ x-lifekernel:
 
 ## 遗留事项状态
 
-- **待确认 | 量化表格混合类型 PR #708**: 本窗口没有前端适配、联合验证、合入或部署记录。[period-baseline](/episodic/2026/08/27/days/facts.md)
-- **继续 | 写作助手方案与阶段合同**: 已从首版 PR 和修复清单推进到统一 Agent Runtime 重构方案、前后端分工、接口合同和第一波 AI 改造，但代码、迁移和端到端验收仍未完成。[重构计划](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/doc_DATGS_%E5%86%99%E4%BD%9C_Assistant_%E7%BB%9F%E4%B8%80_Agent_Runtime_%E9%87%8D%E6%9E%84%E8%AE%A1%E5%88%92.md)[私聊](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)[period-baseline](/episodic/2026/08/27/days/facts.md)
-- **待确认 | 设计文档治理 PR #705**: 本窗口没有评审、合并、回归或部署记录。[period-baseline](/episodic/2026/08/27/days/facts.md)
-- **待确认 | DeepSeek 计价修正 PR #706**: 本窗口没有合并、生效、影响统计或用户补救记录。[period-baseline](/episodic/2026/08/27/days/facts.md)
-- **继续 | Jarvis Wiki 图谱检索与 Prompt 冗余治理**: 汤少坤发送了记忆分层与正式 Wiki 归属说明，但没有本窗口内的代码、索引同步或回归测试证据，因此只能确认原则被再次表述。[私聊](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/p2p_%E8%9B%8B%E7%82%92%E9%A5%AD.md)[period-baseline](/episodic/2026/08/27/days/facts.md)
-- **完成 | Prompt 国际化核心代码改造**: 上一窗口已判定核心代码合入，本窗口没有反证；Release 快照继续把用户可见的中英文与路径呈现三项标为完成，但仍不能据此推出所有模块的双语范围配置均已验收。[Release 快照](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/release.md)[period-baseline](/episodic/2026/08/27/days/facts.md)
-- **待确认 | PR #712 的实际运行验证**: 本窗口出现的是写作功能分支旧门禁误杀任务和多测试机版本不同步，没有证据把它与 PR #712 的 DSH 进程或 Skill 资源验证直接关联。[私聊](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)[period-baseline](/episodic/2026/08/27/days/facts.md)
-- **继续 | Prompt 国际化的用户可见展示问题**: Release 快照将 modal 路径节点、中英文显示和 Markdown 路径链接三项标为完成，但缺少精确变更时间和独立验收；可视为当前文档中的完成声明，仍需实际界面复核。[Release 快照](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/release.md)[period-baseline](/episodic/2026/08/27/days/facts.md)
-- **待确认 | Sandbox 历史会话迁移与前端文件链接兼容**: 本窗口的写作重构明确“不兼容、不迁移旧写作任务”，但没有 Sandbox 历史会话迁移或既有前端文件链接兼容的验证记录。[重构计划](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/doc_DATGS_%E5%86%99%E4%BD%9C_Assistant_%E7%BB%9F%E4%B8%80_Agent_Runtime_%E9%87%8D%E6%9E%84%E8%AE%A1%E5%88%92.md)[period-baseline](/episodic/2026/08/27/days/facts.md)
-- **待确认 | 数据库连接治理**: 重构方案涉及写作表收敛和数据迁移，但没有 PostgreSQL 连接耗尽的原因、修复或生产验证。[重构计划](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/doc_DATGS_%E5%86%99%E4%BD%9C_Assistant_%E7%BB%9F%E4%B8%80_Agent_Runtime_%E9%87%8D%E6%9E%84%E8%AE%A1%E5%88%92.md)[period-baseline](/episodic/2026/08/27/days/facts.md)
-- **待确认 | DSH main/develop 双版本进程探索**: 本窗口没有重新启用或改变此前决定的新证据。[period-baseline](/episodic/2026/08/27/days/facts.md)
-- **待确认 | Codex 额度约束及其他未展开遗留**: 刘洋只发送“codex额度重置”，缺少账号、额度和影响范围，不能确认汤少坤的约束或其余遗留已经解除。[开发群](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/group_%E5%BC%80%E5%8F%91%E7%BE%A4.md)[period-baseline](/episodic/2026/08/27/days/facts.md)
-- **放弃 | 全量发现规则文件的建议**: 上一窗口已明确放弃，本窗口没有恢复该方向的证据。[period-baseline](/episodic/2026/08/27/days/facts.md)
-- **待确认 | 智能对话 Excel/CSV 上传解析**: 本窗口没有负责人、实现、PR 或验收记录。[period-baseline](/episodic/2026/08/27/days/facts.md)
-- **待确认 | 人生管理器同伴交流**: 本窗口没有与揭熔阳约定时间、查看微信视频或继续交流的可见记录。[period-baseline](/episodic/2026/08/27/days/facts.md)
-- **待确认 | “Research，证据驱动调研”个人任务**: 当前任务列表只出现“Word 下载下来的加粗没有了”，没有上一任务完成、删除或放弃的证据。[任务](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/tasks.md)[period-baseline](/episodic/2026/08/27/days/facts.md)
+- **待确认 | 量化表格混合类型 PR #708**: 本窗口没有前端适配、联合验证、合入或部署记录。[period-baseline](/archive/records/episodic/2026/08/27/days/facts.md)
+- **继续 | 写作助手方案与阶段合同**: 已从首版 PR 和修复清单推进到统一 Agent Runtime 重构方案、前后端分工、接口合同和第一波 AI 改造，但代码、迁移和端到端验收仍未完成。[重构计划](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/doc_DATGS_%E5%86%99%E4%BD%9C_Assistant_%E7%BB%9F%E4%B8%80_Agent_Runtime_%E9%87%8D%E6%9E%84%E8%AE%A1%E5%88%92.md)[私聊](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)[period-baseline](/archive/records/episodic/2026/08/27/days/facts.md)
+- **待确认 | 设计文档治理 PR #705**: 本窗口没有评审、合并、回归或部署记录。[period-baseline](/archive/records/episodic/2026/08/27/days/facts.md)
+- **待确认 | DeepSeek 计价修正 PR #706**: 本窗口没有合并、生效、影响统计或用户补救记录。[period-baseline](/archive/records/episodic/2026/08/27/days/facts.md)
+- **继续 | Jarvis Wiki 图谱检索与 Prompt 冗余治理**: 汤少坤发送了记忆分层与正式 Wiki 归属说明，但没有本窗口内的代码、索引同步或回归测试证据，因此只能确认原则被再次表述。[私聊](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/p2p_%E8%9B%8B%E7%82%92%E9%A5%AD.md)[period-baseline](/archive/records/episodic/2026/08/27/days/facts.md)
+- **完成 | Prompt 国际化核心代码改造**: 上一窗口已判定核心代码合入，本窗口没有反证；Release 快照继续把用户可见的中英文与路径呈现三项标为完成，但仍不能据此推出所有模块的双语范围配置均已验收。[Release 快照](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/release.md)[period-baseline](/archive/records/episodic/2026/08/27/days/facts.md)
+- **待确认 | PR #712 的实际运行验证**: 本窗口出现的是写作功能分支旧门禁误杀任务和多测试机版本不同步，没有证据把它与 PR #712 的 DSH 进程或 Skill 资源验证直接关联。[私聊](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md)[period-baseline](/archive/records/episodic/2026/08/27/days/facts.md)
+- **继续 | Prompt 国际化的用户可见展示问题**: Release 快照将 modal 路径节点、中英文显示和 Markdown 路径链接三项标为完成，但缺少精确变更时间和独立验收；可视为当前文档中的完成声明，仍需实际界面复核。[Release 快照](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/release.md)[period-baseline](/archive/records/episodic/2026/08/27/days/facts.md)
+- **待确认 | Sandbox 历史会话迁移与前端文件链接兼容**: 本窗口的写作重构明确“不兼容、不迁移旧写作任务”，但没有 Sandbox 历史会话迁移或既有前端文件链接兼容的验证记录。[重构计划](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/doc_DATGS_%E5%86%99%E4%BD%9C_Assistant_%E7%BB%9F%E4%B8%80_Agent_Runtime_%E9%87%8D%E6%9E%84%E8%AE%A1%E5%88%92.md)[period-baseline](/archive/records/episodic/2026/08/27/days/facts.md)
+- **待确认 | 数据库连接治理**: 重构方案涉及写作表收敛和数据迁移，但没有 PostgreSQL 连接耗尽的原因、修复或生产验证。[重构计划](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/doc_DATGS_%E5%86%99%E4%BD%9C_Assistant_%E7%BB%9F%E4%B8%80_Agent_Runtime_%E9%87%8D%E6%9E%84%E8%AE%A1%E5%88%92.md)[period-baseline](/archive/records/episodic/2026/08/27/days/facts.md)
+- **待确认 | DSH main/develop 双版本进程探索**: 本窗口没有重新启用或改变此前决定的新证据。[period-baseline](/archive/records/episodic/2026/08/27/days/facts.md)
+- **待确认 | Codex 额度约束及其他未展开遗留**: 刘洋只发送“codex额度重置”，缺少账号、额度和影响范围，不能确认汤少坤的约束或其余遗留已经解除。[开发群](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/group_%E5%BC%80%E5%8F%91%E7%BE%A4.md)[period-baseline](/archive/records/episodic/2026/08/27/days/facts.md)
+- **放弃 | 全量发现规则文件的建议**: 上一窗口已明确放弃，本窗口没有恢复该方向的证据。[period-baseline](/archive/records/episodic/2026/08/27/days/facts.md)
+- **待确认 | 智能对话 Excel/CSV 上传解析**: 本窗口没有负责人、实现、PR 或验收记录。[period-baseline](/archive/records/episodic/2026/08/27/days/facts.md)
+- **待确认 | 人生管理器同伴交流**: 本窗口没有与揭熔阳约定时间、查看微信视频或继续交流的可见记录。[period-baseline](/archive/records/episodic/2026/08/27/days/facts.md)
+- **待确认 | “Research，证据驱动调研”个人任务**: 当前任务列表只出现“Word 下载下来的加粗没有了”，没有上一任务完成、删除或放弃的证据。[任务](s3://lifekernel/data/daily_log/2026/08/28/runs/20260829T080606%2B0800/drafts/tasks.md)[period-baseline](/archive/records/episodic/2026/08/27/days/facts.md)
 
 ## 数据覆盖与缺口
 

@@ -31,7 +31,7 @@ sources:
   - id: vc
     resource: s3://lifekernel/data/daily_log/2026/09/05/runs/20260906T080743%2B0800/drafts/vc.md
   - id: period-baseline
-    resource: /episodic/2026/09/04/days/facts.md
+    resource: /archive/records/episodic/2026/09/04/days/facts.md
     title: 2026-09-04 当日事实记录
 x-lifekernel:
   period: day
@@ -58,7 +58,7 @@ x-lifekernel:
 - 状态: 汤少坤已决定引入技术设计文档，但采用轻量版本，避免照搬完整的传统详细设计流程。[私聊](s3://lifekernel/data/daily_log/2026/09/05/runs/20260906T080743%2B0800/drafts/p2p_%E9%99%88%E6%B3%BD.md)
 - 结果或产出: 形成了“文档需要、内容简化、必要时自行画图”的初步流程原则；现有记录尚未给出统一模板、必填字段或一次完整项目验证的结果。[私聊](s3://lifekernel/data/daily_log/2026/09/05/runs/20260906T080743%2B0800/drafts/p2p_%E9%99%88%E6%B3%BD.md)
 - 待跟进: 在下一项真实开发中验证这套轻量文档的最小内容，确认哪些图、接口和状态描述确实能减少返工，避免把流程本身做重。[私聊](s3://lifekernel/data/daily_log/2026/09/05/runs/20260906T080743%2B0800/drafts/p2p_%E9%99%88%E6%B3%BD.md)
-- 与既有事项的边界: 本日轻量设计文档决定不能作为设计文档治理 PR #705 已评审、合并或部署的证据；当前材料没有该 PR 的状态更新。[私聊](s3://lifekernel/data/daily_log/2026/09/05/runs/20260906T080743%2B0800/drafts/p2p_%E9%99%88%E6%B3%BD.md)[上期事实](/episodic/2026/09/04/days/facts.md)
+- 与既有事项的边界: 本日轻量设计文档决定不能作为设计文档治理 PR #705 已评审、合并或部署的证据；当前材料没有该 PR 的状态更新。[私聊](s3://lifekernel/data/daily_log/2026/09/05/runs/20260906T080743%2B0800/drafts/p2p_%E9%99%88%E6%B3%BD.md)[上期事实](/archive/records/episodic/2026/09/04/days/facts.md)
 
 ## 主题: 从“八个入口看着怪”推进到 AI4SS 工作台 UI 简化方案
 
@@ -72,8 +72,8 @@ x-lifekernel:
 
 - 状态: 对八个能力入口的直觉疑问已被转成一份可继续讨论的 UI 简化方案，但当前证据尚不能证明入口数量、冷启动交互或八类任务与自由对话的关系已经定稿。[私聊](s3://lifekernel/data/daily_log/2026/09/05/runs/20260906T080743%2B0800/drafts/p2p_%E9%99%88%E6%B3%BD.md)[UI 简化方案](s3://lifekernel/data/daily_log/2026/09/05/runs/20260906T080743%2B0800/drafts/doc_AI4SS_%E7%A0%94%E7%A9%B6%E5%B7%A5%E4%BD%9C%E5%8F%B0_UI_%E7%AE%80%E5%8C%96%E6%96%B9%E6%A1%88_2026-09-05_.md)
 - 结果或产出: 《AI4SS 研究工作台 UI 简化方案（2026-09-05）》及其向陈泽的首次分享。[UI 简化方案](s3://lifekernel/data/daily_log/2026/09/05/runs/20260906T080743%2B0800/drafts/doc_AI4SS_%E7%A0%94%E7%A9%B6%E5%B7%A5%E4%BD%9C%E5%8F%B0_UI_%E7%AE%80%E5%8C%96%E6%96%B9%E6%A1%88_2026-09-05_.md)[私聊](s3://lifekernel/data/daily_log/2026/09/05/runs/20260906T080743%2B0800/drafts/p2p_%E9%99%88%E6%B3%BD.md)
-- 待跟进: 补全并评审冷启动线框，明确八类任务是显式入口、能力分组还是对话内路由，并检查该交互是否与研究域、项目、Thread 和项目级成果沉淀的既有方向一致。[研究任务字段](s3://lifekernel/data/daily_log/2026/09/05/runs/20260906T080743%2B0800/drafts/doc_AI4SS_%E7%A0%94%E7%A9%B6%E4%BB%BB%E5%8A%A1%E4%BA%A4%E4%BA%92%E4%B8%8E%E9%A1%B5%E9%9D%A2%E5%AD%97%E6%AE%B5_2026-08-26.md)[上期事实](/episodic/2026/09/04/days/facts.md)
-- 与既有事项的边界: 本日界面方案没有提供 uploads、workspace、outputs 共享语义、PR #733 修订或历史会话迁移验收的新证据，不能据此更新这些工程事项的完成状态。[UI 简化方案](s3://lifekernel/data/daily_log/2026/09/05/runs/20260906T080743%2B0800/drafts/doc_AI4SS_%E7%A0%94%E7%A9%B6%E5%B7%A5%E4%BD%9C%E5%8F%B0_UI_%E7%AE%80%E5%8C%96%E6%96%B9%E6%A1%88_2026-09-05_.md)[上期事实](/episodic/2026/09/04/days/facts.md)
+- 待跟进: 补全并评审冷启动线框，明确八类任务是显式入口、能力分组还是对话内路由，并检查该交互是否与研究域、项目、Thread 和项目级成果沉淀的既有方向一致。[研究任务字段](s3://lifekernel/data/daily_log/2026/09/05/runs/20260906T080743%2B0800/drafts/doc_AI4SS_%E7%A0%94%E7%A9%B6%E4%BB%BB%E5%8A%A1%E4%BA%A4%E4%BA%92%E4%B8%8E%E9%A1%B5%E9%9D%A2%E5%AD%97%E6%AE%B5_2026-08-26.md)[上期事实](/archive/records/episodic/2026/09/04/days/facts.md)
+- 与既有事项的边界: 本日界面方案没有提供 uploads、workspace、outputs 共享语义、PR #733 修订或历史会话迁移验收的新证据，不能据此更新这些工程事项的完成状态。[UI 简化方案](s3://lifekernel/data/daily_log/2026/09/05/runs/20260906T080743%2B0800/drafts/doc_AI4SS_%E7%A0%94%E7%A9%B6%E5%B7%A5%E4%BD%9C%E5%8F%B0_UI_%E7%AE%80%E5%8C%96%E6%96%B9%E6%A1%88_2026-09-05_.md)[上期事实](/archive/records/episodic/2026/09/04/days/facts.md)
 
 ## 主题: 新模型能力交流停留在初步体验，没有形成工具迁移决定
 

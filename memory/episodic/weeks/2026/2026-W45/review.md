@@ -24,7 +24,7 @@ sources:
   title: "LifeKernel 方法与工作流：问题分析与重构讨论"
 - resource: "/semantic/entities/projects/codex-yard/independent-scheduling.md"
   title: "Codex Yard 独立定时任务"
-- resource: "/semantic/entities/projects/lifekernel/periodic-review/experience-feedback.md"
+- resource: "/semantic/methods/review.md"
   title: "周期复盘体验与分析反馈"
 - resource: "/episodic/2026/11/04/days/review.md"
   title: "2026-11-04 复盘：讲清交付流程，减少逐图用时"
@@ -34,7 +34,7 @@ sources:
   title: "2026-11-06 复盘：规范化目标、Skill协作与交付前提"
 - resource: "/semantic/entities/life/daily-moments.md"
   title: "日常生活片段"
-- resource: "/semantic/entities/projects/lifekernel-pre-question-judgments.md"
+- resource: "/semantic/methods/independent-judgment.md"
   title: "提问前判断记录"
 ---
 
@@ -60,6 +60,6 @@ sources:
 
 7日少坤说 AI4SS 最占心力，成就感和疲惫“都有”。问到某个具体时刻，他说“没啥感觉”。8日他补充，这周每天仍有和蛋炒饭一起放松的时间。
 
-延伸阅读　[蓝藻三类标注工作台与审核 Agent 历史（11月2—10日）](/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md) · [AI4SS 开发同步（2026年11月2日）](/semantic/entities/projects/datgs/2026-11-02-development-sync.md) · [DATGS 知识库 v2：11月设计讨论与判断依据](/semantic/entities/projects/datgs/knowledge-base-v2/design-discussions-2026-11.md) · [DATGS 知识库 v2：11月6日交付与后续部署故障](/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md)
+延伸阅读　[蓝藻三类标注工作台与审核 Agent 历史（11月2—10日）](/episodic/2026/11/02/cyanobacteria-luna-workbench-20261102-10.md) · [AI4SS 开发同步（2026年11月2日）](/semantic/entities/projects/datgs/2026-11-02-development-sync.md) · [DATGS 知识库 v2：11月设计讨论与判断依据](/semantic/entities/projects/datgs/knowledge-base-v2/design-discussions-2026-11.md) · [DATGS 知识库 v2：11月6日交付与后续部署故障](/episodic/2026/11/06/datgs-delivery.md)
 
 [《2026-W45 周复盘：明确问题与验收依据》的完整记录与原始材料](/archive/records/episodic/weeks/2026/2026-W45/review.md)

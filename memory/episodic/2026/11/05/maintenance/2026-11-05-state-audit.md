@@ -28,7 +28,7 @@ sources:
   title: "三段真实对话的内容组织与表达审阅"
 - resource: "/semantic/concepts/codex/protocol/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md"
   title: "Codex 跨对话与子智能体工具全景及调用契约"
-- resource: "/semantic/entities/projects/lifekernel-pre-question-judgments.md"
+- resource: "/semantic/methods/independent-judgment.md"
   title: "提问前判断记录"
 - resource: "/semantic/entities/projects/datgs/ai4ss-development-plan.md"
   title: "AI4SS 开发进展与历史入口"
@@ -56,6 +56,6 @@ Jarvis 演进页仍将 v23 写成活动版本，实际激活链接已指向 v24�
 
 我建议先收束复盘、修正旧结论和断链，再核查工作树与备份，最后归并 LifeKernel、Fayu 主题并筛选可重建快照。5日只做了盘点。6日少坤授权四项整理，后续核实两处 DARPA 原站点已不可达，改接既有答复与引用快照并保留文档 ID。当时的 Wiki 已由 Mneme 接续维护长期记忆。
 
-延伸阅读　[LifeKernel Jarvis 个人助手演进](/semantic/entities/projects/lifekernel/jarvis-assistant.md) · [LifeKernel 四项整理回执（2026-11-06）](/episodic/2026/11/06/maintenance/2026-11-06-maintenance-closeout.md) · [LifeKernel 数据放置与 Git 策略](/semantic/methods/decisions/lifekernel-data-placement.md) · [LifeKernel 周期复盘](/semantic/entities/projects/lifekernel-periodic-review-v2.md)
+延伸阅读　[LifeKernel Jarvis 个人助手演进](/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md) · [LifeKernel 四项整理回执（2026-11-06）](/episodic/2026/11/06/maintenance/2026-11-06-maintenance-closeout.md) · [LifeKernel 数据放置与 Git 策略](/semantic/methods/decisions/lifekernel-data-placement.md) · [LifeKernel 周期复盘](/semantic/entities/projects/lifekernel-periodic-review-v2.md)
 
 [《LifeKernel 现状盘点与整理顺序（2026-11-05）》的完整记录与原始材料](/archive/records/episodic/2026/11/05/maintenance/2026-11-05-state-audit.md)

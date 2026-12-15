@@ -28,9 +28,9 @@ sources:
   title: "蓝藻项目背景与阶段记录（2026年8—11月）"
 - resource: "/semantic/entities/projects/datgs/knowledge-base-v2/design-discussions-2026-11.md"
   title: "DATGS 知识库 v2：11月设计讨论与判断依据"
-- resource: "/semantic/entities/projects/lifekernel/periodic-review/experience-feedback.md"
+- resource: "/semantic/methods/review.md"
   title: "周期复盘体验与分析反馈"
-- resource: "/semantic/entities/projects/lifekernel-pre-question-judgments.md"
+- resource: "/semantic/methods/independent-judgment.md"
   title: "提问前判断记录"
 ---
 
@@ -56,6 +56,6 @@ Moonguard 六项能力迁入 LifeKit 后，少坤要求核对旧会话接续、�
 
 少坤要求复用当时已有的 Wiki，减少取材消耗，分析他自身的变化。我在6日交流中仍多次停在复述和承诺，他评价“没有 感觉没分析出来什么”。上面对接手负担的区分是我随后补做的分析，少坤没有进一步评价，实际验收耗时也缺少可比数据。现行长期记忆由 Mneme 维护。
 
-延伸阅读　[Moonguard 与 LifeKit 的接入和更新](/semantic/entities/projects/moonguard-lifekit-migration.md) · [LifeKernel Jarvis 个人助手演进](/semantic/entities/projects/lifekernel/jarvis-assistant.md) · [LifeKernel 周期复盘](/semantic/entities/projects/lifekernel-periodic-review-v2.md) · [太湖蓝藻总体服务方案编写说明与最终版归档](/semantic/entities/projects/cyanobacteria/delivery/taihu/%E6%80%BB%E4%BD%93%E6%9C%8D%E5%8A%A1%E6%96%B9%E6%A1%88-%E7%BC%96%E5%86%99%E8%AF%B4%E6%98%8E.md)
+延伸阅读　[Moonguard 与 LifeKit 的接入和更新](/semantic/entities/projects/moonguard-lifekit-migration.md) · [LifeKernel Jarvis 个人助手演进](/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md) · [LifeKernel 周期复盘](/semantic/entities/projects/lifekernel-periodic-review-v2.md) · [太湖蓝藻总体服务方案编写说明与最终版归档](/semantic/entities/projects/cyanobacteria/delivery/taihu/%E6%80%BB%E4%BD%93%E6%9C%8D%E5%8A%A1%E6%96%B9%E6%A1%88-%E7%BC%96%E5%86%99%E8%AF%B4%E6%98%8E.md)
 
 [《2026-11-05 复盘：问题导向选题与交付验收》的完整记录与原始材料](/archive/records/episodic/2026/11/05/days/review.md)

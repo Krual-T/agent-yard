@@ -16,7 +16,7 @@ sources:
   title: Fayu 开发机磁盘容量排查与清理（重写前全文）
 - resource: "/semantic/entities/infrastructure/devices-and-access.md"
   title: "设备与访问"
-- resource: "/semantic/entities/projects/darpa/2026-10-13-conversion-cleanup-design.md"
+- resource: "/episodic/2026/10/13/darpa-conversion.md"
   title: "Office 转换超时与收尾修复方案"
 - resource: "/semantic/entities/projects/darpa/development-history.md"
   title: "DARPA 开发环境历史与提交映射"

@@ -36,6 +36,6 @@ QMD 已处理连续中日韩字符，可配置 Qwen3-Embedding。接入旧 Wiki 
 
 我建议固定版本、隔离索引，对照旧检索、QMD 词法、结构化混合与重排，覆盖中文改写、跨页、长页、时效和无答案问题。除召回与排序，还要看误用旧事实、冷热耗时、常驻内存及修改删除后的同步成本。当时没有决定替换后端。现行记忆由 Mneme 维护。
 
-延伸阅读　[Agent Wiki Memory 研究脉络与 LifeKernel 定位](/semantic/concepts/agents/wiki-memory.md) · [LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki](/semantic/entities/projects/lifekernel/wiki-retrieval-runtime.md)
+延伸阅读　[Agent Wiki Memory 研究脉络与 LifeKernel 定位](/semantic/concepts/agents/wiki-memory.md) · [LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki](/archive/records/semantic/entities/projects/lifekernel/wiki-retrieval-runtime.md)
 
 [《Wiki RAG 方案比较与 LifeKernel 检索建议》的完整记录和引用](/archive/records/semantic/concepts/knowledge-systems/wiki-retrieval.md)

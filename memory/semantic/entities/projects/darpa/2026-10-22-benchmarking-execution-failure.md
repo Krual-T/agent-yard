@@ -29,6 +29,6 @@ sources:
 
 迁移 `20261022_0060` 持久化 `status_message`。失败和取消后可沿原 Turn、revision、输入和检查点继续，新 Run 重新计数。开发回归 2,018 项通过、36 项跳过、45 项排除。推送复跑遇到 Redis 连接超时，按少坤授权复用同提交回归，单次跳过后端推送门禁。后端 #47、前端 #27 在整批回退后仍留在 main。交付时 test 尚未发布修复，原会话也未实际续跑。
 
-延伸阅读　[DARPA 并发 PR 范围整理与回退后重提](/semantic/entities/projects/darpa/2026-10-22-pr-scope-recovery.md) · [DARPA 测试机发布记录](/semantic/entities/projects/darpa/test-deployment-preflight.md)
+延伸阅读　[DARPA 并发 PR 范围整理与回退后重提](/episodic/2026/10/22/darpa-pr-scope.md) · [DARPA 测试机发布记录](/semantic/entities/projects/darpa/test-deployment-preflight.md)
 
 [《DARPA 对标会话执行失败：步数预算与检查点快照类型》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/2026-10-22-benchmarking-execution-failure.md)

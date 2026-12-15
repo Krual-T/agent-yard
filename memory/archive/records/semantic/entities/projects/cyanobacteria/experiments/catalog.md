@@ -92,9 +92,9 @@ sources:
 | [分类源码恢复与数据盘点](/semantic/entities/projects/cyanobacteria/history/classification-recovery.md) | 旧ConvNeXtV2及4,161张全量复测；可能含训练来源，按历史资产恢复理解 |
 | [MAE首轮与监督探索](/semantic/entities/projects/cyanobacteria/history/classification-morphology-first-round.md) | 11月9—11日旧形态任务，medium专家和BCE／TCP监督 |
 | [MAE v2协议与结果](/semantic/entities/projects/cyanobacteria/history/classification-morphology-v2.md) | 11月11—12日旧形态任务，统一验证、最终测试及后续正则化方案 |
-| [颜色分区8图小试](/semantic/entities/projects/cyanobacteria/annotation/history/color-partition-20261030.md) | 原图颜色分区准备与观察，供标注方法回查 |
-| [Terra与反光两阶段试验](/semantic/entities/projects/cyanobacteria/annotation/history/terra-reassessment-20261104.md) | 人工重评和反光处理的早期证据 |
-| [三类工作台与审核Agent](/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md) | 三类标注工具、反馈、重聚类及实际验收 |
+| [颜色分区8图小试](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/color-partition-20261030.md) | 原图颜色分区准备与观察，供标注方法回查 |
+| [Terra与反光两阶段试验](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/terra-reassessment-20261104.md) | 人工重评和反光处理的早期证据 |
+| [三类工作台与审核Agent](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md) | 三类标注工具、反馈、重聚类及实际验收 |
 | [旧范围映射与双Luna](/semantic/entities/projects/cyanobacteria/annotation/history/luna-three-class-pipeline.md) | 保存已被替代流程、停止状态和来源 |
 
 ## 新结果怎样接入

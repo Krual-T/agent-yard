@@ -63,7 +63,7 @@ sources:
     resource: /semantic/entities/projects/codex-yard/markdown-rendering.md
     author: agent:jarvis
   - id: diagnosis-feedback
-    resource: /semantic/entities/projects/lifekernel/jarvis-assistant.md
+    resource: /archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md
     author: agent:jarvis
   - id: notes-snapshot
     resource: git://lifekernel/5615c63c102da4d19f2d900e39b672270ba9a148/wiki/
@@ -84,11 +84,11 @@ sources:
 
 ## 专家诊断：追到参数更新，也追到评价标签
 
-讨论专家效果时，你指出Jarvis“抓不到本质”，用内存不足还要继续追查是否由代码错误造成作比喻。你随后以“OK，改”批准将因果追查与处理验证写入活动指令。这使本轮协作要求具体到了：解释现象怎样形成，并通过干预或运行证据检查解释。[本人反馈与批准](/semantic/entities/projects/lifekernel/jarvis-assistant.md#已确认原则)
+讨论专家效果时，你指出Jarvis“抓不到本质”，用内存不足还要继续追查是否由代码错误造成作比喻。你随后以“OK，改”批准将因果追查与处理验证写入活动指令。这使本轮协作要求具体到了：解释现象怎样形成，并通过干预或运行证据检查解释。[本人反馈与批准](/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md#已确认原则)
 
 助手在补查时用同一批低对比验证图测试替换已保存的模型组件后的效果。按旧v1.1.1标签，保持第15轮其他权重，只把特征融合层换回第3轮，重度认对数由30/54恢复到44/54；该层按骨干20倍学习率更新，早停时学习率仍约为峰值91%。后续按v1.1.3及口头复核两种口径评分，融合层回退均降低了有序误差。**Jarvis的判断：本轮已找到一个可干预的训练环节，后续正式训练可以围绕它检验配方。** 本次组件替换定位到该层整体，学习率调整的长程收益继续由独立训练比较。[实现与模块替换](/episodic/2026/11/22/experiments/cyanobacteria/classification/diagnostics/expert-generalization-20261122.md#后期退化的实现定位11月22日补查)、[新标签下的复核](/episodic/2026/11/22/experiments/cyanobacteria/classification/diagnostics/minority-labels-20261122.md#三张差异足以改变模型排名)
 
-你还提出重度来源不足的直觉，逐张查看四张大图后，判断它们都是“中度，但是是比较严重的中度”，随后明确v1.1.3已改标完成。14:16冻结的版本相对v1.1.2改级111张，其中三张图的口头判断仍与数据库继承值不同。它们处于“人工4、模型也预测4、本轮未重新保存”的一致组，按分歧筛选会跳过这类图片。固定第3／15轮预测，仅补入这三张口头判断，F1排名就发生翻转；两种当前口径的Macro-MAE都仍偏好早期。[版本与本人说明](/semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md#v113-nima复核版2026-11-22已上线且本人确认改标完成)、[继承机制及排名变化](/episodic/2026/11/22/experiments/cyanobacteria/classification/diagnostics/minority-labels-20261122.md#标签问题为什么会被迭代复核保留)
+你还提出重度来源不足的直觉，逐张查看四张大图后，判断它们都是“中度，但是是比较严重的中度”，随后明确v1.1.3已改标完成。14:16冻结的版本相对v1.1.2改级111张，其中三张图的口头判断仍与数据库继承值不同。它们处于“人工4、模型也预测4、本轮未重新保存”的一致组，按分歧筛选会跳过这类图片。固定第3／15轮预测，仅补入这三张口头判断，F1排名就发生翻转；两种当前口径的Macro-MAE都仍偏好早期。[版本与本人说明](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md#v113-nima复核版2026-11-22已上线且本人确认改标完成)、[继承机制及排名变化](/episodic/2026/11/22/experiments/cyanobacteria/classification/diagnostics/minority-labels-20261122.md#标签问题为什么会被迭代复核保留)
 
 **Jarvis据此更新昨天的判断：下一轮标签复核需要覆盖人工与模型一致的3／4级边界图。** 今天已出现双方共同延续旧判据的具体案例，单看分歧图会留下这类问题。正式标签继续以本人工作台中的冻结版本为准，口头判断作为独立评分口径保留；本轮复盘没有代改数据库，也未把其余一致图片推定为误标。
 
@@ -122,7 +122,7 @@ Yard补上四张临时原图链接与图片放大，使当天看图判断有了�
 
 | 已认可方向 | 本日证据与后续验证 |
 | --- | --- |
-| 追查造成现象的具体机制，并验证处理 | 本人今日批准写入活动指令；同日补查已有模块替换、梯度及训练对照。此次深入由本人反馈触发，后续由Jarvis在下一次诊断主动做到，并按真实任务反馈检查是否仍需重复提醒。[本人批准](/semantic/entities/projects/lifekernel/jarvis-assistant.md#已确认原则) |
+| 追查造成现象的具体机制，并验证处理 | 本人今日批准写入活动指令；同日补查已有模块替换、梯度及训练对照。此次深入由本人反馈触发，后续由Jarvis在下一次诊断主动做到，并按真实任务反馈检查是否仍需重复提醒。[本人批准](/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md#已确认原则) |
 | 交付先讲通完整任务，动手前说明计划和做法 | 参照显示与长文本恢复经过真实使用路径修正。Jarvis下一次相关交付从既有选区、当前项目和刷新状态走到结果，继续观察本人能否直接接手。[4日认可](/episodic/2026/11/04/days/review.md#已认可的改进与后续验证)、[12日补充](/episodic/2026/11/11/days/review.md#11月12日续聊概述需要用具体经历解释) |
 | 按操作、等待和返工合计用时评价标注改进 | 当前提供了更清楚的参照和直接改标入口，可比的人工全程用时仍缺。Jarvis在下一次自然使用反馈时恢复实际效果，保留待验证状态。 |
 | 形成可与导师讨论的第二点材料 | 已有五章开题候选，较此前待形成材料前进一步。Jarvis沿原分工整理问题、数据和独立贡献，本人决定方向，导师意见继续等待已有材料补足。 |

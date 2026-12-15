@@ -119,9 +119,9 @@ Git                              → audit and recovery history
 1. **会话后按变化整理。** 针对新增事实、本人纠正和已发现矛盾，回读相关来源及权威页，局部更新、归并和补链接。先沿用现有 Using Wiki 与周期复盘入口，避免再建立一套重复维护流程。
 2. **原始证据始终可回查。** 记忆中的条件、时间和来源一起保留；跨项目的新联系以带依据的候选判断呈现，再根据本人反馈或后续事实更新。
 3. **批量整理先形成可审阅差异。** 对较大范围的自动整理，借鉴 Dreams 的独立输出思路，保留原版本，核验差异及来源后合入。此项为将来实现建议，本轮未增加服务、定时任务或外部数据上传。
-4. **先处理已经观察到的问题。** [11 月 10 日检索诊断](/semantic/entities/projects/lifekernel/wiki-retrieval-runtime.md#2026-11-10-混合检索评估)发现口语化查询有漏召回；[现成方案比较](/semantic/concepts/knowledge-systems/wiki-retrieval.md)已提出 QMD 对照路线。后续可同时观察原话与改述召回、人工纠正能否持久生效、时间条件是否保留，以及整理耗时；不要以新增页面数作为成效。
+4. **先处理已经观察到的问题。** [11 月 10 日检索诊断](/archive/records/semantic/entities/projects/lifekernel/wiki-retrieval-runtime.md#2026-11-10-混合检索评估)发现口语化查询有漏召回；[现成方案比较](/semantic/concepts/knowledge-systems/wiki-retrieval.md)已提出 QMD 对照路线。后续可同时观察原话与改述召回、人工纠正能否持久生效、时间条件是否保留，以及整理耗时；不要以新增页面数作为成效。
 
-本轮讨论的事前判断和后续反馈统一保存在[提问前判断记录](/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-11--智能体记忆架构对-lifekernel-的价值)。
+本轮讨论的事前判断和后续反馈统一保存在[提问前判断记录](/archive/records/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-11--智能体记忆架构对-lifekernel-的价值)。
 
 ## 对硕士选题的约束
 

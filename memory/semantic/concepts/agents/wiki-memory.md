@@ -37,6 +37,6 @@ Anthropic 的代码库问答实验中，原始搜索与 Wiki 联用得分 61%，
 
 单纯采用 Wiki 已有先例。更值得研究的是逐项追踪事实修订及跨页传播，训练 7B 模型决定归页、拆并和证据扩展，或设计同时衡量冲突保留、选择性遗忘、来源正确性、人工纠正和适时弃答的评测。选题还要结合导师认可的工作量、公开数据、训练条件及两个可独立成章的创新模块，题目尚未确定。
 
-延伸阅读　[LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki](/semantic/entities/projects/lifekernel/wiki-retrieval-runtime.md) · [Wiki RAG 方案比较与 LifeKernel 检索建议](/semantic/concepts/knowledge-systems/wiki-retrieval.md) · [LifeKernel 记忆存储与索引](/semantic/methods/decisions/lifekernel-memory-model.md) · [提问前判断记录](/semantic/entities/projects/lifekernel-pre-question-judgments.md)
+延伸阅读　[LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki](/archive/records/semantic/entities/projects/lifekernel/wiki-retrieval-runtime.md) · [Wiki RAG 方案比较与 LifeKernel 检索建议](/semantic/concepts/knowledge-systems/wiki-retrieval.md) · [LifeKernel 记忆存储与索引](/semantic/methods/decisions/lifekernel-memory-model.md) · [提问前判断记录](/semantic/methods/independent-judgment.md)
 
 [《Agent Wiki Memory 研究脉络与 LifeKernel 定位》的完整记录和引用](/archive/records/semantic/concepts/agents/wiki-memory.md)

@@ -20,7 +20,7 @@ sources:
     resource: conversation://codex/01a1535e-1f30-7f60-9073-f6c1c544f204
     author: human:tang-shaokun
   - id: unified-startup-20261016
-    resource: /semantic/entities/projects/darpa/2026-10-16-unified-startup.md
+    resource: /archive/records/semantic/entities/projects/darpa/2026-10-16-unified-startup.md
     author: system:jarvis
   - id: owner-unified-startup-20261016
     resource: conversation://codex/01a13fd1-8351-7761-86e9-0bea7ccb5603
@@ -62,7 +62,7 @@ DARPA 在 `fayu-dev-tsk`（用户 `tsk`）编辑、创建工作树、验证、�
 
 本次规则修改在 `user/tangshaokun/independent-development` 独立来源交付：[fullstack PR #35](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/35)，提交 `c45906b4`，基线 `2c5ccb10`；[backend PR #58](https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/58)，提交 `392af0e4`，基线 `2b8507a9`。文档差异、Skill 结构与界面配置检查通过，后端提交和推送门禁按纯文档范围通过。10 月 23 日 22:01 按本人明确授权通过普通 merge 合入远端 main，合并提交分别为 `be5aee7b`、`49e8b632`，平台状态均为 `MERGED`；这两个 PR 只包含规则和 Skill 文档。项目内的新规则已进入 main，后续工作树从最新 main 获取。
 
-10 月 23 日晚本人进一步说明：希望在各任务提交 PR 后，在本地模拟合并多个 PR 并一起测试，将本地作为组合验收环境。这里的本地按既有 DARPA 开发位置使用开发机工作区，尚未要求改在个人电脑开发。组合可以包含尚未进入 main 的主题；具体 test 分支的发布与容器安排尚未实施。本人本轮先要求合并上述两个规则 PR，并从最新 main 重启前后端。讨论中的判断调整见[提问前判断记录](/semantic/entities/projects/lifekernel/pre-question-judgments/2026-W43.md#2026-10-23--2137--darpa-分支清理与开发测试容器)。
+10 月 23 日晚本人进一步说明：希望在各任务提交 PR 后，在本地模拟合并多个 PR 并一起测试，将本地作为组合验收环境。这里的本地按既有 DARPA 开发位置使用开发机工作区，尚未要求改在个人电脑开发。组合可以包含尚未进入 main 的主题；具体 test 分支的发布与容器安排尚未实施。本人本轮先要求合并上述两个规则 PR，并从最新 main 重启前后端。讨论中的判断调整见[提问前判断记录](/archive/records/semantic/entities/projects/lifekernel/pre-question-judgments/2026-W43.md#2026-10-23--2137--darpa-分支清理与开发测试容器)。
 
 10 月 23 日 22:10 完成 main 运行验收：两仓共享主工作区均切换到 `main`，fullstack 为 `be5aee7b`，backend 为 `49e8b632`，与抓取后的 `origin/main` 一致。先通过 `service/run.sh stop` 正常停止，再切换版本，执行 `service/frontend-build.sh` 和 `service/run.sh`。前端正式构建、TypeScript 检查与 63 个静态页面生成通过；API、业务 worker、维护 worker 和 scheduler 全部就绪。后端主 PID 为 `1119077`，前端 PID 为 `1120339`；开发机内 `7000/login`、`7006/docs`、`7006/openapi.json` 均返回 HTTP 200。重启前后只读检查均无运行中的 Agent Turn、附件解析与知识库待办，各 Taskiq Stream 的 lag/pending 均为 0；数据库 revision 保持 `20261022_0060`。本次验证覆盖构建、启动与上述运行入口，未运行完整业务回归。
 
@@ -96,7 +96,7 @@ develop 已退出常驻运行，其中的旧 Docker 测试改造未带入当前 
 
 汤少坤要求修复沙箱依赖、改用中文启动日志，并通过统一主进程管理 API 和 worker。fullstack `73962e1b`、backend `67ae6f33` 已合入开发机 `develop`，后端已经通过既有 service 入口重启。启动会检查 Docker 与镜像、准备健康的沙箱网络和代理，再启动服务并等待全部就绪。API、两类 worker 和调度器各有自己的 PID，由 `.tmp/app.pid` 中的主进程统一管理；任一服务意外退出会停止整组服务。正常停止使用 `SIGTERM`，默认等待 60 秒后清理剩余进程，`SIGKILL` 无法执行程序清理。
 
-共享 Squid、网络及 Docker 引擎始终保留。`app.sh stop` 按项目路径、用户和组件标签清理本项目沙箱；service 停止入口通过 `--keep-docker` 保留容器。终端提供中文阶段、图标、颜色、PID、耗时和错误原因，框架原文保存在完整日志。实际验证与使用命令见[统一启动实施记录](/semantic/entities/projects/darpa/2026-10-16-unified-startup.md)。该记录包含真实进程、Docker、API 和 Taskiq 验证，以及 44 项治理、895 项相关测试和 4 项前端停止回归结果。
+共享 Squid、网络及 Docker 引擎始终保留。`app.sh stop` 按项目路径、用户和组件标签清理本项目沙箱；service 停止入口通过 `--keep-docker` 保留容器。终端提供中文阶段、图标、颜色、PID、耗时和错误原因，框架原文保存在完整日志。实际验证与使用命令见[统一启动实施记录](/archive/records/semantic/entities/projects/darpa/2026-10-16-unified-startup.md)。该记录包含真实进程、Docker、API 和 Taskiq 验证，以及 44 项治理、895 项相关测试和 4 项前端停止回归结果。
 
 ## 分主题恢复
 

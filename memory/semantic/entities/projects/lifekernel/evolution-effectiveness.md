@@ -28,6 +28,6 @@ sources:
 
 我起初建议补全流程。少坤说“没感受到有什么作用”，结合长期缺失的复测，我改判继续维护的收益不足。Skill、自动建项、续算、旧项目和快照均已撤下，已发布的功能与规则由各模块继续维护。更有用的检验是回到同类真实任务，按实际发生的机会观察问题是否重现。
 
-延伸阅读　[LifeKernel](/semantic/entities/projects/lifekernel.md) · [LifeKernel Jarvis 个人助手演进](/semantic/entities/projects/lifekernel/jarvis-assistant.md) · [LifeKernel 对象存储与知识归档](/semantic/entities/projects/lifekernel/evidence-storage.md)
+延伸阅读　[LifeKernel](/semantic/entities/projects/lifekernel.md) · [LifeKernel Jarvis 个人助手演进](/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md) · [LifeKernel 对象存储与知识归档](/semantic/entities/projects/lifekernel/evidence-storage.md)
 
 [《LifeKernel 演进 Skill 效果评估与退役》的完整记录和引用](/archive/records/semantic/entities/projects/lifekernel/evolution-effectiveness.md)

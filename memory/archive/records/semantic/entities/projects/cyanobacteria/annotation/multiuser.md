@@ -77,7 +77,7 @@ sources:
 
 本页保存多人账号、任务分工、冲突处理及发布恢复记录。标签含义、分类与分割版本、数据隔离和操作入口统一见[标注工作台](/semantic/entities/projects/cyanobacteria/annotation/workspace.md)。
 
-2026-11-19 19:44，正式7860前后端已更新为 `20261119-cluster-ui-latency`，运行来源为 `10fce60`；默认勾选及显示同步规则见[分割编辑器](/semantic/entities/projects/cyanobacteria/annotation/history/segmentation-editor-20261114-21.md#默认勾选与显示同步2026-11-19已上线7860)。成员任务视图和分类双筛选继续可用。分割已保存结果（含历史草稿）统一计入已标注，自动分配、转交和收回只处理尚无保存记录的图片；分类继续按已有人工标签计算。下文保留各次发布时点的流程，数量与运行状态需按服务实查。
+2026-11-19 19:44，正式7860前后端已更新为 `20261119-cluster-ui-latency`，运行来源为 `10fce60`；默认勾选及显示同步规则见[分割编辑器](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/segmentation-editor-20261114-21.md#默认勾选与显示同步2026-11-19已上线7860)。成员任务视图和分类双筛选继续可用。分割已保存结果（含历史草稿）统一计入已标注，自动分配、转交和收回只处理尚无保存记录的图片；分类继续按已有人工标签计算。下文保留各次发布时点的流程，数量与运行状态需按服务实查。
 
 ## qirz进度与任务转到tangshaokun（2026-11-24）
 
@@ -117,7 +117,7 @@ R740分支`user/tangshaokun/admin-cross-member-edit`的提交`39bdc41ef7da7bddd9
 
 ## 聚类前后端优化发布（2026-11-19，已上线7860）
 
-实现 `10fce60` 从 `ed4818f` 快进R740本地main，166项自动检查和10组页面验收通过，具体机制与前后对照见[聚类前后端优化](/semantic/entities/projects/cyanobacteria/annotation/history/segmentation-editor-20261114-21.md#聚类前后端优化2026-11-19已上线7860)。聚类继续使用CPU；E0与SAM3模型配置保持。
+实现 `10fce60` 从 `ed4818f` 快进R740本地main，166项自动检查和10组页面验收通过，具体机制与前后对照见[聚类前后端优化](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/segmentation-editor-20261114-21.md#聚类前后端优化2026-11-19已上线7860)。聚类继续使用CPU；E0与SAM3模型配置保持。
 
 发布前发现第78张的页面轮询，先暂缓重启。本人再次确认“已保存并关闭标注页”后，复查相关任务、实例与锁，确认无排队／运行任务、连接和持续写入；取得既有部署与服务更新锁，旧服务优雅退出，备份停服时最新六库后快进main。19:44新健康版本为 `20261119-cluster-ui-latency`，服务PID3035612；Windows经正式Yard 7860返回新版健康信息。
 
@@ -129,9 +129,9 @@ R740 `/data1/tsk/cyanobacteria_mae/cluster-ui-latency-20261119/latest-deploy.txt
 
 ## 聚类延迟修复（2026-11-19，已上线7860）
 
-后续本人要求改成GPU版测试，`ed4818f` 已合入main并完成隔离对照，完整结果见[GPU聚类试验](/semantic/entities/projects/cyanobacteria/annotation/history/segmentation-editor-20261114-21.md#gpu聚类试验2026-11-19隔离测试通过)。GPU试验当时保持本节CPU运行版本；19:44的前后端优化发布已更新正式服务，见上节，GPU聚类仍未启用。
+后续本人要求改成GPU版测试，`ed4818f` 已合入main并完成隔离对照，完整结果见[GPU聚类试验](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/segmentation-editor-20261114-21.md#gpu聚类试验2026-11-19隔离测试通过)。GPU试验当时保持本节CPU运行版本；19:44的前后端优化发布已更新正式服务，见上节，GPU聚类仍未启用。
 
-本人反馈首轮提速上线后仍慢，实际请求定位为大页内存整理停顿，修法及真实选区对照见[聚类延迟与计算方式](/semantic/entities/projects/cyanobacteria/annotation/history/segmentation-editor-20261114-21.md#聚类延迟与计算方式2026-11-19已上线7860)。实现提交 `1a5eb0b`，同步main刚合入的独立训练改动 `212987e` 后为 `e561e6c`；相对发布前main只更新工作台四个文件。合并后88项CPU检查、46项后端检查和隔离网页验收通过，4项GPU检查排除。
+本人反馈首轮提速上线后仍慢，实际请求定位为大页内存整理停顿，修法及真实选区对照见[聚类延迟与计算方式](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/segmentation-editor-20261114-21.md#聚类延迟与计算方式2026-11-19已上线7860)。实现提交 `1a5eb0b`，同步main刚合入的独立训练改动 `212987e` 后为 `e561e6c`；相对发布前main只更新工作台四个文件。合并后88项CPU检查、46项后端检查和隔离网页验收通过，4项GPU检查排除。
 
 沿用本会话发布授权，本人明确确认“已保存并关闭标注页”后取得既有部署与服务更新锁。核对没有排队／运行任务、标注写入已停止；旧页面的只读模型和任务轮询连接记录在发布材料，优雅退出等待后排空旧服务进程组。停服时最新五版标签库与账号库完整备份后快进main，17:03新健康版本为 `20261119-cluster-latency`，服务PID2329413。
 
@@ -143,7 +143,7 @@ E0 PID2329821、SAM3 PID2331045均在GPU0预热完成并等待输入，子进程
 
 ## 聚类提速发布（2026-11-19，已上线7860）
 
-本人反馈聚类耗时，已完成[聚类提速与对照验收](/semantic/entities/projects/cyanobacteria/annotation/history/segmentation-editor-20261114-21.md#聚类速度2026-11-19已上线7860)。实现提交 `e084c5d`，同步main的独立分类训练改动 `005fef6` 后为 `cc466ed`；相对发布前main只更新工作台聚类计算、健康版本、测试及README。
+本人反馈聚类耗时，已完成[聚类提速与对照验收](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/segmentation-editor-20261114-21.md#聚类速度2026-11-19已上线7860)。实现提交 `e084c5d`，同步main的独立分类训练改动 `005fef6` 后为 `cc466ed`；相对发布前main只更新工作台聚类计算、健康版本、测试及README。
 
 沿用本会话发布授权，15:48取得原部署锁及服务更新锁，核对没有在线连接、排队／运行任务或持续标注写入。其他活跃蓝藻任务使用独立训练实例，本轮不操作训练。旧服务优雅退出后完整备份五版标注库及账号库，取得既有数据集锁，快进main并重启；15:49健康版本为 `20261119-cluster-speed`，服务PID2008993。重启前后逐表逐行一致，包含v1.2的1200份基线、14份已保存结果、45条成功任务、1183条分工及4495条操作历史；其他分割版本、两版分类、账号与会话同样保留。原目录luna_annotation未提交内容逐字节保持。
 
@@ -157,7 +157,7 @@ E0 PID2009349和SAM3 PID2010625已在GPU0恢复常驻，15:51均在等待输入�
 
 管理员可在分类、分割可写版本的归属下拉框选择具体成员，图片列表、进度、翻页和状态统计均限制在该成员范围；选择按账号和版本恢复，零任务显示空态。浏览其他成员任务仍只读；普通成员继续只见本人任务，原始只读版本隐藏归属切换。
 
-分类新增“模型预测”和“标注类别”两个独立筛选，各含全部及0—4五类，可与归属和复核状态取交集。标注类别采用最新人工标签，尚未重标时采用原标注；原始只读版本采用原标注。保存后当前图片移出筛选范围时进入下一张；撤销恢复原结果，必要时清除类别条件以显示恢复的图片。筛选和停留位置刷新后恢复。分割复选框与分区按钮的选择修复见[分区交互](/semantic/entities/projects/cyanobacteria/annotation/history/segmentation-editor-20261114-21.md#分区勾选与按钮共同选择2026-11-19已上线7860)。
+分类新增“模型预测”和“标注类别”两个独立筛选，各含全部及0—4五类，可与归属和复核状态取交集。标注类别采用最新人工标签，尚未重标时采用原标注；原始只读版本采用原标注。保存后当前图片移出筛选范围时进入下一张；撤销恢复原结果，必要时清除类别条件以显示恢复的图片。筛选和停留位置刷新后恢复。分割复选框与分区按钮的选择修复见[分区交互](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/segmentation-editor-20261114-21.md#分区勾选与按钮共同选择2026-11-19已上线7860)。
 
 155项自动化检查通过：CPU 73项、工作台44项、分类15项、Node 23项，另排除4项GPU检查。12组隔离浏览器验收覆盖成员范围与权限、筛选交集与0类、保存撤销、刷新、聚类合并、三版分割及320／390／1024／1280宽度，无页面脚本错误。写入仅使用合成数据，未调用测试GPU推理；日志、脚本、截图及 `verification.json` 保存在 `/data1/tsk/cyanobacteria_mae/member-review-filters-20261119/`。临时17861预览和SSH转发已关闭。
 
@@ -173,7 +173,7 @@ E0 PID2009349和SAM3 PID2010625已在GPU0恢复常驻，15:51均在等待输入�
 
 两页现均提供“我的任务／全部图片”，与审核状态组合使用。有本人分工时首次默认进入我的任务，无本人分工时默认全部图片；后续按账号、标注版本记住选择。我的任务内的进度统计和完成后跳转到的下一张图片均限于本人任务范围，分类页的编号跳转和翻页也受该范围限制；分割页后续按本人要求移除了独立手动切图栏。零任务管理员可切回全部图片；成员继续只见本人范围，隐藏归属切换。v1.0只读版本保持全部归属范围，隐藏归属切换。后端原有保存归属和修订校验继续执行，管理员浏览其他成员图片仍只读。
 
-实现 `ec607a6418e052ce4005dae3b4e255ba8f3d5c61` 连同默认全分区可见提交 `cfd59b5`，已从R740主题分支 `user/tangshaokun/segmentation-visibility-mine` 快进合入main，2026-11-18 00:53起更新正式7860，发布号 `20261118-personal-review`。区域行直接定级与按钮调整见[区域编辑器](/semantic/entities/projects/cyanobacteria/annotation/history/segmentation-editor-20261114-21.md#分区显示与直接定级2026-11-18已上线7860)。
+实现 `ec607a6418e052ce4005dae3b4e255ba8f3d5c61` 连同默认全分区可见提交 `cfd59b5`，已从R740主题分支 `user/tangshaokun/segmentation-visibility-mine` 快进合入main，2026-11-18 00:53起更新正式7860，发布号 `20261118-personal-review`。区域行直接定级与按钮调整见[区域编辑器](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/segmentation-editor-20261114-21.md#分区显示与直接定级2026-11-18已上线7860)。
 
 140项自动化通过：工作台39项、分类12项、Node区域与草稿20项、根CPU回归69项，4项GPU检查排除；Ruff、Python编译及JS语法检查通过。15组隔离浏览器流程覆盖管理员默认本人范围、稀疏编号与下一张、归属和状态组合、刷新恢复、零任务、成员权限、三版分割、直接及批量定级、冲突保留本地编辑和320／390／1024宽度，无页面脚本错误。测试写入只使用合成数据。
 
@@ -181,9 +181,9 @@ E0 PID2009349和SAM3 PID2010625已在GPU0恢复常驻，15:51均在等待输入�
 
 首轮备份、发布和逐表核对记录位于 `/data1/tsk/cyanobacteria_mae/annotation-visible-regions-20261118/deploy-20261117T165357Z/`，其中 `deployment.json`、`verification.json` 和 `server.log` 保存结果；`rollback-source.txt` 保存代码恢复入口。回滚后端前先备份最新数据，撤销对应代码并重启，继续使用最新数据库。
 
-本人随后要求进一步精简分割布局，首轮提交 `866516c7292288581e6c7f6b7473d6ba9ec9f0bb` 于01:28快进合入main并静态更新7860，20组隔离浏览器流程通过。随后明确绘图仅留多边形和自由圈选、取消存疑忽略及全图范围入口、合并删除移至分区标题右侧、取消多区批量定级，并优化下拉选中和菜单样式。第二轮提交 `87bf648a86fd201030f650fb12fe0f70e6228ed7` 于01:53快进合入main并静态发布，当时完成与翻页集中在定级区下方。该轮9组交互流程、320—1920宽度菜单补充复核及20项Node区域与草稿检查通过；完整现行交互见[区域编辑器](/semantic/entities/projects/cyanobacteria/annotation/history/segmentation-editor-20261114-21.md#分区显示与直接定级2026-11-18已上线7860)。未写入正式标签或分工，未启动测试GPU推理。取消的多选赋级属于分割编辑器操作，团队按图片均分、转交和收回机制保持。
+本人随后要求进一步精简分割布局，首轮提交 `866516c7292288581e6c7f6b7473d6ba9ec9f0bb` 于01:28快进合入main并静态更新7860，20组隔离浏览器流程通过。随后明确绘图仅留多边形和自由圈选、取消存疑忽略及全图范围入口、合并删除移至分区标题右侧、取消多区批量定级，并优化下拉选中和菜单样式。第二轮提交 `87bf648a86fd201030f650fb12fe0f70e6228ed7` 于01:53快进合入main并静态发布，当时完成与翻页集中在定级区下方。该轮9组交互流程、320—1920宽度菜单补充复核及20项Node区域与草稿检查通过；完整现行交互见[区域编辑器](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/segmentation-editor-20261114-21.md#分区显示与直接定级2026-11-18已上线7860)。未写入正式标签或分工，未启动测试GPU推理。取消的多选赋级属于分割编辑器操作，团队按图片均分、转交和收回机制保持。
 
-03:06发布 `5afe4ad` 修正透明度与列表横向溢出，03:13发布 `f1be004` 移除手动切图栏，03:16发布 `2ad49ae8c0db22bb15f931ea769e7ba7de75bc51`，主按钮按本人要求改为“下一张”，点击仍保存并完成当前图。9组滑条交互、44种布局与原生下拉回退检查通过；导航精简后20项Node检查通过，最终文案及完成流程通过6组管理员/成员和三版本浏览器检查。详细现行行为与证据见[区域编辑器](/semantic/entities/projects/cyanobacteria/annotation/history/segmentation-editor-20261114-21.md#分区显示与直接定级2026-11-18已上线7860)。
+03:06发布 `5afe4ad` 修正透明度与列表横向溢出，03:13发布 `f1be004` 移除手动切图栏，03:16发布 `2ad49ae8c0db22bb15f931ea769e7ba7de75bc51`，主按钮按本人要求改为“下一张”，点击仍保存并完成当前图。9组滑条交互、44种布局与原生下拉回退检查通过；导航精简后20项Node检查通过，最终文案及完成流程通过6组管理员/成员和三版本浏览器检查。详细现行行为与证据见[区域编辑器](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/segmentation-editor-20261114-21.md#分区显示与直接定级2026-11-18已上线7860)。
 
 各次布局修正只变更README与所需静态界面文件，取得原部署与服务锁后发布，正式PID326272、E0 PID326574和SAM3 PID327286保持，健康及匿名权限检查通过；逐文件核对与来源提交相同，luna_annotation未提交内容及未跟踪文件逐字节保持。静态发布未操作数据库，后端继续使用ec607a6；正式登录后的界面未另行验收。最新源码恢复材料在运行根目录的 `static-20261117T191658Z/`，前两轮布局快照 `static-20261117T172824Z/`、`static-20261117T175319Z/` 和本轮中间快照 `static-20261117T190617Z/`、`static-20261117T191355Z/` 保留；最终完成流程证据在 `next-image-final-verification/`，`latest-static-deploy.txt` 指向最新静态发布。撤销对应静态提交即可恢复该轮界面，无需重启模型。任务工作树已回收，主题分支与提交保留，17860隔离服务与转发已关闭。
 
@@ -204,7 +204,7 @@ E0 PID2009349和SAM3 PID2010625已在GPU0恢复常驻，15:51均在等待输入�
 
 继续复用分类 `ReviewStore.save/undo` 与分割 `ReviewStore.save` 的SQLite写事务和修订号校验。版本库新增任务归属与操作者记录，分类关联完整原events；账号库位于Git外的 `datasets/workspace/accounts.sqlite3`，共用登录并支持停用、改密及会话撤销。Gradio原请求令牌与页面会话绑定身份，文件路由限制在图片目录，完整导出通过管理员专用下载接口。草稿和浏览位置按账号隔离，零任务显示空态，v1.0保持只读。技术设计、服务器初始化管理员命令和回滚要求在目标仓库 `docs/annotation-workspace-multiuser.md` 与工作台README中。
 
-协作方式已确定为多人按图片分工，共同完成一套标签。本次实施按数据集、版本、图片分配任务；提问前的建议及本人回答见[判断记录](/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-17--7860-多人标注的协作方式)。
+协作方式已确定为多人按图片分工，共同完成一套标签。本次实施按数据集、版本、图片分配任务；提问前的建议及本人回答见[判断记录](/archive/records/semantic/entities/projects/lifekernel-pre-question-judgments.md#2026-11-17--7860-多人标注的协作方式)。
 
 132项自动化检查通过：工作台31项（含新增9项账号与并发检查）、分类12项、Node草稿及编辑20项、CPU回归69项；4项GPU测试按约定排除。Ruff和JS语法检查通过。隔离Chrome与R740合成数据17860实例完成9组浏览器验收，覆盖页面创建账号、两种分配、稀疏编号、陈旧页面保存和撤销、重分配后拒绝旧保存并保留草稿、导出权限、换号、手机界面和管理员移交；重启隔离实例后角色、任务和标签保持，页面无脚本错误。设计独立复审通过，结论覆盖设计。
 

@@ -103,4 +103,4 @@ OKF 根路径：[论文摘要](/sources/papers/example.md)
 
 若未来主要使用统一的 Wiki 查看器，并需要让页面独立搬迁时尽量少改出链，可重新评估以 Wiki 根路径作为正文默认。届时需要同时适配来源校验、迁移脚本，以及查看器的 Wiki 根映射；用真实的阅读、点击和移动场景比较收益。
 
-目录分类、接收材料与归档的现行入口见 [Wiki 组织与 ingest 流程](/semantic/entities/projects/lifekernel/wiki-organization-ingest.md)。
+目录分类、接收材料与归档的现行入口见 [Wiki 组织与 ingest 流程](/archive/records/semantic/entities/projects/lifekernel/wiki-organization-ingest.md)。

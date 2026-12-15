@@ -271,7 +271,7 @@ PR交付后确认任务工作树无未交付修改、运行进程或容器挂载
 
 上述测试未执行负载压测或真实模型调用。部署应覆盖共用该PG会话数据的全部API worker，否则旧实例仍会运行扫描器；还应统一Redis实例、逻辑库及key前缀。重启不消费历史queued；异常旧run先确认执行器及工具停止、完成领域清理，再显式恢复。
 
-本轮没有推进后端独立Wiki维护游标；读取时仍停在2026-09-08的`3549a41dca25f2534272f905ef86c9952d4e9cd7`。该维护流程于2026-11-06[退役](/semantic/entities/projects/lifekernel/wiki-retrieval-runtime.md#datgs-开发者-wiki-维护退役)。
+本轮没有推进后端独立Wiki维护游标；读取时仍停在2026-09-08的`3549a41dca25f2534272f905ef86c9952d4e9cd7`。该维护流程于2026-11-06[退役](/archive/records/semantic/entities/projects/lifekernel/wiki-retrieval-runtime.md#datgs-开发者-wiki-维护退役)。
 
 ## 11. 2026-11-04部署5006
 

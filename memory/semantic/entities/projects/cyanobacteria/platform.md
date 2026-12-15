@@ -15,7 +15,7 @@ generated:
 sources:
 - resource: /archive/records/semantic/entities/projects/cyanobacteria/platform.md
   title: 蓝藻业务平台与师兄历史交付（重写前全文）
-- resource: "/semantic/entities/projects/cyanobacteria/delivery/advisor-report-20261009.md"
+- resource: "/episodic/2026/10/09/cyanobacteria-advisor-report-20261009.md"
   title: "蓝藻分割项目进度汇报"
 ---
 
@@ -37,6 +37,6 @@ MLflow 3.10.1使用独立SQLite和本地只读制品。`cb-seg-binary-mae`和`cb
 
 外部MesaMQ尚待联调，少坤要求保留Redis。v3文档用具名角点和经纬度对象，旧代码用数组。首版建议只推正式二值结果，用有效图和缺EXIF图核对成功、失败及消费确认。六类掩膜和分割模型标识尚缺协议定义。
 
-延伸阅读　[蓝藻业务平台协作启动会（2026-12-07）](/semantic/entities/projects/cyanobacteria/delivery/platform-kickoff-20261207.md) · [蓝藻水华视觉识别项目总览](/semantic/entities/projects/cyanobacteria-water-bloom-vision.md) · [蓝藻项目交付与导师汇报](/semantic/entities/projects/cyanobacteria/delivery-and-report.md) · [汤少坤与导师的开题及蓝藻项目交付沟通](/semantic/entities/projects/cyanobacteria/delivery/proposal-and-delivery-meeting.md)
+延伸阅读　[蓝藻业务平台协作启动会（2026-12-07）](/episodic/2026/12/07/cyanobacteria-platform-kickoff-20261207.md) · [蓝藻水华视觉识别项目总览](/semantic/entities/projects/cyanobacteria-water-bloom-vision.md) · [蓝藻项目交付与导师汇报](/semantic/entities/projects/cyanobacteria/delivery-and-report.md) · [汤少坤与导师的开题及蓝藻项目交付沟通](/semantic/entities/projects/cyanobacteria/delivery/proposal-and-delivery-meeting.md)
 
 [《蓝藻业务平台与师兄历史交付》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/platform.md)
