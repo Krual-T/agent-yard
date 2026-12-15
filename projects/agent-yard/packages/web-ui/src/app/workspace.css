@@ -338,8 +338,6 @@ input.yard-source-chat-title { border: 1px solid var(--color-ring, var(--color-b
 .yard-feishu-avatar-button[aria-expanded="true"] { background: var(--color-background-primary-ghost-hover); }
 .yard-feishu-face { display: grid; place-items: center; flex: none; width: 27px; height: 27px; overflow: hidden; border-radius: 50%; background: color-mix(in srgb, var(--app-color-text-accent) 14%, var(--color-surface)); color: var(--app-color-text-accent); font-size: 13px; font-weight: 650; }
 .yard-feishu-face img { width: 100%; height: 100%; object-fit: cover; }
-.yard-feishu-avatar-badge { display: grid; place-items: center; position: absolute; right: 2px; bottom: 2px; width: 13px; height: 13px; border: 1px solid var(--color-surface); border-radius: 50%; color: var(--color-surface); background: var(--app-color-text-accent); }
-.yard-feishu-avatar-button[data-feishu-reconnect] .yard-feishu-avatar-badge { background: var(--color-text-secondary); }
 .yard-feishu-account-popover button { display: flex; align-items: center; gap: 7px; width: 100%; min-height: 32px; padding: 4px 8px; border-radius: 8px; text-align: start; }
 .yard-feishu-account-popover button:is(:hover,:focus-visible) { background: var(--color-background-primary-ghost-hover); }
 .yard-feishu-identity { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 6px 8px 8px; overflow-wrap: anywhere; }
@@ -1027,9 +1025,9 @@ button.yard-source-turn-activity-toggle:focus-visible { outline: 2px solid var(-
 
 .yard-source-right-controls { position: absolute; z-index: 31; inset: 0 8px auto auto; height: 46px; display: flex; align-items: center; gap: 6px; }
 .yard-source-right-controls button, .yard-source-sidechat-tabbar button,
-.yard-source-home-side-toggle, .yard-source-home-side-exit { flex: none; width: 28px; height: 28px; display: grid; place-content: center; border-radius: 12.5px; color: var(--yard-workspace-muted); }
+.yard-source-home-side-toggle { flex: none; width: 28px; height: 28px; display: grid; place-content: center; border-radius: 8px; color: var(--yard-workspace-muted); }
 .yard-source-right-controls button:hover, .yard-source-right-controls button[aria-expanded="true"], .yard-source-sidechat-tabbar button:hover,
-.yard-source-home-side-toggle:not(:disabled):hover, .yard-source-home-side-toggle[aria-pressed="true"], .yard-source-home-side-exit:hover { background: var(--color-background-primary-ghost-hover); color: var(--color-text-primary); }
+.yard-source-home-side-toggle:not(:disabled):hover, .yard-source-home-side-toggle[aria-pressed="true"] { background: var(--color-background-primary-ghost-hover); color: var(--color-text-primary); }
 .yard-source-right-controls > button:first-child { position: relative; }
 .yard-source-right-controls > button:first-child::before {
   content: ""; position: absolute; pointer-events: none; inset-inline-start: -10px; top: 50%;
@@ -1037,22 +1035,12 @@ button.yard-source-turn-activity-toggle:focus-visible { outline: 2px solid var(-
 }
 .yard-source-home-side-toggle { position: absolute; z-index: 32; inset: 9px 8px auto auto; }
 .yard-source-home-side-toggle:disabled { opacity: .4; }
-.yard-source-workspace:has(> .yard-source-home-side:not([hidden])) > .yard-source-main { visibility: hidden; }
-.yard-source-home-side { position: absolute; inset: 0; z-index: 29; display: flex; flex-direction: column; min-width: 0; background: var(--color-surface); }
+.yard-source-home-side { display: flex; flex-direction: column; width: min(44%, 640px); min-width: 320px; border-inline-start: 1px solid var(--color-border); background: var(--color-surface); }
 .yard-source-home-side[hidden] { display: none; }
-.yard-source-home-side > header { display: flex; flex: none; align-items: center; height: 46px; padding-inline: 8px 82px; gap: 4px; border-block-end: 1px solid var(--color-border); }
-.yard-source-home-side-exit { margin-inline-start: auto; }
-.yard-source-home-side-tab { display: flex; width: min(238px, 100%); min-width: 0; flex: 0 1 238px; height: 32px; align-items: center; padding: 0 4px 0 10px; border: 1px solid var(--color-border); border-radius: 8px; font-size: var(--text-sm); }
-.yard-source-home-side-tab > [role="tablist"] { flex: 1; min-width: 0; }
-.yard-source-home-side-tab [role="tab"] { display: flex; align-items: center; gap: 6px; width: 100%; }
-.yard-source-home-side-tab [role="tab"] svg { flex: none; }
-.yard-source-home-side-tab [role="tab"] span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.yard-source-home-side-tab > button { flex: none; width: 24px; height: 24px; display: grid; place-content: center; border-radius: 6px; color: var(--color-text-tertiary); }
-.yard-source-home-side-tab > button:hover { background: var(--color-background-primary-ghost-hover); }
-.yard-source-home-side > .yard-source-terminal { flex: 1; height: auto; margin: 0; border: 0; }
-@container workspace (width < 240px) {
-  .yard-source-home-side > header { padding-inline-end: 74px; }
-  .yard-source-home-side-exit { display: none; }
+.yard-source-home-side > header { display: flex; align-items: center; flex: none; height: 46px; padding-inline: 16px; font-size: var(--text-sm); }
+.yard-source-home-side > .yard-file-browser { flex: 1; min-height: 0; }
+@container workspace (width < 720px) {
+  .yard-source-home-side { position: absolute; inset: 0; z-index: 29; width: 100%; min-width: 0; }
 }
 .yard-source-terminal { display: flex; flex: none; flex-direction: column; min-width: 0; height: min(35dvh, 300px); margin-block-start: 8px; border-block-start: 1px solid var(--color-border); }
 .yard-source-terminal[hidden] { display: none; }

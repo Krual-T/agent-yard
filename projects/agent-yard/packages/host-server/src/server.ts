@@ -1,3 +1,4 @@
+import { providerBalance } from './codex/provider-balance.ts';
 import { LiveReplies } from './transport/live-replies.ts';
 import { createNetwork } from './infrastructure/network.ts';
 import { createServer as createInstanceLock } from 'node:net';
@@ -503,6 +504,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
   reconnectControl.unref();
 
   const services = {
+    readBalance: () => providerBalance(codexHome, network.route('usage')),
     publicOrigin, embeddingOrigins, port, documentHost, feishuConfiguration,
     mime, sandboxHtml, notifications, documentOrigin, feishu,
     network, codeup, files, httpRequests, options, snapshotBody,

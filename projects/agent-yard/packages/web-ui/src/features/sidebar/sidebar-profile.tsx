@@ -124,9 +124,20 @@ export function SidebarProfile({ navigate }: { navigate(route: string): void }) 
     [snapshot.primary, snapshot.secondary]).filter(validWindow);
   const limiting = windows.sort((a, b) => b.usedPercent - a.usedPercent)[0];
   const percent = limiting ? remaining(limiting) : undefined;
+  const [balance, setBalance] = React.useState<string>();
+  React.useEffect(() => {
+    if (limiting || usage.loading || !showProfile) return;
+    const controller = new AbortController();
+    void fetch('/api/yard/provider-balance', { signal: controller.signal })
+      .then(response => response.json())
+      .then(value => {
+        if (!controller.signal.aborted) setBalance(value ? ('Balance · ' + value.amount.toFixed(2) + ' ' + value.unit).trim() : 'Usage unavailable');
+      }).catch(() => { if (!controller.signal.aborted) setBalance('Usage unavailable'); });
+    return () => controller.abort();
+  }, [!!limiting, usage.loading, showProfile]);
   const description = limiting ? rateLimitLabel(limiting.windowDurationMins) + ' · ' + Math.round(percent!) + '% remaining'
-    : usage.loading ? 'Loading usage' : 'Usage unavailable';
-  const tooltip = label + ' · ' + description;
+    : balance ?? (showProfile || usage.loading ? 'Loading usage' : 'View usage');
+  const tooltip = ['Settings', label === 'Settings' ? '' : label, description].filter(Boolean).join(' · ');
   return <footer className="yard-source-profile">
     <div className="yard-source-profile-row">
     <button ref={trigger} type="button" className="yard-source-profile-trigger sidebar-item hover:bg-primary-ghost-hover"
@@ -138,13 +149,13 @@ export function SidebarProfile({ navigate }: { navigate(route: string): void }) 
         menu.style.bottom = (innerHeight - bounds.top + 7) + 'px';
         menu.style.width = '288px';
       }}>
-      <svg className="yard-quota" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <circle cx="12" cy="12" r="9" stroke="currentColor" opacity={limiting ? .18 : .6}
-          strokeWidth="2.5" strokeDasharray={limiting ? undefined : '3 3'} />
-        {percent !== undefined && <circle cx="12" cy="12" r="9" pathLength="100" transform="rotate(-90 12 12)"
+      <svg className="yard-quota" width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="11" stroke="currentColor" opacity={.32} strokeWidth="1.4" />
+        {percent !== undefined && <circle cx="12" cy="12" r="11" pathLength="100" transform="rotate(-90 12 12)"
           stroke={percent <= 10 ? 'var(--color-text-danger, #dc563e)' : 'currentColor'}
-          strokeWidth="2.5" strokeDasharray={percent + ' 100'} />}
+          strokeWidth="1.4" strokeDasharray={percent + ' 100'} />}
       </svg>
+      <Settings size={15} aria-hidden="true" />
     </button>
     <FeishuSidebarAccount navigate={navigate} />
     </div>

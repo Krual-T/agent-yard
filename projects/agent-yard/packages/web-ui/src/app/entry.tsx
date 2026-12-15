@@ -25,7 +25,7 @@ import { ThreadNameEditor, ThreadTitle } from '../features/sidebar/thread-title.
 import { copyChat } from '../features/sidebar/thread-copy.ts';
 import { isInputRequest, useTurnRequests } from '../features/tools/turn-requests.tsx';
 import { TerminalPanel, type WorkspaceTerminalSession } from '../features/terminal/terminal-panel.tsx';
-import { HomeTerminal } from '../features/terminal/home-terminal.tsx';
+import { HomeFiles } from '../features/files/home-files.tsx';
 import { Sidebar, type ArchiveTarget, type RemoteSidebar } from '../features/sidebar/sidebar.tsx';
 import { FeishuConnectionProvider } from '../features/integrations/feishu/feishu-connection.tsx';
 import { CodeupConnectionProvider } from '../features/integrations/codeup/codeup-connection.tsx';
@@ -711,7 +711,7 @@ function App() {
         {[...terminalSessions].map(([key, session]) => <TerminalPanel key={session.sessionId} session={session} visible={key === terminalKey}
           close={() => setTerminalSessions(previous => { const next = new Map(previous); next.delete(key); return next; })} />)}
       </main>
-      <HomeTerminal scope={id ? undefined : terminalKey} projectId={projectId} hostId={homeHostId} ready={homeDestinationKnown} />
+      <HomeFiles key={terminalKey} scope={id ? undefined : terminalKey} projectId={projectId} hostId={homeHostId} ready={homeDestinationKnown} />
       {id && <ConversationPanels key={route} ref={panels} parentId={id} hostId={hostId} title={title} workspace={workspace} cwd={page?.thread?.cwd} turns={page?.turns} stream={stream}
         subagents={subagents} openDocument={file => tabs.open(route!, hostId, page?.thread?.cwd, file)}
         attachSource={() => composer.current?.openAttachmentPicker()}
