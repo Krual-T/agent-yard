@@ -93,7 +93,10 @@ async function verifySource(page: Page) {
     .locator('[data-app-action-sidebar-thread-row]');
   const transcript = page.getByRole('region', { name: 'Conversation' });
   const activeRoute = () => new URL(page.url()).searchParams.get('initialRoute') ?? new URL(page.url()).pathname;
-  const newChat = () => page.getByRole('button', { name: 'New chat', exact: true }).click();
+  const newChat = async () => {
+    await page.locator('[data-app-action-sidebar-project-row]').filter({ hasText: 'New chat project' }).hover();
+    await page.getByRole('button', { name: 'Start new chat in New chat project' }).click();
+  };
   const previousChat = () => page.locator('[data-app-action-sidebar-thread-row]').getByText('Previous chat', { exact: true }).first().click();
   const waitForPrevious = () => transcript.getByText('Previous conversation response', { exact: true }).waitFor();
   await page.goto(app.url + previous, { waitUntil: 'commit' });
@@ -112,6 +115,18 @@ async function verifySource(page: Page) {
 
   await page.locator('[data-app-action-sidebar-project-row]').filter({ hasText: 'New chat project' }).hover();
   await page.getByRole('button', { name: 'Start new chat in New chat project' }).click();
+  const toggle = page.getByRole('button', { name: 'Toggle side panel' });
+  await editor.fill('Draft before opening files');
+  await toggle.click();
+  await page.locator('.yard-source-home-side .yard-file-browser').waitFor();
+  assert.equal(await page.locator('.yard-source-terminal:visible').count(), 0);
+  await toggle.click();
+  assert.equal(await editor.textContent(), 'Draft before opening files');
+  await page.route('**/api/yard/provider-balance', route => route.fulfill({ json: { amount: 42.5, unit: 'USD' } }));
+  await page.locator('.yard-source-profile-trigger').click();
+  await page.getByText('Balance · 42.50 USD', { exact: true }).waitFor({ timeout: 5000 });
+  await page.getByRole('menuitem', { name: /^Settings/ }).waitFor();
+  await page.keyboard.press('Escape');
   const prompt = 'First message sent before switching chats';
   const nextDraft = 'Unsent draft typed during the first send';
   const send = await startSend(prompt);

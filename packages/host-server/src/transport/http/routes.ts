@@ -21,7 +21,7 @@ import type { HostServices } from '../../server.ts';
 type Dependencies = Pick<HostServices,
   'dataDir' | 'publicOrigin' | 'embeddingOrigins' | 'port' | 'documentHost' | 'feishuConfiguration' |
   'mime' | 'sandboxHtml' | 'notifications' | 'documentOrigin' | 'feishu' |
-  'network' | 'codeup' | 'files' | 'httpRequests' | 'options' | 'snapshotBody' |
+  'readBalance' | 'network' | 'codeup' | 'files' | 'httpRequests' | 'options' | 'snapshotBody' |
   'snapshotTag' | 'acceptsGzip' | 'compressedSnapshot' | 'control' | 'workspace' |
   'clients' | 'serverVersion' | 'automations' | 'catalog' | 'chromeClients' |
   'fileConnections' | 'configurationSnapshot' | 'unsupported' | 'sourceStyle' | 'compressedSourceStyle' |
@@ -32,7 +32,7 @@ type Dependencies = Pick<HostServices,
 export function createHttpServer({
   dataDir, publicOrigin, embeddingOrigins, port, documentHost, feishuConfiguration,
   mime, sandboxHtml, notifications, documentOrigin, feishu,
-  network, codeup, files, httpRequests, options, snapshotBody,
+  readBalance, network, codeup, files, httpRequests, options, snapshotBody,
   snapshotTag, acceptsGzip, compressedSnapshot, control, workspace,
   clients, serverVersion, automations, catalog, chromeClients,
   fileConnections, configurationSnapshot, unsupported, sourceStyle, compressedSourceStyle,
@@ -89,6 +89,11 @@ export function createHttpServer({
       let path = decodeURIComponent(url.pathname);
       const pageRoute = path !== '/api' && !path.startsWith('/api/') && !extname(path);
       if (!allowed(request, false, pageRoute)) { response.writeHead(403); response.end(); return; }
+      if (path === '/api/yard/provider-balance' && request.method === 'GET') {
+        response.setHeader('Content-Type', mime['.json']);
+        response.end(JSON.stringify(await readBalance()));
+        return;
+      }
       if (path === '/api/yard/update-proxy' || path === '/api/yard/network') {
         const services = path === '/api/yard/network';
         response.setHeader('Cache-Control', 'no-store');

@@ -124,7 +124,6 @@ export function FeishuSidebarAccount({ navigate }: { navigate(route: string): vo
         menu.current.style.width = '288px';
       }}>
       <FeishuAvatar key={account.name} account={account} />
-      <span className="yard-feishu-avatar-badge" aria-hidden="true"><Link size={8} /></span>
     </button>
     <div ref={menu} id={id} className="yard-source-profile-menu yard-feishu-account-popover bg-surface-elevated-secondary/90 backdrop-blur-sm"
       popover="auto" role="group" aria-label="Feishu account" onToggle={event => setOpen(event.newState === 'open')}>

@@ -1,3 +1,7 @@
+## agent-yard/v0.18.0
+
+- feat(workspace): open project files from home and combine provider balance with settings
+
 ## agent-yard/v0.17.1
 
 - fix(yard): group reply annotations in a composer pill and use a segmented selection menu
