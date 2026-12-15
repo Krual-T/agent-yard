@@ -1,4 +1,4 @@
-import { Download, FileText, LoaderCircle, Paperclip, RotateCw, Undo2, X } from 'lucide-react';
+import { ChevronRight, Download, ScanText, LoaderCircle, Paperclip, RotateCw, X } from 'lucide-react';
 import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
 import { lazy, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type RefObject } from 'react';
 import { pastedTextRestoreLimit, type PastedText, type PromptAttachment } from './composer-input.ts';
@@ -172,24 +172,23 @@ function PastedTextAttachment({ name, file, text, error, retry, remove, restore,
 }) {
   const [restoring, setRestoring] = useState(false);
   const [failure, setFailure] = useState<string>();
-  return <div className="yard-source-attachment yard-source-pasted-text" data-pasted-text-attachment="">
-    <div className="yard-source-attachment-surface bg-surface-secondary rounded-2xl">
-      <div className="yard-source-pasted-text-preview" dir="auto">{text.preview || <FileText size={24} aria-hidden="true" />}</div>
-      <div className="yard-source-pasted-text-info">
-        <FileText size={12} aria-hidden="true" /><span>{name}</span>
-        {text.characterCount !== undefined && <span>{text.characterCount.toLocaleString()} characters</span>}
-      </div>
+  const preview = text.preview?.trim() || 'Pasted text';
+  const detail = text.characterCount == null ? preview : preview + '\n' + text.characterCount.toLocaleString() + ' characters';
+  return <div className="yard-source-attachment yard-source-pasted-text" data-pasted-text-attachment="" title={detail}>
+    <div className="yard-source-pasted-text-card">
+      <span className="yard-source-pasted-text-icon"><ScanText size={22} strokeWidth={1.6} aria-hidden="true" /></span>
+      <div className="yard-source-pasted-text-preview" dir="auto">{preview.split(/\r?\n/, 1)[0]}</div>
       {file && <a className="yard-source-attachment-download" href={attachmentUrl(hostId, file.path, true, name)} download={name} aria-label={name} />}
       <div className="yard-source-pasted-text-actions">
         {error ? <button type="button" title={error} aria-label={'Retry upload ' + name} onClick={retry}>
-          <RotateCw size={12} aria-hidden="true" />Retry upload</button> : !file && <LoaderCircle size={12} role="status" aria-label="Uploading" />}
-        {restore && <button type="button" disabled={restoring || (text.characterCount ?? 0) > pastedTextRestoreLimit}
+          <RotateCw size={12} aria-hidden="true" />Retry upload</button> : !file && <span role="status">Adding pasted text…</span>}
+        {restore && (file || error) && <button type="button" disabled={restoring || (text.characterCount ?? 0) > pastedTextRestoreLimit}
           title={(text.characterCount ?? 0) > pastedTextRestoreLimit ? 'Only text up to 25,000 characters can be moved to the composer' : undefined}
           aria-label={'Move ' + name + ' to composer'} onClick={() => {
             setRestoring(true); setFailure(undefined);
             void restore().catch(error => setFailure(error instanceof Error ? error.message : String(error)))
               .finally(() => setRestoring(false));
-          }}><Undo2 size={12} aria-hidden="true" />Move to composer</button>}
+          }}><span>Show in text field</span><ChevronRight size={14} aria-hidden="true" /></button>}
       </div>
     </div>
     {remove && <button type="button" className="yard-source-attachment-remove" aria-label={'Remove ' + name} onClick={remove}>
