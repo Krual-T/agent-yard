@@ -98,23 +98,26 @@ class MnemeTest(unittest.TestCase):
             async with stdio_client(params) as streams, ClientSession(*streams) as session:
                 await session.initialize()
                 result = await session.list_tools()
-                self.assertEqual({tool.name for tool in result.tools}, {"search", "read_page", "backlinks"})
+                self.assertEqual(
+                    {tool.name for tool in result.tools},
+                    {"mneme_search", "mneme_read_page", "mneme_backlinks"},
+                )
                 self.assertTrue(all(tool.annotations.readOnlyHint for tool in result.tools))
-                q = await session.call_tool("search", {"query": "南网环境"})
+                q = await session.call_tool("mneme_search", {"query": "南网环境"})
                 hits = q.structuredContent["results"]
                 self.assertEqual([h["title"] for h in hits], ["南网环境", "会议"])
-                q = await session.call_tool("search", {"query": "南网环境", "scope": "semantic"})
+                q = await session.call_tool("mneme_search", {"query": "南网环境", "scope": "semantic"})
                 self.assertEqual(q.structuredContent["results"], hits[:1])
-                drafts = await session.call_tool("search", {"query": "南网环境", "include_draft": True})
+                drafts = await session.call_tool("mneme_search", {"query": "南网环境", "include_draft": True})
                 self.assertIn("draft", [r["status"] for r in drafts.structuredContent["results"]])
                 args = {"path": hits[0]["path"]}
-                text = await session.call_tool("read_page", args)
+                text = await session.call_tool("mneme_read_page", args)
                 self.assertIn("title: 南网环境", text.structuredContent["content"])
-                refs = await session.call_tool("backlinks", args)
+                refs = await session.call_tool("mneme_backlinks", args)
                 self.assertEqual(len(refs.structuredContent["links"]), 2)
-                bad = await session.call_tool("read_page", {"path": "/%2e%2e/unknown.md"})
+                bad = await session.call_tool("mneme_read_page", {"path": "/%2e%2e/unknown.md"})
                 self.assertTrue(bad.isError)
-                old = await session.call_tool("search", {"query": "南网环境", "scope": "archive"})
+                old = await session.call_tool("mneme_search", {"query": "南网环境", "scope": "archive"})
                 self.assertEqual(old.structuredContent["results"][0]["path"], "/archive/old.md")
         asyncio.run(run())
 
@@ -188,18 +191,23 @@ class MnemeTest(unittest.TestCase):
                         stdio_client(b) as reader, ClientSession(*reader) as second):
                 await first.initialize()
                 await second.initialize()
+                tools = await first.list_tools()
+                self.assertEqual(
+                    {tool.name for tool in tools.tools},
+                    {"mneme_search", "mneme_read_page", "mneme_backlinks", "mneme_save_pages"},
+                )
                 path = "/semantic/meeting.md"
                 edit = dict(path=path, expected=None, content="---\ntype: Meeting\ntitle: 答辩安排\ndescription: 周三\n---\n")
-                result = await first.call_tool("save_pages", {"edits": [edit]})
+                result = await first.call_tool("mneme_save_pages", {"edits": [edit]})
                 self.assertFalse(result.isError, result.content)
-                data = await second.call_tool("read_page", {"path": path})
+                data = await second.call_tool("mneme_read_page", {"path": path})
                 edit["content"] = edit["content"].replace("周三", "周五")
-                conflict = await first.call_tool("save_pages", {"edits": [edit]})
+                conflict = await first.call_tool("mneme_save_pages", {"edits": [edit]})
                 self.assertTrue(conflict.isError)
                 edit["expected"] = data.structuredContent["revision"]
-                result = await first.call_tool("save_pages", {"edits": [edit]})
+                result = await first.call_tool("mneme_save_pages", {"edits": [edit]})
                 self.assertFalse(result.isError, result.content)
-                data = await second.call_tool("search", {"query": "答辩安排"})
+                data = await second.call_tool("mneme_search", {"query": "答辩安排"})
                 self.assertEqual(data.structuredContent["results"][0]["description"], "周五")
         asyncio.run(run())
 

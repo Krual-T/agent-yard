@@ -23,8 +23,8 @@ def make_server(root: Path, *, writable: bool = False):
             raise ValueError("bundle location or format changed")
 
     @server.tool(annotations=read_only)
-    def search(query: str, limit: int = 3, include_draft: bool = False,
-               scope: Literal["current", "semantic", "episodic", "archive"] = "current") -> dict[str, Any]:
+    def mneme_search(query: str, limit: int = 3, include_draft: bool = False,
+                     scope: Literal["current", "semantic", "episodic", "archive"] = "current") -> dict[str, Any]:
         """Search current memories. Use include_draft for duplicate checks and archive for past evidence."""
         check_root()
         if not query.strip() or not 1 <= limit <= 20:
@@ -40,7 +40,7 @@ def make_server(root: Path, *, writable: bool = False):
         return {"results": hits, "warnings": result["warnings"]}
 
     @server.tool(annotations=read_only)
-    def read_page(path: str, level: Literal["l0", "l1", "l2"] = "l2") -> dict[str, Any]:
+    def mneme_read_page(path: str, level: Literal["l0", "l1", "l2"] = "l2") -> dict[str, Any]:
         """Read one concept by bundle path, including historical evidence. l2 returns the original page."""
         check_root()
         result = core.get_document(root, path, level)
@@ -48,7 +48,7 @@ def make_server(root: Path, *, writable: bool = False):
         return result
 
     @server.tool(annotations=read_only)
-    def backlinks(path: str) -> dict[str, Any]:
+    def mneme_backlinks(path: str) -> dict[str, Any]:
         """List incoming references from concepts across this bundle, including historical pages."""
         check_root()
         return core.backlinks(root, path)
@@ -58,8 +58,8 @@ def make_server(root: Path, *, writable: bool = False):
         changes.recover(root)
 
         @server.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, openWorldHint=False))
-        def save_pages(edits: list[changes.PageEdit]) -> dict[str, Any]:
-            """Save complete pages together. Use the read_page revision as expected, null to create."""
+        def mneme_save_pages(edits: list[changes.PageEdit]) -> dict[str, Any]:
+            """Save complete pages together. Use the mneme_read_page revision as expected, null to create."""
             check_root()
             return changes.save_pages(root, edits)
 

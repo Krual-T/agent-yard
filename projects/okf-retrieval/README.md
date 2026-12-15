@@ -83,16 +83,16 @@ command = "/path/to/okf-retrieval/.venv/bin/mneme-mcp"
 args = ["--root", "/path/to/memory"]
 ```
 
-- `search(query, limit=3, scope="current", include_draft=false)` returns summaries
+- `mneme_search(query, limit=3, scope="current", include_draft=false)` returns summaries
   of fresh stable concepts in both spaces. Use a single space as scope or
   choose `archive` for historical results. Include drafts for duplicate checks.
-- `read_page(path, level="l2")` returns the original concept and its SHA-256
-  revision. Call with the encoded path returned by search, including the
+- `mneme_read_page(path, level="l2")` returns the original concept and its SHA-256
+  revision. Call with the encoded path returned by `mneme_search`, including the
   leading slash. Read old paths explicitly to inspect replacement notices.
-- `backlinks(path)` reports incoming references from concept bodies and OKF path
+- `mneme_backlinks(path)` reports incoming references from concept bodies and OKF path
   fields. Body line numbers start after the frontmatter and identify the block.
   Index pages, logs, external links and literal examples aren't graph edges.
-- Append `--writable` to enable `save_pages(edits)` only in a trusted local sample.
+- Append `--writable` to enable `mneme_save_pages(edits)` only in a trusted local sample.
   Each edit contains a bundle-absolute `path`, full Markdown `content`, and
   `expected` equal to the last read revision or null for creation. After a
   conflict, read the affected pages again. Retrying identical content is safe.
