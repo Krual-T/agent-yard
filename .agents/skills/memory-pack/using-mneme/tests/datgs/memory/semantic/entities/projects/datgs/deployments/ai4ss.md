@@ -9,4 +9,4 @@ sources:
 
 # AI4SS 开发机联调 5000 和 5006
 
-11 月 25 日曾记录前端 5000 和 API 5006 的运行版本。当前服务位置和可用性需重查[开发机](/semantic/entities/devices/fayu-dev-tsk.md)。源码 HEAD 不足以确定部署版本。
+11 月 25 日曾记录前端 5000 和 API 5006 的运行版本。当前服务位置和可用性需重查[开发机](/semantic/entities/devices/host-7ln58z.md)。源码 HEAD 不足以确定部署版本。

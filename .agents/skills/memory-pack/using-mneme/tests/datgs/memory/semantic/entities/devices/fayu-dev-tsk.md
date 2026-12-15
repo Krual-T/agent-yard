@@ -1,11 +1,7 @@
 ---
 type: Device
-title: DATGS 开发机 fayu-dev-tsk
-description: 用 tsk 账号访问开发工作区。
-sources:
-  - resource: /episodic/2026/12/15/datgs.md
+title: fayu-dev-tsk 旧入口
+description: 该路径已迁至法雨北京主机。SSH 别名仍可用于访问。
+status: deprecated
+superseded_by: /semantic/entities/devices/host-7ln58z.md
 ---
-
-# DATGS 开发机 fayu-dev-tsk
-
-工作区 /home/tsk/projects/datgs 包含两个 Git 根。本机 remotes/fayu-dev-tsk/datgs 为挂载入口。先读工作区与目标仓库的 AGENTS.md。

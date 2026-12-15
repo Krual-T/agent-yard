@@ -8,6 +8,6 @@ sources:
 
 # 南网后端开发
 
-[开发机](/semantic/entities/devices/fayu-dev-tsk.md)上的[后端副本](/semantic/entities/repositories/datgs-backend/fayu.md)仍有 nanwang/develop 分支。先核对最新目标分支和可复用工作树。缺少可用目标时暂停写入，按任务授权准备新树。普通 develop 和归档目录均不作替代。
+[开发机](/semantic/entities/devices/host-7ln58z.md)上的[后端副本](/semantic/entities/repositories/datgs-backend/fayu.md)仍有 nanwang/develop 分支。先核对最新目标分支和可复用工作树。缺少可用目标时暂停写入，按任务授权准备新树。普通 develop 和归档目录均不作替代。
 
 [旧工作树的来历与回收](/archive/datgs/nanwang-develop.md) · [运行服务](/semantic/entities/projects/datgs/deployments/policy.md)
