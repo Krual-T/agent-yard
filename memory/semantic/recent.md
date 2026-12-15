@@ -10,6 +10,7 @@ status: stable
 以下为 2026-12-15 从原近期入口接续的线索。
 
 <!-- memory-recent:start -->
+- [Mneme](/semantic/entities/projects/mneme.md) — 2026-12-15 起在 memory/ 维护记忆，旧 Wiki 保留作历史回查。
 - [蓝藻项目交付与导师汇报](/semantic/entities/projects/cyanobacteria/delivery-and-report.md) — 本人与导师录音中的二值验收口径、面积算法与API优先顺序；连接开题待办和历史汇报
 - [蓝藻分割研究](/semantic/entities/projects/cyanobacteria/segmentation.md) — 三强Hard五折运行至Fold2；Fold1五级42.26%、较DINO高0.78点，暗光零选YOLO；原图单模型最高仍DINO60.61%
 - [蓝藻分类研究](/semantic/entities/projects/cyanobacteria/classification/overview.md) — 五级分类当前结论；连接标签版本、原图损失对照、NIMA专家与路由，旧形态分类独立回查
