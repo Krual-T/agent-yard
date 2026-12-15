@@ -1,0 +1,5 @@
+interface:
+  display_name: "旧 Wiki 历史回查"
+  short_description: "回查迁移前原文，现行记忆由 Mneme 维护"
+policy:
+  allow_implicit_invocation: false
