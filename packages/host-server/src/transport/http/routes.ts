@@ -301,9 +301,11 @@ export function createHttpServer({
           response.end(`<!doctype html><meta charset="utf-8"><style>body{margin:0;height:100vh;display:flex;flex-direction:column;background:#eee;font:14px system-ui}
       main{overflow:auto;flex:1;min-height:0}nav:not(:empty){padding:6px;overflow:auto;white-space:nowrap}
       button{background:white;border:1px solid #ddd;border-radius:6px;padding:6px;margin:2px}
-      table{border-collapse:collapse;background:white}td{padding:5px 10px;border:1px solid #ddd;white-space:pre}
-      tr:first-child{position:sticky;top:0;background:#f8f8f8;font-weight:600}
-      .docx-wrapper{padding:10px!important}</style><nav aria-label="Table of contents"></nav><main></main>
+      main>table{border-collapse:collapse;background:white}main>table td{padding:5px 10px;border:1px solid #ddd;white-space:pre}
+      main>table tr:first-child{position:sticky;top:0;background:#f8f8f8;font-weight:600}
+      main>.docx-wrapper{padding:48px 24px 24px;gap:14px;background:#fafafa;min-width:100%;width:max-content;box-sizing:border-box}
+      main:has(>.docx-wrapper){border-left:1px solid #0001;background:#fafafa;font:430 16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+      main>.docx-wrapper>section.docx{margin:0;border:1px solid transparent;background:white;box-shadow:0 4px 16px #0000000d;overflow:hidden}</style><nav aria-label="Table of contents"></nav><main></main>
       <script>${script}</script>`);
           return;
         }

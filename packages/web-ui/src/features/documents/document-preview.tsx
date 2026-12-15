@@ -1,5 +1,5 @@
 import './office-editor.css';
-import { useRef, useCallback, useEffect, useState } from 'react';
+import { useLayoutEffect, useRef, useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { outputFileUrl, type OutputFile } from '../outputs/output-types.ts';
 import { downloadWorkspaceBytes } from './save-workspace-file.ts';
@@ -66,6 +66,7 @@ declare const __yardPdfReader: string;
 declare const __yardPdfWorker: string;
 function Reader({ context }: { context: DocumentPreviewContext }) {
   const [failed, setFailed] = useState(false);
+  const [wordZoom, setWordZoom] = useState('fit');
   const frame = useRef<HTMLIFrameElement>(null);
   const extension = extensionOf(context.file.name);
   const target = context.file.artifact?.target;
@@ -74,6 +75,7 @@ function Reader({ context }: { context: DocumentPreviewContext }) {
   const sheet = target?.artifactKind === 'workbook' ? target.sheet : undefined;
   useEffect(() => {
     if (!frame.current) return;
+    setWordZoom('fit');
     let sent = false;
     const timeout = setTimeout(() => setFailed(true), 15000);
     const receive = (event: MessageEvent) => {
@@ -82,7 +84,7 @@ function Reader({ context }: { context: DocumentPreviewContext }) {
       if (event.data === 'preview-ready' && !sent) {
         sent = true;
         clearTimeout(timeout);
-        frame.current.contentWindow?.postMessage({ bytes: context.bytes, extension, page, sheet }, '*');
+        frame.current.contentWindow?.postMessage({ bytes: context.bytes, extension, page, sheet, language: document.documentElement.lang }, '*');
       }
     };
     window.addEventListener('message', receive);
@@ -92,8 +94,16 @@ function Reader({ context }: { context: DocumentPreviewContext }) {
   if (failed) return fallbackPreview(context);
   if (extension === 'pdf') return <Pdf bytes={context.bytes} initial={page} fail={setFailed} />;
   if (!['csv','tsv','xlsx','xlsm','docx','pptx'].includes(extension)) return fallbackPreview(context);
-  return <iframe title={extension === 'docx' ? 'Word document' : 'Office document'} sandbox="allow-scripts"
-    ref={frame} style={{ width: '100%', height: '100%', border: 0 }} />;
+  return <>
+    {extension === 'docx' && <div className="yard-document-tools">
+      <Zoom value={wordZoom} change={zoom => {
+        setWordZoom(zoom);
+        frame.current?.contentWindow?.postMessage({ zoom }, '*');
+      }} />
+    </div>}
+    <iframe title={extension === 'docx' ? 'Word document' : 'Office document'} sandbox="allow-scripts"
+      ref={frame} style={{ width: '100%', height: '100%', border: 0 }} />
+  </>;
 }
 
 function Pdf({ bytes, initial, fail }: { bytes: Uint8Array<ArrayBuffer>; initial: number; fail(value: boolean): void }) {
@@ -102,7 +112,7 @@ function Pdf({ bytes, initial, fail }: { bytes: Uint8Array<ArrayBuffer>; initial
   const [zoom, setZoom] = useState('fit');
   const viewport = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
-  useEffect(() => setPage(initial), [initial]);
+
   useEffect(() => {
     let disposed = false, task: import('pdfjs-dist').PDFDocumentLoadingTask | undefined;
     const observer = new ResizeObserver(([entry]) => setWidth(entry!.contentRect.width));
@@ -116,41 +126,122 @@ function Pdf({ bytes, initial, fail }: { bytes: Uint8Array<ArrayBuffer>; initial
     }).catch(() => { if (!disposed) fail(true); });
     return () => { disposed = true; observer.disconnect(); void task?.destroy(); };
   }, [bytes, fail]);
+  const [near, setNear] = useState<Set<number>>(new Set());
   useEffect(() => {
-    if (!pdf || !width) return;
-    let disposed = false, rendering: import('pdfjs-dist').RenderTask | undefined;
-    void pdf.getPage(Math.max(1, Math.min(pdf.numPages, page))).then(async source => {
-      if (disposed) return;
-      const scale = zoom === 'fit' ? width / source.getViewport({ scale: 1 }).width : Number(zoom);
-      const size = source.getViewport({ scale });
-      const ratio = Math.min(devicePixelRatio, 2, Math.sqrt(16000000 / (size.width * size.height)));
-      const canvas = document.createElement('canvas'), layer = document.createElement('div'), paper = document.createElement('div');
-      paper.className = 'yard-source-pdf-page';
-      paper.style.width = canvas.style.width = size.width + 'px';
-      paper.style.height = canvas.style.height = size.height + 'px';
-      canvas.width = Math.ceil(size.width * ratio);
-      canvas.height = Math.ceil(size.height * ratio);
-      layer.className = 'textLayer';
-      layer.style.setProperty('--total-scale-factor', String(scale));
-      paper.append(canvas, layer);
-      viewport.current!.replaceChildren(paper);
-      viewport.current!.scrollTop = 0;
-      rendering = source.render({ canvas, viewport: size, transform: [ratio,0,0,ratio,0,0] });
-      const lib: typeof import('pdfjs-dist') = await import(__yardPdfReader);
-      await Promise.all([rendering.promise, new lib.TextLayer({ container: layer, viewport: size, textContentSource: source.streamTextContent() }).render()]);
-    }).catch(() => { if (!disposed) fail(true); });
-    return () => { disposed = true; rendering?.cancel(); };
-  }, [pdf, width, page, zoom, fail]);
+    const root = viewport.current!;
+    if (!pdf) return;
+    const observer = new IntersectionObserver(entries => {
+      setNear(previous => {
+        const next = new Set(previous);
+        for (const entry of entries) {
+          const index = Number(entry.target.getAttribute('data-page'));
+          if (entry.isIntersecting) next.add(index);
+          else next.delete(index);
+        }
+        return next;
+      });
+    }, { root, rootMargin: '100% 0px' });
+    for (const child of root.children) observer.observe(child);
+    return () => observer.disconnect();
+  }, [pdf]);
+
+  const jump = useCallback((number: number) => {
+    const root = viewport.current!;
+    const index = Math.max(1, Math.min(number, root.children.length));
+    const target = root.children[index - 1] as HTMLElement | undefined;
+    if (!target) return;
+    root.scrollTop = target.offsetTop - (root.firstElementChild as HTMLElement).offsetTop;
+    setPage(index);
+  }, []);
+  const ready = width > 0;
+  useLayoutEffect(() => { if (pdf && ready) jump(initial); }, [initial, pdf, ready, jump]);
+  const anchor = useRef<{ index: number; fraction: number } | undefined>(undefined);
+  const changeZoom = (value: string) => {
+    const root = viewport.current!;
+    const sheet = root.children[page - 1] as HTMLElement | undefined;
+    if (sheet?.offsetHeight) anchor.current = { index: page - 1,
+      fraction: (root.scrollTop + root.clientHeight / 2 - sheet.offsetTop) / sheet.offsetHeight };
+    setZoom(value);
+  };
+  useLayoutEffect(() => {
+    const saved = anchor.current;
+    if (!saved) return;
+    anchor.current = undefined;
+    const root = viewport.current!;
+    const sheet = root.children[saved.index] as HTMLElement | undefined;
+    if (sheet) root.scrollTop = sheet.offsetTop + saved.fraction * sheet.offsetHeight - root.clientHeight / 2;
+  }, [zoom]);
+  const trackPage = () => {
+    const root = viewport.current!;
+    const center = root.scrollTop === 0 ? 0 : root.scrollTop + root.clientHeight / 2;
+    let lo = 0, hi = root.children.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if ((root.children[mid] as HTMLElement).offsetTop <= center) lo = mid + 1;
+      else hi = mid;
+    }
+    setPage(Math.max(1, lo));
+  };
   return <div className="yard-source-pdf">
-    <div className="yard-source-office-editor-controls">
-      <button aria-label="Previous page" disabled={page <= 1} onClick={() => setPage(page - 1)}>‹</button>
+    <div className="yard-document-tools">
+      <button aria-label="Previous page" disabled={page <= 1} onClick={() => jump(page - 1)}>‹</button>
       <span>{page} / {pdf?.numPages ?? '…'}</span>
-      <button aria-label="Next page" disabled={!pdf || page >= pdf.numPages} onClick={() => setPage(page + 1)}>›</button>
-      <select aria-label="Zoom" value={zoom} onChange={e => setZoom(e.target.value)}>
-        <option value="fit">Fit width</option>
-        {[0.5,1,1.25,1.5,2].map(value => <option key={value} value={value}>{value * 100}%</option>)}
-      </select>
+      <button aria-label="Next page" disabled={!pdf || page >= pdf.numPages} onClick={() => jump(page + 1)}>›</button>
+      <Zoom value={zoom} change={changeZoom} />
     </div>
-    <div ref={viewport} className="yard-source-pdf-viewport" />
+    <div ref={viewport} className="yard-source-pdf-viewport" onScroll={trackPage}>
+      {pdf && Array.from({ length: pdf.numPages }, (_, index) =>
+        <PdfSheet key={index} pdf={pdf} number={index + 1} active={near.has(index + 1)}
+          width={width} zoom={zoom} fail={fail} />)}
+    </div>
   </div>;
+}
+
+function Zoom({ value, change }: { value: string; change(value: string): void }) {
+  return <select aria-label="Zoom" value={value} onChange={event => change(event.target.value)}>
+    <option value="fit">Fit width</option>
+    {[30,40,50,67,75,90,100,110,125,150,175,200,250,300,400,500,600,700,800].map(percent =>
+      <option key={percent} value={percent / 100}>{percent}%</option>)}
+  </select>;
+}
+
+function PdfSheet({ pdf, number, active, width, zoom, fail }: {
+  pdf: import('pdfjs-dist').PDFDocumentProxy; number: number; active: boolean;
+  width: number; zoom: string; fail(value: boolean): void;
+}) {
+  const paper = useRef<HTMLDivElement>(null);
+  const [points, setPoints] = useState({ width: 612, height: 792 });
+  // PDF points use 72 units per inch, CSS uses 96. The border is inside the paper.
+  const scale = zoom === 'fit' ? Math.min(96 / 72, width / points.width) : Number(zoom) * 96 / 72;
+  const w = Math.round(points.width * scale), h = Math.round(points.height * scale);
+  useEffect(() => {
+    if (!active || w <= 2 || h <= 2) return;
+    const sheet = paper.current!;
+    let disposed = false, rendering: import('pdfjs-dist').RenderTask | undefined;
+    let text: import('pdfjs-dist').TextLayer | undefined;
+    void Promise.all([pdf.getPage(number), import(__yardPdfReader)]).then(async ([source, lib]) => {
+      if (disposed) return;
+      const natural = source.getViewport({ scale: 1 });
+      if (natural.width !== points.width || natural.height !== points.height) {
+        setPoints({ width: natural.width, height: natural.height });
+        return;
+      }
+      const size = source.getViewport({ scale: w / natural.width });
+      const ratio = Math.min(devicePixelRatio, 2, Math.sqrt(16000000 / (size.width * size.height)));
+      const canvas = document.createElement('canvas'), layer = document.createElement('div');
+      canvas.width = Math.ceil(w * ratio);
+      canvas.height = Math.ceil(h * ratio);
+      // Create a display canvas before PDF.js requests a read-optimized context.
+      canvas.getContext('2d');
+      layer.className = 'textLayer';
+      layer.style.setProperty('--total-scale-factor', String(size.scale * source.userUnit));
+      sheet.replaceChildren(canvas, layer);
+      rendering = source.render({ canvas, viewport: source.getViewport({ scale: canvas.width / natural.width }) });
+      text = new lib.TextLayer({ container: layer, viewport: size, textContentSource: source.streamTextContent() });
+      await Promise.all([rendering.promise, text!.render()]);
+    }).catch(() => { if (!disposed) fail(true); });
+    return () => { disposed = true; rendering?.cancel(); text?.cancel(); sheet.replaceChildren(); };
+  }, [active, pdf, number, points, w, h, fail]);
+  return <div className="yard-source-pdf-page" data-page={number} role="group" aria-label={'PDF page ' + number}
+    ref={paper} style={{ width: w, height: h }} />;
 }
