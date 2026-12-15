@@ -141,12 +141,21 @@ try {
   let connections = 0, blackhole = 0;
   let disconnect: () => void = () => {};
   let resumed = 0;
+  let loseResume = false;
+  const attempts: number[] = [];
   await page.routeWebSocket('**/native-host', socket => {
     const index = ++connections;
     const server = socket.connectToServer();
     disconnect = () => { void socket.close(); void server.close(); };
     socket.onMessage(data => {
-      if (JSON.parse(String(data)).request?.method === 'thread/resume') resumed = index;
+      const rpc = JSON.parse(String(data)).request;
+      if (rpc?.method === 'thread/resume' && rpc.params.threadId === ids[0]) {
+        resumed = index;
+        if (loseResume) {
+          attempts.push(performance.now());
+          if (attempts.length === 1) return;
+        }
+      }
       server.send(data);
     });
     server.onMessage(data => { if (index !== blackhole) socket.send(data); });
@@ -263,11 +272,17 @@ try {
   await expectText('CLI reentered final reply');
   checks.push('Switching during final preserves the prefix and background delta before completion');
   await page.setViewportSize({ width: 390, height: 844 });
+  loseResume = true;
   const previous = connections;
   disconnect();
   for (let i = 0; i < 80 && resumed <= previous; i++) await delay(100);
   assert.equal(resumed, previous + 1);
-  checks.push('Narrow page automatically resubscribes after explicit close');
+  for (let i = 0; i < 130 && attempts.length < 2; i++) await delay(100);
+  assert.equal(attempts.length, 2);
+  report.foregroundRetryMs = Math.round(attempts[1] - attempts[0]);
+  assert.ok(attempts[1] - attempts[0] >= 9800 && attempts[1] - attempts[0] < 12500);
+  assert.equal(connections, previous + 1);
+  checks.push('Narrow page retries a lost foreground resume after ten seconds on the reconnected socket');
   const completedReply = new Promise<void>(resolve => {
     app!.control.on('message', function listener(message: RpcMessage) {
       if (message.method !== 'turn/completed' || record(message.params).threadId !== ids[0]) return;

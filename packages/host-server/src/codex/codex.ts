@@ -34,7 +34,8 @@ interface PendingRequest {
   timer: ReturnType<typeof setTimeout>;
   mutating: boolean;
 }
-export class CodexConnection extends EventEmitter<{ message: [RpcMessage]; status: [] }> {
+export class CodexConnection extends EventEmitter<{ message: [RpcMessage]; status: []; disconnected: [] }> {
+  readonly eventSource = Symbol();
   readonly socketPath: string;
   readonly timeout: number;
   readonly cwd: string | undefined;
@@ -81,6 +82,7 @@ export class CodexConnection extends EventEmitter<{ message: [RpcMessage]; statu
       if (socket !== this.socket) return;
       this.connected = false;
       this.rejectPending('与现有 Codex 的连接已断开。');
+      this.emit('disconnected');
       if (!this.closed) this.emit('status');
     });
     try {

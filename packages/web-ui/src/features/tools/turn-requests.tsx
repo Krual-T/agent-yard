@@ -102,11 +102,11 @@ function readPermissionProfile(value: unknown) {
 events.subscribe(hostEvent => {
   const message = record(hostEvent);
   const { hostId } = message;
-  if (typeof hostId !== 'string') return;
   if (message.type === 'codex-app-server-connection-changed' && message.state !== 'connected') {
-    remove(approval => approval.hostId === hostId);
+    remove(approval => hostId == null || approval.hostId === hostId);
     return;
   }
+  if (typeof hostId !== 'string') return;
   if (message.type === 'mcp-notification') {
     const params = record(message.params);
     if (message.method === 'serverRequest/resolved') {

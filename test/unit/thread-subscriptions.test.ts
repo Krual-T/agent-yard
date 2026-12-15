@@ -230,3 +230,39 @@ test('reconnect retries interrupted streams independently and cancels on foregro
   assert.deepEqual(attempts.slice(3), ['live', 'live']);
   release();
 });
+
+test('six interrupted streams share two slots across snapshots and reset drops old work', async t => {
+  const h = fixture(t);
+  for (let i = 0; i < 6; i++) await h.resume(String(i), 'active');
+  h.cache.reset();
+  const work: ReturnType<typeof gate<void>>[] = [];
+  const calls: string[] = [];
+  const resume = async (id: string) => {
+    calls.push(id);
+    const task = gate<void>();
+    work.push(task);
+    await task.promise;
+  };
+  h.cache.reconnect(resume);
+  h.cache.reconnect(resume);
+  assert.deepEqual(calls, ['0', '1']);
+  work[0].resolve();
+  await h.advance();
+  assert.deepEqual(calls, ['0', '1', '2']);
+  h.cache.reset();
+  const release = h.cache.retain('3');
+  h.cache.observe({method: 'thread/archived', params: {threadId:'4'}});
+  h.cache.reconnect(resume);
+  assert.deepEqual(calls.slice(3), ['1', '2']);
+  work[1].resolve();
+  work[2].resolve();
+  await h.advance();
+  assert.equal(calls.length, 5);
+  work[3].resolve();
+  await h.advance();
+  assert.deepEqual(calls.slice(3), ['1', '2', '5']);
+  work[4].resolve();
+  work[5].resolve();
+  await h.advance();
+  release();
+});
