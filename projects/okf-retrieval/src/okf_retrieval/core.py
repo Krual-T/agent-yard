@@ -642,7 +642,7 @@ def validate_wiki(wiki_root: Path) -> dict[str, Any]:
     return _inspect(wiki_root)[0]
 
 
-def _inspect(wiki_root: Path) -> tuple[dict[str, Any], Config, dict[str, Document]]:
+def _inspect(wiki_root: Path, *, unchanged: set[str] | None = None) -> tuple[dict[str, Any], Config, dict[str, Document]]:
     documents = {}
     root = discover_wiki_root(explicit=wiki_root)
     errors: list[str] = []
@@ -655,6 +655,8 @@ def _inspect(wiki_root: Path) -> tuple[dict[str, Any], Config, dict[str, Documen
     if config.v03:
         from . import okf03
     for source in discover_sources(root):
+        if unchanged and source.relative in unchanged:
+            continue
         try:
             document = load_document(source, config, warnings)
             if document.stale_after and not config.v03:
@@ -894,14 +896,19 @@ def _sync_locked(root: Path, *, checking_read: bool = False) -> dict[str, Any]:
                 previous = previous or {}
     if checking_read and reusable:
         reusable = db_is_usable(database)
-    validation, config, documents = _inspect(root)
-    if not validation["valid"]:
-        raise ValueError("Wiki validation failed:\n" + "\n".join(validation["errors"]))
-    sources = [document.source for document in documents.values()]
     old_snapshot = {}
     if reusable:
         with connect(database, read_only=True) as current:
             old_snapshot = _snapshot(current)
+    unchanged = {name for name, sha in fingerprints.items()
+                 if reusable and previous.get(name) == sha}
+    validation, config, documents = _inspect(root, unchanged=unchanged)
+    if not validation["valid"]:
+        raise ValueError("Wiki validation failed:\n" + "\n".join(validation["errors"]))
+    # Unchanged Markdown assets are absent from the document table.
+    sources = [doc.source for doc in documents.values()]
+    sources.extend(SourceFile(root / name, name, *old_snapshot[name])
+                   for name in unchanged if name in old_snapshot)
     with tempfile.NamedTemporaryFile(prefix="index-", suffix=".sqlite3", dir=runtime, delete=False) as handle:
         temporary = Path(handle.name)
     try:

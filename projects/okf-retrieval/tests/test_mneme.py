@@ -35,6 +35,21 @@ class MnemeTest(unittest.TestCase):
             hit = core.query_index(self.root, query)["results"][0]
             self.assertEqual(hit["path"], f"semantic/{expected}.md")
 
+    def test_incremental_sync_rechecks_only_changed_concepts(self):
+        core.sync_index(self.root)
+        page = self.page("semantic/new.md", "新记录")
+        with patch.object(core, "load_document", wraps=core.load_document) as load:
+            self.assertEqual(core.sync_index(self.root)["changed"], 1)
+            self.assertEqual(load.call_count, 1)
+        page.write_text("plain Markdown asset")
+        self.assertEqual(core.sync_index(self.root)["removed"], 1)
+        self.assertEqual(core.sync_index(self.root)["documents"], 2)
+        self.page("semantic/new.md", "转回概念")
+        self.assertEqual(core.sync_index(self.root)["documents"], 3)
+        page.write_text("---\ntype: [broken\n---\n")
+        with self.assertRaises(ValueError):
+            core.sync_index(self.root)
+
     def test_uri_resolution(self):
         for link in ("/semantic/南网%20环境.md#配置", "../semantic/南网%20环境.md#配置"):
             self.assertEqual(okf03.resolve(self.root, "episodic/x.md", link), ("semantic/南网 环境.md", "配置"))
