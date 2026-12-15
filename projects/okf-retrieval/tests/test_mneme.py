@@ -277,3 +277,17 @@ stale_after: '2026-04-12T08:00:00'
         (self.root / "index.md").write_text("---\nokf_version: '0.2'\n---\n")
         with self.assertRaises(ValueError):
             make_server(self.root)
+
+    def test_unchanged_query_and_preserved_timestamp(self):
+        core.sync_index(self.root)
+        with patch.object(core, "_inspect", side_effect=AssertionError("reparsed unchanged pages")):
+            self.assertTrue(core.query_index(self.root, "会议")["results"])
+        path = self.root / "episodic/meeting.md"
+        st = path.stat()
+        path.write_text(path.read_text().replace("会议", "商谈"))
+        os.utime(path, ns=(st.st_atime_ns, st.st_mtime_ns))
+        self.assertFalse(core.status_index(self.root)["fresh"])
+        self.assertEqual(core.query_index(self.root, "商谈")["results"][0]["title"], "商谈")
+        (self.root / "log.md").write_text("## invalid\n")
+        with self.assertRaises(ValueError):
+            core.query_index(self.root, "商谈")

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import fcntl
+import hashlib
 import json
 import os
 import re
@@ -745,13 +746,13 @@ def _metadata(connection: sqlite3.Connection) -> dict[str, str]:
     return {row["key"]: row["value"] for row in connection.execute("SELECT key, value FROM metadata")}
 
 
-def db_is_usable(path: Path) -> bool:
+def db_is_usable(path: Path, *, check_integrity: bool = True) -> bool:
     if not path.is_file():
         return False
     try:
         with connect(path, read_only=True) as connection:
             return (
-                connection.execute("PRAGMA quick_check").fetchone()[0] == "ok"
+                (not check_integrity or connection.execute("PRAGMA quick_check").fetchone()[0] == "ok")
                 and _metadata(connection).get("index_schema_version") == INDEX_SCHEMA_VERSION
             )
     except sqlite3.Error:
@@ -765,15 +766,14 @@ def _snapshot(connection: sqlite3.Connection) -> dict[str, tuple[int, int]]:
     }
 
 
-def _sources_fresh(path: Path, sources: list[SourceFile], config: Config, wiki_root: Path) -> bool:
+def _sources_fresh(path: Path, config: Config, wiki_root: Path) -> bool:
     if not db_is_usable(path):
         return False
-    wanted = {source.relative: (source.mtime_ns, source.size) for source in sources}
     try:
         with connect(path, read_only=True) as connection:
             values = _metadata(connection)
             return (
-                _snapshot(connection) == wanted
+                json.loads(values.get("fingerprints", "null")) == _fingerprints(wiki_root)
                 and values.get("config") == config.serialized()
                 and values.get("wiki_root") == str(wiki_root.resolve())
             )
@@ -868,21 +868,40 @@ def sync_index(wiki_root: Path) -> dict[str, Any]:
         return _sync_locked(root)
 
 
-def _sync_locked(root: Path) -> dict[str, Any]:
+def _fingerprints(root: Path) -> dict[str, str]:
+    # Include assets and navigation: edits can change whether a file is a concept.
+    return {
+        item.relative: hashlib.sha256(item.path.read_bytes()).hexdigest()
+        for item in (*discover_sources(root), *discover_reserved_files(root))
+    }
+
+
+def _sync_locked(root: Path, *, checking_read: bool = False) -> dict[str, Any]:
+    runtime, database, _ = runtime_paths(root)
+    fingerprints = _fingerprints(root)
+    reusable = db_is_usable(database, check_integrity=not checking_read)
+    previous = {}
+    if reusable:
+        with connect(database, read_only=True) as current:
+            meta = _metadata(current)
+            if meta.get("wiki_root") == str(root) and meta.get("config") == load_config(root).serialized():
+                previous = json.loads(meta.get("fingerprints", "null"))
+                if previous == fingerprints:
+                    count = current.execute("SELECT COUNT(*) FROM documents").fetchone()[0]
+                    return dict(schema_version=SCHEMA_VERSION, wiki_root=str(root), index_path=str(database),
+                                exists=True, fresh=True, built_at=meta["built_at"], documents=count,
+                                source_documents=count, changed=0, removed=0)
+                previous = previous or {}
+    if checking_read and reusable:
+        reusable = db_is_usable(database)
     validation, config, documents = _inspect(root)
     if not validation["valid"]:
         raise ValueError("Wiki validation failed:\n" + "\n".join(validation["errors"]))
     sources = [document.source for document in documents.values()]
-    runtime, database, _ = runtime_paths(root)
-    if _sources_fresh(database, sources, config, root):
-        return status_index(root, changed=0, removed=0, sources=sources)
-    old_snapshot: dict[str, tuple[int, int]] = {}
-    reusable = db_is_usable(database)
-    old_config = ""
+    old_snapshot = {}
     if reusable:
         with connect(database, read_only=True) as current:
             old_snapshot = _snapshot(current)
-            old_config = _metadata(current).get("config", "")
     with tempfile.NamedTemporaryFile(prefix="index-", suffix=".sqlite3", dir=runtime, delete=False) as handle:
         temporary = Path(handle.name)
     try:
@@ -904,12 +923,11 @@ def _sync_locked(root: Path) -> dict[str, Any]:
                 if row:
                     connection.execute("DELETE FROM search WHERE rowid = ?", (int(row["id"]),))
                     connection.execute("DELETE FROM documents WHERE id = ?", (int(row["id"]),))
-            if old_config != config.serialized():
-                changed_sources = sources
-            else:
-                changed_sources = [
-                    source for source in sources if old_snapshot.get(source.relative) != wanted[source.relative]
-                ]
+            changed_sources = [
+                source for source in sources
+                if previous.get(source.relative) != fingerprints[source.relative]
+                or old_snapshot.get(source.relative) != wanted[source.relative]
+            ]
             for source in changed_sources:
                 document = documents[source.relative]
                 _upsert_document(connection, document)
@@ -921,6 +939,7 @@ def _sync_locked(root: Path) -> dict[str, Any]:
                 "INSERT OR REPLACE INTO metadata(key, value) VALUES (?, ?)",
                 (
                     ("index_schema_version", INDEX_SCHEMA_VERSION),
+                    ("fingerprints", json.dumps(fingerprints, sort_keys=True)),
                     ("schema_version", str(SCHEMA_VERSION)),
                     ("built_at", datetime.now().astimezone().isoformat(timespec="seconds")),
                     ("wiki_root", str(root.resolve())),
@@ -930,6 +949,8 @@ def _sync_locked(root: Path) -> dict[str, Any]:
             connection.commit()
             if connection.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
                 raise ValueError("new index failed SQLite integrity_check")
+        if _fingerprints(root) != fingerprints or config != load_config(root):
+            raise ValueError("bundle changed during indexing, retry")
         os.chmod(temporary, 0o600)
         os.replace(temporary, database)
         os.chmod(database, 0o600)
@@ -970,7 +991,7 @@ def status_index(
             values = _metadata(connection)
             payload["built_at"] = values.get("built_at")
             payload["documents"] = int(connection.execute("SELECT COUNT(*) FROM documents").fetchone()[0])
-        payload["fresh"] = _sources_fresh(database, sources, config, root)
+        payload["fresh"] = _sources_fresh(database, config, root)
     if changed is not None:
         payload["changed"] = changed
     if removed is not None:
@@ -1003,36 +1024,14 @@ def is_stale(value: str, now: datetime | None = None, *, v03: bool = False) -> b
     return parsed <= current
 
 
-def _field_tokens(row: sqlite3.Row) -> dict[str, set[str]]:
-    metadata_text = " ".join(
-        [
-            row["description"],
-            row["abstract"],
-            row["concept_type"],
-            " ".join(json.loads(row["tags_json"])),
-            " ".join(json.loads(row["keywords_json"])),
-            row["searchable_extra"],
-        ]
-    )
-    return {
-        "title": set(search_tokens(row["title"])),
-        "aliases": set(search_tokens(" ".join(json.loads(row["aliases_json"])))),
-        "metadata": set(search_tokens(metadata_text)),
-        "headings": set(search_tokens(" ".join(json.loads(row["headings_json"])))),
-        "body": set(search_tokens(row["body_text"])),
-        "path": set(search_tokens(row["path"])),
-    }
-
-
 def _lexical_score(row: sqlite3.Row, query: str, tokens: list[str]) -> tuple[float, list[str], bool]:
     weights = {"title": 0.72, "aliases": 0.68, "metadata": 0.42, "headings": 0.25, "body": 0.10, "path": 0.08}
-    fields = _field_tokens(row)
     wanted = set(tokens)
     score = 0.0
     reasons: list[str] = []
     strong = False
     for field, weight in weights.items():
-        matched = wanted & fields[field]
+        matched = wanted.intersection(row["terms_" + field].split())
         if not matched:
             continue
         coverage = len(matched) / max(1, len(wanted))
@@ -1129,7 +1128,7 @@ def query_index(
 ) -> dict[str, Any]:
     root = discover_wiki_root(explicit=wiki_root)
     with bundle_lock(root):
-        _sync_locked(root)
+        _sync_locked(root, checking_read=True)
         return _query_locked(root, query, limit, path_prefix, include_journal, concept_type,
                              include_draft, include_deprecated, trace_level, active_prefixes)
 
@@ -1177,7 +1176,10 @@ def _query_locked(root: Path, query: str, limit: int, path_prefix: str | None,
     if not include_deprecated:
         filters.append("lower(documents.status) != 'deprecated'")
     sql = (
-        "SELECT documents.* FROM search JOIN documents ON documents.id = search.document_id WHERE "
+        "SELECT documents.*, search.title AS terms_title, search.aliases AS terms_aliases, "
+        "search.metadata AS terms_metadata, search.headings AS terms_headings, "
+        "search.body AS terms_body, search.path AS terms_path "
+        "FROM search JOIN documents ON documents.id = search.document_id WHERE "
         + " AND ".join(filters)
     )
     with connect(database, read_only=True) as connection:
@@ -1336,7 +1338,7 @@ def backlinks(wiki_root: Path, requested: str) -> dict[str, Any]:
             raise ValueError("backlinks require an OKF 0.3 bundle")
         from . import okf03
         target, _ = okf03.resolve(root, "index.md", requested)
-        _sync_locked(root)
+        _sync_locked(root, checking_read=True)
         with connect(runtime_paths(root)[1], read_only=True) as connection:
             if not connection.execute("SELECT 1 FROM documents WHERE path=?", (target,)).fetchone():
                 raise ValueError("target is not a concept")
