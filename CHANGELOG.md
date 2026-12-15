@@ -1,3 +1,7 @@
+## agent-yard/v0.19.0
+
+- feat(sidebar): make the USD balance ring limit configurable with a 2500 default
+
 ## agent-yard/v0.18.1
 
 - fix(yard): use compact two-line cards for long pasted text
