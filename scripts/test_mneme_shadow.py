@@ -52,3 +52,19 @@ sources:
             "episodic/2026/12/15/days/test.md",
         )
         self.assertEqual(destination("projects/archive/a.md"), "archive/projects/a.md")
+
+
+class ReviewTest(unittest.TestCase):
+    def test_protected_content(self):
+        from mneme_verify import compare_page
+
+        before = "---\ntype: Note\ntitle: X\nsources: [{resource: 's3://book/file?versionId=42'}]\n---\n# Test\n> quote\n\n[link](/page.md)\n\nA 9 `code`"
+        after = before.replace(
+            "type:", "generated: {by: author, at: 2026-10-12}\ntype:"
+        )
+        self.assertIsNone(compare_page(before, after.replace("A 9", "B 9")))
+        for word in ("42", "quote", "/page.md", "code", "9"):
+            with self.subTest(word=word):
+                self.assertIsNotNone(
+                    compare_page(before, after.replace(word, "changed"))
+                )
