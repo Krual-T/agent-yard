@@ -327,7 +327,7 @@ def validated_week(project: Path, monday: date, document: Path, *, conversation:
 
 
 def plan_mneme_week(project: Path, monday: date, document: Path, *, conversation: str, closed: bool) -> dict:
-    """Prepare one create-only MCP edit. The approved sample server owns publication."""
+    """Prepare one create-only MCP edit. The Mneme server owns publication."""
     data = validated_week(project, monday, document, conversation=conversation, closed=closed)
     label = week_id(monday)
     return {"path": f"/episodic/weeks/{label[:4]}/{label}/review.md",
@@ -335,6 +335,8 @@ def plan_mneme_week(project: Path, monday: date, document: Path, *, conversation
 
 
 def publish_week(project: Path, monday: date, document: Path, *, conversation: str, closed: bool) -> Path:
+    if (project / "memory/index.md").exists():
+        raise ValueError("Use plan-mneme-week and mneme_save_pages in this workspace")
     target = week_page(project, monday)
     if target.exists():
         raise FileExistsError(target)

@@ -9,4 +9,4 @@ sources:
 
 # Mneme
 
-在 [ThinkPad](/semantic/entities/devices/thinkpad.md) 的 [LifeKernel 副本](/semantic/entities/repositories/lifekernel.md)中，操作目录为 `projects/okf-retrieval/`，交付目标 main。核对工作树时从子目录查 Git 根，按任务范围提交。记忆试用包在根目录 memory/，维护技能在 .agents/skills/memory-pack/using-mneme/。
+在 [ThinkPad](/semantic/entities/devices/thinkpad.md) 的 [LifeKernel 副本](/semantic/entities/repositories/lifekernel.md)中，操作目录为 `projects/okf-retrieval/`，交付目标 main。核对工作树时从子目录查 Git 根，按任务范围提交。正式记忆包在根目录 memory/，维护技能在 .agents/skills/memory-pack/using-mneme/。

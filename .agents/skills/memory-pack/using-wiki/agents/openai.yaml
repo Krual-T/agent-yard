@@ -1,4 +1,5 @@
 interface:
-  display_name: "Using Wiki"
-  short_description: "Manage long- and short-term Wiki memories and recent routes"
-  default_prompt: "Use $using-wiki to retrieve or update this instance's memories and the AGENTS.md short-term memory index."
+  display_name: "旧 Wiki 历史回查"
+  short_description: "回查迁移前原文，现行记忆由 Mneme 维护"
+policy:
+  allow_implicit_invocation: false

@@ -1,9 +1,11 @@
 ---
 okf_version: "0.3"
 ---
-# Mneme · 记忆试用包
+# Mneme · 记忆系统
 
-这里保存 2026 年 12 月的跨项目样例。正式记忆仍由 LifeKernel 根目录的 wiki/ 维护。设备和分支记录是当时的观察，操作前要重新核实。
+[Jarvis](semantic/entities/self.md) · [少坤](semantic/entities/you.md) · [协作约定](semantic/methods/collaboration.md) · [近期记录](semantic/recent.md)
+
+设备和分支记录是当时的观察，操作前要重新核实。
 
 ## 从任务开始
 
@@ -21,3 +23,5 @@ okf_version: "0.3"
 [DATGS 核对记录](episodic/2026/12/15/datgs.md) · [跨项目 Git 根核对](episodic/2026/12/15/projects.md) · [确认子目录所属仓库](semantic/methods/check-git-root.md) · [南网旧工作树](archive/datgs/nanwang-develop.md)
 
 [少坤为什么希望改名](episodic/2026/12/15/device-names.md) · [给多用途设备命名](semantic/methods/name-devices.md)
+
+[原 Wiki 导航](/semantic/index.md)

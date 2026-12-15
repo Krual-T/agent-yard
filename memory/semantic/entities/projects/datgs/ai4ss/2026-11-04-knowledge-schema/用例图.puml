@@ -1,0 +1,855 @@
+' AI4SS 知识库 v2：6 张分组图 + 29 张独立目标用例图
+' 由用例图.html 内嵌模型生成；使用离线 PlantUML 渲染器处理，避免向公开渲染服务提交项目资料。
+
+@startuml GROUP_ingest
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam backgroundColor white
+skinparam usecaseBackgroundColor #F3F7FA
+skinparam usecaseBorderColor #536A7D
+skinparam actorBorderColor #354A5F
+skinparam ArrowColor #536A7D
+skinparam noteBackgroundColor #FFF7E6
+skinparam noteBorderColor #B88736
+title 资料进入：目标用例视图
+actor "研究用户" as A
+rectangle "AI4SS 知识库 v2 / 资料进入" {
+  usecase "UC01\n上传空间资料" as UC01
+  usecase "UC02\n收藏 Sandbox 完整成果" as UC02
+  usecase "UC03\n保存提炼的知识条目" as UC03
+  usecase "UC04\n更正资料或条目内容" as UC04
+}
+A -- UC01
+A -- UC02
+A -- UC03
+A -- UC04
+@enduml
+
+@startuml GROUP_manage
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam backgroundColor white
+skinparam usecaseBackgroundColor #F3F7FA
+skinparam usecaseBorderColor #536A7D
+skinparam actorBorderColor #354A5F
+skinparam ArrowColor #536A7D
+skinparam noteBackgroundColor #FFF7E6
+skinparam noteBorderColor #B88736
+title 资料维护：目标用例视图
+actor "研究用户" as A
+rectangle "AI4SS 知识库 v2 / 资料维护" {
+  usecase "UC05\n浏览与筛选资料" as UC05
+  usecase "UC06\n阅读资料与获取原件" as UC06
+  usecase "UC07\n编辑资料说明并关联代码本" as UC07
+  usecase "UC08\n整理资料目录与名称" as UC08
+  usecase "UC09\n跟进处理状态并重试" as UC09
+}
+A -- UC05
+A -- UC06
+A -- UC07
+A -- UC08
+A -- UC09
+@enduml
+
+@startuml GROUP_research
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam backgroundColor white
+skinparam usecaseBackgroundColor #F3F7FA
+skinparam usecaseBorderColor #536A7D
+skinparam actorBorderColor #354A5F
+skinparam ArrowColor #536A7D
+skinparam noteBackgroundColor #FFF7E6
+skinparam noteBorderColor #B88736
+title 研究使用：目标用例视图
+actor "研究用户" as A
+rectangle "AI4SS 知识库 v2 / 研究使用" {
+  usecase "UC10\n检索资料并核对证据" as UC10
+  usecase "UC11\n基于资料开展研究问答" as UC11
+  usecase "UC12\n分析单文件或多文件数据" as UC12
+  usecase "UC13\n在另一项目复用空间知识" as UC13
+  usecase "UC14\n追溯成果与计算依据" as UC14
+}
+A -- UC10
+A -- UC11
+A -- UC12
+A -- UC13
+A -- UC14
+@enduml
+
+@startuml GROUP_wiki
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam backgroundColor white
+skinparam usecaseBackgroundColor #F3F7FA
+skinparam usecaseBorderColor #536A7D
+skinparam actorBorderColor #354A5F
+skinparam ArrowColor #536A7D
+skinparam noteBackgroundColor #FFF7E6
+skinparam noteBorderColor #B88736
+title Wiki 与知识网络：目标用例视图
+actor "研究用户" as A
+rectangle "AI4SS 知识库 v2 / Wiki 与知识网络" {
+  usecase "UC15\n委托 Agent 维护 Wiki" as UC15
+  usecase "UC16\n人工创建和编辑 Wiki" as UC16
+  usecase "UC17\n浏览 Wiki 与知识网络" as UC17
+  usecase "UC18\n整理 Wiki 目录与页面链接" as UC18
+  usecase "UC19\n查看并恢复 Wiki 历史" as UC19
+  usecase "UC20\n反馈 Wiki 问题" as UC20
+  usecase "UC21\n修复待维护的 Wiki" as UC21
+  usecase "UC22\n删除 Wiki 页面" as UC22 #FFF0D5
+}
+A -- UC15
+A -- UC16
+A -- UC17
+A -- UC18
+A -- UC19
+A -- UC20
+A -- UC21
+A -- UC22
+@enduml
+
+@startuml GROUP_lifecycle
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam backgroundColor white
+skinparam usecaseBackgroundColor #F3F7FA
+skinparam usecaseBorderColor #536A7D
+skinparam actorBorderColor #354A5F
+skinparam ArrowColor #536A7D
+skinparam noteBackgroundColor #FFF7E6
+skinparam noteBorderColor #B88736
+title 启停与删除：目标用例视图
+actor "研究用户" as A
+rectangle "AI4SS 知识库 v2 / 启停与删除" {
+  usecase "UC23\n启用或停用检索分块" as UC23
+  usecase "UC24\n删除资料或取消收藏" as UC24
+}
+A -- UC23
+A -- UC24
+@enduml
+
+@startuml GROUP_operations
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam backgroundColor white
+skinparam usecaseBackgroundColor #F3F7FA
+skinparam usecaseBorderColor #536A7D
+skinparam actorBorderColor #354A5F
+skinparam ArrowColor #536A7D
+skinparam noteBackgroundColor #FFF7E6
+skinparam noteBorderColor #B88736
+title 运维支撑：目标用例视图
+actor "授权运维人员" as A
+rectangle "AI4SS 知识库 v2 / 运维支撑" {
+  usecase "UC25\n配置空间知识库处理能力" as UC25
+  usecase "UC26\n诊断并恢复后台任务" as UC26
+  usecase "UC27\n查阅操作审计与处理记录" as UC27
+  usecase "UC28\n检查并修复资源回收失败" as UC28
+  usecase "UC29\n迁移并核对历史知识数据" as UC29
+}
+A -- UC25
+A -- UC26
+A -- UC27
+A -- UC28
+A -- UC29
+@enduml
+
+@startuml UC01
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam backgroundColor white
+skinparam usecaseBackgroundColor #F3F7FA
+skinparam usecaseBorderColor #536A7D
+skinparam actorBorderColor #354A5F
+skinparam ArrowColor #536A7D
+skinparam noteBackgroundColor #FFF7E6
+skinparam noteBorderColor #B88736
+title UC01 上传空间资料
+actor "研究用户" as A
+rectangle "AI4SS 知识库 v2" {
+  usecase "UC01\n上传空间资料" as UC01
+  usecase "保存原件与来源" as UC01_S1
+  usecase "登记解析与 Wiki 任务" as UC01_S2
+}
+A -- UC01
+UC01 ..> UC01_S1 : <<include>>
+UC01 ..> UC01_S2 : <<include>>
+@enduml
+
+@startuml UC02
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam backgroundColor white
+skinparam usecaseBackgroundColor #F3F7FA
+skinparam usecaseBorderColor #536A7D
+skinparam actorBorderColor #354A5F
+skinparam ArrowColor #536A7D
+skinparam noteBackgroundColor #FFF7E6
+skinparam noteBorderColor #B88736
+title UC02 收藏 Sandbox 完整成果
+actor "研究用户" as A
+rectangle "AI4SS 知识库 v2" {
+  usecase "UC02\n收藏 Sandbox 完整成果" as UC02
+  usecase "保存成果与来源快照" as UC02_S1
+  usecase "登记知识素材" as UC02_S2
+  usecase "保存计算执行依据" as UC02_S3
+}
+A -- UC02
+UC02 ..> UC02_S1 : <<include>>
+UC02 ..> UC02_S2 : <<include>>
+UC02_S3 ..> UC02 : <<extend>>\n[存在真实 execution]
+note bottom of UC02
+  相关未定政策：P1、P2、P3
+end note
+@enduml
+
+@startuml UC03
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam backgroundColor white
+skinparam usecaseBackgroundColor #F3F7FA
+skinparam usecaseBorderColor #536A7D
+skinparam actorBorderColor #354A5F
+skinparam ArrowColor #536A7D
+skinparam noteBackgroundColor #FFF7E6
+skinparam noteBorderColor #B88736
+title UC03 保存提炼的知识条目
+actor "研究用户" as A
+rectangle "AI4SS 知识库 v2" {
+  usecase "UC03\n保存提炼的知识条目" as UC03
+  usecase "保存正文与实际来源" as UC03_S1
+  usecase "登记知识素材" as UC03_S2
+}
+A -- UC03
+UC03 ..> UC03_S1 : <<include>>
+UC03 ..> UC03_S2 : <<include>>
+note bottom of UC03
+  相关未定政策：P1、P2、P3
+end note
+@enduml
+
+@startuml UC04
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam backgroundColor white
+skinparam usecaseBackgroundColor #F3F7FA
+skinparam usecaseBorderColor #536A7D
+skinparam actorBorderColor #354A5F
+skinparam ArrowColor #536A7D
+skinparam noteBackgroundColor #FFF7E6
+skinparam noteBorderColor #B88736
+title UC04 更正资料或条目内容
+actor "研究用户" as A
+rectangle "AI4SS 知识库 v2" {
+  usecase "UC04\n更正资料或条目内容" as UC04
+  usecase "保存新原件与新资料" as UC04_S1
+  usecase "记录此前资料来源" as UC04_S2
+}
+A -- UC04
+UC04 ..> UC04_S1 : <<include>>
+UC04 ..> UC04_S2 : <<include>>
+@enduml
+
+@startuml UC05
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam backgroundColor white
+skinparam usecaseBackgroundColor #F3F7FA
+skinparam usecaseBorderColor #536A7D
+skinparam actorBorderColor #354A5F
+skinparam ArrowColor #536A7D
+skinparam noteBackgroundColor #FFF7E6
+skinparam noteBorderColor #B88736
+title UC05 浏览与筛选资料
+actor "研究用户" as A
+rectangle "AI4SS 知识库 v2" {
+  usecase "UC05\n浏览与筛选资料" as UC05
+  usecase "查询授权资料列表" as UC05_S1
+  usecase "按来源项目筛选" as UC05_S2
+}
+A -- UC05
+UC05 ..> UC05_S1 : <<include>>
+UC05_S2 ..> UC05 : <<extend>>\n[选择项目条件]
+@enduml
+
+@startuml UC06
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam backgroundColor white
+skinparam usecaseBackgroundColor #F3F7FA
+skinparam usecaseBorderColor #536A7D
+skinparam actorBorderColor #354A5F
+skinparam ArrowColor #536A7D
+skinparam noteBackgroundColor #FFF7E6
+skinparam noteBorderColor #B88736
+title UC06 阅读资料与获取原件
+actor "研究用户" as A
+rectangle "AI4SS 知识库 v2" {
+  usecase "UC06\n阅读资料与获取原件" as UC06
+  usecase "读取说明与来源位置" as UC06_S1
+  usecase "下载实际原件" as UC06_S2
+}
+A -- UC06
+UC06 ..> UC06_S1 : <<include>>
+UC06_S2 ..> UC06 : <<extend>>\n[用户选择下载]
+@enduml
+
+@startuml UC07
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam backgroundColor white
+skinparam usecaseBackgroundColor #F3F7FA
+skinparam usecaseBorderColor #536A7D
+skinparam actorBorderColor #354A5F
+skinparam ArrowColor #536A7D
+skinparam noteBackgroundColor #FFF7E6
+skinparam noteBorderColor #B88736
+title UC07 编辑资料说明并关联代码本
+actor "研究用户" as A
+rectangle "AI4SS 知识库 v2" {
+  usecase "UC07\n编辑资料说明并关联代码本" as UC07
+  usecase "保存说明并登记重解析" as UC07_S1
+  usecase "关联或替换代码本" as UC07_S2
+}
+A -- UC07
+UC07 ..> UC07_S1 : <<include>>
+UC07_S2 ..> UC07 : <<extend>>\n[提交说明资源]
+@enduml
+
+@startuml UC08
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam backgroundColor white
+skinparam usecaseBackgroundColor #F3F7FA
+skinparam usecaseBorderColor #536A7D
+skinparam actorBorderColor #354A5F
+skinparam ArrowColor #536A7D
+skinparam noteBackgroundColor #FFF7E6
+skinparam noteBorderColor #B88736
+title UC08 整理资料目录与名称
+actor "研究用户" as A
+rectangle "AI4SS 知识库 v2" {
+  usecase "UC08\n整理资料目录与名称" as UC08
+  usecase "更新标题或目录属性" as UC08_S1
+}
+A -- UC08
+UC08 ..> UC08_S1 : <<include>>
+@enduml
+
+@startuml UC09
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam backgroundColor white
+skinparam usecaseBackgroundColor #F3F7FA
+skinparam usecaseBorderColor #536A7D
+skinparam actorBorderColor #354A5F
+skinparam ArrowColor #536A7D
+skinparam noteBackgroundColor #FFF7E6
+skinparam noteBorderColor #B88736
+title UC09 跟进处理状态并重试
+actor "研究用户" as A
+rectangle "AI4SS 知识库 v2" {
+  usecase "UC09\n跟进处理状态并重试" as UC09
+  usecase "查看处理阶段与错误" as UC09_S1
+  usecase "重试失败阶段" as UC09_S2
+}
+A -- UC09
+UC09 ..> UC09_S1 : <<include>>
+UC09_S2 ..> UC09 : <<extend>>\n[失败且有操作权限]
+@enduml
+
+@startuml UC10
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam backgroundColor white
+skinparam usecaseBackgroundColor #F3F7FA
+skinparam usecaseBorderColor #536A7D
+skinparam actorBorderColor #354A5F
+skinparam ArrowColor #536A7D
+skinparam noteBackgroundColor #FFF7E6
+skinparam noteBorderColor #B88736
+title UC10 检索资料并核对证据
+actor "研究用户" as A
+rectangle "AI4SS 知识库 v2" {
+  usecase "UC10\n检索资料并核对证据" as UC10
+  usecase "检索并验证当前片段" as UC10_S1
+  usecase "打开引用证据" as UC10_S2
+}
+A -- UC10
+UC10 ..> UC10_S1 : <<include>>
+UC10_S2 ..> UC10 : <<extend>>\n[用户需要核实来源]
+@enduml
+
+@startuml UC11
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam backgroundColor white
+skinparam usecaseBackgroundColor #F3F7FA
+skinparam usecaseBorderColor #536A7D
+skinparam actorBorderColor #354A5F
+skinparam ArrowColor #536A7D
+skinparam noteBackgroundColor #FFF7E6
+skinparam noteBorderColor #B88736
+title UC11 基于资料开展研究问答
+actor "研究用户" as A
+rectangle "AI4SS 知识库 v2" {
+  usecase "UC11\n基于资料开展研究问答" as UC11
+  usecase "读取授权资料与证据" as UC11_S1
+  usecase "执行原文件分析" as UC11_S2
+  usecase "保存本轮研究认识" as UC11_S3
+}
+A -- UC11
+UC11 ..> UC11_S1 : <<include>>
+UC11_S2 ..> UC11 : <<extend>>\n[问题需要真实计算]
+UC11_S3 ..> UC11 : <<extend>>\n[用户明确委托保存]
+note bottom of UC11
+  相关未定政策：P4
+end note
+@enduml
+
+@startuml UC12
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam backgroundColor white
+skinparam usecaseBackgroundColor #F3F7FA
+skinparam usecaseBorderColor #536A7D
+skinparam actorBorderColor #354A5F
+skinparam ArrowColor #536A7D
+skinparam noteBackgroundColor #FFF7E6
+skinparam noteBorderColor #B88736
+title UC12 分析单文件或多文件数据
+actor "研究用户" as A
+rectangle "AI4SS 知识库 v2" {
+  usecase "UC12\n分析单文件或多文件数据" as UC12
+  usecase "准备授权原件与说明" as UC12_S1
+  usecase "执行分析并保存依据" as UC12_S2
+  usecase "收藏分析成果" as UC12_S3
+}
+A -- UC12
+UC12 ..> UC12_S1 : <<include>>
+UC12 ..> UC12_S2 : <<include>>
+UC12_S3 ..> UC12 : <<extend>>\n[用户选择长期复用]
+@enduml
+
+@startuml UC13
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam backgroundColor white
+skinparam usecaseBackgroundColor #F3F7FA
+skinparam usecaseBorderColor #536A7D
+skinparam actorBorderColor #354A5F
+skinparam ArrowColor #536A7D
+skinparam noteBackgroundColor #FFF7E6
+skinparam noteBorderColor #B88736
+title UC13 在另一项目复用空间知识
+actor "研究用户" as A
+rectangle "AI4SS 知识库 v2" {
+  usecase "UC13\n在另一项目复用空间知识" as UC13
+  usecase "选用已有空间资料" as UC13_S1
+  usecase "核对目标任务访问范围" as UC13_S2
+}
+A -- UC13
+UC13 ..> UC13_S1 : <<include>>
+UC13 ..> UC13_S2 : <<include>>
+note bottom of UC13
+  相关未定政策：P2
+end note
+@enduml
+
+@startuml UC14
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam backgroundColor white
+skinparam usecaseBackgroundColor #F3F7FA
+skinparam usecaseBorderColor #536A7D
+skinparam actorBorderColor #354A5F
+skinparam ArrowColor #536A7D
+skinparam noteBackgroundColor #FFF7E6
+skinparam noteBorderColor #B88736
+title UC14 追溯成果与计算依据
+actor "研究用户" as A
+rectangle "AI4SS 知识库 v2" {
+  usecase "UC14\n追溯成果与计算依据" as UC14
+  usecase "读取来源和内容快照" as UC14_S1
+  usecase "查看计算输入与代码" as UC14_S2
+}
+A -- UC14
+UC14 ..> UC14_S1 : <<include>>
+UC14_S2 ..> UC14 : <<extend>>\n[存在真实执行记录]
+@enduml
+
+@startuml UC15
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam backgroundColor white
+skinparam usecaseBackgroundColor #F3F7FA
+skinparam usecaseBorderColor #536A7D
+skinparam actorBorderColor #354A5F
+skinparam ArrowColor #536A7D
+skinparam noteBackgroundColor #FFF7E6
+skinparam noteBorderColor #B88736
+title UC15 委托 Agent 维护 Wiki
+actor "研究用户" as A
+rectangle "AI4SS 知识库 v2" {
+  usecase "UC15\n委托 Agent 维护 Wiki" as UC15
+  usecase "读取并核对持久证据" as UC15_S1
+  usecase "按版本保存页面与来源" as UC15_S2
+}
+A -- UC15
+UC15 ..> UC15_S1 : <<include>>
+UC15 ..> UC15_S2 : <<include>>
+note bottom of UC15
+  相关未定政策：P4
+end note
+@enduml
+
+@startuml UC16
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam backgroundColor white
+skinparam usecaseBackgroundColor #F3F7FA
+skinparam usecaseBorderColor #536A7D
+skinparam actorBorderColor #354A5F
+skinparam ArrowColor #536A7D
+skinparam noteBackgroundColor #FFF7E6
+skinparam noteBorderColor #B88736
+title UC16 人工创建和编辑 Wiki
+actor "研究用户" as A
+rectangle "AI4SS 知识库 v2" {
+  usecase "UC16\n人工创建和编辑 Wiki" as UC16
+  usecase "核对版本、来源与链接" as UC16_S1
+  usecase "保存人工修订" as UC16_S2
+}
+A -- UC16
+UC16 ..> UC16_S1 : <<include>>
+UC16 ..> UC16_S2 : <<include>>
+@enduml
+
+@startuml UC17
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam backgroundColor white
+skinparam usecaseBackgroundColor #F3F7FA
+skinparam usecaseBorderColor #536A7D
+skinparam actorBorderColor #354A5F
+skinparam ArrowColor #536A7D
+skinparam noteBackgroundColor #FFF7E6
+skinparam noteBorderColor #B88736
+title UC17 浏览 Wiki 与知识网络
+actor "研究用户" as A
+rectangle "AI4SS 知识库 v2" {
+  usecase "UC17\n浏览 Wiki 与知识网络" as UC17
+  usecase "读取页面与同库链接" as UC17_S1
+  usecase "查阅页面来源" as UC17_S2
+}
+A -- UC17
+UC17 ..> UC17_S1 : <<include>>
+UC17_S2 ..> UC17 : <<extend>>\n[需要核实依据]
+@enduml
+
+@startuml UC18
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam backgroundColor white
+skinparam usecaseBackgroundColor #F3F7FA
+skinparam usecaseBorderColor #536A7D
+skinparam actorBorderColor #354A5F
+skinparam ArrowColor #536A7D
+skinparam noteBackgroundColor #FFF7E6
+skinparam noteBorderColor #B88736
+title UC18 整理 Wiki 目录与页面链接
+actor "研究用户" as A
+rectangle "AI4SS 知识库 v2" {
+  usecase "UC18\n整理 Wiki 目录与页面链接" as UC18
+  usecase "校验同库目录与链接" as UC18_S1
+  usecase "保存目录或链接变化" as UC18_S2
+}
+A -- UC18
+UC18 ..> UC18_S1 : <<include>>
+UC18 ..> UC18_S2 : <<include>>
+@enduml
+
+@startuml UC19
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam backgroundColor white
+skinparam usecaseBackgroundColor #F3F7FA
+skinparam usecaseBorderColor #536A7D
+skinparam actorBorderColor #354A5F
+skinparam ArrowColor #536A7D
+skinparam noteBackgroundColor #FFF7E6
+skinparam noteBorderColor #B88736
+title UC19 查看并恢复 Wiki 历史
+actor "研究用户" as A
+rectangle "AI4SS 知识库 v2" {
+  usecase "UC19\n查看并恢复 Wiki 历史" as UC19
+  usecase "读取历史正文与证据" as UC19_S1
+  usecase "恢复选定版本" as UC19_S2
+}
+A -- UC19
+UC19 ..> UC19_S1 : <<include>>
+UC19_S2 ..> UC19 : <<extend>>\n[有写权限且确认恢复]
+@enduml
+
+@startuml UC20
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam backgroundColor white
+skinparam usecaseBackgroundColor #F3F7FA
+skinparam usecaseBorderColor #536A7D
+skinparam actorBorderColor #354A5F
+skinparam ArrowColor #536A7D
+skinparam noteBackgroundColor #FFF7E6
+skinparam noteBorderColor #B88736
+title UC20 反馈 Wiki 问题
+actor "研究用户" as A
+rectangle "AI4SS 知识库 v2" {
+  usecase "UC20\n反馈 Wiki 问题" as UC20
+  usecase "登记待处理页面问题" as UC20_S1
+}
+A -- UC20
+UC20 ..> UC20_S1 : <<include>>
+@enduml
+
+@startuml UC21
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam backgroundColor white
+skinparam usecaseBackgroundColor #F3F7FA
+skinparam usecaseBorderColor #536A7D
+skinparam actorBorderColor #354A5F
+skinparam ArrowColor #536A7D
+skinparam noteBackgroundColor #FFF7E6
+skinparam noteBorderColor #B88736
+title UC21 修复待维护的 Wiki
+actor "研究用户" as A
+rectangle "AI4SS 知识库 v2" {
+  usecase "UC21\n修复待维护的 Wiki" as UC21
+  usecase "核对问题与当前证据" as UC21_S1
+  usecase "保存修订并更新问题" as UC21_S2
+}
+A -- UC21
+UC21 ..> UC21_S1 : <<include>>
+UC21 ..> UC21_S2 : <<include>>
+@enduml
+
+@startuml UC22
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam backgroundColor white
+skinparam usecaseBackgroundColor #F3F7FA
+skinparam usecaseBorderColor #536A7D
+skinparam actorBorderColor #354A5F
+skinparam ArrowColor #536A7D
+skinparam noteBackgroundColor #FFF7E6
+skinparam noteBorderColor #B88736
+title UC22 删除 Wiki 页面
+actor "研究用户" as A
+rectangle "AI4SS 知识库 v2" {
+  usecase "UC22\n删除 Wiki 页面" as UC22 #FFF0D5
+  usecase "保存删除前修订" as UC22_S1
+  usecase "下线页面及网络节点" as UC22_S2
+}
+A -- UC22
+UC22 ..> UC22_S1 : <<include>>
+UC22 ..> UC22_S2 : <<include>>
+note bottom of UC22
+  相关未定政策：P6
+end note
+note top of UC22
+  待补设计：主流程为建议，需补齐 P6
+end note
+@enduml
+
+@startuml UC23
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam backgroundColor white
+skinparam usecaseBackgroundColor #F3F7FA
+skinparam usecaseBorderColor #536A7D
+skinparam actorBorderColor #354A5F
+skinparam ArrowColor #536A7D
+skinparam noteBackgroundColor #FFF7E6
+skinparam noteBorderColor #B88736
+title UC23 启用或停用检索分块
+actor "研究用户" as A
+rectangle "AI4SS 知识库 v2" {
+  usecase "UC23\n启用或停用检索分块" as UC23
+  usecase "保存启停修订" as UC23_S1
+  usecase "同步当前版本索引" as UC23_S2
+}
+A -- UC23
+UC23 ..> UC23_S1 : <<include>>
+UC23 ..> UC23_S2 : <<include>>
+@enduml
+
+@startuml UC24
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam backgroundColor white
+skinparam usecaseBackgroundColor #F3F7FA
+skinparam usecaseBorderColor #536A7D
+skinparam actorBorderColor #354A5F
+skinparam ArrowColor #536A7D
+skinparam noteBackgroundColor #FFF7E6
+skinparam noteBorderColor #B88736
+title UC24 删除资料或取消收藏
+actor "研究用户" as A
+rectangle "AI4SS 知识库 v2" {
+  usecase "UC24\n删除资料或取消收藏" as UC24
+  usecase "停止新使用并解除本项绑定" as UC24_S1
+  usecase "维护已有引用及证据" as UC24_S2
+}
+A -- UC24
+UC24 ..> UC24_S1 : <<include>>
+UC24 ..> UC24_S2 : <<include>>
+note bottom of UC24
+  相关未定政策：P5
+end note
+@enduml
+
+@startuml UC25
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam backgroundColor white
+skinparam usecaseBackgroundColor #F3F7FA
+skinparam usecaseBorderColor #536A7D
+skinparam actorBorderColor #354A5F
+skinparam ArrowColor #536A7D
+skinparam noteBackgroundColor #FFF7E6
+skinparam noteBorderColor #B88736
+title UC25 配置空间知识库处理能力
+actor "授权运维人员" as A
+rectangle "AI4SS 知识库 v2" {
+  usecase "UC25\n配置空间知识库处理能力" as UC25
+  usecase "定位唯一空间库" as UC25_S1
+  usecase "验证并保存处理配置" as UC25_S2
+}
+A -- UC25
+UC25 ..> UC25_S1 : <<include>>
+UC25 ..> UC25_S2 : <<include>>
+@enduml
+
+@startuml UC26
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam backgroundColor white
+skinparam usecaseBackgroundColor #F3F7FA
+skinparam usecaseBorderColor #536A7D
+skinparam actorBorderColor #354A5F
+skinparam ArrowColor #536A7D
+skinparam noteBackgroundColor #FFF7E6
+skinparam noteBorderColor #B88736
+title UC26 诊断并恢复后台任务
+actor "授权运维人员" as A
+rectangle "AI4SS 知识库 v2" {
+  usecase "UC26\n诊断并恢复后台任务" as UC26
+  usecase "核对任务与领取权" as UC26_S1
+  usecase "恢复调度或重提失败任务" as UC26_S2
+}
+A -- UC26
+UC26 ..> UC26_S1 : <<include>>
+UC26 ..> UC26_S2 : <<include>>
+@enduml
+
+@startuml UC27
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam backgroundColor white
+skinparam usecaseBackgroundColor #F3F7FA
+skinparam usecaseBorderColor #536A7D
+skinparam actorBorderColor #354A5F
+skinparam ArrowColor #536A7D
+skinparam noteBackgroundColor #FFF7E6
+skinparam noteBorderColor #B88736
+title UC27 查阅操作审计与处理记录
+actor "授权运维人员" as A
+rectangle "AI4SS 知识库 v2" {
+  usecase "UC27\n查阅操作审计与处理记录" as UC27
+  usecase "查询授权范围内审计" as UC27_S1
+  usecase "联查任务或内容历史" as UC27_S2
+}
+A -- UC27
+UC27 ..> UC27_S1 : <<include>>
+UC27_S2 ..> UC27 : <<extend>>\n[需要定位具体原因]
+@enduml
+
+@startuml UC28
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam backgroundColor white
+skinparam usecaseBackgroundColor #F3F7FA
+skinparam usecaseBorderColor #536A7D
+skinparam actorBorderColor #354A5F
+skinparam ArrowColor #536A7D
+skinparam noteBackgroundColor #FFF7E6
+skinparam noteBorderColor #B88736
+title UC28 检查并修复资源回收失败
+actor "授权运维人员" as A
+rectangle "AI4SS 知识库 v2" {
+  usecase "UC28\n检查并修复资源回收失败" as UC28
+  usecase "核对生命周期及剩余引用" as UC28_S1
+  usecase "重试物理删除并记录状态" as UC28_S2
+}
+A -- UC28
+UC28 ..> UC28_S1 : <<include>>
+UC28 ..> UC28_S2 : <<include>>
+@enduml
+
+@startuml UC29
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName sans-serif
+skinparam backgroundColor white
+skinparam usecaseBackgroundColor #F3F7FA
+skinparam usecaseBorderColor #536A7D
+skinparam actorBorderColor #354A5F
+skinparam ArrowColor #536A7D
+skinparam noteBackgroundColor #FFF7E6
+skinparam noteBorderColor #B88736
+title UC29 迁移并核对历史知识数据
+actor "授权运维人员" as A
+rectangle "AI4SS 知识库 v2" {
+  usecase "UC29\n迁移并核对历史知识数据" as UC29
+  usecase "映射旧身份、文件与权限" as UC29_S1
+  usecase "迁移演练并核对结果" as UC29_S2
+}
+A -- UC29
+UC29 ..> UC29_S1 : <<include>>
+UC29 ..> UC29_S2 : <<include>>
+@enduml
