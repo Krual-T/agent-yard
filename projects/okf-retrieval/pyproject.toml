@@ -16,6 +16,7 @@ dependencies = [
 [project.scripts]
 wiki-retrieval = "okf_retrieval.cli:main"
 mneme-mcp = "okf_retrieval.mcp_server:main"
+mneme-context = "okf_retrieval.context:main"
 
 [project.optional-dependencies]
 mcp = ["mcp>=1.12,<2"]

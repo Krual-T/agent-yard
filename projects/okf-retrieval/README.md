@@ -114,3 +114,23 @@ uv run --frozen --extra mcp --with pytest python -m pytest -q
 uv run --frozen --extra mcp wiki-retrieval validate --wiki-root "${BUNDLE:?set the sample path}"
 uv run --frozen --extra mcp wiki-retrieval backlinks /semantic/project.md --wiki-root "${BUNDLE:?set the sample path}"
 ```
+
+### Mneme 隔离试用
+
+从 LifeKernel 根目录运行。先安装含 MCP 依赖的环境。影子脚本只读取当前提交的 Wiki 和试用包，未提交的修改留在原处。每次预演使用新目录。
+
+```bash
+uv sync --project projects/okf-retrieval --frozen --extra mcp
+PY="$PWD/projects/okf-retrieval/.venv/bin/python"
+mkdir -p tmp
+export OUT="$(mktemp -d "$PWD/tmp/mneme.XXXXXXXX")"
+"$PY" scripts/mneme_shadow.py "$OUT/shadow"
+"$PY" scripts/mneme_compare.py "$OUT/shadow" > "$OUT/results.json"
+"$PY" scripts/probe_mneme_host.py
+```
+
+A 保存原页。B 合并试用包和改过路径的原页。蓝藻分类试用页已占用入口，原综述放在 classification/overview.md。manifest.json 的 issues 记录尚待核对的引用，页面结构合格后仍要逐项复查。C 留给中文审校副本。对照脚本按包列出前三条来源和热查询耗时，含糊的客户问法留给行为验收判断。脚本不切换入口。
+
+宿主实验需要 Python 3.14 和本机 Codex。脚本在 OUT 内创建独立 HOME 与 CODEX_HOME，使用本机模拟模型，向两个线程发送合成消息。检查 probe-*/call-result.json 中的启动标记、改期标记和 MCP 返回值。真实全局配置保持原样。
+
+试用时只在获准读取整个包的独立配置中，将 SessionStart 和 UserPromptSubmit 的命令设为 `mneme-context --root <包的绝对路径> --workspace <工作目录绝对路径>`。只有工作目录完全相同才注入。新线程加载 self、you、collaboration 和 recent。每次输入重新读取 semantic/recent.md，另取前三个现用候选中词法得分至少 0.75 的来源。此阈值用于试验。人审有效的页面附标题和摘要，其他页面只提供路径和版本。只对可信包启用，核验标记由包维护者负责。删除或撤回后已进入历史的内容仍可见，敏感场合换独立配置和新线程。
