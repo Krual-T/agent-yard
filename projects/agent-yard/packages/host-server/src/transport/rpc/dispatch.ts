@@ -126,6 +126,9 @@ export function createDispatch({
       // metadata deadline. Keep the selected connection and never replay writes.
       const pluginRequest = method.startsWith('plugin/') || method.startsWith('marketplace/') || method.startsWith('mcpServer/');
       if (method === 'turn/start' && typeof params.threadId === 'string') prewarmedThreads.publish(hostId, params.threadId);
+      if (method === 'thread/resume' && typeof params.threadId === 'string') {
+        liveReplies.resume(connection.eventSource, hostId, params.threadId);
+      }
       const execute = () => method.startsWith('plugin/') || method === 'skills/list'
         ? plugins.request(hostId, method, params, () => providerRouting.request(hostId, connection, method, requestParams,
           { mutating: writeMethods.has(method), ...(pluginRequest ? { timeoutMs: 300_000 } : {}) }))

@@ -148,7 +148,7 @@ export async function listSubagents(parentId: string, hostId: string) {
 }
 
 
-export function request<T>(method: string, params: Record<string, unknown>, options?: { type?: string; hostId?: string }) {
+export function request<T>(method: string, params: Record<string, unknown>, options?: { type?: string; hostId?: string; timeoutMs?: number }) {
   const pending = threadSubscriptions(options?.hostId ?? 'local').request(method, params,
     () => hostClient.request<T>(method, params, options));
   if (method.startsWith('thread/')) return pending.then(result => {
@@ -451,8 +451,8 @@ export async function sendExistingThread(threadId: string, text: string, stillSe
   return startTurn(threadId, text, attachments, hostId, clientUserMessageId, options, resumed);
 }
 
-export function resumeThread(threadId: string, hostId = 'local') {
-  return request<ThreadResponse>('thread/resume', { threadId, excludeTurns: true }, { hostId });
+export function resumeThread(threadId: string, hostId = 'local', timeoutMs?: number) {
+  return request<ThreadResponse>('thread/resume', { threadId, excludeTurns: true }, { hostId, timeoutMs });
 }
 
 export async function forkConversation(threadId: string, lastTurnId?: string, hostId = 'local') {

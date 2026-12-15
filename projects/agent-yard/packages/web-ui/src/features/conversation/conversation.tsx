@@ -10,7 +10,7 @@ import type { RunMessageEdit } from '../composer/composer.tsx';
 import { AttachmentCard } from '../composer/composer-attachments.tsx';
 import { editablePrompt, promptPresentation, type EditablePrompt, type PromptTextSpan } from '../composer/composer-input.ts';
 import { ConversationImages } from './conversation-images.tsx';
-import { mergeLiveTurns, TurnStream } from '@agent-yard/agent-core';
+import { HostTimeoutError, mergeLiveTurns, TurnStream } from '@agent-yard/agent-core';
 import { prepareStream } from '../../platform/host.ts';
 import { AsyncQuestionMessage, AsyncQuestionReplyMessage } from '../tools/async-questions.tsx';
 import { questionReplies } from '@agent-yard/agent-core';
@@ -184,20 +184,42 @@ export function useConversation(view?: ConversationView, onPersisted?: (id: stri
     };
     let retry: number | undefined;
     let delay = 0;
-    let fallback: number | undefined;
-    const disconnected = hostClient.subscribe(message => {
-      if (message.type !== 'codex-app-server-connection-changed' || message.hostId && message.hostId !== hostId) return;
-      window.clearTimeout(fallback);
-      if (message.state === 'disconnected') {
+    let epoch = 0;
+    let disconnected = false;
+    let pageLost = false;
+    let foregroundDeadline = false;
+    const offConnection = hostClient.subscribe(message => {
+      if (message.type !== 'codex-app-server-connection-changed') return;
+      if (message.state === 'disconnected' && (!message.hostId || message.hostId === hostId)) {
+        epoch++;
+        revision++;
+        disconnected = true;
+        pageLost ||= !message.hostId;
         window.clearTimeout(retry);
-        fallback = window.setTimeout(() => { if (!document.hidden) void refresh(false, true); }, 10_000);
+        delay = 0;
+        dirty = false;
+        first = undefined;
+        attachedThread = undefined;
+        latestPage = undefined;
+        attachmentChecked = false;
+        restored.clear();
+        // Keep rendered history and drafts, but never reuse a daemon cursor.
+        setSelected(previous => previous?.view === view
+          ? { view, page: { ...previous.page, nextCursor: null } } : previous);
       }
+      if (!disconnected || message.state !== 'connected') return;
+      if (message.hostId !== hostId && !(pageLost && message.hostId === 'local')) return;
+      disconnected = pageLost = false;
+      foregroundDeadline = true;
+      // A new page socket initializes local first. Resuming opens the SSH host.
+      if (message.hostId !== hostId) void refresh(false, true);
     });
-    const observeAttachment = () => {
+    const observeAttachment = (watchdog = false) => {
+      const generation = epoch;
       window.clearTimeout(retry);
       const observed = attachment;
       void observed.then(({ thread }) => {
-        if (!current || observed !== attachment) return;
+        if (!current || generation !== epoch || observed !== attachment) return;
         window.clearTimeout(retry);
         delay = 0;
         // A peer may finish or start another turn between the snapshot and
@@ -205,8 +227,12 @@ export function useConversation(view?: ConversationView, onPersisted?: (id: stri
         attachedThread = thread;
         reconcileAttachment();
       }, error => {
-        if (!current || observed !== attachment) return;
+        if (!current || generation !== epoch || observed !== attachment) return;
         window.clearTimeout(retry);
+        if (watchdog && error instanceof HostTimeoutError) {
+          void refresh(false, true);
+          return;
+        }
         delay = resumeDelay(error, delay);
         if (!delay) { report(error); return; }
         setFailure({ view, message: '正在恢复对话，任务可能仍在运行。' });
@@ -242,14 +268,18 @@ export function useConversation(view?: ConversationView, onPersisted?: (id: stri
       replace ||= reverted && !removed;
       if (reverted) restored.clear();
       if (attach) {
-        const next = stream.resume(resumeThread, true);
+        // Expire the lost RPC before retrying. A late response cannot
+        // complete the next attachment or update its subscription cache.
+        const watchdog = foregroundDeadline;
+        foregroundDeadline = false;
+        const next = stream.resume(watchdog ? (id, host) => resumeThread(id, host, 10_000) : resumeThread, true);
         if (next === attachment && !reverted) return;
         stream.beginRecovery(owner);
         attachment = next;
         attachedThread = undefined;
         attachmentChecked = false;
         restored.clear();
-        observeAttachment();
+        observeAttachment(watchdog);
       }
       revision++;
       dirty = true;
@@ -258,10 +288,12 @@ export function useConversation(view?: ConversationView, onPersisted?: (id: stri
       try { while (current && dirty) {
         dirty = false;
         const requested = revision;
+        const generation = epoch;
         const pending = first;
         first = undefined;
         const latest = await (pending && !replace ? pending : recoverConversation(id, hostId, replace ? undefined : anchor));
         if (!current) return;
+        if (generation !== epoch) continue;
         if (requested !== revision) {
           dirty = true;
           if (replace) continue;
@@ -283,7 +315,7 @@ export function useConversation(view?: ConversationView, onPersisted?: (id: stri
         setFailure(undefined);
         onPersisted?.(id, hostId);
         reconcileAttachment();
-      } } catch (error) { if (current && !dirty) stream.releaseRecovery(owner); report(error); }
+      } } catch (error) { if (current && !dirty && !disconnected) { stream.releaseRecovery(owner); report(error); } }
       finally {
         reading = false;
         if (current && dirty) void refresh();
@@ -301,7 +333,7 @@ export function useConversation(view?: ConversationView, onPersisted?: (id: stri
     observeAttachment();
     void refresh();
     return () => {
-      current = false; window.clearTimeout(retry); window.clearTimeout(fallback); disconnected(); unsubscribe(); stream.releaseRecovery(owner); releaseSubscription(); window.clearInterval(timer);
+      current = false; window.clearTimeout(retry); offConnection(); unsubscribe(); stream.releaseRecovery(owner); releaseSubscription(); window.clearInterval(timer);
       window.removeEventListener('focus', foreground);
       window.removeEventListener('pageshow', foreground);
       window.removeEventListener('online', foreground);

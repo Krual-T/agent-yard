@@ -488,7 +488,8 @@ async function createServices(options: Options, getServer: () => import('node:ht
     fetch: options.notificationFetch ?? network.route('push'), intervalMs: options.notificationIntervalMs, subject: process.env.YARD_WEB_PUSH_SUBJECT })
     .catch(async error => { await automations.close(); await hostTools.close(); await nativeTools.close(); throw error; });
   const liveReplies = new LiveReplies();
-  const controlSource = Symbol();
+  const controlSource = control.eventSource;
+  control.on('disconnected', () => liveReplies.detach(controlSource));
   control.on('message', message => {
     liveReplies.observe(controlSource, 'local', message.method ?? '', message.params);
     observeBackend('local', message);

@@ -56,3 +56,18 @@ test('sidebar project fetch routes the envelope and body to the project owner', 
     assert.equal(sent.hostId, params.hostId);
   }
 });
+
+test('disconnect invalidates only the affected host and ignores stale replies', async () => {
+  const transport = new MockTransport(), ids = ['old','other','new'];
+  const client = new HostClient(transport, { id: () => ids.shift()! });
+  const old = client.request('thread/resume', {}, {hostId:'ssh'});
+  const local = client.request('thread/read', {});
+  transport.receive({type:'codex-app-server-connection-changed',hostId:'ssh',state:'disconnected'});
+  await assert.rejects(old, /closed/);
+  const next = client.request('thread/resume', {}, {hostId:'ssh'});
+  for (const id of ['old','other','new']) {
+    transport.receive({type:'mcp-response',hostId:id === 'other' ? 'local' : 'ssh', message:{id,result:id}});
+  }
+  assert.deepEqual(await Promise.all([local,next]), ['other','new']);
+  client.close();
+});

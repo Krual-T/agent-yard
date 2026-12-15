@@ -34,7 +34,8 @@ export function createConnections({
     } : { cwd: workspace });
     connections.set(hostId, connection);
     const current = connection;
-    const source = Symbol();
+    const source = current.eventSource;
+    current.on('disconnected', () => liveReplies.detach(source));
     current.on('message', message => liveReplies.observe(source, hostId, message.method, message.params));
     current.on('message', (message: { id?: string | number; method: string; params: unknown }) => observeBackend(hostId, message, () => {
       if (message.method === 'thread/readState/changed' || message.method === 'thread/status/changed') return;

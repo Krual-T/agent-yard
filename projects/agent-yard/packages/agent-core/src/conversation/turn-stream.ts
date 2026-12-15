@@ -229,6 +229,9 @@ export class TurnStream {
     const message = record(event.data);
     if (message.hostId !== this.hostId) return;
     if (message.type === 'codex-app-server-connection-changed' && message.state !== 'connected') {
+      this.historyRevision++;
+      this.activityReads.clear();
+      this.activeHistoryAnchor = undefined;
       this.attachment = undefined;
       this.buffer = undefined;
       this.recoveryOwner = undefined;
@@ -461,7 +464,7 @@ export class TurnStream {
       if (this.dropHistoryActivity(turnId)) this.schedule();
       this.rememberSources(turnId, activity, true);
       return combined;
-    }).finally(() => { this.activityReads.delete(turnId); });
+    }).finally(() => { if (this.activityReads.get(turnId) === read) this.activityReads.delete(turnId); });
     this.activityReads.set(turnId, read);
     return read;
   }

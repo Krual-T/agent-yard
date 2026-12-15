@@ -36,6 +36,8 @@ export class ThreadSubscriptions {
   private cancel?: () => void;
   private readonly interrupted = new Set<string>();
   private readonly retries = new Map<string, () => void>();
+  private activeResumes = 0;
+  private readonly ready = new Map<string, number>();
   private generation = 0;
   private flushing = false;
   private disposed = false;
@@ -51,6 +53,7 @@ export class ThreadSubscriptions {
   retain(id: string) {
     this.retries.get(id)?.();
     this.retries.delete(id);
+    this.ready.delete(id);
     this.interrupted.delete(id);
     this.views.set(id, (this.views.get(id) ?? 0) + 1);
     this.changed(id);
@@ -105,6 +108,10 @@ export class ThreadSubscriptions {
   observe(message: { method?: unknown; params?: unknown; id?: unknown }) {
     const params = record(message.params), id = typeof params.threadId === 'string' ? params.threadId : record(params.thread).id;
     if (typeof id !== 'string') return;
+    if (this.interrupted.has(id) && ['thread/deleted', 'thread/archived'].includes(String(message.method))) {
+      this.remove(id);
+      return;
+    }
     const entry = this.entries.get(id);
     if (!entry) return; // A global notification doesn't subscribe this client.
     if (message.method === 'thread/closed' || message.method === 'thread/deleted') {
@@ -128,6 +135,8 @@ export class ThreadSubscriptions {
   // reconnecting resume cannot enter the inactive cache while still on screen.
   reset() {
     this.generation++;
+    this.activeResumes = 0;
+    this.ready.clear();
     for (const cancel of this.retries.values()) cancel();
     this.retries.clear();
     this.cancel?.(); this.cancel = undefined;
@@ -140,10 +149,20 @@ export class ThreadSubscriptions {
   }
   reconnect(resume: (id: string) => Promise<unknown>) {
     const generation = this.generation;
+    // One queue per host. Retries and duplicate connected snapshots share
+    // the same slots. Visible views have their own foreground attachment.
+    const drain = () => {
+      while (generation === this.generation && this.activeResumes < 2 && this.ready.size) {
+        const [id, delay] = this.ready.entries().next().value!;
+        this.ready.delete(id);
+        this.activeResumes++;
+        void attempt(id, delay);
+      }
+    };
     const attempt = async (id: string, delay: number) => {
-      const valid = () => generation === this.generation && this.interrupted.has(id) && !this.views.has(id);
-      if (!valid()) return;
-      this.retries.set(id, () => {});
+      const running = () => {};
+      this.retries.set(id, running);
+      const valid = () => generation === this.generation && this.retries.get(id) === running;
       try {
         await resume(id);
         if (!valid()) return;
@@ -153,10 +172,22 @@ export class ThreadSubscriptions {
         if (!valid()) return;
         const next = resumeDelay(error, delay);
         if (!next) { this.remove(id); return; }
-        this.retries.set(id, this.schedule(() => void attempt(id, next), next));
+        this.retries.set(id, this.schedule(() => {
+          this.retries.delete(id);
+          this.ready.set(id, next);
+          drain();
+        }, next));
+      } finally {
+        if (generation === this.generation) {
+          this.activeResumes--;
+          drain();
+        }
       }
     };
-    for (const id of this.interrupted) if (!this.retries.has(id)) void attempt(id, 0);
+    for (const id of this.interrupted) {
+      if (!this.retries.has(id) && !this.ready.has(id)) this.ready.set(id, 0);
+    }
+    drain();
   }
 
   dispose() {
@@ -170,6 +201,7 @@ export class ThreadSubscriptions {
   refresh() { for (const id of this.entries.keys()) this.changed(id); }
 
   private remove(id: string) {
+    this.ready.delete(id);
     this.retries.get(id)?.();
     this.retries.delete(id);
     this.interrupted.delete(id);

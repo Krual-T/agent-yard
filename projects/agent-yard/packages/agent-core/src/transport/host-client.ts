@@ -16,6 +16,8 @@ export class HostRequestError extends Error {
   constructor(message: string, uncertain = false) { super(message); this.name = 'HostRequestError'; this.uncertain = uncertain; }
 }
 
+export class HostTimeoutError extends HostRequestError {}
+
 export interface HostClientOptions {
   id?: () => string;
   timeoutMs?: number;
@@ -26,7 +28,7 @@ const uncertainMethods = (method: string) => ['turn/start', 'turn/steer', 'threa
   'thread/settings/update', 'thread/goal/set', 'thread/goal/clear', 'config/batchWrite'].includes(method) ||
   method.startsWith('thread/queue/') && method !== 'thread/queue/list';
 
-type Pending<T> = { resolve(value: T): void; reject(error: unknown): void; timer?: unknown; method?: string };
+type Pending<T> = { resolve(value: T): void; reject(error: unknown): void; timer?: unknown; hostId?: string; method?: string };
 
 /** Environment-neutral request/response and event projection over a host transport. */
 export class HostClient {
@@ -53,11 +55,11 @@ export class HostClient {
 
   async send(message: HostMessage) { await this.transport.send(message); }
 
-  request<T = any>(method: string, params: Record<string, unknown>, options: { type?: string; hostId?: string } = {}) {
+  request<T = any>(method: string, params: Record<string, unknown>, options: { type?: string; hostId?: string; timeoutMs?: number } = {}) {
     const id = this.id();
     return new Promise<T>((resolve, reject) => {
-      const timer = this.transport.setTimeout?.(() => this.fail(this.pending, id, new HostRequestError('The host did not respond.', uncertainMethods(method))), this.timeoutMs);
-      this.pending.set(id, { resolve: resolve as (value: unknown) => void, reject, timer, method });
+      const timer = this.transport.setTimeout?.(() => this.fail(this.pending, id, new HostTimeoutError('The host did not respond.', uncertainMethods(method))), options.timeoutMs ?? this.timeoutMs);
+      this.pending.set(id, { resolve: resolve as (value: unknown) => void, reject, timer, method, hostId: options.hostId ?? 'local' });
       void this.send({ type: options.type ?? 'mcp-request', hostId: options.hostId ?? 'local', request: { id, method, params } }).catch(error => this.fail(this.pending, id, error));
     });
   }
@@ -65,8 +67,8 @@ export class HostClient {
   fetch<T = any>(endpoint: string, params: Record<string, unknown>, hostId = typeof params.hostId === 'string' ? params.hostId : 'local') {
     const requestId = this.id();
     return new Promise<T>((resolve, reject) => {
-      const timer = this.transport.setTimeout?.(() => this.fail(this.fetchPending, requestId, new HostRequestError('The host did not respond.', params.operation === 'create')), this.timeoutMs);
-      this.fetchPending.set(requestId, { method: params.operation === 'create' ? 'create' : undefined, resolve: resolve as (value: unknown) => void, reject, timer });
+      const timer = this.transport.setTimeout?.(() => this.fail(this.fetchPending, requestId, new HostTimeoutError('The host did not respond.', params.operation === 'create')), this.timeoutMs);
+      this.fetchPending.set(requestId, { hostId, method: params.operation === 'create' ? 'create' : undefined, resolve: resolve as (value: unknown) => void, reject, timer });
       void this.send({ type: 'fetch', hostId, requestId, url: 'vscode://codex/' + endpoint,
         body: JSON.stringify({ ...params, hostId }) }).catch(error => this.fail(this.fetchPending, requestId, error));
     });
@@ -87,10 +89,10 @@ export class HostClient {
   private receive(message: HostMessage) {
     if (message.type === 'codex-app-server-connection-changed') this.connected = message.state === 'connected';
     // A page socket loss invalidates all outstanding calls, across hosts.
-    if (message.type === 'codex-app-server-connection-changed' && !message.hostId && message.state === 'disconnected') {
-      for (const [id, call] of this.pending) this.fail(this.pending, id,
+    if (message.type === 'codex-app-server-connection-changed' && message.state === 'disconnected') {
+      for (const [id, call] of this.pending) if (!message.hostId || call.hostId === message.hostId) this.fail(this.pending, id,
         new HostRequestError('The host connection closed.', uncertainMethods(call.method ?? '')));
-      for (const [id, call] of this.fetchPending) this.fail(this.fetchPending, id,
+      for (const [id, call] of this.fetchPending) if (!message.hostId || call.hostId === message.hostId) this.fail(this.fetchPending, id,
         new HostRequestError('The host connection closed.', call.method === 'create'));
     }
     if (message.type === 'global-state-updated' && Array.isArray(message.keys)) {
