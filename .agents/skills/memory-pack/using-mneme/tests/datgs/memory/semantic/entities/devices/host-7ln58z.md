@@ -1,14 +1,7 @@
 ---
 type: Device
 title: 法雨北京主机
-description: Linux 主机 iZ2ze51uio4oupbxi7ln58Z，SSH 入口为 fayu-dev-tsk。
-aliases: [fayu-dev-tsk, iZ2ze51uio4oupbxi7ln58Z]
-sources:
-  - resource: git://lifekernel/5181706388626d0fad924b62c91ae8e11690e198/wiki/infrastructure/devices-and-access.md
-  - resource: git://lifekernel/5181706388626d0fad924b62c91ae8e11690e198/scripts/devices/mounts.tsv
-  - resource: /episodic/2026/12/15/datgs.md
+description: 设备页已迁至「松风」。
+status: deprecated
+superseded_by: /semantic/entities/devices/songfeng.md
 ---
-
-# 法雨北京主机
-
-登记主机名为 `iZ2ze51uio4oupbxi7ln58Z`。通过 SSH 别名 `fayu-dev-tsk` 以 `tsk` 账号登录。设备清单还记录了该机上的 Tailscale 中继容器。DATGS 与 DARPA 分别使用各自的工作区。

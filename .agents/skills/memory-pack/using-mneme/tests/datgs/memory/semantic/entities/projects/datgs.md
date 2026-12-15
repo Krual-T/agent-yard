@@ -9,7 +9,7 @@ sources:
 
 # DATGS / AI4SS
 
-[法雨北京主机](/semantic/entities/devices/host-7ln58z.md)上的工作区 `/home/tsk/projects/datgs` 包含两个 Git 根。本机挂载入口为 `remotes/fayu-dev-tsk/datgs`。先读工作区与目标仓库的 AGENTS.md。
+[松风](/semantic/entities/devices/songfeng.md)上的工作区 `/home/tsk/projects/datgs` 包含两个 Git 根。本机挂载入口为 `remotes/fayu-dev-tsk/datgs`。先读工作区与目标仓库的 AGENTS.md。
 
 新任务按组件选[后端](/semantic/entities/projects/datgs/workspaces/backend.md)或[前端](/semantic/entities/projects/datgs/workspaces/frontend.md)。继续已绑定的任务先核对原工作树。只知道“客户”时先确认客户和用途。
 

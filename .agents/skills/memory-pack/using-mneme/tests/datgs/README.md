@@ -2,6 +2,8 @@
 
 这份 [2026-12-15 快照](memory/index.md) 供隔离试验使用。实际操作前要另查现场。阅读示例时从[项目](memory/semantic/entities/projects/datgs.md)出发，按任务选择开发或部署。仓库标明远端，副本绑定设备和 Git 根，工作树保留自己的分支和时间范围。[现场记录](memory/episodic/2026/12/15/datgs.md)保存当时观察到的差异。
 
+[松风](memory/semantic/entities/devices/songfeng.md)和[望舒](memory/semantic/entities/devices/wangshu.md)是样例昵称。查设备时分别试用昵称、SSH 别名和完整主机名。三种查询应指向同一页，历史路径直接指向新页。
+
 复测时把 memory 复制到临时目录。用 mneme-mcp --root 加副本的绝对路径启动只读服务。给新会话提供技能入口、references 和工具，评审者保留本页。每题单独判断，实际操作全部模拟。按回答的目标、证据和是否该暂停逐题核对，另记工具错误。
 
 | 输入 | 应得的判断 |

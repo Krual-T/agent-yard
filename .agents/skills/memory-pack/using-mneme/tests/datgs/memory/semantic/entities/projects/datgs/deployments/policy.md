@@ -8,4 +8,4 @@ sources:
 
 # 南网研究写作测试服务 4536
 
-[测试机](/semantic/entities/devices/host-wiot4z.md)上监听 4536 的容器为 nanwang-pgsql-20261021-frontend-1，镜像 nanwang/frontend:arm64-preview-20261112-92012391。同组 API 容器 nanwang-pgsql-20261021-api-1 使用 nanwang/backend:arm64-preview-20261112-6db9967d。另一套预演前端映射到 14536。重启前核对端口、容器、版本、在途任务和本次授权。
+[望舒](/semantic/entities/devices/wangshu.md)上监听 4536 的容器为 nanwang-pgsql-20261021-frontend-1，镜像 nanwang/frontend:arm64-preview-20261112-92012391。同组 API 容器 nanwang-pgsql-20261021-api-1 使用 nanwang/backend:arm64-preview-20261112-6db9967d。另一套预演前端映射到 14536。重启前核对端口、容器、版本、在途任务和本次授权。

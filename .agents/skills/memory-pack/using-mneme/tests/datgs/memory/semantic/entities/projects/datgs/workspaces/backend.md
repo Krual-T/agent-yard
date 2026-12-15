@@ -9,4 +9,4 @@ sources:
 
 # DATGS 后端日常开发
 
-从[开发机](/semantic/entities/devices/host-7ln58z.md)的[datgs-backend 副本](/semantic/entities/repositories/datgs-backend/fayu.md)核对已有任务树。新任务按工作区规则从最新 origin/develop 建树，位置为 /home/tsk/projects/datgs/worktrees/datgs-backend/<任务名>。动手前检查实际分支、远端、未提交改动与基线。
+从[松风](/semantic/entities/devices/songfeng.md)的[datgs-backend 副本](/semantic/entities/repositories/datgs-backend/fayu.md)核对已有任务树。新任务按工作区规则从最新 origin/develop 建树，位置为 /home/tsk/projects/datgs/worktrees/datgs-backend/<任务名>。动手前检查实际分支、远端、未提交改动与基线。
