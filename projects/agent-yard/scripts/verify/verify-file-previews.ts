@@ -219,10 +219,11 @@ try {
       if (sourceWorkspace) {
         const frame = page.locator('iframe[title="Word document"]');
         assert.equal(await frame.getAttribute('sandbox'), 'allow-scripts');
+        assert.equal(await documentView.locator('html').getAttribute('lang'), await page.locator('html').getAttribute('lang'));
         assert.ok(await frame.evaluate(element => element.clientWidth >= element.parentElement!.clientWidth - 2));
         assert.ok(await documentView.locator('section.docx').first().evaluate(paper => {
           const box = paper.getBoundingClientRect();
-          return box.left >= 23 && box.right <= paper.parentElement!.clientWidth - 23;
+          return box.left >= 21 && box.right <= document.documentElement.clientWidth - 21;
         }));
       }
       checks.push(name + ': document text and ' + images.length + ' embedded images render at the pane width');
@@ -303,14 +304,25 @@ try {
         await page.waitForFunction(() => {
           const viewport = document.querySelector('.yard-source-pdf-viewport')!;
           const paper = viewport.querySelector('.yard-source-pdf-page')!;
-          return Math.abs(paper.getBoundingClientRect().width - Math.min(595 * 96 / 72, viewport.clientWidth - 48)) < 1;
+          return Math.abs(paper.getBoundingClientRect().width - Math.min(595 * 96 / 72, viewport.clientWidth - 72)) < 1;
         });
+        const pages = page.locator('.yard-source-pdf-page');
+        assert.equal(await pages.count(), 2);
+        await page.getByText('PDF_PAGE_2_OK', { exact: true }).waitFor();
+        assert.equal(await pages.evaluateAll(([first, second]) =>
+          second!.getBoundingClientRect().top - first!.getBoundingClientRect().bottom), 24);
         await page.getByRole('button', { name: 'Next page', exact: true }).click();
         await page.getByText('PDF_PAGE_2_OK', { exact: true }).waitFor();
+        await page.getByText('2 / 2', { exact: true }).waitFor();
+        await page.getByLabel('Zoom', { exact: true }).selectOption('1.25');
+        await page.waitForFunction(() => {
+          const sheet = document.querySelector('[data-page="2"].yard-source-pdf-page')!;
+          const box = sheet.getBoundingClientRect(), viewport = sheet.parentElement!.getBoundingClientRect();
+          return box.width === 992 && box.top < viewport.top + viewport.height / 2 && box.bottom > viewport.top + viewport.height / 2;
+        });
         await page.getByRole('button', { name: 'Previous page', exact: true }).click();
         await page.getByText('PDF_PREVIEW_OK', { exact: true }).waitFor();
-        await page.getByLabel('Zoom', { exact: true }).selectOption('1.25');
-        await page.waitForFunction(() => document.querySelector<HTMLCanvasElement>('.yard-source-pdf canvas')?.width === Math.ceil(595 * (96 / 72) * 1.25 * Math.min(devicePixelRatio || 1, 2)));
+        await page.waitForFunction(() => document.querySelector<HTMLCanvasElement>('.yard-source-pdf canvas')?.width === Math.ceil(Math.round(595 * (96 / 72) * 1.25) * Math.min(devicePixelRatio || 1, 2)));
         await page.getByLabel('Zoom', { exact: true }).selectOption('fit');
       }
       checks.push('PDF renders pages and selectable text; page navigation and zoom work');
@@ -362,11 +374,17 @@ try {
     for (const number of [2, 1]) {
       await page.getByRole('region', { name: 'Conversation', exact: true }).getByRole('button', { name: `文档.pdf (page ${number})`, exact: true }).click();
       await page.getByText(number === 2 ? 'PDF_PAGE_2_OK' : 'PDF_PREVIEW_OK', { exact: true }).waitFor();
-      if (process.argv.includes('--narrow')) await page.getByRole('button', { name: 'Close right sidebar', exact: true }).click();
+      await page.getByText(number + ' / 2', { exact: true }).waitFor();
+      await page.waitForFunction(number => {
+        const sheet = document.querySelectorAll('.yard-source-pdf-page')[number - 1]!;
+        const box = sheet.getBoundingClientRect(), view = sheet.parentElement!.getBoundingClientRect();
+        return box.bottom > view.top && box.top < view.bottom;
+      }, number);
+      await openChat();
     }
-    checks.push('Native document citations navigate directly between pages of the same open PDF');
+    checks.push('Native document citations open the requested PDF page');
   }
-  if (sourceWorkspace) {
+  if (sourceWorkspace && !process.argv.includes('--documents-only')) {
     const openFiles = async () => {
       await openChat();
       const openPanel = page!.getByRole('button', { name: 'Open right sidebar', exact: true });

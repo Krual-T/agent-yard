@@ -303,8 +303,9 @@ export function createHttpServer({
       button{background:white;border:1px solid #ddd;border-radius:6px;padding:6px;margin:2px}
       main>table{border-collapse:collapse;background:white}main>table td{padding:5px 10px;border:1px solid #ddd;white-space:pre}
       main>table tr:first-child{position:sticky;top:0;background:#f8f8f8;font-weight:600}
-      main>.docx-wrapper{padding:24px;gap:14px;background:transparent}
-      main>.docx-wrapper>section.docx{margin:0;border:1px solid #0002;background:white;box-shadow:0 4px 16px #0000000d;overflow:hidden}</style><nav aria-label="Table of contents"></nav><main></main>
+      main>.docx-wrapper{padding:48px 24px 24px;gap:14px;background:#fafafa;min-width:100%;width:max-content;box-sizing:border-box}
+      main:has(>.docx-wrapper){border-left:1px solid #0001;background:#fafafa;font:430 16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+      main>.docx-wrapper>section.docx{margin:0;border:1px solid transparent;background:white;box-shadow:0 4px 16px #0000000d;overflow:hidden}</style><nav aria-label="Table of contents"></nav><main></main>
       <script>${script}</script>`);
           return;
         }
