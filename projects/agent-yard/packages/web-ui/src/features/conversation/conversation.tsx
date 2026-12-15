@@ -581,6 +581,7 @@ export function Transcript({ positions, page, stream, more, branch, openChanges,
       const showTime = firstPrompt && startedAt > 0 && (previous ?
         typeof previous.completedAt === 'number' && startedAt - previous.completedAt > promptSeparatorGap :
         !page?.nextCursor && openedAt - startedAt > promptSeparatorGap);
+      if (turn.status === 'inProgress' && !turn.id.startsWith('preparing:') && !firstPrompt) return null;
       return <div className="yard-source-turn" key={turn.id} data-turn-status={turn.status} data-message-navigation-turn={turn.id}
         data-request-open={waiting && waiting.kind !== 'command' || undefined}
         data-source-earlier-turn={index < turns.length - 1 || undefined}>
