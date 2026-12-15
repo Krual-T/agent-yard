@@ -1024,9 +1024,10 @@ def is_stale(value: str, now: datetime | None = None, *, v03: bool = False) -> b
     return parsed <= current
 
 
-def _lexical_score(row: sqlite3.Row, query: str, tokens: list[str]) -> tuple[float, list[str], bool]:
+def _lexical_score(row: sqlite3.Row, query: str, tokens: list[str], *, weigh_coverage: bool = False) -> tuple[float, list[str], bool]:
     weights = {"title": 0.72, "aliases": 0.68, "metadata": 0.42, "headings": 0.25, "body": 0.10, "path": 0.08}
     wanted = set(tokens)
+    covered = set()
     score = 0.0
     reasons: list[str] = []
     strong = False
@@ -1034,6 +1035,7 @@ def _lexical_score(row: sqlite3.Row, query: str, tokens: list[str]) -> tuple[flo
         matched = wanted.intersection(row["terms_" + field].split())
         if not matched:
             continue
+        covered.update(matched)
         coverage = len(matched) / max(1, len(wanted))
         score += weight * min(1.0, coverage * 2.0)
         reasons.append(field)
@@ -1074,6 +1076,10 @@ def _lexical_score(row: sqlite3.Row, query: str, tokens: list[str]) -> tuple[flo
                 reasons.append(f"{field}-phrase")
                 strong = True
                 break
+    # An alias can repeat the same term across fields while missing the requested port.
+    if weigh_coverage and wanted and covered != wanted and not exact:
+        score *= len(covered) / len(wanted)
+        reasons.append("partial-query")
     return score, reasons, strong
 
 
@@ -1190,7 +1196,7 @@ def _query_locked(root: Path, query: str, limit: int, path_prefix: str | None,
             not _row_contains_subject(row, subject) for subject in required_relationship_subjects
         ):
             continue
-        lexical, reasons, strong = _lexical_score(row, query, tokens)
+        lexical, reasons, strong = _lexical_score(row, query, tokens, weigh_coverage=config.v03)
         stale = is_stale(row["stale_after"], v03=config.v03)
         if active_prefixes and stale:
             continue

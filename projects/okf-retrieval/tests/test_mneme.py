@@ -28,6 +28,13 @@ class MnemeTest(unittest.TestCase):
         p.write_text(f"---\ntype: Note\ntitle: {title}\n{header}---\n{body}\n")
         return p
 
+    def test_alias_cannot_outweigh_service_port(self):
+        self.page("semantic/work.md", "南网开发", "aliases: [南网工作树]\ndescription: 南网开发\n", "# 南网开发\n南网")
+        self.page("semantic/web.md", "南网测试 4536", "description: 南网测试 4536\n", "# 南网测试 4536\n服务 4536")
+        for query, expected in [("南网工作树", "work"), ("南网 4536", "web")]:
+            hit = core.query_index(self.root, query)["results"][0]
+            self.assertEqual(hit["path"], f"semantic/{expected}.md")
+
     def test_uri_resolution(self):
         for link in ("/semantic/南网%20环境.md#配置", "../semantic/南网%20环境.md#配置"):
             self.assertEqual(okf03.resolve(self.root, "episodic/x.md", link), ("semantic/南网 环境.md", "配置"))
