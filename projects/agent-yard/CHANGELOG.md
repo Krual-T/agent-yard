@@ -1,3 +1,8 @@
+## agent-yard/v0.19.2
+
+- fix(yard): align Word typography and continuous PDF rendering with desktop preview
+- fix(yard): align PDF point scaling and Word page gutters, isolate sheet styles
+
 ## agent-yard/v0.19.1
 
 - fix(sidebar): center the quota ring, retain recent balances and hide unavailable Mini
