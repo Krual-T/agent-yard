@@ -19,6 +19,9 @@ def context(message: str) -> dict[str, Any]:
 
 
 def run_hook(payload: dict[str, Any], project_root: Path = PROJECT_ROOT) -> dict[str, Any] | None:
+    # Long-lived Codex sessions may still have the retired Wiki hook loaded.
+    if (project_root / "memory/index.md").is_file() and "using-mneme" in (project_root / "AGENTS.md").read_text():
+        return None
     if payload.get("hook_event_name") != "PostToolUse" or payload.get("tool_name") not in {"apply_patch", "Bash"}:
         return None
     cwd = payload.get("cwd")
