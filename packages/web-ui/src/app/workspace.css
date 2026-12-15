@@ -1387,3 +1387,45 @@ svg[data-yard-icon="filePdf"] { color: var(--color-text-danger); }
   transform: rotate(var(--rotate, 0deg)) scaleX(var(--scale-x, 1)) scale(var(--min-font-size-inv, 1));
   white-space: pre;
 }
+
+.yard-response-selection {
+  position: fixed; z-index: 100; display: flex; padding: 4px; max-width: calc(100vw - 16px);
+  border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-surface);
+  color: var(--color-text-primary); box-shadow: 0 3px 14px #0002; font-size: 13px;
+}
+.yard-response-selection button {
+  display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 8px;
+}
+.yard-response-selection button:is(:hover, :focus-visible) { background: var(--color-background-primary-ghost-hover); }
+.yard-source-frame .ProseMirror[data-composer-markdown] {
+  & blockquote {
+    position: relative; border-inline-start: 4px solid transparent; padding-inline-start: calc(var(--spacing) * 3);
+    margin-block: 0; color: inherit;
+  }
+  & blockquote::after {
+    content: ""; position: absolute; inset-block: 0; inset-inline-start: -4px; pointer-events: none;
+    width: calc(var(--codex-chat-font-size) / 4); background: var(--color-border);
+  }
+  & .ProseMirror-selectednode { outline: 2px solid var(--color-text-accent); }
+  & :is(h1,h2,h3,h4,h5,h6) { font-weight: 600; line-height: inherit; }
+  & h1 { font-size: var(--text-heading-lg); }
+  & h2 { font-size: var(--text-heading-md); }
+  & h3 { font-size: var(--text-heading-sm); }
+  & ul { padding-inline-start: calc(var(--spacing) * 6); }
+  & ul ul ul { list-style: square; }
+  & ol { padding-inline-start: max(calc(var(--spacing) * 6), calc(var(--rich-text-list-marker-width, 1ch) + .75em)); }
+  & li[data-task-list-item] { align-items: flex-start; }
+  & :not(pre) > code { background: var(--color-surface-secondary); border-radius: var(--radius-sm); padding: 2px 4px; font-size: var(--text-sm); }
+  & pre[data-composer-code-block] code { font-size: inherit; background: transparent; padding: 0; }
+  & pre[data-composer-code-block] {
+    contain: inline-size; width: 100%; min-width: 0; white-space: pre; overflow-x: auto; tab-size: 4;
+    font: var(--codex-chat-code-font-size)/20px var(--font-mono);
+    background: var(--color-surface-secondary); padding: 8px; border-radius: 15px;
+  }
+}
+.yard-response-card { position: relative; padding-inline-end: 26px; margin-block-end: 6px; }
+.yard-response-card blockquote, .yard-quote-dialog blockquote { max-height: 6em; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.yard-response-card button { color: var(--color-text-secondary); font-size: var(--text-sm); text-align: start; white-space: pre-wrap; overflow-wrap: anywhere; }
+.yard-response-card button:hover { color: var(--color-text-primary); }
+.yard-response-card [data-remove-quote] { position: absolute; top: 0; inset-inline-end: 0; width: 22px; text-align: center; font-size: 18px; }
+.yard-quote-dialog textarea { display: block; width: 100%; min-height: 5em; margin-block: 12px; padding: 8px; border: 1px solid var(--color-border); }

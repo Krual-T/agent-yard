@@ -1,3 +1,7 @@
+## agent-yard/v0.17.0
+
+- feat(yard): quote reply selections in chat and side drafts and align rich composer rendering
+
 ## agent-yard/v0.16.1
 
 - fix(yard): bound stream restoration and resume partial replies across connection changes
