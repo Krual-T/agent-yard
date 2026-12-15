@@ -1,3 +1,7 @@
+## agent-yard/v0.20.1
+
+- fix(yard): align thinking activity state
+
 ## agent-yard/v0.20.0
 
 - feat(yard): window Word pages, read PDFs by range and show document loading states
