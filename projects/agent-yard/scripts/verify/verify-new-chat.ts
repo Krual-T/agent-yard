@@ -126,7 +126,22 @@ async function verifySource(page: Page) {
   await page.locator('.yard-source-profile-trigger').click();
   await page.getByText('Balance · 42.50 USD', { exact: true }).waitFor({ timeout: 5000 });
   await page.getByRole('menuitem', { name: /^Settings/ }).waitFor();
-  await page.keyboard.press('Escape');
+  assert.equal(await page.getByText('Mini unavailable', { exact: true }).count(), 0);
+  const centers = await page.locator('.yard-source-profile-trigger, .yard-quota, .yard-quota .lucide-settings').evaluateAll(nodes =>
+    nodes.map(node => { const r = node.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }));
+  assert.equal(centers.length, 3);
+  assert.deepEqual(centers[1], centers[0]);
+  assert.deepEqual(centers[2], centers[0]);
+  const limitItem = page.getByRole('menuitem', { name: /^Set display limit/ });
+  assert.match(await limitItem.innerText(), /2,500 USD · 1.7%/);
+  await limitItem.click();
+  const field = page.getByLabel('Display limit (USD)');
+  await field.fill('0');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  assert.ok(await field.isVisible());
+  await field.fill('85');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  assert.equal(await page.locator('.yard-quota circle[pathLength]').getAttribute('stroke-dasharray'), '50 100');
   const prompt = 'First message sent before switching chats';
   const nextDraft = 'Unsent draft typed during the first send';
   const send = await startSend(prompt);
@@ -144,9 +159,14 @@ async function verifySource(page: Page) {
   await rows.getByText(prompt, { exact: true }).click();
   await transcript.getByText(prompt, { exact: true }).waitFor();
   assert.equal(await transcript.getByText(prompt, { exact: true }).count(), 1);
+  await page.route('**/api/yard/provider-balance', route => route.fulfill({ json: null }));
   await page.reload();
+  await page.getByRole('button', { name: /Last balance · 42.50 USD/ }).waitFor({ timeout: 5000 });
   await rows.getByText(prompt, { exact: true }).waitFor();
   await transcript.getByText(prompt, { exact: true }).waitFor();
+  await page.locator('.yard-source-profile-trigger').click();
+  await page.getByText('85 USD · 50.0%', { exact: true }).waitFor({ timeout: 5000 });
+  await page.keyboard.press('Escape');
   checks.push('Switch during thread/start: one first turn, sidebar row survives reload, selection and next draft are preserved');
 
   await newChat();
