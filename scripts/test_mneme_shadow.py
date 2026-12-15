@@ -181,3 +181,32 @@ class ScopeTest(unittest.TestCase):
             self.assertEqual(
                 scope(root, records, report, ["a.md", "c.md"])["excluded"], ["c.md"]
             )
+
+
+class BatchRehearsalTest(unittest.TestCase):
+    def test_rollback_conflicts(self):
+        from mneme_batch_rehearse import append_back
+
+        self.assertEqual(
+            append_back("原稿", "审校", "审校\n补充", "入口", "入口"), "原稿\n补充"
+        )
+        for current, stub in [
+            ("改写", "入口"),
+            ("审校", "另有修改"),
+            ("审校半句", "入口"),
+        ]:
+            with self.subTest(current=current), self.assertRaises(ValueError):
+                append_back("原稿", "审校", current, stub, "入口")
+
+    def test_pointer(self):
+        from mneme_batch_rehearse import redirect
+        from okf_retrieval import okf03
+
+        header, body = okf03.read(
+            redirect("projects/datgs/sample.md", "semantic/a b.md", "任务 #1")
+        )
+        self.assertEqual(header["title"], "任务 #1")
+        self.assertEqual(
+            [v for v, _, _ in okf03.references(header, body)],
+            ["../../../memory/semantic/a%20b.md"],
+        )
