@@ -37,6 +37,15 @@ function readLimit() {
   return 2500;
 }
 
+const balanceKey = 'yard.lastProviderBalance';
+type Balance = { amount: number; unit: string; timestamp: number };
+function recentBalance(): Balance | undefined {
+  try {
+    const value = JSON.parse(sessionStorage.getItem(balanceKey) ?? 'null');
+    if (Number.isFinite(value?.amount) && Date.now() - value.timestamp < 5 * 60_000) return value;
+  } catch { /* Storage may be disabled. */ }
+}
+
 export function SidebarProfile({ navigate }: { navigate(route: string): void }) {
   const usage = useConversationUsage(null, 'local');
   const id = React.useId();
@@ -135,7 +144,8 @@ export function SidebarProfile({ navigate }: { navigate(route: string): void }) 
   const limiting = windows.sort((a, b) => b.usedPercent - a.usedPercent)[0];
   const [limit, setLimit] = React.useState(readLimit);
   const [editing, setEditing] = React.useState(false);
-  const [balance, setBalance] = React.useState<{ amount: number; unit: string } | null>();
+  const [balance, setBalance] = React.useState<Balance | null | undefined>(recentBalance);
+  const [stale, setStale] = React.useState(true);
   const [refreshId, refreshBalance] = React.useReducer(n => n + 1, 0);
   const useProvider = !limiting && !usage.loading;
   React.useEffect(() => {
@@ -144,15 +154,24 @@ export function SidebarProfile({ navigate }: { navigate(route: string): void }) 
     void fetch('/api/yard/provider-balance', { signal: controller.signal })
       .then(response => response.json())
       .then(value => {
-        if (!controller.signal.aborted) setBalance(Number.isFinite(value?.amount) ? value : null);
-      }).catch(() => { if (!controller.signal.aborted) setBalance(null); });
+        if (controller.signal.aborted) return;
+        if (!Number.isFinite(value?.amount)) throw Error('Balance unavailable');
+        const next = { amount: value.amount, unit: value.unit, timestamp: Date.now() };
+        setBalance(next);
+        setStale(false);
+        try { sessionStorage.setItem(balanceKey, JSON.stringify(next)); } catch { /* Keep in memory. */ }
+      }).catch(() => {
+        if (controller.signal.aborted) return;
+        setBalance(previous => previous && Date.now() - previous.timestamp < 5 * 60_000 ? previous : null);
+        setStale(true);
+      });
     return () => controller.abort();
   }, [useProvider, refreshId]);
   const usd = balance?.unit === 'USD';
   const percent = limiting ? remaining(limiting) : usd && balance
     ? Math.min(100, Math.max(0, balance.amount / limit * 100)) : undefined;
   const description = limiting ? rateLimitLabel(limiting.windowDurationMins) + ' · ' + Math.round(percent!) + '% remaining'
-    : balance ? ('Balance · ' + balance.amount.toFixed(2) + ' ' + balance.unit).trim()
+    : balance ? ((stale ? 'Last balance · ' : 'Balance · ') + balance.amount.toFixed(2) + ' ' + balance.unit).trim()
     : balance === null ? 'Usage unavailable' : 'Loading usage';
   const tooltip = ['Settings', label === 'Settings' ? '' : label, description].filter(Boolean).join(' · ');
   return <footer className="yard-source-profile">
@@ -171,8 +190,8 @@ export function SidebarProfile({ navigate }: { navigate(route: string): void }) 
         {percent !== undefined && <circle cx="12" cy="12" r="11" pathLength="100" transform="rotate(-90 12 12)"
           stroke={percent <= 10 ? 'var(--color-text-danger, #dc563e)' : 'currentColor'}
           strokeWidth="1.4" strokeDasharray={percent + ' 100'} />}
+        <Settings x="6" y="6" size={12} aria-hidden="true" />
       </svg>
-      <Settings size={15} aria-hidden="true" />
     </button>
     <FeishuSidebarAccount navigate={navigate} />
     </div>
@@ -197,9 +216,9 @@ export function SidebarProfile({ navigate }: { navigate(route: string): void }) 
         <div role="group" aria-label="Usage remaining"><AccountUsageSummary rateLimits={usage.rateLimits} /></div>
         <div role="separator" />
       </>}
-      {miniCapability.isAvailable() ? <button type="button" role="menuitem" tabIndex={-1} onClick={() => { closeProfile(); void toggleMini(); }}>
+      {miniCapability.isAvailable() && <button type="button" role="menuitem" tabIndex={-1} onClick={() => { closeProfile(); void toggleMini(); }}>
         <Ghost size={14} aria-hidden="true" />{miniCapability.isOpen?.() ? 'Hide Mini' : 'Show Mini'}<kbd>Alt+Super+P</kbd>
-      </button> : <div role="menuitem" aria-disabled="true"><Ghost size={14} aria-hidden="true" />Mini unavailable</div>}
+      </button>}
       <a role="menuitem" tabIndex={-1} href={settingsUrl('general-settings')} onClick={event => {
         if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.button === 0) { event.preventDefault(); closeProfile(); navigate('/settings/general-settings'); }
       }}>

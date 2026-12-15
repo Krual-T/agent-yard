@@ -79,7 +79,6 @@
 }
 
 .yard-rail :is(.yard-source-profile-trigger, .yard-feishu-avatar-button) { position: relative; border-radius: 9px; }
-.yard-rail .yard-quota { position: absolute; inset: 3px; }
 .yard-rail :is(.yard-source-profile-trigger, .yard-feishu-avatar-button):hover {
   background: var(--color-background-primary-ghost-hover);
   color: var(--color-text-primary);
