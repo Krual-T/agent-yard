@@ -1,3 +1,7 @@
+## agent-yard/v0.18.1
+
+- fix(yard): use compact two-line cards for long pasted text
+
 ## agent-yard/v0.18.0
 
 - feat(workspace): open project files from home and combine provider balance with settings
