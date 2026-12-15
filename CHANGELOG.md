@@ -1,3 +1,7 @@
+## agent-yard/v0.17.1
+
+- fix(yard): group reply annotations in a composer pill and use a segmented selection menu
+
 ## agent-yard/v0.17.0
 
 - feat(yard): quote reply selections in chat and side drafts and align rich composer rendering

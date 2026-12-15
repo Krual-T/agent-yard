@@ -1,5 +1,5 @@
 import type { ResponseQuote } from '../conversation/response-selection.tsx';
-import { ArrowUp, Check, FolderClosed, Maximize2, Minimize2, Play, Square, X } from 'lucide-react';
+import { MessageSquare, ArrowUp, Check, FolderClosed, Maximize2, Minimize2, Play, Square, X } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type Ref } from 'react';
 import { baseKeymap, exitCode, liftEmptyBlock, newlineInCode, splitBlock, toggleMark } from 'prosemirror-commands';
 import { preference } from '../../platform/preferences.ts';
@@ -58,10 +58,7 @@ const schema = new Schema({
       group: 'block', atom: true, selectable: true,
       attrs: { text: {}, messageId: {}, start: {}, end: {}, comment: { default: '' } },
       leafText: node => node.attrs.text,
-      toDOM: node => ['div', { class: 'yard-response-card', contenteditable: 'false' },
-        ['blockquote', { 'data-response-quote': node.attrs.messageId }, node.attrs.text],
-        ['button', { type: 'button', 'data-edit-quote': '', 'aria-label': '编辑引用评论' }, node.attrs.comment || '评论'],
-        ['button', { type: 'button', 'data-remove-quote': '', 'aria-label': '移除引用' }, '×']],
+      toDOM: node => ['div', { hidden: '', contenteditable: 'false', 'data-response-quote': node.attrs.messageId }, node.attrs.text],
     },
     blockquote: { group: 'block', content: 'block+', defining: true, parseDOM: [{ tag: 'blockquote' }], toDOM: () => ['blockquote', 0] },
     code_block: { group: 'block', content: 'text*', marks: '', code: true, defining: true,
@@ -226,7 +223,7 @@ function referenceFromNode(node: Node): ComposerReference {
   return { kind: node.attrs.kind, label: node.attrs.label, path: node.attrs.path,
     ...(node.attrs.hostId ? { hostId: node.attrs.hostId } : {}) };
 }
-type PromptEditorOptions = { editQuote?(node: Node, start: number): void; hostId?: string; spans?: readonly PromptTextSpan[] };
+type PromptEditorOptions = { hostId?: string; spans?: readonly PromptTextSpan[] };
 function referenceNode(reference: ComposerReference, hostId?: string) {
   referenceMarkup(reference);
   return schema.node('referenceMention', { ...reference, hostId: reference.hostId ??
@@ -502,11 +499,6 @@ export function mountPromptEditor(mount: HTMLElement, text: string, label: strin
       return true;
     },
     handleClickOn(view, _position, node, start, event) {
-      if (node.type === schema.nodes.responseQuote && event.target instanceof HTMLButtonElement) {
-        if (event.target.hasAttribute('data-remove-quote')) view.dispatch(closeHistory(view.state.tr).delete(start, start + node.nodeSize));
-        else options.editQuote?.(node, start);
-        return true;
-      }
       if (node.type !== schema.nodes.list_item || node.attrs.checked == null || !(event.target instanceof HTMLInputElement)) return false;
       view.dispatch(view.state.tr.setNodeMarkup(start, undefined, { checked: !node.attrs.checked }));
       return true;
@@ -698,7 +690,24 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
   const unknownDelivery = preparations.find(message => message.deliveryUnknown);
   const status = unknownDelivery ? 'uncertain' : draftSource && preparations.length ? 'sending' : operationStatus;
   const [failure, setFailure] = useState<string>();
-  const [editing, setEditing] = useState<{ node: Node; start: number; comment: string }>();
+  const [quotes, setQuotes] = useState<Node[]>([]);
+  function syncQuotes(editor: EditorView) {
+    const next = editor.state.doc.children.filter(node => node.type === schema.nodes.responseQuote);
+    setQuotes(before => before.length === next.length && before.every((node, i) => node === next[i]) ? before : next);
+  }
+  function changeQuote(target?: Node, comment?: string) {
+    const editor = view.current;
+    if (!editor || editor.composing) return;
+    const tr = closeHistory(editor.state.tr);
+    editor.state.doc.forEach((node, offset) => {
+      if (node.type !== schema.nodes.responseQuote || target && target !== node) return;
+      const start = tr.mapping.map(offset);
+      if (comment === undefined) tr.delete(start, start + node.nodeSize);
+      else tr.setNodeMarkup(start, undefined, { ...node.attrs, comment: comment.trim() });
+    });
+    if (tr.docChanged) editor.dispatch(tr);
+    editor.focus();
+  }
   const commandDisabled = status !== 'idle' || !!blocked || options.pending || !destinationKnown;
   const settingsDisabled = !options.settings || !!draftSource && !stream;
   const commandItems: ComposerCommand[] = [
@@ -899,13 +908,15 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
   useLayoutEffect(() => {
     const saved = drafts()[scope];
     const editor = mountPromptEditor(mount.current!, typeof saved === 'string' ? saved : '', label, text => {
+      if (view.current) syncQuotes(view.current);
       setPopulated(!!text.trim());
       if (!text.trim()) setExpanded(false);
       persistDraft(text);
     }, { 'data-codex-composer': 'true', 'data-composer-markdown': '' }, historyScope, event => enterKey.current(event), {
       keyDown: (view, event) => suggestions.current.keyDown(view, event), update: view => suggestions.current.update(view),
-    }, drafts()[richDraftKey(scope)], { hostId, editQuote: (node, start) => setEditing({ node, start, comment: node.attrs.comment }) });
+    }, drafts()[richDraftKey(scope)], { hostId });
     view.current = editor;
+    syncQuotes(editor);
     const buffer = createDictationBuffer(editor, text => {
       if (view.current !== editor || editor.isDestroyed) return;
       try {
@@ -1353,18 +1364,6 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
       }} />}
     <AsyncQuestionPanel hidden={!!blocked} />
     {commandMenu.menu}
-    {editing && <PageDialog title="编辑引用评论" close={() => setEditing(undefined)} className="yard-quote-dialog">
-      <blockquote>{editing.node.attrs.text}</blockquote>
-      <textarea aria-label="用户评论" value={editing.comment} onChange={event => setEditing({ ...editing, comment: event.target.value })} />
-      <button type="button" onClick={() => {
-        const editor = view.current;
-        if (editor && editing.start < editor.state.doc.content.size && editor.state.doc.nodeAt(editing.start) === editing.node) {
-          editor.dispatch(closeHistory(editor.state.tr).setNodeMarkup(editing.start, undefined,
-            { ...editing.node.attrs, comment: editing.comment.trim() }));
-        }
-        setEditing(undefined);
-      }}>保存</button>
-    </PageDialog>}
     {commandDialog && <PageDialog title={commandDialog === 'mcp' ? 'MCP servers' : 'Conversation status'} close={() => setCommandDialog(undefined)}>
       {commandDialog === 'mcp' ? <Suspense fallback={<p role="status">Loading MCP servers…</p>}><ComposerMcp hostId={hostId} /></Suspense> : <>
         <p>Chat ID: {stream?.threadId ?? 'New chat'}</p><p>Host: {hostId}</p>
@@ -1377,7 +1376,8 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
       data-composer-radius-variant="default" data-composer-density="default" data-composer-surface-overflow="visible"
       data-composer-surface-variant="default" data-composer-utility-bar-variant={home ? 'home' : undefined}>
       <div className="_ComposerLayoutBody_5est5_2" data-composer-layout={layout} data-composer-body="">
-        {!!attachments.items.length && <div className="yard-source-attachment-row" data-composer-attachments="" data-composer-spacing="default" data-visible-attachments="">
+        {(!!quotes.length || !!attachments.items.length) && <div className="yard-source-attachment-row" data-composer-attachments="" data-composer-spacing="default" data-visible-attachments="">
+          {!!quotes.length && <QuoteSummary quotes={quotes} change={changeQuote} />}
           {attachments.items.map(row => <AttachmentCard key={row.id} name={row.name} file={row.file} hostId={hostId}
             source={row.source}
             error={row.error} retry={() => attachments.retry(row.id)}
@@ -1421,4 +1421,65 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
       </div>
     </div>
   </form>;
+}
+
+
+function QuoteSummary({ quotes, change }: { quotes: Node[]; change(target?: Node, comment?: string): void }) {
+  const popup = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const [editing, setEditing] = useState<Node>();
+  const [comment, setComment] = useState('');
+  function show() {
+    const panel = popup.current, anchor = button.current;
+    if (!panel || !anchor) return;
+    if (!panel.matches(':popover-open')) panel.showPopover();
+    const rect = anchor.getBoundingClientRect();
+    panel.style.left = Math.max(8, Math.min(rect.left, innerWidth - panel.offsetWidth - 8)) + 'px';
+    const above = rect.top >= innerHeight - rect.bottom;
+    panel.style.setProperty('--available-height', (above ? rect.top : innerHeight - rect.bottom) - 16 + 'px');
+    panel.style.bottom = above ? innerHeight - rect.top + 'px' : 'auto';
+    panel.style.top = above ? 'auto' : rect.bottom + 'px';
+  }
+  useEffect(() => {
+    function reposition() { if (popup.current?.matches(':popover-open')) show(); }
+    window.addEventListener('resize', reposition);
+    return () => window.removeEventListener('resize', reposition);
+  }, []);
+  function edit(node: Node) {
+    setEditing(node);
+    setComment(node.attrs.comment);
+    show();
+  }
+  return <div className="yard-quote-summary" onMouseLeave={() => {
+    if (!editing) popup.current?.hidePopover();
+  }}>
+    <button type="button" ref={button} onMouseEnter={show} onClick={() => quotes.length === 1 ? edit(quotes[0]!) : show()}>
+      <MessageSquare size={15} />{quotes.length} 条注释
+    </button>
+    <button type="button" data-remove-quote="" aria-label="移除注释附件" onClick={() => change()}><X size={12} /></button>
+    <div ref={popup} popover="auto" className="yard-quote-popup" onToggle={event => {
+      if (event.newState === 'closed') setEditing(undefined);
+    }}>
+      <div>{quotes.map((node, index) => editing && node !== editing ? null :
+        <div key={index} className="yard-quote-row">
+          <span>{index + 1}.</span>
+          <button type="button" aria-label="编辑引用评论" onClick={() => edit(node)}>
+            <small>所选文本：</small>{node.attrs.text}
+            {!editing && node.attrs.comment && <><small>用户评论：</small>{node.attrs.comment}</>}
+          </button>
+          <button type="button" aria-label={editing ? '关闭' : '移除引用'} onClick={() => {
+            if (editing) popup.current?.hidePopover();
+            else change(node);
+          }}><X size={14} /></button>
+        </div>)}
+        {editing && <div className="yard-quote-edit">
+          <textarea autoFocus aria-label="用户评论" placeholder="添加评论…" value={comment} onChange={event => setComment(event.target.value)} />
+          <button type="button" aria-label="保存" onClick={() => {
+            popup.current?.hidePopover();
+            change(editing, comment);
+          }}><ArrowUp size={16} /></button>
+        </div>}
+      </div>
+    </div>
+  </div>;
 }
