@@ -18,7 +18,7 @@ import yaml
 
 
 SCHEMA_VERSION = 1
-INDEX_SCHEMA_VERSION = "1"
+INDEX_SCHEMA_VERSION = "2"
 RESERVED_MARKDOWN = {"index.md", "log.md"}
 CONFIG_NAME = ".okf-retrieval.yaml"
 DEFAULT_L1_LIMIT = 2400

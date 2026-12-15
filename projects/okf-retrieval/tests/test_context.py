@@ -52,3 +52,9 @@ class ContextTest(unittest.TestCase):
         self.write("PRIVATE")
         self.event["cwd"] = str(self.root)
         self.assertEqual(self.recall(), "{}")
+
+    def test_malformed_generation_does_not_restore_old_review(self):
+        for value in ("{at: null}", "{}", "{at: 2021-01-01}", "{by: ' ', at: 2021-01-01}"):
+            with self.subTest(value=value):
+                self.write("CHANGED", f"generated: {value}")
+                self.assertNotIn("CHANGED", self.recall())

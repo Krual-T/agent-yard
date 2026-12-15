@@ -59,9 +59,10 @@ def timestamp(value: Any) -> datetime:
 def trust(header: dict, warnings: list[str]) -> str:
     generated = header.get("generated")
     changed = None
-    if generated:
-        if not isinstance(generated, dict) or not generated.get("by"):
-            warnings.append("ignored generated without by")
+    if "generated" in header:
+        if not isinstance(generated, dict) or not isinstance(generated.get("by"), str) or not generated["by"].strip():
+            warnings.append("invalid generated.by, cannot establish current verification")
+            return "unverified"
         else:
             try:
                 changed = timestamp(generated.get("at"))
