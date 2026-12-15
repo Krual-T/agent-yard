@@ -1,3 +1,4 @@
+import { LiveReplies } from './transport/live-replies.ts';
 import { createNetwork } from './infrastructure/network.ts';
 import { createServer as createInstanceLock } from 'node:net';
 import { execFile } from 'node:child_process';
@@ -486,7 +487,12 @@ async function createServices(options: Options, getServer: () => import('node:ht
     hostIds: () => ['local', ...remoteProfiles().filter(host => host.autoConnect).map(host => host.hostId)],
     fetch: options.notificationFetch ?? network.route('push'), intervalMs: options.notificationIntervalMs, subject: process.env.YARD_WEB_PUSH_SUBJECT })
     .catch(async error => { await automations.close(); await hostTools.close(); await nativeTools.close(); throw error; });
-  control.on('message', message => observeBackend('local', message));
+  const liveReplies = new LiveReplies();
+  const controlSource = Symbol();
+  control.on('message', message => {
+    liveReplies.observe(controlSource, 'local', message.method ?? '', message.params);
+    observeBackend('local', message);
+  });
   // A daemon request is broadcast to every page subscribed to its thread.
   // Retain each result through the turn so another page or a replay only replies.
   const legacyTitleCalls = new Map<string, Map<string, ReturnType<typeof callHostTool>>>();
@@ -506,7 +512,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
     compress, notificationWorker, bootstrapPlaceholder, encodeBootstrap, currentSidebarBootstrap,
     defaultAppLocale, workspaceLocale, settings, encodingQuality, send,
     sidebar, validHost, sshHosts, socketPath, hostPaths,
-    observeBackend, legacyTitleCalls, callHostTool, providerRouting, plugins,
+    observeBackend, liveReplies, legacyTitleCalls, callHostTool, providerRouting, plugins,
     broadcast, developmentPreviews, modelProviders, prewarmedThreads, globals,
     remoteProfiles, persist, toolConnection, portForwarding, browsers,
     terminals, threadProjects, threadPins, petAssets, getBrowser: () => iab,

@@ -1,3 +1,7 @@
+## agent-yard/v0.15.1
+
+- fix(yard): recover stream subscriptions and partial replies after browser disconnects
+
 ## agent-yard/v0.15.0
 
 - fix(yard): reopen the project hover card after sidebar pin changes

@@ -58,9 +58,11 @@ function threadSubscriptions(hostId: string) {
   return value;
 }
 export const retainThreadSubscription = (threadId: string, hostId: string) => threadSubscriptions(hostId).retain(threadId);
+let reconnectHosts = false;
 const eventUnsubscribe = hostClient.subscribe(message => {
   const hostId = typeof message.hostId === 'string' ? message.hostId : 'local';
   if (message.type === 'codex-app-server-connection-changed' && message.state === 'disconnected' && !message.hostId) {
+    reconnectHosts = true;
     for (const [host, cache] of subscriptions) {
       streams.get(host)?.deliver({ ...message, hostId: host });
       cache.reset();
@@ -71,7 +73,13 @@ const eventUnsubscribe = hostClient.subscribe(message => {
   const value = subscriptions.get(hostId);
   if (message.type === 'codex-app-server-connection-changed' && message.state === 'disconnected') value?.reset();
   if (message.type === 'codex-app-server-connection-changed' && message.state === 'connected') {
-    value?.reconnect(id => resumeThread(id, hostId));
+    if (hostId === 'local' && reconnectHosts) {
+      reconnectHosts = false;
+      for (const [host, cache] of subscriptions) {
+        if (host !== 'local') cache.reconnect(id => resumeThread(id, host));
+      }
+    }
+    queueMicrotask(() => value?.reconnect(id => resumeThread(id, hostId)));
   }
   if (message.type === 'mcp-notification') value?.observe(message);
   if (message.type === 'mcp-request') value?.observe(record(message.request));

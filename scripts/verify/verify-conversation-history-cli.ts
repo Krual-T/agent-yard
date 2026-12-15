@@ -138,6 +138,19 @@ try {
     headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   // Keep the independent desktop Summary index closed during lazy Work assertions.
   const page = await browser.newPage({ viewport: { width: 1120, height: 900 }, locale: 'zh-CN' });
+  let connections = 0, blackhole = 0;
+  let disconnect: () => void = () => {};
+  let resumed = 0;
+  await page.routeWebSocket('**/native-host', socket => {
+    const index = ++connections;
+    const server = socket.connectToServer();
+    disconnect = () => { void socket.close(); void server.close(); };
+    socket.onMessage(data => {
+      if (JSON.parse(String(data)).request?.method === 'thread/resume') resumed = index;
+      server.send(data);
+    });
+    server.onMessage(data => { if (index !== blackhole) socket.send(data); });
+  });
   page.on('pageerror', error => errors.push(error.message));
   const itemReads: Record<string, unknown>[] = [];
   page.on('websocket', socket => socket.on('framesent', frame => {
@@ -240,9 +253,21 @@ try {
   await switchTo('CLI history fixture');
   await expectText('CLI reentered final');
   await expectText('CLI completed progress before reentry');
+  assert.ok(connections > 0);
+  blackhole = connections;
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   suffix.resolve();
+  await page.getByText('CLI reentered final reply', { exact: true }).waitFor({ timeout: 12000 });
+  assert.equal(connections, blackhole + 1);
+  checks.push('Foreground recovery replaces a silent OPEN socket and catches up the missing suffix');
   await expectText('CLI reentered final reply');
   checks.push('Switching during final preserves the prefix and background delta before completion');
+  await page.setViewportSize({ width: 390, height: 844 });
+  const previous = connections;
+  disconnect();
+  for (let i = 0; i < 80 && resumed <= previous; i++) await delay(100);
+  assert.equal(resumed, previous + 1);
+  checks.push('Narrow page automatically resubscribes after explicit close');
   const completedReply = new Promise<void>(resolve => {
     app!.control.on('message', function listener(message: RpcMessage) {
       if (message.method !== 'turn/completed' || record(message.params).threadId !== ids[0]) return;

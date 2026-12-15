@@ -15,7 +15,7 @@ type Dependencies = Pick<HostServices,
   'petOverlay' | 'send' | 'validHost' | 'automations' | 'sharedObject' |
   'files' | 'hostPaths' | 'unsupported' | 'serverVersion' | 'guardPrewarmDelete' |
   'workspace' | 'sessionToolsConfig' | 'prewarmedThreads' | 'plugins' | 'providerRouting' |
-  'sidebar' | 'notifications'> & {
+  'sidebar' | 'liveReplies' | 'notifications'> & {
   connectedFor: ReturnType<typeof createConnections>['connectedFor'];
   notifyConnection: ReturnType<typeof createConnections>['notifyConnection'];
   fetchHost: ReturnType<typeof createEndpoints>['fetchHost'];
@@ -25,7 +25,7 @@ export function createDispatch({
   petOverlay, send, validHost, automations, sharedObject,
   connectedFor, notifyConnection, files, hostPaths, unsupported,
   serverVersion, guardPrewarmDelete, workspace, sessionToolsConfig, prewarmedThreads,
-  plugins, providerRouting, sidebar, notifications, fetchHost
+  plugins, providerRouting, sidebar, liveReplies, notifications, fetchHost
 }: Dependencies) {
   async function handle(message: HostMessage, client: WebSocket, connections: Map<string, CodexConnection>) {
     if (await petOverlay.handle(message, value => send(client, value))) return;
@@ -152,6 +152,7 @@ export function createDispatch({
           throw new RpcError('The side chat was created, but its context could not be prepared. Check Side chats before creating another.', { uncertain: true });
         }
       }
+      if (method === 'thread/items/list') liveReplies.append(hostId, params, result);
       if (method === 'thread/list') result = prewarmedThreads.filterList(hostId, result);
       const responseThreadId = record(record(result).thread).id;
       if (typeof responseThreadId !== 'string' || !prewarmedThreads.isHidden(hostId, responseThreadId)) await sidebar.observeResponse(hostId, method, result);

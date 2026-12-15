@@ -53,6 +53,10 @@ export function registerSessions({
     client.on('message', data => {
       let message: HostMessage;
       try { message = JSON.parse(String(data)); } catch { client.close(1007); return; }
+      if (message.type === 'yard-ping') {
+        send(client, { type: 'yard-pong', nonce: message.nonce });
+        return;
+      }
       void handle(message, client, connections).catch(error => {
         if (message.type === 'fetch') send(client, { type: 'fetch-response', requestId: message.requestId, responseType: 'error', status: 500, error: error.message });
         else if (message.request) send(client, { type: 'mcp-response', hostId: message.hostId ?? 'local', message: { id: message.request.id,

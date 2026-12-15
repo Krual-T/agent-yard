@@ -228,7 +228,11 @@ export class TurnStream {
     if (this.messageOrigin !== undefined && event.origin !== this.messageOrigin) return;
     const message = record(event.data);
     if (message.hostId !== this.hostId) return;
-    if (message.type === 'codex-app-server-connection-changed' && message.state !== 'connected') this.attachment = undefined;
+    if (message.type === 'codex-app-server-connection-changed' && message.state !== 'connected') {
+      this.attachment = undefined;
+      this.buffer = undefined;
+      this.recoveryOwner = undefined;
+    }
     const params = record(message.type === 'mcp-request' ? record(message.request).params : message.params);
     if (params.threadId !== this.threadId) return;
     if (message.method === 'thread/reverted') { this.buffer = undefined; this.recoveryOwner = undefined; }
