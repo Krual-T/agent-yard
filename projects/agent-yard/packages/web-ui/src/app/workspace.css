@@ -1454,3 +1454,15 @@ svg[data-yard-icon="filePdf"] { color: var(--color-text-danger); }
 .yard-quote-edit textarea:focus-visible { outline: none; }
 .yard-quote-edit:focus-within { border-color: var(--color-border-strong); }
 .yard-quote-popup:has(textarea) .yard-quote-row { max-height: 16dvh; overflow: auto; }
+
+.yard-document-loading {
+  position:absolute; inset:0; z-index:2; display:grid; place-items:center;
+  background:var(--color-surface, white); color:var(--color-text-primary); pointer-events:auto;
+}
+.yard-source-file-mode:has(> .yard-document-loading) {position:relative}
+.yard-document-loading > svg {color:inherit;opacity:.23;transform:translateY(-24px)}
+.yard-source-file-preview:has(.yard-document-loading) > .yard-file-toolbar > :is(.yard-file-open,button) {visibility:hidden}
+.yard-source-document-preview:has(.yard-document-loading) {overflow:visible}
+.yard-source-file-mode:has(.yard-document-loading) {overflow:visible}
+.yard-document-tools[hidden] {display:none}
+.yard-document-loading .yard-document-tools {opacity:.5;top:-40px;padding:0 10px}

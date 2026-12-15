@@ -165,7 +165,7 @@ export function createFiles(options: { dataDir: string; workspace: string; hosts
     if (!within(realRoot, realPath) || realRoot === realPath) throw new Error('文件必须位于工作区内');
     return realPath;
   }
-  async function prefix(hostId: string, target: string, length: number) {
+  async function readSlice(hostId: string, target: string, length: number, start = 0) {
     if (hostId === 'local') {
       // A replaced path must not turn a file preview into a blocking FIFO read.
       const file = await open(target, constants.O_RDONLY | constants.O_NONBLOCK);
@@ -173,19 +173,20 @@ export function createFiles(options: { dataDir: string; workspace: string; hosts
         if (!(await file.stat()).isFile()) throw new Error('路径不是普通文件');
         const buffer = Buffer.alloc(length);
         let offset = 0;
-        while (offset < buffer.length) { const read = await file.read(buffer, offset, buffer.length - offset, null); if (!read.bytesRead) break; offset += read.bytesRead; }
+        while (offset < buffer.length) { const read = await file.read(buffer, offset, buffer.length - offset, start + offset); if (!read.bytesRead) break; offset += read.bytesRead; }
         return buffer.subarray(0, offset);
       } finally { await file.close(); }
     }
     // Keep a hard byte bound even if the file grows after stat. timeout also
     // bounds a remote path replaced with a FIFO before head opens it.
+    if (start) return remote(hostId, `test -f ${quote(target)} && timeout 10 dd if=${quote(target)} iflag=skip_bytes,count_bytes skip=${start} count=${length} bs=65536 status=none`, length);
     return remote(hostId, `test -f ${quote(target)} && timeout 10 head -c ${length} -- ${quote(target)}`, length);
   }
   async function bytes(hostId: string, target: string, maxBytes: number, knownMetadata?: Metadata) {
     const info = knownMetadata ?? await metadata(hostId, target);
     if (!info.isFile) throw new Error('路径不是普通文件');
     if (info.sizeBytes > maxBytes) throw new Error('文件超出大小限制');
-    const result = await prefix(hostId, target, Math.min(maxBytes + 1, info.sizeBytes + 1));
+    const result = await readSlice(hostId, target, Math.min(maxBytes + 1, info.sizeBytes + 1));
     if (result.length > maxBytes || result.length > info.sizeBytes) throw new Error('文件读取期间变大，请重新打开');
     return result;
   }
@@ -259,7 +260,7 @@ export function createFiles(options: { dataDir: string; workspace: string; hosts
       const info = await metadata(hostId, target);
       const sample = params.contentSampleByteLimit == null ? 0 : limit(params.contentSampleByteLimit, 65536);
       const canSample = info.isFile && sample > 0 && info.sizeBytes <= limit(params.contentSampleMaxFileBytes, previewLimit);
-      const kind = canSample ? contentKind(await prefix(hostId, target, Math.min(sample, info.sizeBytes)), info.sizeBytes > sample) : undefined;
+      const kind = canSample ? contentKind(await readSlice(hostId, target, Math.min(sample, info.sizeBytes)), info.sizeBytes > sample) : undefined;
       return { ...info, ...kind ? { contentKind: kind } : {} };
     }
     const maxBytes = limit(params.maxBytes, previewLimit);
@@ -356,11 +357,29 @@ export function createFiles(options: { dataDir: string; workspace: string; hosts
       if (request.method === 'HEAD') {
         response.writeHead(200, { 'Content-Length': info.sizeBytes, 'Cache-Control': 'no-store', ...modified }); response.end(); return true;
       }
+      if (content && !editing && /\.pdf$/i.test(target) && request.headers.range) {
+        const range = /^bytes=(\d+)-(\d*)$/.exec(request.headers.range);
+        const start = Number(range?.[1]);
+        const end = Math.min(Number(range?.[2] || info.sizeBytes - 1), info.sizeBytes - 1);
+        if (!Number.isSafeInteger(start) || start > end) {
+          response.writeHead(416, { 'Content-Range': `bytes */${info.sizeBytes}` });
+          response.end(); return true;
+        }
+        const revision = `${info.mtimeMs}-${info.sizeBytes}`;
+        if (request.headers['x-yard-pdf-version'] && request.headers['x-yard-pdf-version'] !== revision)
+          return fileJson(response, 412, { error: 'PDF 已更新，请重新打开' });
+        const data = await readSlice(hostId, target, end - start + 1, start);
+        if (data.length !== end - start + 1) throw new Error('PDF 已更新，请重新打开');
+        response.writeHead(206, { 'Content-Type': 'application/pdf', 'Content-Length': data.length,
+          'Content-Range': `bytes ${start}-${end}/${info.sizeBytes}`, 'Accept-Ranges': 'bytes',
+          'X-Yard-PDF-Version': revision, 'Cache-Control': 'no-store', ...modified });
+        response.end(data); return true;
+      }
       // The Markdown reader needs a bounded, genuine prefix read on both hosts.
       const range = content && !editing && /\.(?:md|markdown)$/i.test(target) && /^bytes=0-(\d+)$/.exec(request.headers.range ?? '');
       const end = range ? Number(range[1]) : -1;
       if (Number.isSafeInteger(end) && end >= 0 && end < 64 * 1024 && end + 1 < info.sizeBytes) {
-        const data = await prefix(hostId, target, end + 1);
+        const data = await readSlice(hostId, target, end + 1);
         if (data.length !== end + 1) throw new Error('文件读取期间大小变化，请重新打开');
         response.writeHead(206, { 'Content-Type': 'text/markdown; charset=utf-8', 'Content-Length': data.length,
           'Content-Range': `bytes 0-${end}/${info.sizeBytes}`, 'Cache-Control': 'no-store', ...modified });
