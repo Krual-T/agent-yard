@@ -31,4 +31,4 @@
 
 ## 记忆接续
 
-在本工作区默认使用 `using-mneme` 和 `mneme_*` 工具。唯一现行记忆包为 `memory/`。旧 `wiki/` 留作历史回查，旧命令和旧文中的流程按当时背景理解。新会话按需读[近期记录](memory/semantic/recent.md)，有重要进展时与关联页一起更新。查不到旧资料时也查草稿。若 MCP 暂时不可用，直接读本地新页，写入时使用项目的 Mneme 服务。
+在本工作区默认使用 `using-mneme` 和 `mneme_*` 工具。唯一现行记忆包为 `memory/`。重写前的记录从 `memory/archive/records/` 回查，旧 Wiki 目录可从 Git 历史取回，旧命令和旧文中的流程按当时背景理解。新会话按需读[近期记录](memory/semantic/recent.md)，有重要进展时与关联页一起更新。查不到旧资料时也查草稿。若 MCP 暂时不可用，直接读本地新页，写入时使用项目的 Mneme 服务。
