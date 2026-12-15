@@ -1,0 +1,7 @@
+interface:
+  display_name: "文档转 Markdown"
+  short_description: "将 Office、电子书、表格和文本型 PDF 本地转换为 Markdown"
+  default_prompt: "使用 $document-to-markdown 将这个文档转换为 Markdown。"
+
+policy:
+  allow_implicit_invocation: false

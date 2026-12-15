@@ -9,7 +9,8 @@ LifeKit 提供可组合的个人助手模板、记忆工具与 Skills。把个�
 | 助手名称、人格和协作约定 | `.codex/templates/` 的三个初始化样板 |
 | OKF Wiki 记忆、导航与检索 | [Using Wiki](.agents/skills/memory-pack/using-wiki/SKILL.md) |
 | 调研、写作、技术设计、子智能体协作与解释输出 | `.agents/skills/` 中的对应 Skill |
-| Word、PDF 等本地文档读取 | [Read Local Documents](.agents/skills/writing-pack/read-local-documents/SKILL.md) |
+| 中文表达审查 | [中文表达词性审查](.agents/skills/writing-pack/chinese-pos-expression-audit/SKILL.md) |
+| 文档转 Markdown（手动调用） | [Document to Markdown](.agents/skills/writing-pack/document-to-markdown/SKILL.md) |
 | 产品需求、研究、PRD 与路线图 | [产品经理](.agents/skills/engineering-pack/product-management/SKILL.md) |
 | Markdown 转 PDF | [Markdown 转 PDF](.agents/skills/writing-pack/markdown-to-pdf/SKILL.md) |
 | 按可选信源进行日、周、月、年复盘 | [周期复盘与初始化](.agents/skills/memory-pack/periodic-review/README.md) |
@@ -49,7 +50,7 @@ git config remote.pushDefault origin
 
 ## 初始化
 
-当前面向 Linux、Bash、Git、Python >=3.11、`uv` 与 Codex。Wiki 导航使用 Linux 文件锁。其他系统尚未验收。文档读取另需 Node.js >=20、npm 和 GNU `realpath`，首次转换时下载固定版本 AnyDoc。PDF、飞书和自建存储各自的依赖在下方按需准备。
+当前面向 Linux、Bash、Git、Python >=3.11、`uv` 与 Codex。Wiki 导航使用 Linux 文件锁。其他系统尚未验收。使用 AnyDoc 转换文档另需 Node.js >=20、npm 和 GNU `realpath`，首次转换时下载固定版本 AnyDoc。PDF、飞书和自建存储各自的依赖在下方按需准备。
 
 以下命令在全新实例根目录执行。先创建实例文件；任一目标已存在就退出，不覆盖已有配置：
 

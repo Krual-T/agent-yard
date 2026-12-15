@@ -1,7 +1,7 @@
 ---
 type: Capability Map
 title: LifeKernel 方法论与技能使用地图
-description: 现行15项Skill按2个根层入口与4个用途分组组织；find-methodology保留11项思考方法和2项专题流程
+description: 现行16项Skill按2个根层入口与4个用途分组组织；find-methodology保留11项思考方法和2项专题流程
 tags: [lifekernel, methodology, skills, organization]
 aliases: [方法论地图, 方法盘点, 方法库, 思考工具箱, 技能地图]
 keywords: [苏格拉底式提问, 第一性原理, 本体论, 本体工程, 反向拆解, 跨领域借解, 经典问题, 横纵分析, 横纵分析法, 事实核查, 专家会诊, 双向钢人论证, 最小实验, 双层解释法, 天赋探索, 人生设计术]
@@ -56,13 +56,15 @@ sources:
 
 ## 项目 Skill 总览（2026-11-06 补充）
 
-当前维护 15 个独立入口：13 个随项目 Git 管理，`research-starter-kit` 与 `langfuse` 两个第三方安装保持本地维护。四个分组目录不设 `SKILL.md`，技能可以跨组组合使用。
+当前维护 16 个独立入口：14 个随项目 Git 管理，`research-starter-kit` 与 `langfuse` 两个第三方安装保持本地维护。四个分组目录不设 `SKILL.md`，技能可以跨组组合使用。
+
+中文表达审查优先使用 `chinese-pos-expression-audit`。`ai-writing-rules`、`presentation-style` 和 `document-to-markdown` 需点名调用。
 
 | 位置与用途 | 项目入口 |
 | --- | --- |
 | 根层：通用方法与调研 | [find-methodology](../../../.agents/skills/find-methodology/SKILL.md)、[research](../../../.agents/skills/research/SKILL.md) |
 | research-pack：科研 | [research-starter-kit](../../../.agents/skills/research-pack/research-starter-kit/SKILL.md)、[pytorch-patterns](../../../.agents/skills/research-pack/pytorch-patterns/SKILL.md) |
-| writing-pack：表达与文档 | [ai-writing-rules](../../../.agents/skills/writing-pack/ai-writing-rules/SKILL.md)、[presentation-style](../../../.agents/skills/writing-pack/presentation-style/SKILL.md)、[read-local-documents](../../../.agents/skills/writing-pack/read-local-documents/SKILL.md)、[markdown-to-pdf](../../../.agents/skills/writing-pack/markdown-to-pdf/SKILL.md) |
+| writing-pack：表达与文档 | [chinese-pos-expression-audit](../../../.agents/skills/writing-pack/chinese-pos-expression-audit/SKILL.md)、[ai-writing-rules](../../../.agents/skills/writing-pack/ai-writing-rules/SKILL.md)、[presentation-style](../../../.agents/skills/writing-pack/presentation-style/SKILL.md)、[document-to-markdown](../../../.agents/skills/writing-pack/document-to-markdown/SKILL.md)、[markdown-to-pdf](../../../.agents/skills/writing-pack/markdown-to-pdf/SKILL.md) |
 | engineering-pack：产品、工程与协作 | [product-management](../../../.agents/skills/engineering-pack/product-management/SKILL.md)、[write-technical-design](../../../.agents/skills/engineering-pack/write-technical-design/SKILL.md)、[orchestrate-subagents](../../../.agents/skills/engineering-pack/orchestrate-subagents/SKILL.md)、[develop-dsh-plugins](../../../.agents/skills/engineering-pack/develop-dsh-plugins/SKILL.md)、[langfuse](../../../.agents/skills/engineering-pack/langfuse/SKILL.md) |
 | memory-pack：记忆与复盘 | [using-wiki](../../../.agents/skills/memory-pack/using-wiki/SKILL.md)、[periodic-review](../../../.agents/skills/memory-pack/periodic-review/SKILL.md) |
 
@@ -106,6 +108,7 @@ PyTorch 的来源和同日项目级迁移见[安装记录](../../topics/ml/pytor
 | 当前入口 | 内部已有的方法或流程 | 主要输入 → 产出 |
 | --- | --- | --- |
 | [research](../../../.agents/skills/research/SKILL.md) | 事实查证；系统调研，包括初查、确定方向、深入分析、交叉检验和报告 | 待查问题、已有材料与用途 → 有来源的直接答复或调研报告 |
+| [chinese-pos-expression-audit](../../../.agents/skills/writing-pack/chinese-pos-expression-audit/SKILL.md) | 中文表达审查，按需回查六课 | 中文句段 → 搭配判断与局部改法 |
 | [ai-writing-rules](../../../.agents/skills/writing-pack/ai-writing-rules/SKILL.md) | 起草、检测、改写三种模式；事实与语义核对、根因编辑、论证质量、变化说明 | 写作任务或原文、读者和证据 → 正文、质量缺口报告或改写稿 |
 | [presentation-style](../../../.agents/skills/writing-pack/presentation-style/SKILL.md) | 按理解需要选择文本、图解、交互解释、旁白视频四种呈现；文本参考 ISO 24495-1 | 要说明的内容、受众及指定形式 → 相应解释产物 |
 | [product-management](../../../.agents/skills/engineering-pack/product-management/SKILL.md) | 常用任务路由及 77 项产品参考；含问题澄清、研究、战略、实验、PRD、路线图等 | 当前产品问题及资料 → 按所选子方法交付画布、分析、决策或产品文档 |
@@ -178,7 +181,7 @@ PyTorch 的来源和同日项目级迁移见[安装记录](../../topics/ml/pytor
 
 当前会话另有以下专用操作入口，本轮按宿主清单登记：
 
-- 文档和媒体：`read-local-documents`、`markdown-to-pdf`、`documents`、`pdf`、`presentations`、`spreadsheets`、`excel-live-control`、`imagegen`、`visualize`。
+- 文档和媒体：`document-to-markdown`、`markdown-to-pdf`、`documents`、`pdf`、`presentations`、`spreadsheets`、`excel-live-control`、`imagegen`、`visualize`。
 - 应用操作：`lark-suite`、Browser、Chrome、`use-musicli`。
 - 技能、模板与环境：`skill-creator`、`skill-installer`、`template-creator`、`openai-docs`、`proxy-network-commands`、`organize-codex-task-titles`。
 

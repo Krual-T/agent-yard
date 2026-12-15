@@ -16,7 +16,8 @@
 /skills/writing-pack/*
 !/skills/writing-pack/ai-writing-rules/
 !/skills/writing-pack/presentation-style/
-!/skills/writing-pack/read-local-documents/
+!/skills/writing-pack/document-to-markdown/
+!/skills/writing-pack/chinese-pos-expression-audit/
 !/skills/writing-pack/markdown-to-pdf/
 !/skills/engineering-pack/
 /skills/engineering-pack/*

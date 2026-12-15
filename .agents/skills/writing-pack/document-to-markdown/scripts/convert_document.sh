@@ -9,7 +9,7 @@ fi
 readonly SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 
 if ! INPUT_FILE="$(realpath -e -- "$1" 2>/dev/null)"; then
-  printf 'read-local-documents: input does not exist: %s\n' "$1" >&2
+  printf 'document-to-markdown: input does not exist: %s\n' "$1" >&2
   exit 1
 fi
 readonly INPUT_FILE
@@ -18,15 +18,15 @@ OUTPUT_FILE="$(realpath -m -- "$2")"
 readonly OUTPUT_FILE
 
 if [[ ! -f "$INPUT_FILE" ]]; then
-  printf 'read-local-documents: input is not a regular file: %s\n' "$INPUT_FILE" >&2
+  printf 'document-to-markdown: input is not a regular file: %s\n' "$INPUT_FILE" >&2
   exit 1
 fi
 if [[ "$INPUT_FILE" == "$OUTPUT_FILE" ]]; then
-  printf 'read-local-documents: input and output paths must differ\n' >&2
+  printf 'document-to-markdown: input and output paths must differ\n' >&2
   exit 2
 fi
 if [[ -e "$OUTPUT_FILE" ]]; then
-  printf 'read-local-documents: refusing to overwrite existing output: %s\n' "$OUTPUT_FILE" >&2
+  printf 'document-to-markdown: refusing to overwrite existing output: %s\n' "$OUTPUT_FILE" >&2
   exit 2
 fi
 
@@ -42,7 +42,7 @@ fi
 
 if [[ ! -s "$OUTPUT_FILE" ]]; then
   rm -f -- "$OUTPUT_FILE"
-  printf 'read-local-documents: conversion produced empty Markdown\n' >&2
+  printf 'document-to-markdown: conversion produced empty Markdown\n' >&2
   exit 1
 fi
 

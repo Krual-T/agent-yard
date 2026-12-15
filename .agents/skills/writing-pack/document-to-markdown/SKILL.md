@@ -1,9 +1,9 @@
 ---
-name: read-local-documents
-description: Convert and read local Word, PowerPoint, Excel, OpenDocument, RTF, EPUB, CSV, and text-based PDF files as Markdown with the project-pinned AnyDoc runtime. Use when a user attaches or references one of these files and the task requires reading, summarizing, comparing, extracting facts, or preparing searchable text. Do not use for creating or editing office files, or assume it can OCR scanned/image-only PDFs.
+name: document-to-markdown
+description: Convert local Office, OpenDocument, RTF, EPUB, CSV and text-based PDF files to Markdown using the pinned AnyDoc runtime. Invoke explicitly for Markdown export or search indexing.
 ---
 
-# Read Local Documents
+# Document to Markdown
 
 Convert supported local documents to Markdown with the project-pinned AnyDoc runtime, then inspect only the portions needed for the user's task. Keep source files local and unchanged.
 
@@ -23,11 +23,11 @@ Use Bash and GNU `realpath` (including `-e` and `-m`). The AnyDoc runtime requir
 ## Workflow
 
 1. Resolve the source to an absolute local path and confirm it is a regular file.
-2. For one-off reading, create a unique temporary directory with `mktemp -d` and put the Markdown there. If the user asks to retain derived Markdown, choose an explicit domain-owned project path with them rather than placing it in a generic runtime directory.
+2. For temporary conversions, create a unique temporary directory with `mktemp -d` and put the Markdown there. If the user asks to retain derived Markdown, choose an explicit domain-owned project path with them rather than placing it in a generic runtime directory.
 3. Run:
 
 ```bash
-bash .agents/skills/writing-pack/read-local-documents/scripts/convert_document.sh \
+bash .agents/skills/writing-pack/document-to-markdown/scripts/convert_document.sh \
   /absolute/path/input.docx /absolute/path/output.md
 ```
 
