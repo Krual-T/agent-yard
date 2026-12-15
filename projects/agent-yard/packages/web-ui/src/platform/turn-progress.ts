@@ -1,3 +1,4 @@
+import { hostClient } from './host-transport-browser.ts';
 import type { ReactElement } from 'react';
 import { record } from '@agent-yard/protocol';
 import type { HostMessage } from '@agent-yard/protocol';
@@ -22,7 +23,7 @@ export class TurnProgress {
   }
 
   observe(message: HostMessage, now = Date.now()) {
-    if ((message.hostId ?? 'local') !== this.hostId || this.finished) return;
+    if (this.finished || (message.hostId ?? (message.type === 'codex-app-server-connection-changed' ? this.hostId : 'local')) !== this.hostId) return;
     if (message.type === 'codex-app-server-connection-changed') {
       this.disconnected = message.state !== 'connected';
       if (!this.disconnected) this.lastProgressAt = now;
@@ -111,15 +112,12 @@ export function createTurnProgressSurface(React: typeof import('react')) {
         const next = progress.notice(Date.now(), latest.current.working);
         if (next !== displayed) { displayed = next; setNotice(next); }
       };
-      const listener = (event: MessageEvent<HostMessage>) => {
-        if (event.source !== window || event.origin !== location.origin || !event.data) return;
-        progress.observe(event.data);
-        // Token deltas update the clock; only notice changes schedule a render.
+      const unsubscribe = hostClient.subscribe(message => {
+        progress.observe(message);
         refresh();
-      };
-      window.addEventListener('message', listener);
+      });
       const timer = setInterval(refresh, 15_000);
-      return () => { clearInterval(timer); window.removeEventListener('message', listener); };
+      return () => { clearInterval(timer); unsubscribe(); };
     }, [props.hostId, props.threadId, props.turnId]);
     async function copy() {
       setBusy(true); setError('');

@@ -6,12 +6,12 @@ import type { HostServices } from '../../server.ts';
 
 type Dependencies = Pick<HostServices,
   'send' | 'serverVersion' | 'sidebar' | 'validHost' | 'sshHosts' |
-  'socketPath' | 'options' | 'hostPaths' | 'workspace' | 'observeBackend' |
+  'socketPath' | 'options' | 'hostPaths' | 'workspace' | 'observeBackend' | 'liveReplies' |
   'legacyTitleCalls' | 'callHostTool' | 'providerRouting'>;
 
 export function createConnections({
   send, serverVersion, sidebar, validHost, sshHosts,
-  socketPath, options, hostPaths, workspace, observeBackend,
+  socketPath, options, hostPaths, workspace, observeBackend, liveReplies,
   legacyTitleCalls, callHostTool, providerRouting
 }: Dependencies) {
   function notifyConnection(client: WebSocket, hostId: string, connection: CodexConnection, isSnapshot = false) {
@@ -34,6 +34,8 @@ export function createConnections({
     } : { cwd: workspace });
     connections.set(hostId, connection);
     const current = connection;
+    const source = Symbol();
+    current.on('message', message => liveReplies.observe(source, hostId, message.method, message.params));
     current.on('message', (message: { id?: string | number; method: string; params: unknown }) => observeBackend(hostId, message, () => {
       if (message.method === 'thread/readState/changed' || message.method === 'thread/status/changed') return;
       const params = record(message.params);

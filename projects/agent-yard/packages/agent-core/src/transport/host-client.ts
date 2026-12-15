@@ -66,7 +66,7 @@ export class HostClient {
     const requestId = this.id();
     return new Promise<T>((resolve, reject) => {
       const timer = this.transport.setTimeout?.(() => this.fail(this.fetchPending, requestId, new HostRequestError('The host did not respond.', params.operation === 'create')), this.timeoutMs);
-      this.fetchPending.set(requestId, { resolve: resolve as (value: unknown) => void, reject, timer });
+      this.fetchPending.set(requestId, { method: params.operation === 'create' ? 'create' : undefined, resolve: resolve as (value: unknown) => void, reject, timer });
       void this.send({ type: 'fetch', hostId, requestId, url: 'vscode://codex/' + endpoint,
         body: JSON.stringify({ ...params, hostId }) }).catch(error => this.fail(this.fetchPending, requestId, error));
     });
@@ -86,6 +86,13 @@ export class HostClient {
 
   private receive(message: HostMessage) {
     if (message.type === 'codex-app-server-connection-changed') this.connected = message.state === 'connected';
+    // A page socket loss invalidates all outstanding calls, across hosts.
+    if (message.type === 'codex-app-server-connection-changed' && !message.hostId && message.state === 'disconnected') {
+      for (const [id, call] of this.pending) this.fail(this.pending, id,
+        new HostRequestError('The host connection closed.', uncertainMethods(call.method ?? '')));
+      for (const [id, call] of this.fetchPending) this.fail(this.fetchPending, id,
+        new HostRequestError('The host connection closed.', call.method === 'create'));
+    }
     if (message.type === 'global-state-updated' && Array.isArray(message.keys)) {
       for (const key of message.keys) this.shared.delete(String(key));
     }

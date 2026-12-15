@@ -35,6 +35,7 @@ export class ThreadSubscriptions {
   private readonly schedule: NonNullable<Options['schedule']>;
   private cancel?: () => void;
   private readonly interrupted = new Set<string>();
+  private readonly retries = new Map<string, () => void>();
   private generation = 0;
   private flushing = false;
   private disposed = false;
@@ -48,6 +49,8 @@ export class ThreadSubscriptions {
   }
 
   retain(id: string) {
+    this.retries.get(id)?.();
+    this.retries.delete(id);
     this.interrupted.delete(id);
     this.views.set(id, (this.views.get(id) ?? 0) + 1);
     this.changed(id);
@@ -125,6 +128,8 @@ export class ThreadSubscriptions {
   // reconnecting resume cannot enter the inactive cache while still on screen.
   reset() {
     this.generation++;
+    for (const cancel of this.retries.values()) cancel();
+    this.retries.clear();
     this.cancel?.(); this.cancel = undefined;
     for (const entry of this.entries.values()) {
       if (entry.status === 'active' && !this.views.has(entry.id)) this.interrupted.add(entry.id);
@@ -134,10 +139,24 @@ export class ThreadSubscriptions {
     for (const id of ids) this.releaseOrphan(id);
   }
   reconnect(resume: (id: string) => Promise<unknown>) {
-    for (const id of this.interrupted) {
-      this.interrupted.delete(id);
-      if (!this.views.has(id)) void resume(id).catch(error => this.options.onError?.(error));
-    }
+    const generation = this.generation;
+    const attempt = async (id: string, delay: number) => {
+      const valid = () => generation === this.generation && this.interrupted.has(id) && !this.views.has(id);
+      if (!valid()) return;
+      this.retries.set(id, () => {});
+      try {
+        await resume(id);
+        if (!valid()) return;
+        this.retries.delete(id);
+        this.interrupted.delete(id);
+      } catch (error) {
+        if (!valid()) return;
+        const next = resumeDelay(error, delay);
+        if (!next) { this.remove(id); return; }
+        this.retries.set(id, this.schedule(() => void attempt(id, next), next));
+      }
+    };
+    for (const id of this.interrupted) if (!this.retries.has(id)) void attempt(id, 0);
   }
 
   dispose() {
@@ -151,6 +170,8 @@ export class ThreadSubscriptions {
   refresh() { for (const id of this.entries.keys()) this.changed(id); }
 
   private remove(id: string) {
+    this.retries.get(id)?.();
+    this.retries.delete(id);
     this.interrupted.delete(id);
     this.entries.delete(id);
     this.releaseOrphan(id);
@@ -229,4 +250,10 @@ export class ThreadSubscriptions {
       }
     } finally { this.flushing = false; this.reschedule(); }
   }
+}
+
+export function resumeDelay(error: unknown, previous: number) {
+  if (/archived|deleted|invalid thread id|permission denied/i.test(String(error))) return 0;
+  if (/thread .*not found|no rollout found/i.test(String(error))) return previous === 60_000 ? 0 : 60_000;
+  return Math.min((previous || 1000) * 2, 60_000);
 }

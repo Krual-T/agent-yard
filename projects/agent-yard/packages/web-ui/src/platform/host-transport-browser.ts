@@ -7,7 +7,47 @@ type Listener = (message: HostMessage) => void;
 
 class BrowserTransport implements HostTransport {
   private socket?: WebSocket;
-  private opening?: Promise<void>;
+  private opening?: Promise<WebSocket>;
+  private retry?: number;
+  private delay = 1_000;
+  private probe?: number;
+  private nonce = 0;
+  private started = false;
+
+  private wake = () => {
+    if (!this.started) return;
+    if (document.hidden) {
+      window.clearTimeout(this.probe);
+      this.probe = undefined;
+      return;
+    }
+    const socket = this.socket;
+    if (!socket) {
+      void this.connect().catch(() => {});
+      return;
+    }
+    if (socket.readyState !== WebSocket.OPEN || this.probe !== undefined) return;
+    const nonce = ++this.nonce;
+    this.probe = window.setTimeout(() => {
+      this.probe = undefined;
+      if (!document.hidden && socket === this.socket) this.drop(socket);
+    }, 3_000);
+    socket.send(JSON.stringify({ type: 'yard-ping', nonce }));
+  };
+
+  private drop(socket: WebSocket) {
+    if (this.socket !== socket) return;
+    this.socket = undefined;
+    this.opening = undefined;
+    window.clearTimeout(this.probe);
+    this.probe = undefined;
+    socket.close();
+    if (!document.hidden) {
+      this.retry = window.setTimeout(this.wake, this.delay);
+      this.delay = Math.min(this.delay * 2, 60_000);
+    }
+    for (const listener of this.listeners) listener({ type: 'codex-app-server-connection-changed', state: 'disconnected' });
+  }
   private readonly listeners = new Set<Listener>();
 
   subscribe(listener: Listener) { this.listeners.add(listener); return () => this.listeners.delete(listener); }
@@ -29,25 +69,48 @@ class BrowserTransport implements HostTransport {
     socket.send(JSON.stringify(message));
   }
 
-  private connect() {
-    if (this.socket?.readyState === WebSocket.OPEN) return Promise.resolve(this.socket);
-    if (this.opening) return this.opening.then(() => this.socket!);
-    this.opening = new Promise<void>((resolve, reject) => {
+  private connect(): Promise<WebSocket> {
+    if (this.opening) return this.opening;
+    if (!this.started) {
+      this.started = true;
+      document.addEventListener('visibilitychange', this.wake);
+      for (const event of ['focus', 'online', 'pageshow']) window.addEventListener(event, this.wake);
+      window.setInterval(() => { if (this.socket) this.wake(); }, 15_000);
+    }
+    window.clearTimeout(this.retry);
+    return this.opening = new Promise<WebSocket>((resolve, reject) => {
       const socket = this.socket = new WebSocket(location.origin.replace(/^http/, 'ws') + '/native-host');
-      socket.addEventListener('open', () => { socket.send(JSON.stringify({ type: 'ready' })); resolve(); }, { once: true });
-      socket.addEventListener('error', () => reject(new Error('无法连接工作台宿主')), { once: true });
-      socket.addEventListener('close', () => {
-        this.socket = undefined; this.opening = undefined;
-        for (const listener of this.listeners) listener({ type: 'codex-app-server-connection-changed', state: 'disconnected' });
-      });
+      const fail = () => {
+        window.clearTimeout(timeout);
+        reject(new Error('无法连接工作台宿主'));
+        this.drop(socket);
+      };
+      const timeout = window.setTimeout(fail, 10_000);
+      socket.addEventListener('open', () => {
+        if (socket !== this.socket) return;
+        window.clearTimeout(timeout);
+        socket.send(JSON.stringify({ type: 'ready' }));
+        resolve(socket);
+        this.wake();
+      }, { once: true });
+      socket.addEventListener('error', fail, { once: true });
+      socket.addEventListener('close', fail, { once: true });
       socket.addEventListener('message', event => {
+        if (socket !== this.socket) return;
         let message: HostMessage;
         try { message = JSON.parse(String(event.data)); } catch { return; }
+        if (message.type === 'yard-pong') {
+          if (message.nonce === this.nonce) {
+            window.clearTimeout(this.probe);
+            this.probe = undefined;
+            this.delay = 1_000;
+          }
+          return;
+        }
         if (message.type === 'shared-object-updated' && typeof message.key === 'string') this.snapshot[message.key] = message.value;
         for (const listener of this.listeners) listener(message);
       });
     });
-    return this.opening.then(() => this.socket!);
   }
 }
 

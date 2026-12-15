@@ -206,3 +206,27 @@ test('reconnect only resumes hidden active conversations once and releases idle 
   release();
   assert.deepEqual(evicted, ['idle', 'visible']);
 });
+
+test('reconnect retries interrupted streams independently and cancels on foreground or archive', async t => {
+  const h = fixture(t);
+  for (const id of ['live', 'visible', 'archived']) await h.resume(id, 'active');
+  h.cache.reset();
+  const attempts: string[] = [];
+  h.cache.reconnect(async id => {
+    attempts.push(id);
+    if (id === 'archived') throw new Error('thread archived');
+    if (attempts.length < 5) throw new Error('temporarily unavailable');
+    await h.resume(id, 'active');
+  });
+  await h.advance();
+  const release = h.cache.retain('visible');
+  await h.advance(1999);
+  assert.deepEqual(attempts, ['live', 'visible', 'archived']);
+  await h.advance(1);
+  await h.advance(3999);
+  assert.equal(attempts.length, 4);
+  await h.advance(1);
+  await h.advance(60000);
+  assert.deepEqual(attempts.slice(3), ['live', 'live']);
+  release();
+});

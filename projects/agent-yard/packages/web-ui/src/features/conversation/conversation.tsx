@@ -1,3 +1,5 @@
+import { hostClient } from '../../platform/host-transport-browser.ts';
+import { resumeDelay } from './thread-subscriptions.ts';
 import { ChevronRight, CircleAlert, Pencil, Split, Terminal } from 'lucide-react';
 import * as React from 'react';
 import type { ThreadItemSummary, ThreadSummary } from '@agent-yard/protocol';
@@ -180,15 +182,36 @@ export function useConversation(view?: ConversationView, onPersisted?: (id: stri
       if (typeof thread.updatedAt === 'number' && typeof before.updatedAt === 'number' && thread.updatedAt > before.updatedAt ||
           before.status.type !== 'notLoaded' && thread.status.type !== before.status.type) void refresh();
     };
+    let retry: number | undefined;
+    let delay = 0;
+    let fallback: number | undefined;
+    const disconnected = hostClient.subscribe(message => {
+      if (message.type !== 'codex-app-server-connection-changed' || message.hostId && message.hostId !== hostId) return;
+      window.clearTimeout(fallback);
+      if (message.state === 'disconnected') {
+        window.clearTimeout(retry);
+        fallback = window.setTimeout(() => { if (!document.hidden) void refresh(false, true); }, 10_000);
+      }
+    });
     const observeAttachment = () => {
+      window.clearTimeout(retry);
       const observed = attachment;
       void observed.then(({ thread }) => {
-        if (observed !== attachment) return;
+        if (!current || observed !== attachment) return;
+        window.clearTimeout(retry);
+        delay = 0;
         // A peer may finish or start another turn between the snapshot and
         // subscription. Re-read only when the resume actually observes a gap.
         attachedThread = thread;
         reconcileAttachment();
-      }, error => { if (observed === attachment) report(error); });
+      }, error => {
+        if (!current || observed !== attachment) return;
+        window.clearTimeout(retry);
+        delay = resumeDelay(error, delay);
+        if (!delay) { report(error); return; }
+        setFailure({ view, message: '正在恢复对话，任务可能仍在运行。' });
+        retry = window.setTimeout(() => void refresh(false, true), delay);
+      });
     };
     const hydrate = (turns: History['turns'], requested: number) => {
       // Keep the summary visible while loading Work. Only the latest read
@@ -278,7 +301,7 @@ export function useConversation(view?: ConversationView, onPersisted?: (id: stri
     observeAttachment();
     void refresh();
     return () => {
-      current = false; unsubscribe(); stream.releaseRecovery(owner); releaseSubscription(); window.clearInterval(timer);
+      current = false; window.clearTimeout(retry); window.clearTimeout(fallback); disconnected(); unsubscribe(); stream.releaseRecovery(owner); releaseSubscription(); window.clearInterval(timer);
       window.removeEventListener('focus', foreground);
       window.removeEventListener('pageshow', foreground);
       window.removeEventListener('online', foreground);
