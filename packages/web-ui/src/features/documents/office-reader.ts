@@ -1,5 +1,5 @@
 // Runs only inside an opaque-origin sandbox. No access to the workspace DOM or storage.
-import { renderAsync } from 'docx-preview';
+import { wordPages } from './word-pages.ts';
 import { read, utils } from '@e965/xlsx';
 import { PptxViewer, RECOMMENDED_ZIP_LIMITS } from '@aiden0z/pptx-renderer';
 import Papa from 'papaparse';
@@ -34,25 +34,7 @@ function table(rows: unknown[][]) {
 
 async function display(bytes: Uint8Array, extension: string, page: number, sheet?: string) {
   if (extension === 'docx') {
-    await renderAsync(bytes, view, undefined, { renderAltChunks: false, useBase64URL: true });
-    const wrapper = view.querySelector<HTMLElement>('.docx-wrapper')!;
-    let zoom = 'fit';
-    const fit = () => {
-      const style = getComputedStyle(wrapper);
-      const available = view.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-      if (available <= 0) return;
-      for (const section of view.querySelectorAll<HTMLElement>('section.docx')) {
-        section.style.zoom = String(zoom === 'fit' ? Math.min(1, Math.round(available / section.offsetWidth * 100) / 100) : Number(zoom));
-      }
-    };
-    window.addEventListener('message', event => {
-      if (event.source !== parent || !event.data?.zoom) return;
-      zoom = event.data.zoom;
-      fit();
-    });
-    fit();
-    if (page > 1) view.querySelectorAll('section.docx')[page - 1]?.scrollIntoView();
-    new ResizeObserver(fit).observe(view);
+    await wordPages(bytes, view, page);
   } else if (extension === 'pptx') {
     const viewer = await PptxViewer.open(bytes.slice().buffer, view, { zipLimits: RECOMMENDED_ZIP_LIMITS });
     controls.textContent = viewer.slideCount + ' slides';
@@ -79,6 +61,8 @@ window.addEventListener('message', event => {
   if (event.source !== parent || !event.data?.bytes) return;
   const { bytes, extension, page, sheet, language } = event.data;
   if (extension === 'docx') document.documentElement.lang = language;
-  void display(bytes, extension, page, sheet).catch(() => parent.postMessage('preview-error', '*'));
+  void display(bytes, extension, page, sheet)
+    .then(() => requestAnimationFrame(() => parent.postMessage('preview-painted', '*')))
+    .catch(() => parent.postMessage('preview-error', '*'));
 });
 parent.postMessage('preview-ready', '*');

@@ -1,4 +1,6 @@
 import './office-editor.css';
+import { DocumentLoading } from './document-loading.tsx';
+import { pdfSource } from './pdf-range.ts';
 import { useLayoutEffect, useRef, useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { outputFileUrl, type OutputFile } from '../outputs/output-types.ts';
@@ -37,8 +39,10 @@ export default function DocumentPreview({ file, hostId }: { file: OutputFile; ho
   const [bytes, setBytes] = useState<Uint8Array<ArrayBuffer>>();
   const [revision, setRevision] = useState<string>();
   const [failed, setFailed] = useState(false);
+  const streamPdf = extensionOf(file.name) === 'pdf' && !extensions.has('pdf');
   const fail = useCallback(() => setFailed(true), []);
   useEffect(() => {
+    if (streamPdf) return;
     const abort = new AbortController();
     setBytes(undefined); setRevision(undefined); setFailed(false);
     void fetch(outputFileUrl(file, 'content', hostId, 40 * 1024 * 1024), { signal: abort.signal }).then(async response => {
@@ -50,14 +54,16 @@ export default function DocumentPreview({ file, hostId }: { file: OutputFile; ho
       }
     }).catch(() => { if (!abort.signal.aborted) fail(); });
     return () => abort.abort();
-  }, [file.path, hostId, fail]);
+  }, [file.path, hostId, fail, streamPdf]);
   const context = bytes ? { file, hostId, bytes, revision } : undefined;
   const renderer = context ? extensions.get(extensionOf(file.name)) : undefined;
   return <div className="yard-source-document-preview">
     {failed ? <>
       <p className="yard-source-file-status" role="alert">Couldn’t load this preview. You can download the file.</p>
       <a href={outputFileUrl(file, 'download', hostId)} target="_blank" rel="noreferrer">Download {file.name}</a>
-    </> : !context ? <p className="yard-source-file-status" role="status">Loading…</p> : renderer ? renderer(context) : <Reader key={file.path} context={context} />}
+    </> : streamPdf ? <Pdf name={file.name} url={outputFileUrl(file, 'content', hostId, 40 * 1024 * 1024)}
+      initial={file.artifact?.target?.artifactKind === 'document' ? file.artifact.target.pageNumber : 1} fail={fail} />
+      : !context ? <DocumentLoading name={file.name} /> : renderer ? renderer(context) : <Reader key={file.path} context={context} />}
   </div>;
 }
 
@@ -66,6 +72,7 @@ declare const __yardPdfReader: string;
 declare const __yardPdfWorker: string;
 function Reader({ context }: { context: DocumentPreviewContext }) {
   const [failed, setFailed] = useState(false);
+  const [ready, setReady] = useState(false);
   const [wordZoom, setWordZoom] = useState('fit');
   const frame = useRef<HTMLIFrameElement>(null);
   const extension = extensionOf(context.file.name);
@@ -75,11 +82,13 @@ function Reader({ context }: { context: DocumentPreviewContext }) {
   const sheet = target?.artifactKind === 'workbook' ? target.sheet : undefined;
   useEffect(() => {
     if (!frame.current) return;
+    setReady(false);
     setWordZoom('fit');
     let sent = false;
     const timeout = setTimeout(() => setFailed(true), 15000);
     const receive = (event: MessageEvent) => {
       if (!frame.current || event.origin !== 'null' || event.source !== frame.current.contentWindow) return;
+      if (event.data === 'preview-painted') setReady(true);
       if (event.data === 'preview-error') setFailed(true);
       if (event.data === 'preview-ready' && !sent) {
         sent = true;
@@ -92,10 +101,10 @@ function Reader({ context }: { context: DocumentPreviewContext }) {
     return () => { clearTimeout(timeout); window.removeEventListener('message', receive); };
   }, [context.bytes, extension, page, sheet]);
   if (failed) return fallbackPreview(context);
-  if (extension === 'pdf') return <Pdf bytes={context.bytes} initial={page} fail={setFailed} />;
   if (!['csv','tsv','xlsx','xlsm','docx','pptx'].includes(extension)) return fallbackPreview(context);
   return <>
-    {extension === 'docx' && <div className="yard-document-tools">
+    {!ready && <DocumentLoading name={context.file.name} />}
+    {ready && extension === 'docx' && <div className="yard-document-tools">
       <Zoom value={wordZoom} change={zoom => {
         setWordZoom(zoom);
         frame.current?.contentWindow?.postMessage({ zoom }, '*');
@@ -106,7 +115,9 @@ function Reader({ context }: { context: DocumentPreviewContext }) {
   </>;
 }
 
-function Pdf({ bytes, initial, fail }: { bytes: Uint8Array<ArrayBuffer>; initial: number; fail(value: boolean): void }) {
+function Pdf({ name, url, initial, fail }: { name: string; url: string; initial: number; fail(): void }) {
+  const [painted, setPainted] = useState(false);
+  const onPaint = useCallback(() => setPainted(true), []);
   const [pdf, setPdf] = useState<import('pdfjs-dist').PDFDocumentProxy>();
   const [page, setPage] = useState(initial);
   const [zoom, setZoom] = useState('fit');
@@ -114,18 +125,21 @@ function Pdf({ bytes, initial, fail }: { bytes: Uint8Array<ArrayBuffer>; initial
   const [width, setWidth] = useState(0);
 
   useEffect(() => {
+    const abort = new AbortController();
     let disposed = false, task: import('pdfjs-dist').PDFDocumentLoadingTask | undefined;
     const observer = new ResizeObserver(([entry]) => setWidth(entry!.contentRect.width));
     observer.observe(viewport.current!);
     void import(__yardPdfReader).then(async (lib: typeof import('pdfjs-dist')) => {
       if (disposed) return;
       lib.GlobalWorkerOptions.workerSrc = __yardPdfWorker;
-      task = lib.getDocument({ data: bytes.slice() });
+      const source = await pdfSource(lib, url, abort.signal, fail);
+      if (disposed) return;
+      task = lib.getDocument(source);
       const doc = await task.promise;
       if (!disposed) setPdf(doc);
-    }).catch(() => { if (!disposed) fail(true); });
-    return () => { disposed = true; observer.disconnect(); void task?.destroy(); };
-  }, [bytes, fail]);
+    }).catch(() => { if (!disposed) fail(); });
+    return () => { disposed = true; abort.abort(); observer.disconnect(); void task?.destroy(); };
+  }, [url, fail]);
   const [near, setNear] = useState<Set<number>>(new Set());
   useEffect(() => {
     const root = viewport.current!;
@@ -183,7 +197,8 @@ function Pdf({ bytes, initial, fail }: { bytes: Uint8Array<ArrayBuffer>; initial
     setPage(Math.max(1, lo));
   };
   return <div className="yard-source-pdf">
-    <div className="yard-document-tools">
+    {!painted && <DocumentLoading name={name} />}
+    <div className="yard-document-tools" hidden={!painted}>
       <button aria-label="Previous page" disabled={page <= 1} onClick={() => jump(page - 1)}>‹</button>
       <span>{page} / {pdf?.numPages ?? '…'}</span>
       <button aria-label="Next page" disabled={!pdf || page >= pdf.numPages} onClick={() => jump(page + 1)}>›</button>
@@ -192,7 +207,7 @@ function Pdf({ bytes, initial, fail }: { bytes: Uint8Array<ArrayBuffer>; initial
     <div ref={viewport} className="yard-source-pdf-viewport" onScroll={trackPage}>
       {pdf && Array.from({ length: pdf.numPages }, (_, index) =>
         <PdfSheet key={index} pdf={pdf} number={index + 1} active={near.has(index + 1)}
-          width={width} zoom={zoom} fail={fail} />)}
+          width={width} zoom={zoom} fail={fail} onPaint={onPaint} />)}
     </div>
   </div>;
 }
@@ -205,9 +220,9 @@ function Zoom({ value, change }: { value: string; change(value: string): void })
   </select>;
 }
 
-function PdfSheet({ pdf, number, active, width, zoom, fail }: {
+function PdfSheet({ pdf, number, active, width, zoom, fail, onPaint }: {
   pdf: import('pdfjs-dist').PDFDocumentProxy; number: number; active: boolean;
-  width: number; zoom: string; fail(value: boolean): void;
+  width: number; zoom: string; fail(): void; onPaint(): void;
 }) {
   const paper = useRef<HTMLDivElement>(null);
   const [points, setPoints] = useState({ width: 612, height: 792 });
@@ -239,9 +254,13 @@ function PdfSheet({ pdf, number, active, width, zoom, fail }: {
       rendering = source.render({ canvas, viewport: source.getViewport({ scale: canvas.width / natural.width }) });
       text = new lib.TextLayer({ container: layer, viewport: size, textContentSource: source.streamTextContent() });
       await Promise.all([rendering.promise, text!.render()]);
-    }).catch(() => { if (!disposed) fail(true); });
+      if (!disposed) {
+        const bounds = sheet.getBoundingClientRect(), viewport = sheet.parentElement!.getBoundingClientRect();
+        if (bounds.bottom > viewport.top && bounds.top < viewport.bottom) onPaint();
+      }
+    }).catch(() => { if (!disposed) fail(); });
     return () => { disposed = true; rendering?.cancel(); text?.cancel(); sheet.replaceChildren(); };
-  }, [active, pdf, number, points, w, h, fail]);
+  }, [active, pdf, number, points, w, h, fail, onPaint]);
   return <div className="yard-source-pdf-page" data-page={number} role="group" aria-label={'PDF page ' + number}
     ref={paper} style={{ width: w, height: h }} />;
 }

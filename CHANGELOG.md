@@ -1,3 +1,7 @@
+## agent-yard/v0.20.0
+
+- feat(yard): window Word pages, read PDFs by range and show document loading states
+
 ## agent-yard/v0.19.2
 
 - fix(yard): align Word typography and continuous PDF rendering with desktop preview
