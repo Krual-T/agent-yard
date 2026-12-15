@@ -10,9 +10,13 @@ tags: [research-platform, agent, harness]
 
 2026-12-15 · 设计基线为 fayu-dev-tsk 上 /home/tsk/projects/research_platform/research_backend 的 develop@13ba2873b014b220ded7b99d0e08ba83087b6140。需求来自本轮对话。已完成分支改造与隔离验收，未合并或部署。远端工作树为 /home/tsk/projects/research_platform/worktrees/research_backend/harness-refactor，分支 user/tangshaokun/harness-refactor。日志位于工作树 tmp/，对照版本为 13ba2873。
 
+## 评审版本
+
+[云效 PR #19](https://codeup.aliyun.com/650e8d2192108620057189c1/research_platform/research_backend/change/19) 已推送至 20c114cc，共 15 个提交，目标 develop。用户决定聊天暂不支持录音，已删除试验配置和 WAV 入口，知识信源沿用既有转写流程。线程类 DeepAgentsThreadModel 改名为 AgentThreadModel，文件 agent_thread_model.py，表 agent_sessions_thread 保持原样。tmp/prfollow.log 的 107 项测试全部通过，包括聊天拒绝 WAV 和 TXT、PDF 上传后的编辑回放。下文 WAV 成功用例属于早期试验，当前版本以本段为准。
+
 ## 要交付的用户体验
 
-在 AI4SS 上传录音 A 和论文 B，消息记录只绑定 A、B。解析成功后模型拿到可读路径和来源位置，研究助手能在授权范围内检索、委派分析、生成报告。分两条路径验收。路径一正常续聊，沿用有效历史，拒绝编辑非最新轮次。路径二在首轮仍为最新轮时将输入改成只引用 C，新修订的模型输入中不再出现 A、B 的旧消息、隐藏提示或工具结果。旧版本按原有权限和接口保存，编辑不删除物理文件，也不撤销已执行的外部写入。Chat 和 Write 使用同一套输入、解析与执行机制，保留各自的工具和确认流程。
+在 AI4SS 上传笔记 A 和论文 B，消息记录只绑定 A、B。解析成功后模型拿到可读路径和来源位置，研究助手能在授权范围内检索、委派分析、生成报告。分两条路径验收。路径一正常续聊，沿用有效历史，拒绝编辑非最新轮次。路径二在首轮仍为最新轮时将输入改成只引用 C，新修订的模型输入中不再出现 A、B 的旧消息、隐藏提示或工具结果。旧版本按原有权限和接口保存，编辑不删除物理文件，也不撤销已执行的外部写入。Chat 和 Write 使用同一套输入、解析与执行机制，保留各自的工具和确认流程。
 
 保持现有 HTTP、助手 ID、工具名、Cell、事件顺序及旧检查点可读。采用现有 LangGraph 循环和数据库，不引入插件发现机制、平行消息库或新任务系统。
 
@@ -84,6 +88,6 @@ tags: [research-platform, agent, harness]
 - 解析核心放在 core/content/parsing。默认 DOCX 和 PPTX 复用上传实现，其余格式可通过 fast_local 显式选择本地策略。知识库保留原有 PDF、OCR 和表格策略。sessions/uploads 负责上传与下载，sandbox 负责路径、文件和运行操作。modules/resources 保存原件和绑定，原有附件 ID 不变。长期副本写入后回读核对 SHA-256，失败保留有过期时间的临时记录。额外的存储读取消耗还没做负载压测。
 - AI4SS 保留 HTTP、CLI、项目权限和装配。modules/knowledge 通过部署时注入的作用域访问空间、项目、收藏和写锁，SQL 仍在原事务内执行。s7b.log 初次 747 通过，28 失败，3 错误，4 跳过。修复遗漏导入后 s7fixed.log 13 项全过。s7final.log 复测 781 项，另 1 项 850 秒 Paddle 等待与 Worker 续租已在 s7b.log 通过。资源抽取后另跑 s8resources.log。
 - s8a.log 涵盖 Chat、Write、Harness、会话与历史恢复，1272 通过，文件编辑 13 失败。s7final.log 的 18 项失败涉及知识用量字段、Wiki 重试、旧迁移、达梦驱动和 Rscript。base7source.log、base7more.log、base7other.log 在 13ba2873 复现相同用例，逐名对比见 s8compare-final.log。Calibre、CAJ 样本、AI4SS_P1_ACCEPTANCE_PDF、达梦驱动缺失造成跳过。S0 全套并发跑曾因工作进程中断，本轮按模块验收。
-- s8audio.log 使用生成的 WAV、PDF 和模型替身，含关闭配置、损坏、超限、空结果、超时和可读路径。s8media.log 使用本地协议服务检查语音转写与 URL 规则。DEEPAGENTS_UPLOAD_ASR_MODEL_ID 默认空，留空维持原上传类型。配置已有 provider/name 后允许 WAV，取上传上限与 11 MiB 较小值，给 16 MiB 请求留出编码空间。s8settings.log 验证 PLATFORM=datgs、ENV=test 下的配置加载。没有配置共享服务或新增客户端。
+- s8audio.log 使用生成的 WAV、PDF 和模型替身，含关闭配置、损坏、超限、空结果、超时和可读路径。s8media.log 使用本地协议服务检查语音转写与 URL 规则。已撤回的试验配置 DEEPAGENTS_UPLOAD_ASR_MODEL_ID 当时默认空，留空维持原上传类型。配置已有 provider/name 后允许 WAV，取上传上限与 11 MiB 较小值，给 16 MiB 请求留出编码空间。s8settings.log 验证 PLATFORM=datgs、ENV=test 下的配置加载。没有配置共享服务或新增客户端。
 - s8-head.log 用三个进程依次运行旧版、新版、旧版，交替读取并写回相同会话配置、人类消息和环境快照。三个版本均得到 454 字节的 msgpack。169 条 API 路径的 OpenAPI 快照 SHA-256 均为 fad5f88608dee4520418989fe1856b71e4f20dac748b309fb95ccd73c46924f0。旧版和新版都收到 AgentSessionConfig 未来需要显式列入 msgpack 白名单的提示。回退方式为恢复基线二进制及原配置，未操作共享服务，未演练生产数据库降级。
-- 最终提交 ddc1a744，分支相对 13ba2873 共 14 个提交。s8replay.log 26 项通过。用实际 PostgreSQL 附件 ID、WAV 和 PDF 文件、受控模型回复串联上传、路径解析和 LangGraph 消息合并。续聊保留前缀，编辑后仅 C 提示和新消息，旧文件在原沙箱仍可读取，跨沙箱请求被拒绝。工具结果和报告采用构造的消息，检索、真实子角色授权和目录行为由专项测试分别验证。没有在线模型端到端报告。
+- 阶段提交 ddc1a744，分支相对 13ba2873 共 14 个提交。s8replay.log 26 项通过。用实际 PostgreSQL 附件 ID、WAV 和 PDF 文件、受控模型回复串联上传、路径解析和 LangGraph 消息合并。续聊保留前缀，编辑后仅 C 提示和新消息，旧文件在原沙箱仍可读取，跨沙箱请求被拒绝。工具结果和报告采用构造的消息，检索、真实子角色授权和目录行为由专项测试分别验证。没有在线模型端到端报告。
