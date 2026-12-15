@@ -1,3 +1,7 @@
+## agent-yard/v0.16.1
+
+- fix(yard): bound stream restoration and resume partial replies across connection changes
+
 ## agent-yard/v0.16.0
 
 - feat(navigation): show the rail for two prompts or one offscreen prompt
