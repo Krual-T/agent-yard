@@ -59,6 +59,13 @@ def compare_page(before, after):
     ):
         return "generation date"
 
+    for key in ("title", "description"):
+        for pattern in (r"\d+(?:[.]\d+)*%?", r"“[^”]*”", r"`[^`]*`", r"s3://[^\s)]+"):
+            if re.findall(pattern, str(h1.get(key, ""))) != re.findall(
+                pattern, str(h2.get(key, ""))
+            ):
+                return key + " " + pattern
+
     def refs(h, b):
         return [v for v, _, _ in okf03.references(h, b)]
 
@@ -75,10 +82,38 @@ def compare_page(before, after):
 
     if literals(b1) != literals(b2):
         return "code"
-    for pattern in (r"(?m)^>.*", r"\d+", r"(?m)^#+ .*", r"s3://[^\s)]+", r"“[^”]*”"):
+    for pattern in (
+        r"(?m)^>.*",
+        r"\d+(?:[.]\d+)*%?",
+        r"(?m)^#+ .*",
+        r"s3://[^\s)]+",
+        r"“[^”]*”",
+    ):
         if re.findall(pattern, b1) != re.findall(pattern, b2):
             return pattern
     return None
+
+
+def check_inventory(root, targets):
+    # Trial pages and configuration carried over from memory/ must stay intact.
+    def extras(package):
+        files = {}
+        for path in package.rglob("*"):
+            rel = path.relative_to(package)
+            if rel.parts[0] == ".okf" or rel.as_posix() in targets:
+                continue
+            if path.is_symlink():
+                raise ValueError("unexpected link: " + str(rel))
+            if path.is_file():
+                files[rel.as_posix()] = digest(path.read_bytes())
+        return files
+
+    b, c = extras(root / "B"), extras(root / "C")
+    return [
+        [name, "outside manifest"]
+        for name in sorted(b.keys() | c.keys())
+        if b.get(name) != c.get(name)
+    ]
 
 
 def verify(repo, root):
@@ -91,7 +126,7 @@ def verify(repo, root):
         "accepted": [],
         "issues": [],
         "drift": [],
-        "errors": [],
+        "errors": check_inventory(root, {r["target"] for r in data["files"]}),
     }
     for r in data["files"]:
         src = r["source"]
@@ -110,6 +145,9 @@ def verify(repo, root):
             report["drift"].append(src)
         b = root / "B" / target
         c = root / "C" / target
+        if any(not f.is_file() or f.is_symlink() for f in (root / "A" / src, b, c)):
+            report["errors"].append([src, "missing or linked file"])
+            continue
         if (
             digest((root / "A" / src).read_bytes()) != r["original"]
             or digest(b.read_bytes()) != r["migrated"]

@@ -97,3 +97,35 @@ class RetreatTest(unittest.TestCase):
             (package / ".okf/index.sqlite3").touch()
             retreat(pointer, package, approved)
             self.assertEqual(pointer.read_text(), "wiki")
+
+
+class CoverageTest(unittest.TestCase):
+    def test_extra_files(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+
+        from mneme_verify import check_inventory
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("B", "C"):
+                (root / name).mkdir()
+                (root / name / "trial.md").write_text("baseline")
+            (root / "C" / ".okf").mkdir()
+            (root / "C" / ".okf/index.sqlite3").touch()
+            self.assertEqual(check_inventory(root, set()), [])
+            (root / "C" / "trial.md").write_text("changed")
+            (root / "C" / "extra.md").touch()
+            self.assertEqual(
+                [x[0] for x in check_inventory(root, set())], ["extra.md", "trial.md"]
+            )
+
+    def test_title_and_description(self):
+        from mneme_verify import compare_page
+
+        raw = "---\ntype: Note\ntitle: 2026年\ndescription: 完成1.2%\n---\n正文"
+        revised = raw.replace(
+            "title:", "generated: {by: author, at: 2026-12-15}\ntitle:"
+        )
+        for old, new in [("2026", "2027"), ("1.2%", "1.2"), ("1.2%", "1、2%")]:
+            self.assertIsNotNone(compare_page(raw, revised.replace(old, new)))
