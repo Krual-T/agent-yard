@@ -1,3 +1,7 @@
+## agent-yard/v0.16.0
+
+- feat(navigation): show the rail for two prompts or one offscreen prompt
+
 ## agent-yard/v0.15.1
 
 - fix(yard): recover stream subscriptions and partial replies after browser disconnects
