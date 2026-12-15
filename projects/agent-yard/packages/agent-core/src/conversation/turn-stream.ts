@@ -306,7 +306,9 @@ export class TurnStream {
         ...(typeof turn.completedAt === 'number' ? { completedAt: turn.completedAt } : {}),
         ...(typeof turn.durationMs === 'number' ? { durationMs: turn.durationMs } : {}),
         ...(typeof turn.itemsView === 'string' ? { itemsView: turn.itemsView } : {}),
-        ...(turn.error ? { error: turn.error as TurnSummary['error'] } : {}) });
+        ...(turn.error ? { error: turn.error as TurnSummary['error'] } : {}),
+        // A terminal lifecycle event ends any transient retry notice.
+        retryMessage: undefined });
       return;
     }
     if (message.method === 'hook/started' || message.method === 'hook/completed') {
@@ -371,7 +373,7 @@ export class TurnStream {
       set.add(item.id);
       if (!finished) this.finishedItems.set(params.turnId, set);
     }
-    this.patchTurn({ id: params.turnId, status: 'inProgress', items: [item] });
+    this.patchTurn({ id: params.turnId, status: 'inProgress', items: [item], retryMessage: undefined });
   };
 
   acknowledge(turn: TurnSummary) {
