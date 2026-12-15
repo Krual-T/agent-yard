@@ -31,6 +31,22 @@ function fixture(context: TestContext, hostId = 'local') {
     } };
 }
 
+test('retry notice clears when the retried turn makes progress or completes', context => {
+  const { stream, flush, notify } = fixture(context);
+  notify('turn/started', { turn: { id: 'turn', status: 'inProgress', items: [] } });
+  notify('error', { turnId: 'turn', willRetry: true, error: { message: 'Reconnecting... 1/5' } });
+  flush();
+  assert.equal(stream.read()[0]?.retryMessage, 'Reconnecting 1/5');
+  notify('item/started', { item: { id: 'tool', type: 'commandExecution', command: 'echo ok' } });
+  flush();
+  assert.equal(stream.read()[0]?.retryMessage, undefined);
+
+  notify('error', { turnId: 'turn', willRetry: true, error: { message: 'Reconnecting... 2/5' } });
+  notify('turn/completed', { turn: { id: 'turn', status: 'completed', items: [] } });
+  flush();
+  assert.equal(stream.read()[0]?.retryMessage, undefined);
+});
+
 test('structured plan progress and independent plan cards survive terminal summaries without resurrecting work', context => {
   const { stream, flush, notify } = fixture(context);
   const prompt = { id: 'prompt', type: 'userMessage' };
