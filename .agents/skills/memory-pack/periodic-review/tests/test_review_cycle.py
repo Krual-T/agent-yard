@@ -93,7 +93,13 @@ sources:
         target = self.project / "wiki/journal/weeks/2026/2026-W53/review.md"
         with self.assertRaisesRegex(ValueError, "closure"):
             cycle.publish_week(self.project, self.monday, candidate, conversation=conversation, closed=False)
+        with self.assertRaisesRegex(ValueError, "closure"):
+            cycle.plan_mneme_week(self.project, self.monday, candidate, conversation=conversation, closed=False)
+        edit = cycle.plan_mneme_week(self.project, self.monday, candidate, conversation=conversation, closed=True)
+        self.assertEqual(edit, {"path": "/episodic/weeks/2026/2026-W53/review.md",
+                                "content": candidate.read_text(), "expected": None})
         self.assertFalse(target.exists())
+        self.assertFalse((self.project / "memory").exists())
         with self.assertRaisesRegex(ValueError, "closing conversation"):
             cycle.publish_week(self.project, self.monday, candidate,
                                conversation="conversation://fixture/other", closed=True)

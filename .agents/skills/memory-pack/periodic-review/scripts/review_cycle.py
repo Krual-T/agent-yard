@@ -303,13 +303,10 @@ def show_week(project: Path, monday: date) -> dict:
             "brief_uri": brief[1], "brief": brief[0].decode("utf-8")}
 
 
-def publish_week(project: Path, monday: date, document: Path, *, conversation: str, closed: bool) -> Path:
+def validated_week(project: Path, monday: date, document: Path, *, conversation: str, closed: bool) -> bytes:
     prefix = "conversation://"
     if not closed or not conversation.startswith(prefix) or not conversation.removeprefix(prefix).strip():
         raise ValueError("explicit user closure and its conversation:// source are required")
-    target = week_page(project, monday)
-    if target.exists():
-        raise FileExistsError(target)
     brief_uri = show_week(project, monday)["brief_uri"]
     data = document.read_bytes()
     match = re.fullmatch(r"---[ \t]*\n(.*?)\n---[ \t]*\n(.*)", data.decode("utf-8"), re.DOTALL)
@@ -326,6 +323,22 @@ def publish_week(project: Path, monday: date, document: Path, *, conversation: s
         or not isinstance(description, str) or not description.strip() or not body.strip()
         or not {brief_uri, conversation}.issubset(resources)):
         raise ValueError("stable weekly Note must include the selected week, brief version and closing conversation")
+    return data
+
+
+def plan_mneme_week(project: Path, monday: date, document: Path, *, conversation: str, closed: bool) -> dict:
+    """Prepare one create-only MCP edit. The approved sample server owns publication."""
+    data = validated_week(project, monday, document, conversation=conversation, closed=closed)
+    label = week_id(monday)
+    return {"path": f"/episodic/weeks/{label[:4]}/{label}/review.md",
+            "content": data.decode("utf-8"), "expected": None}
+
+
+def publish_week(project: Path, monday: date, document: Path, *, conversation: str, closed: bool) -> Path:
+    target = week_page(project, monday)
+    if target.exists():
+        raise FileExistsError(target)
+    data = validated_week(project, monday, document, conversation=conversation, closed=closed)
     target.parent.mkdir(parents=True, exist_ok=True)
     with NamedTemporaryFile(dir=target.parent, prefix=".review-") as temporary:
         temporary.write(data)
@@ -338,10 +351,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("report-day").add_argument("--date", type=date.fromisoformat)
-    for name in ("report-week", "show-week", "publish-week"):
+    for name in ("report-week", "show-week", "publish-week", "plan-mneme-week"):
         command = commands.add_parser(name)
-        command.add_argument("--week", required=name == "publish-week")
-        if name == "publish-week":
+        command.add_argument("--week", required=name in ("publish-week", "plan-mneme-week"))
+        if name in ("publish-week", "plan-mneme-week"):
             command.add_argument("--document", required=True, type=Path)
             command.add_argument("--conversation", required=True)
             command.add_argument("--closed-by-user", action="store_true")
@@ -351,6 +364,10 @@ def main() -> int:
     try:
         if args.command == "show-week":
             result = show_week(project, resolve_week(args.week, current))
+        elif args.command == "plan-mneme-week":
+            edit = plan_mneme_week(project, resolve_week(args.week, current), args.document,
+                                    conversation=args.conversation, closed=args.closed_by_user)
+            result = {"status": "proposed", "edits": [edit]}
         elif args.command == "publish-week":
             monday = resolve_week(args.week, current)
             result = {"status": "published",
