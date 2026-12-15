@@ -2,6 +2,7 @@ import { hostClient as events } from '../../platform/host-transport-browser.ts';
 import { ChevronRight, Ghost, LifeBuoy, Settings } from 'lucide-react';
 import * as React from 'react';
 import type { HostMessage } from '@agent-yard/protocol';
+import { PageDialog } from '../../app/page-controls.tsx';
 import { profileLabel } from '../../platform/host.ts';
 import { AccountUsageSummary, remaining, validWindow, useConversationUsage } from '../conversation/conversation-usage.tsx';
 import { rateLimitBuckets, rateLimitLabel } from '../conversation/conversation-metrics.ts';
@@ -25,6 +26,15 @@ export function settingsUrl(section: string, returnRoute?: string) {
   const query = new URLSearchParams({ initialRoute: '/settings/' + section });
   if (returnRoute) query.set('workspaceReturn', returnRoute);
   return '/?' + query;
+}
+
+const limitKey = 'yard.providerBalanceLimitUSD';
+function readLimit() {
+  try {
+    const value = Number(localStorage.getItem(limitKey));
+    if (Number.isFinite(value) && value >= 0.01) return value;
+  } catch { /* Storage may be disabled. */ }
+  return 2500;
 }
 
 export function SidebarProfile({ navigate }: { navigate(route: string): void }) {
@@ -123,20 +133,27 @@ export function SidebarProfile({ navigate }: { navigate(route: string): void }) 
   const windows = rateLimitBuckets(usage.rateLimits).flatMap(({ snapshot }) =>
     [snapshot.primary, snapshot.secondary]).filter(validWindow);
   const limiting = windows.sort((a, b) => b.usedPercent - a.usedPercent)[0];
-  const percent = limiting ? remaining(limiting) : undefined;
-  const [balance, setBalance] = React.useState<string>();
+  const [limit, setLimit] = React.useState(readLimit);
+  const [editing, setEditing] = React.useState(false);
+  const [balance, setBalance] = React.useState<{ amount: number; unit: string } | null>();
+  const [refreshId, refreshBalance] = React.useReducer(n => n + 1, 0);
+  const useProvider = !limiting && !usage.loading;
   React.useEffect(() => {
-    if (limiting || usage.loading || !showProfile) return;
+    if (!useProvider) return;
     const controller = new AbortController();
     void fetch('/api/yard/provider-balance', { signal: controller.signal })
       .then(response => response.json())
       .then(value => {
-        if (!controller.signal.aborted) setBalance(value ? ('Balance · ' + value.amount.toFixed(2) + ' ' + value.unit).trim() : 'Usage unavailable');
-      }).catch(() => { if (!controller.signal.aborted) setBalance('Usage unavailable'); });
+        if (!controller.signal.aborted) setBalance(Number.isFinite(value?.amount) ? value : null);
+      }).catch(() => { if (!controller.signal.aborted) setBalance(null); });
     return () => controller.abort();
-  }, [!!limiting, usage.loading, showProfile]);
+  }, [useProvider, refreshId]);
+  const usd = balance?.unit === 'USD';
+  const percent = limiting ? remaining(limiting) : usd && balance
+    ? Math.min(100, Math.max(0, balance.amount / limit * 100)) : undefined;
   const description = limiting ? rateLimitLabel(limiting.windowDurationMins) + ' · ' + Math.round(percent!) + '% remaining'
-    : balance ?? (showProfile || usage.loading ? 'Loading usage' : 'View usage');
+    : balance ? ('Balance · ' + balance.amount.toFixed(2) + ' ' + balance.unit).trim()
+    : balance === null ? 'Usage unavailable' : 'Loading usage';
   const tooltip = ['Settings', label === 'Settings' ? '' : label, description].filter(Boolean).join(' · ');
   return <footer className="yard-source-profile">
     <div className="yard-source-profile-row">
@@ -166,12 +183,17 @@ export function SidebarProfile({ navigate }: { navigate(route: string): void }) 
         if (event.target !== event.currentTarget) return;
         const open = event.newState === 'open';
         setShowProfile(open);
-        if (open) void usage.refresh();
+        if (open) { void usage.refresh(); refreshBalance(); }
         if (open && !event.currentTarget.contains(document.activeElement)) event.currentTarget.focus();
       }}>
       <div role="menuitem" aria-disabled="true">{label}</div>
       <div role="separator" />
-      {!limiting ? <div role="menuitem" aria-disabled="true">{description}</div> : <>
+      {!limiting ? <>
+        <div role="menuitem" aria-disabled="true">{description}</div>
+        {usd && <button type="button" role="menuitem" tabIndex={-1} onClick={() => { closeProfile(); setEditing(true); }}>
+          Set display limit… <kbd>{limit.toLocaleString('en-US')} USD · {percent?.toFixed(1)}%</kbd>
+        </button>}
+      </> : <>
         <div role="group" aria-label="Usage remaining"><AccountUsageSummary rateLimits={usage.rateLimits} /></div>
         <div role="separator" />
       </>}
@@ -206,5 +228,24 @@ export function SidebarProfile({ navigate }: { navigate(route: string): void }) 
         <a role="menuitem" tabIndex={-1} href="https://learn.chatgpt.com/docs/quickstart" target="_blank" rel="noreferrer" onClick={closeProfile}>User guide</a>
       </div>
     </div>
+    {editing && <PageDialog title="Set display limit" close={() => setEditing(false)}>
+      <form onSubmit={event => {
+        event.preventDefault();
+        const value = Number(new FormData(event.currentTarget).get('limit'));
+        if (!Number.isFinite(value) || value < 0.01) return;
+        setLimit(value);
+        setError(undefined);
+        try { localStorage.setItem(limitKey, String(value)); }
+        catch { setError('Display limit changed for this session only.'); }
+        setEditing(false);
+      }}>
+        <label>Display limit (USD)<input name="limit" type="number" min="0.01" step="0.01" required defaultValue={limit} /></label>
+        <p>Only changes the balance ring in this browser. Default: 2,500 USD.</p>
+        <footer>
+          <button type="button" onClick={() => setEditing(false)}>Cancel</button>
+          <button type="submit" className="yard-page-primary">Save</button>
+        </footer>
+      </form>
+    </PageDialog>}
   </footer>;
 }
