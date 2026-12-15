@@ -146,3 +146,38 @@ class CoverageTest(unittest.TestCase):
         ]:
             self.assertEqual(replay(raw, new, edits), "unlisted change")
         self.assertEqual(replay(raw, updated, [["原", "新"]]), "ambiguous edit")
+
+
+class ScopeTest(unittest.TestCase):
+    def test_indirect_dependencies(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+
+        from mneme_scope import scope
+
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            pages = {
+                "a.md": "[b](b.md#part)",
+                "b.md": "![pending](c.md)",
+                "c.md": "[a](a.md)",
+                "d.md": "[e](e.md)",
+                "e.md": "[d](d.md) `[b](b.md)`",
+            }
+            for name, body in pages.items():
+                (root / name).write_text("---\ntype: Note\ntitle: Test\n---\n" + body)
+            report = {
+                "errors": [],
+                "restore_errors": [],
+                "accepted": list(pages),
+                "issues": ["c.md"],
+                "drift": [],
+            }
+            records = [{"source": name, "target": name} for name in pages]
+            result = scope(root, records, report, None)
+            self.assertEqual(result["closed"], ["d.md", "e.md"])
+            self.assertEqual(result["outgoing"], {"b.md": ["c.md"]})
+            self.assertEqual(result["incoming"], {"a.md": ["c.md"]})
+            self.assertEqual(
+                scope(root, records, report, ["a.md", "c.md"])["excluded"], ["c.md"]
+            )
