@@ -1,6 +1,7 @@
 ---
 type: Repository
 title: DATGS 后端仓库 datgs-backend
+aliases: [DATGS 后端, datgs-backend]
 description: Codeup 上独立的后端仓库。
 sources:
   - resource: /episodic/2026/12/15/datgs.md

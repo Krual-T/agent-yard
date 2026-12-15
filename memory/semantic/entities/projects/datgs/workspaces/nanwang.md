@@ -1,6 +1,7 @@
 ---
 type: Workspace
 title: 南网后端开发
+aliases: [南网工作树, nanwang/develop]
 description: 南网客户旧工作树已回收。尚未确认可写的新工作树。
 sources:
   - resource: /episodic/2026/12/15/datgs.md
