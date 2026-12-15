@@ -35,13 +35,17 @@ function table(rows: unknown[][]) {
 async function display(bytes: Uint8Array, extension: string, page: number, sheet?: string) {
   if (extension === 'docx') {
     await renderAsync(bytes, view, undefined, { renderAltChunks: false, useBase64URL: true });
+    const wrapper = view.querySelector<HTMLElement>('.docx-wrapper')!;
     const fit = () => {
+      const style = getComputedStyle(wrapper);
+      const available = wrapper.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      if (available <= 0) return;
       for (const section of view.querySelectorAll<HTMLElement>('section.docx')) {
-        section.style.zoom = String(Math.min(1, (view.clientWidth - 24) / section.offsetWidth));
+        section.style.zoom = String(Math.min(1, available / section.offsetWidth));
       }
     };
     fit();
-    window.addEventListener('resize', fit);
+    new ResizeObserver(fit).observe(view);
   } else if (extension === 'pptx') {
     const viewer = await PptxViewer.open(bytes.slice().buffer, view, { zipLimits: RECOMMENDED_ZIP_LIMITS });
     controls.textContent = viewer.slideCount + ' slides';

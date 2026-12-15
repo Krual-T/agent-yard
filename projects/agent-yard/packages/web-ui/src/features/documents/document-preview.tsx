@@ -121,7 +121,11 @@ function Pdf({ bytes, initial, fail }: { bytes: Uint8Array<ArrayBuffer>; initial
     let disposed = false, rendering: import('pdfjs-dist').RenderTask | undefined;
     void pdf.getPage(Math.max(1, Math.min(pdf.numPages, page))).then(async source => {
       if (disposed) return;
-      const scale = zoom === 'fit' ? width / source.getViewport({ scale: 1 }).width : Number(zoom);
+      // PDF coordinates are points (72/in), CSS uses 96 pixels per inch.
+      const naturalScale = 96 / 72;
+      const scale = zoom === 'fit'
+        ? Math.min(naturalScale, width / source.getViewport({ scale: 1 }).width)
+        : naturalScale * Number(zoom);
       const size = source.getViewport({ scale });
       const ratio = Math.min(devicePixelRatio, 2, Math.sqrt(16000000 / (size.width * size.height)));
       const canvas = document.createElement('canvas'), layer = document.createElement('div'), paper = document.createElement('div');

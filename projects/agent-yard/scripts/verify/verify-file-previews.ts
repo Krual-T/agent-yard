@@ -220,7 +220,10 @@ try {
         const frame = page.locator('iframe[title="Word document"]');
         assert.equal(await frame.getAttribute('sandbox'), 'allow-scripts');
         assert.ok(await frame.evaluate(element => element.clientWidth >= element.parentElement!.clientWidth - 2));
-        assert.ok(await documentView.locator('section.docx').first().evaluate(page => page.getBoundingClientRect().right <= document.documentElement.clientWidth + 2));
+        assert.ok(await documentView.locator('section.docx').first().evaluate(paper => {
+          const box = paper.getBoundingClientRect();
+          return box.left >= 23 && box.right <= paper.parentElement!.clientWidth - 23;
+        }));
       }
       checks.push(name + ': document text and ' + images.length + ' embedded images render at the pane width');
     } else if (name === '页面.html') {
@@ -297,12 +300,17 @@ try {
     } else if (name.endsWith('.pdf')) {
       await page.getByText('PDF_PREVIEW_OK', { exact: true }).waitFor({ timeout: 60000 });
       if (sourceWorkspace) {
+        await page.waitForFunction(() => {
+          const viewport = document.querySelector('.yard-source-pdf-viewport')!;
+          const paper = viewport.querySelector('.yard-source-pdf-page')!;
+          return Math.abs(paper.getBoundingClientRect().width - Math.min(595 * 96 / 72, viewport.clientWidth - 48)) < 1;
+        });
         await page.getByRole('button', { name: 'Next page', exact: true }).click();
         await page.getByText('PDF_PAGE_2_OK', { exact: true }).waitFor();
         await page.getByRole('button', { name: 'Previous page', exact: true }).click();
         await page.getByText('PDF_PREVIEW_OK', { exact: true }).waitFor();
         await page.getByLabel('Zoom', { exact: true }).selectOption('1.25');
-        await page.waitForFunction(() => document.querySelector<HTMLCanvasElement>('.yard-source-pdf canvas')?.width === Math.ceil(595 * 1.25 * Math.min(devicePixelRatio || 1, 2)));
+        await page.waitForFunction(() => document.querySelector<HTMLCanvasElement>('.yard-source-pdf canvas')?.width === Math.ceil(595 * (96 / 72) * 1.25 * Math.min(devicePixelRatio || 1, 2)));
         await page.getByLabel('Zoom', { exact: true }).selectOption('fit');
       }
       checks.push('PDF renders pages and selectable text; page navigation and zoom work');
