@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__
-from .core import discover_wiki_root, get_document, query_index, status_index, sync_index, validate_wiki
+from .core import backlinks, discover_wiki_root, get_document, query_index, status_index, sync_index, validate_wiki
 
 
 def _wiki_root(value: str | None) -> Path:
@@ -70,6 +70,11 @@ def build_parser() -> argparse.ArgumentParser:
     query_parser.add_argument("--trace", choices=("summary", "full"), default="summary")
     query_parser.add_argument("--format", choices=("json", "text"), default="json")
 
+    links_parser = subparsers.add_parser("backlinks", help="List incoming links in an OKF 0.3 bundle")
+    links_parser.add_argument("path")
+    _add_wiki_root(links_parser)
+    links_parser.add_argument("--format", choices=("json", "text"), default="json")
+
     get_parser = subparsers.add_parser("get", help="Read one Wiki document at a derived level")
     get_parser.add_argument("path")
     get_parser.add_argument("--level", choices=("l0", "l1", "l2"), required=True)
@@ -91,6 +96,9 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.command == "status":
             _emit(status_index(root), args.format)
+            return 0
+        if args.command == "backlinks":
+            _emit(backlinks(root, args.path), args.format)
             return 0
         if args.command == "query":
             payload = query_index(

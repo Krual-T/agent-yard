@@ -2,10 +2,10 @@
 
 `wiki-retrieval` is a profile-independent, deterministic CLI for validating,
 indexing, querying, and reading OKF Markdown Wikis. Markdown and YAML
-frontmatter remain authoritative; the SQLite index under `.okf/` is derived and
-can be deleted at any time.
+frontmatter remain authoritative. The SQLite index under `.okf/` is derived and
+can be deleted after stopping services that use the bundle.
 
-Validation follows the canonical OKF v0.2 conformance contract: every concept
+For bundles declaring 0.2 or omitting the version, validation follows the canonical OKF v0.2 conformance contract: every concept
 must have a non-empty string `type`, and OKF-defined timestamp fields must use
 ISO 8601 datetimes with an explicit UTC offset (for example,
 `2026-08-26T12:00:00+08:00` or `2026-08-26T04:00:00Z`). Unknown types and
@@ -49,3 +49,68 @@ Without `default_path_prefixes`, queries search all indexed concepts.
 `--include-journal` adds `journal/` to a configured scope; `--path-prefix journal/weeks`
 replaces it with an explicit directory or exact file. All concepts remain indexed
 and readable with `get`. Reserved logs and indexes are never search results.
+
+## Mneme on OKF 0.3
+
+Use a new private sample directory. Its root `index.md` must start with the
+following frontmatter. Put current concept pages under `semantic/` or
+`episodic/` and withdrawn material under `archive/`. Each Mneme page needs
+a type, title and description. The reader follows the
+[OKF 0.3 path and lifecycle rules](https://github.com/open-knowledge-format/open-knowledge-format/blob/main/SPEC.md).
+Unversioned and 0.2 roots retain the original CLI contract.
+
+```yaml
+---
+okf_version: "0.3"
+---
+```
+
+From this project directory, use the canonical absolute path of a directory the
+client can read **in full**. The server speaks MCP over stdio. Run it through
+an MCP host, using this project directory as the working directory.
+
+```bash
+uv sync --frozen --extra mcp
+uv run --frozen --extra mcp mneme-mcp --root "${BUNDLE:?set the sample path}"
+```
+
+An isolated Codex profile can also launch the installed executable directly.
+Replace the two sample paths with real absolute paths.
+
+```toml
+[mcp_servers.mneme]
+command = "/path/to/okf-retrieval/.venv/bin/mneme-mcp"
+args = ["--root", "/path/to/memory"]
+```
+
+- `search(query, limit=3, scope="current", include_draft=false)` returns summaries
+  of fresh stable concepts in both spaces. Use a single space as scope or
+  choose `archive` for historical results. Include drafts for duplicate checks.
+- `read_page(path, level="l2")` returns the original concept and its SHA-256
+  revision. Call with the encoded path returned by search, including the
+  leading slash. Read old paths explicitly to inspect replacement notices.
+- `backlinks(path)` reports incoming references from concept bodies and OKF path
+  fields. Body line numbers start after the frontmatter and identify the block.
+  Index pages, logs, external links and literal examples aren't graph edges.
+- Append `--writable` to enable `save_pages(edits)` only in a trusted local sample.
+  Each edit contains a bundle-absolute `path`, full Markdown `content`, and
+  `expected` equal to the last read revision or null for creation. After a
+  conflict, read the affected pages again. Retrying identical content is safe.
+  Supply all revised incoming links and a deprecated stub when moving a page.
+  Pause other writers before planning structural changes. Verify links and
+  headings before releasing the bundle.
+
+All cooperating readers and writers use a local file lock. A sync failure
+during a batch triggers rollback. After an interrupted batch, restart the
+writable service for recovery. A third version stops recovery for manual
+review. Keep the private `.mneme-pending.json` and all `.mneme-*` files out of
+Git, along with `.okf/`. Stop services before removing index files. The
+recovery manifest contains original page text and must survive cache cleanup.
+
+Run the tests including real MCP clients, or inspect a sample with the CLI.
+
+```bash
+uv run --frozen --extra mcp --with pytest python -m pytest -q
+uv run --frozen --extra mcp wiki-retrieval validate --wiki-root "${BUNDLE:?set the sample path}"
+uv run --frozen --extra mcp wiki-retrieval backlinks /semantic/project.md --wiki-root "${BUNDLE:?set the sample path}"
+```

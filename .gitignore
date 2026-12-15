@@ -57,6 +57,8 @@ dsh-extensions/.artifacts/
 
 # Derived OKF Wiki retrieval index.
 wiki/.okf/
+/memory/.okf/
+/memory/**/.mneme-*
 
 # LifeKernel machine-local runtime and reversible experiment state.
 .lifekernel/

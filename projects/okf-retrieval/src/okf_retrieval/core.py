@@ -6,6 +6,8 @@ import os
 import re
 import sqlite3
 import tempfile
+import time
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import date, datetime
 from pathlib import Path, PurePosixPath
@@ -51,11 +53,13 @@ class Config:
     searchable_frontmatter: tuple[str, ...] = ()
     l1_frontmatter: tuple[str, ...] = ()
     default_path_prefixes: tuple[str, ...] = ()
+    v03: bool = False
 
     def serialized(self) -> str:
         # Only values that change indexed content belong in the index fingerprint.
         return json.dumps(
             {
+                **({"okf_version": "0.3"} if self.v03 else {}),
                 "searchable_frontmatter": list(self.searchable_frontmatter),
                 "l1_frontmatter": list(self.l1_frontmatter),
             },
@@ -87,6 +91,7 @@ class Document:
     aliases: list[str]
     status: str
     verified: bool
+    trust: str
     stale_after: str
     generated: Any
     headings: list[str]
@@ -359,10 +364,21 @@ def validate_reserved_file(source: SourceFile) -> None:
     _validate_log_body(body)
 
 
+def is_v03(root: Path) -> bool:
+    index = root / "index.md"
+    if index.is_symlink():
+        raise ValueError("bundle index must not be a symbolic link")
+    if not index.is_file():
+        return False
+    header, _ = _parse_optional_frontmatter(index)
+    return str((header or {}).get("okf_version")) == "0.3"
+
+
 def load_config(wiki_root: Path) -> Config:
+    v03 = is_v03(wiki_root)
     path = wiki_root / CONFIG_NAME
     if not path.exists():
-        return Config()
+        return Config(v03=v03)
     if path.is_symlink():
         raise ValueError(f"configuration must not be a symbolic link: {path}")
     try:
@@ -381,7 +397,7 @@ def load_config(wiki_root: Path) -> Config:
         raise ValueError("default_path_prefixes must be a list of Wiki-relative paths")
     return Config(tuple(searchable), tuple(l1), tuple(dict.fromkeys(
         _safe_filter_path(item, "default_path_prefixes") for item in prefixes
-    )))
+    )), v03=v03)
 
 
 def _validate_dot_paths(value: Any, field: str) -> list[str]:
@@ -501,8 +517,26 @@ def build_l1(document: Document, limit: int = DEFAULT_L1_LIMIT) -> str:
     return rendered
 
 
-def load_document(source: SourceFile, config: Config) -> Document:
-    frontmatter, body, raw = parse_markdown(source.path)
+def load_document(source: SourceFile, config: Config, warnings: list[str] | None = None) -> Document:
+    tier = ""
+    if config.v03:
+        from . import okf03
+        raw = source.path.read_bytes().decode("utf-8")
+        frontmatter, body = okf03.read(raw)
+        issues = []
+        tier = okf03.trust(frontmatter, issues)
+        if frontmatter.get("stale_after"):
+            try:
+                okf03.timestamp(frontmatter["stale_after"])
+            except ValueError:
+                issues.append("malformed stale_after, treating as stale")
+        for item in okf03.items(frontmatter.get("sources")):
+            if not isinstance(item, dict) or not item.get("resource"):
+                issues.append("ignored source without resource")
+        if warnings is not None:
+            warnings.extend(f"{source.relative}: {issue}" for issue in issues)
+    else:
+        frontmatter, body, raw = parse_markdown(source.path)
     title = normalize_space(serialize_scalar(frontmatter.get("title"))) or source.path.stem
     description = normalize_space(serialize_scalar(frontmatter.get("description")))
     abstract = normalize_space(serialize_scalar(frontmatter.get("abstract")))
@@ -520,7 +554,8 @@ def load_document(source: SourceFile, config: Config) -> Document:
         keywords=_string_list(frontmatter.get("keywords")),
         aliases=_string_list(frontmatter.get("aliases")),
         status=normalize_space(serialize_scalar(frontmatter.get("status"))) or "stable",
-        verified=bool(verified_value),
+        verified=tier != "unverified" if config.v03 else bool(verified_value),
+        trust=tier,
         stale_after=normalize_space(serialize_scalar(frontmatter.get("stale_after"))),
         generated=frontmatter.get("generated"),
         headings=parse_headings(body),
@@ -566,7 +601,7 @@ def discover_sources(wiki_root: Path) -> list[SourceFile]:
             path = directory_path / filename
             if filename in RESERVED_MARKDOWN or filename.startswith(".") or path.suffix.lower() != ".md":
                 continue
-            if path.is_symlink():
+            if path.is_symlink() or not path.is_file():
                 continue
             resolved = path.resolve(strict=True)
             try:
@@ -603,6 +638,11 @@ def discover_reserved_files(wiki_root: Path) -> list[SourceFile]:
 
 
 def validate_wiki(wiki_root: Path) -> dict[str, Any]:
+    return _inspect(wiki_root)[0]
+
+
+def _inspect(wiki_root: Path) -> tuple[dict[str, Any], Config, dict[str, Document]]:
+    documents = {}
     root = discover_wiki_root(explicit=wiki_root)
     errors: list[str] = []
     warnings: list[str] = []
@@ -611,14 +651,19 @@ def validate_wiki(wiki_root: Path) -> dict[str, Any]:
     except ValueError as exc:
         config = Config()
         errors.append(str(exc))
-    sources = discover_sources(root)
-    for source in sources:
+    if config.v03:
+        from . import okf03
+    for source in discover_sources(root):
         try:
-            document = load_document(source, config)
-            if document.stale_after:
+            document = load_document(source, config, warnings)
+            if document.stale_after and not config.v03:
                 _parse_stale_after(document.stale_after)
+            documents[source.relative] = document
         except ValueError as exc:
-            errors.append(f"{source.relative}: {exc}")
+            if config.v03 and isinstance(exc, okf03.Asset):
+                warnings.append(f"{source.relative}: skipped asset ({exc})")
+            else:
+                errors.append(f"{source.relative}: {exc}")
     for source in discover_reserved_files(root):
         try:
             validate_reserved_file(source)
@@ -628,10 +673,10 @@ def validate_wiki(wiki_root: Path) -> dict[str, Any]:
         "schema_version": SCHEMA_VERSION,
         "wiki_root": str(root),
         "valid": not errors,
-        "documents": len(sources),
+        "documents": len(documents),
         "errors": errors,
         "warnings": warnings,
-    }
+    }, config, documents
 
 
 def runtime_paths(wiki_root: Path) -> tuple[Path, Path, Path]:
@@ -640,13 +685,15 @@ def runtime_paths(wiki_root: Path) -> tuple[Path, Path, Path]:
 
 
 def secure_runtime(runtime: Path) -> None:
+    if runtime.is_symlink():
+        raise ValueError("index directory must not be a symlink")
     runtime.mkdir(parents=True, exist_ok=True, mode=0o700)
     runtime.chmod(0o700)
 
 
 def connect(path: Path, *, read_only: bool = False) -> sqlite3.Connection:
     if read_only:
-        connection = sqlite3.connect(f"file:{path}?mode=ro", uri=True, factory=ClosingConnection)
+        connection = sqlite3.connect(f"{path.absolute().as_uri()}?mode=ro", uri=True, factory=ClosingConnection)
     else:
         connection = sqlite3.connect(path, factory=ClosingConnection)
     connection.row_factory = sqlite3.Row
@@ -745,7 +792,7 @@ def _upsert_document(connection: sqlite3.Connection, document: Document) -> None
         json.dumps(document.keywords, ensure_ascii=False),
         json.dumps(document.aliases, ensure_ascii=False),
         document.status,
-        int(document.verified),
+        2 if document.trust == "human-reviewed" else int(document.verified),
         document.stale_after,
         json.dumps(document.generated, ensure_ascii=False, default=serialize_scalar, sort_keys=True),
         document.source.mtime_ns,
@@ -793,71 +840,103 @@ def _upsert_document(connection: sqlite3.Connection, document: Document) -> None
     )
 
 
-def sync_index(wiki_root: Path) -> dict[str, Any]:
-    root = discover_wiki_root(explicit=wiki_root)
-    validation = validate_wiki(root)
-    if not validation["valid"]:
-        raise ValueError("Wiki validation failed:\n" + "\n".join(validation["errors"]))
-    config = load_config(root)
-    sources = discover_sources(root)
+@contextmanager
+def bundle_lock(root: Path, timeout: float = 10, *, recovering: bool = False):
     runtime, database, lock = runtime_paths(root)
     secure_runtime(runtime)
-    with lock.open("a+", encoding="utf-8") as lock_handle:
-        os.chmod(lock, 0o600)
-        fcntl.flock(lock_handle.fileno(), fcntl.LOCK_EX)
-        sources = discover_sources(root)
-        if _sources_fresh(database, sources, config, root):
-            return status_index(root, changed=0, removed=0)
-        old_snapshot: dict[str, tuple[int, int]] = {}
-        reusable = db_is_usable(database)
-        old_config = ""
+    if lock.is_symlink() or database.is_symlink():
+        raise ValueError("index files must not be symbolic links")
+    with lock.open("a+", encoding="utf-8") as handle:
+        os.fchmod(handle.fileno(), 0o600)
+        deadline = time.monotonic() + timeout
+        while True:
+            try:
+                fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.monotonic() >= deadline:
+                    raise TimeoutError("bundle is busy")
+                time.sleep(0.05)
+        if not recovering and (root / ".mneme-pending.json").exists():
+            raise ValueError("interrupted batch: restart the authorized writable server to recover")
+        yield
+
+
+def sync_index(wiki_root: Path) -> dict[str, Any]:
+    root = discover_wiki_root(explicit=wiki_root)
+    with bundle_lock(root):
+        return _sync_locked(root)
+
+
+def _sync_locked(root: Path) -> dict[str, Any]:
+    validation, config, documents = _inspect(root)
+    if not validation["valid"]:
+        raise ValueError("Wiki validation failed:\n" + "\n".join(validation["errors"]))
+    sources = [document.source for document in documents.values()]
+    runtime, database, _ = runtime_paths(root)
+    if _sources_fresh(database, sources, config, root):
+        return status_index(root, changed=0, removed=0, sources=sources)
+    old_snapshot: dict[str, tuple[int, int]] = {}
+    reusable = db_is_usable(database)
+    old_config = ""
+    if reusable:
+        with connect(database, read_only=True) as current:
+            old_snapshot = _snapshot(current)
+            old_config = _metadata(current).get("config", "")
+    with tempfile.NamedTemporaryFile(prefix="index-", suffix=".sqlite3", dir=runtime, delete=False) as handle:
+        temporary = Path(handle.name)
+    try:
         if reusable:
-            with connect(database, read_only=True) as current:
-                old_snapshot = _snapshot(current)
-                old_config = _metadata(current).get("config", "")
-        with tempfile.NamedTemporaryFile(prefix="index-", suffix=".sqlite3", dir=runtime, delete=False) as handle:
-            temporary = Path(handle.name)
-        try:
-            if reusable:
-                with connect(database, read_only=True) as source, connect(temporary) as target:
-                    source.backup(target)
-            with connect(temporary) as connection:
-                create_schema(connection)
-                wanted = {source.relative: (source.mtime_ns, source.size) for source in sources}
-                removed_paths = sorted(set(old_snapshot) - set(wanted))
-                for relative in removed_paths:
-                    row = connection.execute("SELECT id FROM documents WHERE path = ?", (relative,)).fetchone()
-                    if row:
-                        connection.execute("DELETE FROM search WHERE rowid = ?", (int(row["id"]),))
-                        connection.execute("DELETE FROM documents WHERE id = ?", (int(row["id"]),))
-                if old_config != config.serialized():
-                    changed_sources = sources
-                else:
-                    changed_sources = [
-                        source for source in sources if old_snapshot.get(source.relative) != wanted[source.relative]
-                    ]
-                for source in changed_sources:
-                    _upsert_document(connection, load_document(source, config))
-                connection.executemany(
-                    "INSERT OR REPLACE INTO metadata(key, value) VALUES (?, ?)",
-                    (
-                        ("index_schema_version", INDEX_SCHEMA_VERSION),
-                        ("schema_version", str(SCHEMA_VERSION)),
-                        ("built_at", datetime.now().astimezone().isoformat(timespec="seconds")),
-                        ("wiki_root", str(root.resolve())),
-                        ("config", config.serialized()),
-                    ),
-                )
-                connection.commit()
-                if connection.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
-                    raise ValueError("new index failed SQLite integrity_check")
-            os.chmod(temporary, 0o600)
-            os.replace(temporary, database)
-            os.chmod(database, 0o600)
-        finally:
-            if temporary.exists():
-                temporary.unlink()
-        return status_index(root, changed=len(changed_sources), removed=len(removed_paths))
+            with connect(database, read_only=True) as source, connect(temporary) as target:
+                source.backup(target)
+        with connect(temporary) as connection:
+            create_schema(connection)
+            if config.v03:
+                from . import okf03
+                connection.execute("""CREATE TABLE IF NOT EXISTS links (
+                    source TEXT REFERENCES documents(path) ON DELETE CASCADE,
+                    target TEXT, fragment TEXT, location TEXT, context TEXT)""")
+                connection.execute("CREATE INDEX IF NOT EXISTS links_target ON links(target)")
+            wanted = {source.relative: (source.mtime_ns, source.size) for source in sources}
+            removed_paths = sorted(set(old_snapshot) - set(wanted))
+            for relative in removed_paths:
+                row = connection.execute("SELECT id FROM documents WHERE path = ?", (relative,)).fetchone()
+                if row:
+                    connection.execute("DELETE FROM search WHERE rowid = ?", (int(row["id"]),))
+                    connection.execute("DELETE FROM documents WHERE id = ?", (int(row["id"]),))
+            if old_config != config.serialized():
+                changed_sources = sources
+            else:
+                changed_sources = [
+                    source for source in sources if old_snapshot.get(source.relative) != wanted[source.relative]
+                ]
+            for source in changed_sources:
+                document = documents[source.relative]
+                _upsert_document(connection, document)
+                if config.v03:
+                    connection.execute("DELETE FROM links WHERE source=?", (source.relative,))
+                    connection.executemany("INSERT INTO links VALUES (?, ?, ?, ?, ?)",
+                        okf03.edges(root, source.relative, document.frontmatter, document.body))
+            connection.executemany(
+                "INSERT OR REPLACE INTO metadata(key, value) VALUES (?, ?)",
+                (
+                    ("index_schema_version", INDEX_SCHEMA_VERSION),
+                    ("schema_version", str(SCHEMA_VERSION)),
+                    ("built_at", datetime.now().astimezone().isoformat(timespec="seconds")),
+                    ("wiki_root", str(root.resolve())),
+                    ("config", config.serialized()),
+                ),
+            )
+            connection.commit()
+            if connection.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+                raise ValueError("new index failed SQLite integrity_check")
+        os.chmod(temporary, 0o600)
+        os.replace(temporary, database)
+        os.chmod(database, 0o600)
+    finally:
+        if temporary.exists():
+            temporary.unlink()
+    return status_index(root, changed=len(changed_sources), removed=len(removed_paths), sources=sources)
 
 
 def status_index(
@@ -865,10 +944,16 @@ def status_index(
     *,
     changed: int | None = None,
     removed: int | None = None,
+    sources: list[SourceFile] | None = None,
 ) -> dict[str, Any]:
     root = discover_wiki_root(explicit=wiki_root)
-    sources = discover_sources(root)
     config = load_config(root)
+    if sources is None:
+        sources = discover_sources(root)
+        if config.v03:
+            inspection, _, documents = _inspect(root)
+            if inspection["valid"]:
+                sources = [doc.source for doc in documents.values()]
     _, database, _ = runtime_paths(root)
     payload: dict[str, Any] = {
         "schema_version": SCHEMA_VERSION,
@@ -901,10 +986,17 @@ def _parse_stale_after(value: str) -> datetime:
     return _parse_okf_timestamp(value, "stale_after")
 
 
-def is_stale(value: str, now: datetime | None = None) -> bool:
+def is_stale(value: str, now: datetime | None = None, *, v03: bool = False) -> bool:
     if not value:
         return False
-    parsed = _parse_stale_after(value)
+    if v03:
+        from . import okf03
+        try:
+            parsed = okf03.timestamp(value)
+        except ValueError:
+            return True
+    else:
+        parsed = _parse_stale_after(value)
     current = now or datetime.now().astimezone()
     if current.tzinfo is None or current.utcoffset() is None:
         current = current.astimezone()
@@ -1033,18 +1125,28 @@ def query_index(
     include_draft: bool = False,
     include_deprecated: bool = False,
     trace_level: str = "summary",
+    active_prefixes: tuple[str, ...] = (),
 ) -> dict[str, Any]:
     root = discover_wiki_root(explicit=wiki_root)
+    with bundle_lock(root):
+        _sync_locked(root)
+        return _query_locked(root, query, limit, path_prefix, include_journal, concept_type,
+                             include_draft, include_deprecated, trace_level, active_prefixes)
+
+
+def _query_locked(root: Path, query: str, limit: int, path_prefix: str | None,
+                  include_journal: bool, concept_type: str | None, include_draft: bool,
+                  include_deprecated: bool, trace_level: str, active_prefixes: tuple[str, ...]) -> dict[str, Any]:
     if limit < 1:
         raise ValueError("limit must be at least 1")
     if trace_level not in {"summary", "full"}:
         raise ValueError("trace must be summary or full")
-    prefixes = load_config(root).default_path_prefixes
+    config = load_config(root)
+    prefixes = active_prefixes or config.default_path_prefixes
     if path_prefix:
         prefixes = (_safe_filter_path(path_prefix, "path-prefix"),)
     elif include_journal and prefixes and "journal" not in prefixes:
         prefixes += ("journal",)
-    sync_index(root)
     _, database, _ = runtime_paths(root)
     tokens = query_tokens(query)
     required_relationship_subjects = relationship_subjects(query)
@@ -1068,6 +1170,8 @@ def query_index(
     if concept_type:
         filters.append("documents.concept_type = ?")
         parameters.append(concept_type)
+    if config.v03:
+        filters.append("documents.status IN ('stable', 'draft', 'deprecated')")
     if not include_draft:
         filters.append("lower(documents.status) != 'draft'")
     if not include_deprecated:
@@ -1085,7 +1189,9 @@ def query_index(
         ):
             continue
         lexical, reasons, strong = _lexical_score(row, query, tokens)
-        stale = is_stale(row["stale_after"])
+        stale = is_stale(row["stale_after"], v03=config.v03)
+        if active_prefixes and stale:
+            continue
         governance = 0.0
         if row["verified"]:
             governance += 0.08
@@ -1123,7 +1229,11 @@ def query_index(
                 "recommended_level": "l2",
                 "l0": row["l0"],
                 "l1": row["l1"],
-                "governance": {"verified": bool(row["verified"]), "stale": stale, "stale_after": row["stale_after"] or None},
+                "governance": {
+                    "verified": bool(row["verified"]), "stale": stale, "stale_after": row["stale_after"] or None,
+                    **({"trust": ("unverified", "machine-confirmed", "human-reviewed")[row["verified"]]}
+                       if config.v03 else {}),
+                },
                 "scores": {"lexical": round(score, 6), "semantic": None},
                 "matched": list(dict.fromkeys(reasons)),
             }
@@ -1162,6 +1272,13 @@ def query_index(
 
 def resolve_document_path(wiki_root: Path, requested: str) -> Path:
     root = discover_wiki_root(explicit=wiki_root)
+    if is_v03(root):
+        from . import okf03
+        relative, _ = okf03.resolve(root, "index.md", requested)
+        candidate = root / relative
+        if not candidate.is_file() or candidate.suffix != ".md" or candidate.name in RESERVED_MARKDOWN:
+            raise ValueError("expected a readable Markdown concept")
+        return candidate
     normalized = requested.replace("\\", "/").strip()
     if normalized.startswith("wiki/") and root.name == "wiki":
         normalized = normalized[5:]
@@ -1186,10 +1303,20 @@ def get_document(wiki_root: Path, requested: str, level: str) -> dict[str, Any]:
     if level not in {"l0", "l1", "l2"}:
         raise ValueError("level must be l0, l1, or l2")
     root = discover_wiki_root(explicit=wiki_root)
+    if is_v03(root):
+        with bundle_lock(root):
+            return _get_locked(root, requested, level)
+    return _get_locked(root, requested, level)
+
+
+def _get_locked(root: Path, requested: str, level: str) -> dict[str, Any]:
     path = resolve_document_path(root, requested)
     stat = path.stat()
     source = SourceFile(path, path.relative_to(root).as_posix(), stat.st_mtime_ns, stat.st_size)
     document = load_document(source, load_config(root))
+    if document.trust:
+        from .changes import revision
+
     content = {"l0": document.l0, "l1": document.l1, "l2": document.raw}[level]
     return {
         "schema_version": SCHEMA_VERSION,
@@ -1197,4 +1324,26 @@ def get_document(wiki_root: Path, requested: str, level: str) -> dict[str, Any]:
         "level": level,
         "semantic": None,
         "content": content,
+        **({"revision": revision(document.raw), "status": document.status, "trust": document.trust,
+            "stale": is_stale(document.stale_after, v03=True)} if document.trust else {}),
     }
+
+
+def backlinks(wiki_root: Path, requested: str) -> dict[str, Any]:
+    root = discover_wiki_root(explicit=wiki_root)
+    with bundle_lock(root):
+        if not is_v03(root):
+            raise ValueError("backlinks require an OKF 0.3 bundle")
+        from . import okf03
+        target, _ = okf03.resolve(root, "index.md", requested)
+        _sync_locked(root)
+        with connect(runtime_paths(root)[1], read_only=True) as connection:
+            if not connection.execute("SELECT 1 FROM documents WHERE path=?", (target,)).fetchone():
+                raise ValueError("target is not a concept")
+            rows = connection.execute(
+                """SELECT source, fragment, location, context, status FROM links
+                   JOIN documents ON documents.path=links.source WHERE target=?
+                   ORDER BY source, location, fragment""", (target,)
+            )
+            return {"path": okf03.uri(target),
+                    "links": [dict(row, source=okf03.uri(row["source"])) for row in rows]}
