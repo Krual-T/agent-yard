@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { MessageSquarePlus, Quote } from 'lucide-react';
 
 export type ResponseQuote = { text: string; messageId: string; start: number; end: number };
 type Popup = { quote: ResponseQuote; x: number; y: number; below: boolean };
@@ -74,7 +73,7 @@ export function ResponseSelection({ root, add, side }: {
     style={{ left: popup.x, top: popup.y, transform: 'translate(clamp(' + (8 - popup.x) + 'px, -50%, calc(' +
       (innerWidth - popup.x - 8) + 'px - 100%)), ' + (popup.below ? '0' : '-100%') + ')' }}
     onMouseDown={event => event.preventDefault()}>
-    <button type="button" onClick={() => choose(add)}><Quote size={15} />添加到对话</button>
-    {side && <button type="button" onClick={() => choose(side)}><MessageSquarePlus size={15} />在侧边聊天中提问</button>}
+    <button type="button" onClick={() => choose(add)}>添加到对话</button>
+    {side && <button type="button" onClick={() => choose(side)}>在侧边聊天中提问</button>}
   </div>, document.body);
 }
