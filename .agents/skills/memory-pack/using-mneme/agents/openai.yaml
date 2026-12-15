@@ -1,0 +1,6 @@
+interface:
+  display_name: "Mneme · Jarvis 的记忆"
+  short_description: "从经历中学习，接续承诺，修正判断，在下一次协作中验证改进"
+  default_prompt: "使用 $using-mneme，在指定的样例中接续上次约定，结合这次的新情况判断今后应怎样做。"
+policy:
+  allow_implicit_invocation: false

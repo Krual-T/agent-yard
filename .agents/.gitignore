@@ -28,6 +28,7 @@
 !/skills/memory-pack/
 /skills/memory-pack/*
 !/skills/memory-pack/using-wiki/
+!/skills/memory-pack/using-mneme/
 !/skills/memory-pack/periodic-review/
 
 # Third-party reference library and local installs remain outside Git.

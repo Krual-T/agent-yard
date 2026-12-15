@@ -13,6 +13,8 @@
 * [LifeKernel 对象存储与知识归档](evidence-storage.md) - RustFS 已在 ThinkPad 部署；正文归 Wiki，原件用 S3 引用直读，日报与收藏不保留常驻缓存
 * [LifeKernel 演进 Skill 效果评估与退役](evolution-effectiveness.md) - 保存量化流程的效果核查、本人未感受到收益的反馈与 2026-10-19 退役决定
 * [LifeKernel Jarvis 个人助手演进](jarvis-assistant.md) - 恢复当前 Jarvis 版本、演进原则、观察承诺和需要显式授权的后续工作
+* [Mneme · Jarvis 的递归记忆系统](memory-architecture.md) - 以 Episodic 保存经历，以 Semantic 组织可递归展开的主题页，共用检索与来源链。首版设计与验证场景。
+* [Mneme 记忆系统重构方案](memory-refactor.md) - 从开发实例选错的案例出发，定义无页面 ID 的 OKF 0.3 存储、检索、跨会话接续与分批切换。
 * [LifeKernel 方法与工作流：问题分析与重构讨论](methodology-consolidation-proposal.md) - 按2个根层入口与4个用途分组维护15项Skill，记录find-methodology定位、方法改写与迁移验证
 * [LifeKernel 技能盘点与安装历史](skills-history.md) - 保存技能盘点、安装与退役依据，记录2026-11-06目录分组和find-methodology项目级重构
 * [LifeKernel 方法论与技能使用地图](skills-map.md) - 现行16项Skill按2个根层入口与4个用途分组组织；find-methodology保留11项思考方法和2项专题流程
