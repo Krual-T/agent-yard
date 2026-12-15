@@ -12,7 +12,7 @@ import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
-import type { Browser, Download, FrameLocator, Page } from 'playwright-core';
+import type { Browser, Download, FrameLocator, Locator, Page } from 'playwright-core';
 import type { Page as RpcPage, TurnSummary } from '@agent-yard/protocol';
 import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
 import { networkScopeKey } from '../../packages/web-ui/src/features/document-network/document-network-model.ts';
@@ -48,6 +48,8 @@ function largeZip(input: Buffer) {
   result.writeUInt32LE(directory + padding, end + padding + 16);
   return result;
 }
+const lazy = process.argv.includes('--lazy');
+const continuous = process.argv.includes('--continuous');
 function pdf() {
   let document = '%PDF-1.4\n';
   const stream = 'BT /F1 24 Tf 50 700 Td (PDF_PREVIEW_OK) Tj ET';
@@ -56,6 +58,17 @@ function pdf() {
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>', `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
     '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 7 0 R >>',
     `<< /Length ${stream.replace('PDF_PREVIEW_OK', 'PDF_PAGE_2_OK').length} >>\nstream\n${stream.replace('PDF_PREVIEW_OK', 'PDF_PAGE_2_OK')}\nendstream`];
+  if (lazy) {
+    const pages = Array.from({ length: 80 }, (_, i) => 4 + i * 2);
+    objects.splice(1, objects.length - 1,
+      `<< /Type /Pages /Kids [${pages.map(id => id + ' 0 R').join(' ')}] /Count 80 >>`,
+      '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+    for (const [index, id] of pages.entries()) {
+      const body = stream.replace('PDF_PREVIEW_OK', 'PAGE_' + (index + 1) + '_OK');
+      objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents ${id + 1} 0 R >>`,
+        `<< /Length ${body.length} >>\nstream\n${body}\nendstream\n%${' '.repeat(65536)}`);
+    }
+  }
   const offsets = [0];
   objects.forEach((object, index) => { offsets.push(document.length); document += `${index + 1} 0 obj\n${object}\nendobj\n`; });
   const xref = document.length;
@@ -92,7 +105,8 @@ const markdownImages = [
   ['编码路径图片', './配图/' + encodeURIComponent('空格 #1%.svg')],
 ];
 await Promise.all([
-  writeFile(join(files, 'Word.docx'), word),
+  writeFile(join(files, 'Word.docx'), lazy ? await Packer.toBuffer(new Document({ sections: [{ children:
+    Array.from({ length: continuous ? 1600 : 80 }, (_, i) => new Paragraph({ text: 'PAGE_' + (i + 1) + '_OK', pageBreakBefore: !continuous && i > 0 })) }] })) : word),
   process.env.AGENTS_PREVIEW_DOCX ? cp(process.env.AGENTS_PREVIEW_DOCX, join(files, '大文档.docx')) : writeFile(join(files, '大文档.docx'), largeZip(word)),
   cp(join(assets, 'project-tracker.xlsx'), join(files, 'Excel.xlsx')),
   cp(join(assets, 'design-review.pptx'), join(files, 'PowerPoint.pptx')),
@@ -203,11 +217,54 @@ try {
     // Only the first three artifacts appear as cards; later files remain
     // available as the original output-panel buttons.
     const link = /\.(html|md|csv)$/.test(name) ? page.getByText(name, { exact: true }).first() : await card.isVisible() ? card : page.getByRole('button', { name, exact: true }).last();
+    const transfers: number[] = [];
+    if (lazy) {
+      await page.route('**/api/files/content?*', async route => {
+        const request = route.request();
+        const url = new URL(request.url());
+        if (!url.searchParams.get('path')?.endsWith('/' + name)) return route.continue();
+        if (!transfers.length) await delay(800);
+        const response = await route.fetch();
+        transfers.push(Number(response.headers()['content-length']));
+        await route.fulfill({ response });
+      });
+    }
     await link.waitFor({ timeout: 60000 }); await link.click();
+    if (lazy) {
+      const loading = page.getByRole('status', { name: 'Loading preview' });
+      await loading.waitFor({ timeout: 5000 });
+      await page.screenshot({ path: join(output, name + '-loading.png') });
+      await loading.waitFor({ state: 'hidden' });
+    }
     if (sourceWorkspace && /\.(docx|pdf)$/.test(name)) await Promise.race([
       (name.endsWith('.docx') ? page.frameLocator('iframe[title="Word document"]').locator('.docx').first() : page.locator('.yard-source-document-preview canvas').first()).waitFor({ timeout: 60000 }),
       page.locator('.yard-source-document-preview [role="alert"]').waitFor().then(() => { throw new Error('Document preview failed: ' + consoleErrors.join('\n')); }),
     ]);
+    if (lazy) {
+      const isWord = name.endsWith('.docx');
+      const reader: Page | FrameLocator = isWord ? page.frameLocator('iframe[title="Word document"]') : page;
+      const mounted: Locator = reader.locator(isWord ? continuous ? 'section.docx article > div:not(:empty)' : 'section.docx article' : '.yard-source-pdf-page canvas');
+      const viewport = reader.locator(isWord ? 'main' : '.yard-source-pdf-viewport');
+      await reader.getByText('PAGE_1_OK', { exact: true }).first().waitFor();
+      await delay(450);
+      const bytesRead = () => transfers.reduce((sum, n) => sum + n, 0);
+      const first: number = await mounted.count();
+      const initialBytes = bytesRead();
+      assert.ok(first > 0 && first <= 8, 'document mounts only neighboring pages');
+      if (!isWord) assert.ok(initialBytes > 0 && initialBytes < pdf().length / 2);
+      await viewport.evaluate(el => { el.scrollTop = el.scrollHeight; });
+      await reader.getByText(continuous && isWord ? 'PAGE_1600_OK' : 'PAGE_80_OK', { exact: true }).first().waitFor();
+      await reader.getByText('PAGE_1_OK', { exact: true }).first().waitFor({ state: 'detached' });
+      const last: number = await mounted.count();
+      assert.ok(last > 0 && last <= 8);
+      await viewport.evaluate(el => { el.scrollTop = 0; });
+      await reader.getByText('PAGE_1_OK', { exact: true }).first().waitFor();
+      checks.push(`${name}: mounted ${first} → ${last}, bytes ${initialBytes} → ${bytesRead()}, first page restored`);
+      console.log(checks.at(-1));
+      await page.unroute('**/api/files/content?*');
+      await openChat();
+      continue;
+    }
     if (name.endsWith('.docx')) {
       const text = name === '大文档.docx' ? process.env.AGENTS_PREVIEW_DOCX_TEXT ?? 'Project Brief' : 'Project Brief';
       const documentView: Page | FrameLocator = sourceWorkspace ? page.frameLocator('iframe[title="Word document"]') : page;

@@ -5,6 +5,7 @@ import { WorkspaceOutputLinks } from '../markdown/message-markdown.tsx';
 import { outputFileUrl, type OutputFile } from './output-types.ts';
 import { TextFileViewer } from '../files/text-file-viewer.tsx';
 import type { FileDraftStatus, FileSave } from '../files/workspace-file-edits.tsx';
+import { DocumentLoading } from '../documents/document-loading.tsx';
 import './output-preview.css';
 
 const DocumentPreview = lazy(() => import('../documents/document-preview.tsx'));
@@ -74,7 +75,7 @@ function FilePreview({ file, hostId, openFile, openPage, appendPrompt, actions, 
   const directEditor = !!edit && (markdown || file.preview === 'text' || file.preview === null);
   const showEditor = !!edit && (directEditor || source);
   const content = !file.preview ? <p className="yard-source-file-status">Preview unavailable.</p> :
-    file.preview === 'office' || file.preview === 'pdf' || file.preview === 'notebook' ? <Suspense fallback={<p role="status">Loading…</p>}>
+    file.preview === 'office' || file.preview === 'pdf' || file.preview === 'notebook' ? <Suspense fallback={<DocumentLoading name={file.name} />}>
     <DocumentPreview key={JSON.stringify([hostId, file.path])} file={file} hostId={hostId} appendPrompt={appendPrompt ?? links?.appendPrompt} />
   </Suspense> : file.preview === 'image' && file.url ? <img className="yard-source-file-image" src={outputFileUrl(file, 'content', hostId)} alt={file.name} /> :
     /\.tex$/i.test(file.name) ? <section className="yard-source-tex-preview" aria-label="TeX source">
