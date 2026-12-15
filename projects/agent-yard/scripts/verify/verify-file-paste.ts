@@ -163,22 +163,14 @@ try {
       ['yard-recovered-composer-files-v1'] ?? {}).includes('characterCount')), 'saved pasted draft metadata');
     await page.goto(app.url + '/?initialRoute=%2F', { waitUntil: 'domcontentloaded' });
     await editor.waitFor();
-    await page.evaluate(async () => {
-      const host = window as unknown as {
-        workbenchStartupSidebar: { load(): Promise<{ projects: { id: string }[] }> };
-        workbenchSelectLocalProject(id: string): Promise<unknown>;
-      };
-      const { projects } = await host.workbenchStartupSidebar.load();
-      if (!projects[0]) throw new Error('Missing pasted draft project');
-      await host.workbenchSelectLocalProject(projects[0].id);
-    });
+    await page.getByRole('button', { name: 'Start new chat in Paste draft project', exact: true }).press('Enter');
     await page.reload({ waitUntil: 'domcontentloaded' }); await editor.waitFor();
     await page.locator('.yard-source-home-project').waitFor();
     await editor.fill('Keep the home request.'); await pasteText(sample(5000)); await ready(); await waitSaved();
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.locator('.yard-source-home-project').waitFor(); await ready();
     assert.equal(await editorText(), 'Keep the home request.');
-    assert.ok((await cards.innerText()).includes('5,000 characters'));
+    assert.ok((await cards.getAttribute('title'))?.includes('5,000 characters'));
     await move(); await cards.waitFor({ state: 'detached' });
     assert.ok((await editorText()).startsWith('Keep the home request.'));
     assert.ok((await editorText()).endsWith(sample(5000)));
@@ -188,11 +180,18 @@ try {
     await pasteText(sample(4999));
     assert.equal(await editorText(), sample(4999)); assert.equal(await cards.count(), 0);
     await editor.fill('');
+    await pasteText('# 面向蓝藻水华表观严重程度监测的无人机图像分割方法研究\n'.padEnd(16200, '文'));
+    await ready();
+    assert.equal((await cards.boundingBox())?.height, 60);
+    assert.equal(await cards.getByText('Show in text field', { exact: true }).count(), 1);
+    await cards.screenshot({ path: join(output, 'pasted-text-compact.png') });
+    await remove();
+    await cards.waitFor({ state: 'detached' });
     for (const length of [5000, 6000, 25000, 25001]) {
       await pasteText(sample(length)); await ready();
       assert.equal(await editorText(), '');
       assert.equal(await cards.count(), 1);
-      assert.ok((await cards.innerText()).includes(length.toLocaleString() + ' characters'));
+      assert.ok((await cards.getAttribute('title'))?.includes(length.toLocaleString() + ' characters'));
       assert.ok((await cards.locator('.yard-source-pasted-text-preview').innerText()).startsWith('粘贴请求🙂'));
       assert.equal(await cards.getByRole('button', { name: 'Move Pasted text.txt to composer' }).isEnabled(), length <= 25000);
       if (length === 5000) await page.screenshot({ path: join(output, 'pasted-text-card.png') });
@@ -209,7 +208,7 @@ try {
     await editor.fill('Summarize this request.'); await pasteText(sample(5000)); await ready(); await waitSaved();
     await page.reload({ waitUntil: 'domcontentloaded' }); await ready();
     assert.equal(await editorText(), 'Summarize this request.');
-    assert.ok((await cards.innerText()).includes('5,000 characters'));
+    assert.ok((await cards.getAttribute('title'))?.includes('5,000 characters'));
     await move(); await cards.waitFor({ state: 'detached' });
     assert.ok((await editorText()).includes(sample(5000).trimEnd()));
     assert.ok((await editorText()).startsWith('Summarize this request.'));
@@ -309,13 +308,13 @@ try {
 
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.getByRole('button', { name: 'Show sidebar', exact: true }).click();
-    await page.getByRole('button', { name: 'New chat', exact: true }).click();
+    await page.getByRole('button', { name: 'Start new chat in Paste draft project', exact: true }).press('Enter');
     const home = page.getByRole('textbox', { name: 'Do anything', exact: true });
     await home.fill('Keep the local home draft.');
     const projectName = remoteProjectName + ' (Paste SSH fixture)';
     const remoteNew = page.getByRole('button', { name: 'Start new chat in ' + remoteProjectName, exact: true });
     await page.getByRole('button', { name: remoteProjectName, exact: true }).hover();
-    await remoteNew.click();
+    await remoteNew.press('Enter');
     const remoteChoice = page.getByRole('button', { name: 'Change project: ' + projectName, exact: true });
     await remoteChoice.waitFor();
     assert.equal((await home.innerText()).trim(), '');
