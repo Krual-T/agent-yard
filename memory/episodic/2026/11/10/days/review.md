@@ -5,12 +5,12 @@ description: 少坤用撰写、标注和服务图三个具体场景说明了什�
 tags:
 - daily-review
 - personal-reflection
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/10/days/review.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/10/days/review.md
   title: 2026-11-10 复盘准备：人的介入位置与方法的实际收益（重写前全文）
 - resource: "/episodic/2026/11/09/days/review.md"
   title: "2026-11-09 复盘准备：追查结果的依据与实际使用条件"
@@ -34,7 +34,7 @@ sources:
   title: "AI4SS 对话、搜索与运行问题"
 - resource: "/semantic/entities/infrastructure/fayu-langfuse-performance.md"
   title: "Langfuse 部署、DARPA 轨迹观察与数据保留"
-- resource: "/archive/records/semantic/entities/projects/lifekernel/wiki-retrieval-runtime.md"
+- resource: "git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/wiki-retrieval-runtime.md"
   title: "LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki"
 - resource: "/semantic/methods/review.md"
   title: "周期复盘体验与分析反馈"
@@ -42,6 +42,8 @@ sources:
   title: "日常生活片段"
 - resource: "/semantic/entities/projects/cyanobacteria/history/project-context-202608-202611.md"
   title: "蓝藻项目背景与阶段记录（2026年8—11月）"
+- resource: "conversation://codex/01a1c614-ad5e-7ad3-ba0b-6bf1cde21a8a"
+  title: "2026-11-10 复盘准备：人的介入位置与方法的实际收益 · preparation-conversation"
 ---
 
 # 2026-11-10 复盘准备：人的介入位置与方法的实际收益
@@ -64,4 +66,4 @@ ReID 的 160 轮强基线套件截至 10:08 完成 2／7 组，无蒸馏 mAP 89.
 
 延伸阅读　[Fayu Service Hub](/semantic/entities/projects/company-dashboard.md) · [蓝藻三类标注工作台与审核 Agent 历史（11月2—10日）](/episodic/2026/11/02/cyanobacteria-luna-workbench-20261102-10.md) · [person-reid 行人重识别项目](/semantic/entities/projects/person-reid.md) · [专报系列撰写智能体 Team](/semantic/entities/projects/zhuanbao-writing-agent-team.md)
 
-[《2026-11-10 复盘准备：人的介入位置与方法的实际收益》的完整记录与原始材料](/archive/records/episodic/2026/11/10/days/review.md)
+[《2026-11-10 复盘准备：人的介入位置与方法的实际收益》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/10/days/review.md)

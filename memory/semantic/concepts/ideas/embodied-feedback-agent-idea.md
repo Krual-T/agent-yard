@@ -10,13 +10,17 @@ tags:
 - embodied-agent
 - feedback
 - reinforcement-learning
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/concepts/ideas/embodied-feedback-agent-idea.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/ideas/embodied-feedback-agent-idea.md
   title: 多路信号与统一反馈的具身智能构想（重写前全文）
+- resource: "conversation://codex/01a11e59-90ef-7042-847b-2349c33d54c6"
+  title: "多路信号与统一反馈的具身智能构想 · user-review-concern-20261009"
+- resource: "conversation://2026-10-08/embodied-feedback-agent"
+  title: "多路信号与统一反馈的具身智能构想 · user-experiment-intent"
 ---
 
 # 多路信号与统一反馈的具身智能构想
@@ -31,4 +35,4 @@ sources:
 
 延伸阅读　[同一模型多路信号与统一反馈：具身实验草案](/semantic/entities/projects/person-reid/embodied-feedback-proposal.md)
 
-[《多路信号与统一反馈的具身智能构想》的完整记录和引用](/archive/records/semantic/concepts/ideas/embodied-feedback-agent-idea.md)
+[《多路信号与统一反馈的具身智能构想》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/ideas/embodied-feedback-agent-idea.md)

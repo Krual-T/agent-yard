@@ -7,13 +7,15 @@ tags:
 - datgs
 - nanwang
 - images
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/nanwang/report-images.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/nanwang/report-images.md
   title: DATGS 南网报告图片访问故障（重写前全文）
+- resource: "http://39.107.193.134:4520/chat/agent_chat?id=7d060216-87d1-4d9d-ae6e-6b4ab560b47d&assistant_id=policy-research"
+  title: "DATGS 南网报告图片访问故障 · affected-thread"
 ---
 
 # DATGS 南网报告图片访问故障
@@ -28,4 +30,4 @@ sources:
 
 延伸阅读　[DATGS 南网独立开发环境](/semantic/entities/projects/datgs/nanwang/worktree.md)
 
-[《DATGS 南网报告图片访问故障》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/nanwang/report-images.md)
+[《DATGS 南网报告图片访问故障》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/nanwang/report-images.md)

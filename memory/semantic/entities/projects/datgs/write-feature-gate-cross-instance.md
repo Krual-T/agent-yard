@@ -8,13 +8,17 @@ tags:
 - writing-agent
 - incident
 - feature-gate
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/write-feature-gate-cross-instance.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/write-feature-gate-cross-instance.md
   title: DATGS 智能撰写跨实例门禁取消故障（重写前全文）
+- resource: "http://localhost:2024/chat/write?id=e8297b87-3dde-4d6b-bf4b-782cdfab92d9"
+  title: "DATGS 智能撰写跨实例门禁取消故障 · affected-write-workflow"
+- resource: "ssh://fayu-dev-tsk/home/tsk/projects/datgs-backend?ref=79ff2d5e3e2d61b25c6842558960dc0233cdaa58"
+  title: "DATGS 智能撰写跨实例门禁取消故障 · current-backend-removal-commit"
 ---
 
 # DATGS 智能撰写跨实例门禁取消故障
@@ -29,4 +33,4 @@ sources:
 
 遇到相同故障，先暂停重试，核对共享库各实例的 `WRITE_FEATURE_STATE` 和版本，升级旧实例或停止其写作协调器。恢复后须看到澄清工具进入 `waiting_for_input`，任务事件不再出现 `write_disabled`。多人开发宜分开写作数据库，或按部署身份限制协调器能处理的任务。
 
-[《DATGS 智能撰写跨实例门禁取消故障》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/write-feature-gate-cross-instance.md)
+[《DATGS 智能撰写跨实例门禁取消故障》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/write-feature-gate-cross-instance.md)

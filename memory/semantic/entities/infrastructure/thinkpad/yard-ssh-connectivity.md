@@ -13,8 +13,26 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/infrastructure/thinkpad/yard-ssh-connectivity.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/infrastructure/thinkpad/yard-ssh-connectivity.md
   title: ThinkPad Yard 与 SSH 间歇连接失败（重写前全文）
+- resource: "conversation://lifekernel/2026-11-25-yard-ssh-connectivity"
+  title: "本人反馈最近反复无法连接Yard和SSH，并确认方向为小新到ThinkPad"
+- resource: "https://persistent.oaistatic.com/codex-app-prod/linux/arch/26.1013.40934/x86_64/chatgpt-bin-26.1013.40934-1-x86_64.pkg.tar.zst"
+  title: "本地保留的Codex App 26.1013.40934原始打包代码中的空闲订阅回收实现"
+- resource: "https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html#OOMPolicy="
+  title: "systemd 官方说明"
+- resource: "https://developers.openai.com/codex/app-server"
+  title: "OpenAI 官方协议"
+- resource: "https://learn.chatgpt.com/docs/app-server#unsubscribe-from-a-loaded-thread"
+  title: "当前在线文档"
+- resource: "https://github.com/tailscale/tailscale/blob/main/tailcfg/derpmap.go"
+  title: "官方字段定义"
+- resource: "https://github.com/tailscale/tailscale/blob/main/net/netcheck/netcheck.go"
+  title: "netcheck 实现"
+- resource: "https://github.com/tailscale/tailscale/blob/main/wgengine/magicsock/magicsock.go"
+  title: "magicsock 实现"
+- resource: "https://github.com/tailscale/tailscale/blob/main/net/stun/stun.go"
+  title: "Tailscale 请求实现"
 ---
 
 # ThinkPad Yard 与 SSH 间歇连接失败
@@ -39,4 +57,4 @@ Yard 切换对话时只清理浏览器监听，后端订阅仍在。我参照 Co
 
 延伸阅读　[设备与访问](/semantic/entities/infrastructure/devices-and-access.md)
 
-[《ThinkPad Yard 与 SSH 间歇连接失败》的完整记录和引用](/archive/records/semantic/entities/infrastructure/thinkpad/yard-ssh-connectivity.md)
+[《ThinkPad Yard 与 SSH 间歇连接失败》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/infrastructure/thinkpad/yard-ssh-connectivity.md)

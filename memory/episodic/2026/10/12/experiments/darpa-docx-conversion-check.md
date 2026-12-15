@@ -6,13 +6,25 @@ tags:
 - darpa
 - parsing
 - anydoc
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/12/experiments/darpa-docx-conversion-check.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/12/experiments/darpa-docx-conversion-check.md
   title: DARPA 旧 DOC 转 DOCX 解析核验（重写前全文）
+- resource: "conversation://lifekernel/2026-10-12-darpa-docx-check"
+  title: "DARPA 旧 DOC 转 DOCX 解析核验 · source-task"
+- resource: "ssh://fayu-dev-tsk/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/docx-check-20261012.LOWE2K/result.json"
+  title: "DARPA 旧 DOC 转 DOCX 解析核验 · experiment"
+- resource: "ssh://fayu-dev-tsk/home/tsk/projects/darpa_fullstack/darpa_backend/data/knowledge/deliveries/2026-10-09-fanhaoliang/inspection-20261010/production-status-20261011T020047Z.json"
+  title: "DARPA 旧 DOC 转 DOCX 解析核验 · final-parser-failures"
+- resource: "ssh://fayu-dev-tsk/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/parser-reproduce-20261012.j8IWau/results.json"
+  title: "DARPA 旧 DOC 转 DOCX 解析核验 · parser-reproduction"
+- resource: "ssh://fayu-dev-tsk/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/parser-analysis-20261012.fYjOnK/analysis.json"
+  title: "DARPA 旧 DOC 转 DOCX 解析核验 · parser-root-cause-analysis"
+- resource: "ssh://fayu-dev-tsk/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/office-conversion-20261012/"
+  title: "DARPA 旧 DOC 转 DOCX 解析核验 · conversion-implementation-verification"
 ---
 
 # DARPA 旧 DOC 转 DOCX 解析核验
@@ -37,4 +49,4 @@ sources:
 
 延伸阅读　[DARPA 对标镜鉴实体与检索建模](/semantic/entities/projects/darpa-benchmark-retrieval-model.md)
 
-[《DARPA 旧 DOC 转 DOCX 解析核验》的完整记录与原始材料](/archive/records/episodic/2026/10/12/experiments/darpa-docx-conversion-check.md)
+[《DARPA 旧 DOC 转 DOCX 解析核验》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/12/experiments/darpa-docx-conversion-check.md)

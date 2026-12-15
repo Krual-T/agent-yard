@@ -7,12 +7,12 @@ tags:
 - fayu
 - storage
 - worktrees
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/infrastructure/fayu-storage-capacity.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/infrastructure/fayu-storage-capacity.md
   title: Fayu 开发机磁盘容量排查与清理（重写前全文）
 - resource: "/semantic/entities/infrastructure/devices-and-access.md"
   title: "设备与访问"
@@ -24,6 +24,12 @@ sources:
   title: "DARPA 真实材料 demo"
 - resource: "/semantic/entities/projects/darpa/2026-10-09-knowledge-inspection-ui.md"
   title: "DARPA 知识库材料检查界面"
+- resource: "conversation://codex/01a14cfa-b958-7f22-a885-a8f81dfe6420"
+  title: "Fayu 开发机磁盘容量排查与清理 · owner-report"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/11"
+  title: "前端 #11"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/32"
+  title: "后端 #32"
 ---
 
 # Fayu 开发机磁盘容量排查与清理
@@ -42,4 +48,4 @@ sources:
 
 延伸阅读　[Langfuse 部署、DARPA 轨迹观察与数据保留](/semantic/entities/infrastructure/fayu-langfuse-performance.md) · [Benchmarking 正式题集发布与验收](/episodic/2026/10/16/investigations/darpa/benchmarking-eval/release-20261016.md) · [DARPA 测试指导与门禁修改记录](/episodic/2026/10/14/investigations/darpa/2026-10-14-testing-policy-audit.md) · [DARPA 对话容量与上下文整理](/semantic/entities/projects/darpa/agent/context-memory.md)
 
-[《Fayu 开发机磁盘容量排查与清理》的完整记录和引用](/archive/records/semantic/entities/infrastructure/fayu-storage-capacity.md)
+[《Fayu 开发机磁盘容量排查与清理》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/infrastructure/fayu-storage-capacity.md)

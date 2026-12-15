@@ -11,7 +11,7 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/cyanobacteria/experiments/catalog.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/experiments/catalog.md
   title: 蓝藻实验总表（重写前全文）
 - resource: "/episodic/2026/11/30/experiments/cyanobacteria-deeplab-pseudo-v2-upper-bound.md"
   title: "修正SORD阈值后的DeepLab六类MAE上限终审"
@@ -127,4 +127,4 @@ v1.6 Fold0 用217张训练、43张原图验证，DINOv2 原图五级 mIoU 达60.
 
 延伸阅读　[重度区域Copy-Paste的日期五折对照](/episodic/2026/11/25/experiments/cyanobacteria-severe-copy-paste.md) · [DeepLab五级分割156张重训与v1.3覆盖](/semantic/entities/projects/cyanobacteria/experiments/deeplab-v13-20261124.md) · [蓝藻分类 v1.1.1：NIMA 三场景专家、pooled 与路由](/semantic/entities/projects/cyanobacteria/experiments/classification-v111-nima-experts.md) · [异构三强Hard路由的v1.6全量日期五折交叉验证](/episodic/2026/12/02/experiments/cyanobacteria-heterogeneous-hard-fivefold.md)
 
-[《蓝藻实验总表》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/experiments/catalog.md)
+[《蓝藻实验总表》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/experiments/catalog.md)

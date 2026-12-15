@@ -2,13 +2,19 @@
 type: Research Record
 title: DARPA 等待工具错误、折叠与智能体状态展示排查
 description: DARPA 三次等待失败都源于模型抄错数据分析专家的 UUID，绘图专家另有图片 Base64 作为文本发送导致的上下文超限。主、子会话的折叠和状态展示已在开发机更新，短 ID 仍是设计建议。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/21/investigations/darpa/2026-10-21-agent-tool-errors.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/21/investigations/darpa/2026-10-21-agent-tool-errors.md
   title: DARPA 等待工具错误、折叠与智能体状态展示排查（重写前全文）
+- resource: "conversation://codex/01a15c97-1255-7e40-940d-c112e98d3baa"
+  title: "DARPA 等待工具错误、折叠与智能体状态展示排查"
+- resource: "http://182.92.185.42:2222/project/cmv87gdy80006o907l68nt5j7/traces/69671dc6df8ea3d2db3416c4605de2c4"
+  title: "DARPA 等待工具错误、折叠与智能体状态展示排查"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/19"
+  title: "DARPA 等待工具错误、折叠与智能体状态展示排查"
 ---
 
 # DARPA 等待工具错误、折叠与智能体状态展示排查
@@ -35,4 +41,4 @@ sources:
 
 延伸阅读　[DARPA Agent 角色、资源与平行对话](/semantic/entities/projects/darpa/agent/architecture.md) · [DARPA 对话容量与上下文整理](/semantic/entities/projects/darpa/agent/context-memory.md)
 
-[《DARPA 等待工具错误、折叠与智能体状态展示排查》的完整记录与原始材料](/archive/records/episodic/2026/10/21/investigations/darpa/2026-10-21-agent-tool-errors.md)
+[《DARPA 等待工具错误、折叠与智能体状态展示排查》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/21/investigations/darpa/2026-10-21-agent-tool-errors.md)

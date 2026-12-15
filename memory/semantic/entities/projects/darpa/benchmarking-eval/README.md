@@ -2,12 +2,12 @@
 type: Research Record
 title: Benchmarking 端到端评测
 description: DARPA 对标镜鉴应用的端到端评测从模糊需求出发，检查应用能否找到相关项目、比较技术差距并形成有依据的建议。首批 6 道主场景和 18 道辅助诊断已发布并完成真实运行与独立 Agent 评分，适合内部回归，尚缺封存盲测集。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/benchmarking-eval/README.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/benchmarking-eval/README.md
   title: Benchmarking 端到端评测（重写前全文）
 - resource: "/semantic/entities/projects/darpa/benchmarking-eval/route-advice-metrics-draft-20261016.md"
   title: "路线建议评分规则 v2"
@@ -31,6 +31,28 @@ sources:
   title: "DARPA 真实材料 demo"
 - resource: "/episodic/2026/10/09/investigations/darpa/2026-10-09-demo-official-source-audit.md"
   title: "DARPA demo 官方来源核对"
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/benchmarking-eval/README.md"
+  title: "Benchmarking 端到端评测 · original-research-record"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/s01/review-v2-20261016.json?versionId=fc7d9e2d-5b0c-426c-aca6-d33b413a9d02"
+  title: "新版追加评审"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/discovery-scenarios.json?versionId=cab524be-cb41-4a2d-9751-8a891fe74218"
+  title: "6 个主场景的设计原稿"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/case-format.example.json?versionId=dedd8351-5393-4e4b-95c8-528e10c8df49"
+  title: "S01 数据结构示例"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/s01/session-20261016.json?versionId=34a6826a-99d5-4c12-9c4c-70e4219c0935"
+  title: "实际正文"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/s01/result-20261016.json?versionId=d5de3f68-e3ac-48a0-a569-7e5fc7772701"
+  title: "历史结果"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/presentation-cases.json?versionId=99ec8819-e37e-4ede-9757-23f442c10d7c"
+  title: "真实公开答复开发样本"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/s01/execution-case.json?versionId=d3ed6751-3288-4309-b133-3c0b2a9173a6"
+  title: "Benchmarking 端到端评测 · s01/execution-case.json"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/s01/responses.json?versionId=9b02d17b-7f9e-4299-8cd2-551642aed447"
+  title: "Benchmarking 端到端评测 · s01/responses.json"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/cases.json?versionId=476476f5-40fb-4b50-b713-4cdf9b0bf444"
+  title: "Benchmarking 端到端评测 · cases.json"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/corpus.json?versionId=aa8ae463-5dd9-4d79-9821-751513c62b72"
+  title: "Benchmarking 端到端评测 · corpus.json"
 ---
 
 # Benchmarking 端到端评测
@@ -53,4 +75,4 @@ sources:
 
 延伸阅读　[Benchmarking 正式题集发布与验收](/episodic/2026/10/16/investigations/darpa/benchmarking-eval/release-20261016.md) · [Benchmarking 评测体系：概念、数据与管理需求](/semantic/entities/projects/darpa/benchmarking-eval/evaluation-blueprint-20261016.md) · [Benchmarking 评测系统实施记录](/episodic/2026/10/16/investigations/darpa/benchmarking-eval/implementation-20261016.md) · [Benchmarking 评测：任务定义、参考答案与公开基准对照](/semantic/concepts/agents/evaluation-benchmarks.md)
 
-[《Benchmarking 端到端评测》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/benchmarking-eval/README.md)
+[《Benchmarking 端到端评测》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/benchmarking-eval/README.md)

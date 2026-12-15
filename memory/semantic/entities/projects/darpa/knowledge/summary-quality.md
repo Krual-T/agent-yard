@@ -7,8 +7,10 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/knowledge/summary-quality.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/knowledge/summary-quality.md
   title: DARPA 摘要内容质量核查（重写前全文）
+- resource: "git://lifekernel/263ccb9/wiki/projects/darpa-benchmark-retrieval-model.md"
+  title: "DARPA 摘要内容质量核查"
 ---
 
 # DARPA 摘要内容质量核查
@@ -29,4 +31,4 @@ sources:
 
 延伸阅读　[DARPA 摘要质量与生成过程诊断](/episodic/2026/10/15/investigations/darpa/2026-10-15-summary-content-diagnosis.md)
 
-[《DARPA 摘要内容质量核查》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/knowledge/summary-quality.md)
+[《DARPA 摘要内容质量核查》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/knowledge/summary-quality.md)

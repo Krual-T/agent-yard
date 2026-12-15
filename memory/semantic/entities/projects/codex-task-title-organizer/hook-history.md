@@ -9,8 +9,44 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/codex-task-title-organizer/hook-history.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/codex-task-title-organizer/hook-history.md
   title: Codex 标题插件 Hook 排查与修订历史（重写前全文）
+- resource: "git://lifekernel/cabc4621e8e9e089c6c5e082abdcc20068530891/wiki/projects/codex-task-title-organizer.md"
+  title: "Codex 标题插件 Hook 排查与修订历史 · original-record-1"
+- resource: "conversation://codex/01a14dd4-a512-79f1-9548-e74b8946aafc"
+  title: "排查记录"
+- resource: "https://learn.chatgpt.com/docs/hooks#posttooluse"
+  title: "官方 Hook 语义"
+- resource: "https://learn.chatgpt.com/docs/hooks#stop"
+  title: "官方 Stop 说明"
+- resource: "https://learn.chatgpt.com/docs/hooks#common-output-fields"
+  title: "通用输出字段"
+- resource: "conversation://codex/01a14efa-5619-7e90-8b8a-ff6e438a7fbf"
+  title: "实际报错"
+- resource: "conversation://codex/01a15227-d4ca-7fd2-9e5d-a9fe0aafc819"
+  title: "本次排查"
+- resource: "conversation://codex/01a15226-27ca-72d0-a020-467352bc9bea"
+  title: "更新 WPS"
+- resource: "conversation://codex/01a1521a-55db-7e73-940d-67da16e5bad6"
+  title: "🟨 写作｜LifeKernel｜撰写与核对｜党课心得：主题及500字篇幅"
+- resource: "conversation://codex/01a151c3-6752-7112-99b4-34a27ea1fa26"
+  title: "🟦 KDE｜LifeKernel｜迁移｜KWallet 接管密码与应用凭据"
+- resource: "conversation://codex/01a151cc-721c-76b1-9d07-f9a18eec6694"
+  title: "🟫 Linux｜LifeKernel｜配置｜KDE 电源策略：插电合盖不休眠"
+- resource: "conversation://codex/01a14fec-38ae-7a52-b97c-f9382b450ae6"
+  title: "🟥 存储｜LifeKernel｜设计评估｜Wiki 与 MinIO：划分记忆和采集证据"
+- resource: "conversation://codex/01a152a7-b4cb-7202-b7f8-fea814aa0ebe"
+  title: "方案讨论"
+- resource: "https://github.com/znbsf/codex-task-title-organizer/pull/1"
+  title: "Codex 标题插件 Hook 排查与修订历史 · PR #1：Verify title writes and recover missed checks in persistent main tasks"
+- resource: "https://github.com/znbsf/codex-task-title-organizer/actions/runs/39358744066"
+  title: "test 工作流"
+- resource: "https://github.com/znbsf/codex-task-title-organizer/pull/1#issuecomment-6292399719"
+  title: "维护者回复"
+- resource: "https://github.com/znbsf/codex-task-title-organizer/pull/1#issuecomment-6292715906"
+  title: "回复维护者"
+- resource: "https://github.com/znbsf/codex-task-title-organizer/actions/runs/39435820106"
+  title: "test 工作流"
 ---
 
 # Codex 标题插件 Hook 排查与修订历史
@@ -33,4 +69,4 @@ DARPA 对话有 7 次成功写入、4 次补做，数据库却没有工具观测
 
 延伸阅读　[Codex 对话标题插件：标题格式、侧栏主题与运行维护](/semantic/entities/projects/codex-task-title-organizer.md) · [设备与访问](/semantic/entities/infrastructure/devices-and-access.md) · [LifeKernel 演进 Skill 效果评估与退役](/semantic/entities/projects/lifekernel/evolution-effectiveness.md)
 
-[《Codex 标题插件 Hook 排查与修订历史》的完整记录和引用](/archive/records/semantic/entities/projects/codex-task-title-organizer/hook-history.md)
+[《Codex 标题插件 Hook 排查与修订历史》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/codex-task-title-organizer/hook-history.md)

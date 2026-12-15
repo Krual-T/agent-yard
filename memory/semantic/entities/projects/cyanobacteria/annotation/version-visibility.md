@@ -7,10 +7,12 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/cyanobacteria/annotation/version-visibility.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/annotation/version-visibility.md
   title: 蓝藻标注版本的弃用标识与来源说明（重写前全文）
 - resource: "/semantic/entities/projects/cyanobacteria/data/labels-and-versions.md"
   title: "蓝藻数据、标签与版本"
+- resource: "conversation://codex/01a21289-4ff9-7313-b3e8-b152fa475119"
+  title: "本人确认最新分类人标命名1.1.4，旧版保留并标弃用、悬停说明，随后确认v1.2.1弃用"
 ---
 
 # 蓝藻标注版本的弃用标识与来源说明
@@ -31,4 +33,4 @@ sources:
 
 延伸阅读　[五级分割v1.4的216张可信人标合并与发布](/episodic/2026/11/26/investigations/cyanobacteria-segmentation-annotations.md) · [五级分割v1.5的260张人标与跨账号任务核查](/episodic/2026/11/26/investigations/cyanobacteria-segmentation-v15.md) · [忽略五张图后的NIMA分类与场景探针路由重评分](/episodic/2026/11/25/experiments/cyanobacteria-classification-ignore-five.md) · [蓝藻标注工作台：多人协作](/semantic/entities/projects/cyanobacteria/annotation/multiuser.md)
 
-[《蓝藻标注版本的弃用标识与来源说明》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/annotation/version-visibility.md)
+[《蓝藻标注版本的弃用标识与来源说明》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/annotation/version-visibility.md)

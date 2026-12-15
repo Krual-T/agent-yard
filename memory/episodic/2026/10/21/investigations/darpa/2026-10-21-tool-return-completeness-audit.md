@@ -7,12 +7,32 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/21/investigations/darpa/2026-10-21-tool-return-completeness-audit.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/21/investigations/darpa/2026-10-21-tool-return-completeness-audit.md
   title: DARPA PR 43 前后 37 个工具返回信息完整性审查（重写前全文）
 - resource: "/semantic/entities/projects/darpa/test-deployment-preflight.md"
   title: "DARPA 测试机发布记录"
 - resource: "/episodic/2026/10/21/investigations/darpa/2026-10-21-pr-merge-audit.md"
   title: "DARPA 前后端 PR 冲突、依赖与提交流程核查"
+- resource: "conversation://codex/01a15dda-2260-7db3-8071-8524d1e34007"
+  title: "DARPA PR 43 前后 37 个工具返回信息完整性审查 · owner"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/43"
+  title: "DARPA PR 43 前后 37 个工具返回信息完整性审查 · pr43"
+- resource: "git://darpa_backend/0a01dadf91e3ab40d2c52a2dd7b2bbabf5aba240"
+  title: "DARPA PR 43 前后 37 个工具返回信息完整性审查 · before"
+- resource: "git://darpa_backend/d5d80b6c2ed9cb42ca79518c0f3871e6ecd27b3b"
+  title: "DARPA PR 43 前后 37 个工具返回信息完整性审查 · original-refactor"
+- resource: "git://darpa_backend/40a221e4432193b0b7cc248912f51ed5cdff9c69"
+  title: "DARPA PR 43 前后 37 个工具返回信息完整性审查 · pr-head"
+- resource: "git://darpa_backend/034c401b"
+  title: "DARPA PR 43 前后 37 个工具返回信息完整性审查 · current"
+- resource: "git://darpa_backend/d062dcdf868ad42c2cc72fdbcdfbba767dcb3437"
+  title: "DARPA PR 43 前后 37 个工具返回信息完整性审查 · backend-fix"
+- resource: "git://darpa_fullstack/777dc2c5d033e9958835a8e24dfbcffb526ab93c"
+  title: "DARPA PR 43 前后 37 个工具返回信息完整性审查 · frontend-integration"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/46"
+  title: "DARPA PR 43 前后 37 个工具返回信息完整性审查 · backend-pr46"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/23"
+  title: "DARPA PR 43 前后 37 个工具返回信息完整性审查 · frontend-pr23"
 ---
 
 # DARPA PR 43 前后 37 个工具返回信息完整性审查
@@ -35,6 +55,6 @@ sources:
 
 前端 70 项回归、后端 48 项治理检查和 3 项真实数据库投影测试通过。扩大选测后按少坤要求中止，未完成整批测试和浏览器视觉验收。随后依次合并后端 #46、前端 #23，远端 `main` 的 `005bb554`、`84042136` 与各自验收版 `d062dcdf`、`777dc2c5` 文件差异均为空。两仓已部署 test，后端、常规前端和 demo 通过必要验收。
 
-延伸阅读　[DARPA 37 个工具的公开协议逐项对照](/semantic/entities/projects/darpa/2026-10-20-tool-protocol-diff.md) · [DARPA Agent 角色、资源与平行对话](/semantic/entities/projects/darpa/agent/architecture.md) · [DARPA 10月测试机发布历史](/semantic/entities/projects/darpa/deployment/release-history-2026-10.md) · [DARPA 改后全部工具协议与展示示例](/semantic/entities/projects/darpa/2026-10-21-tool-protocol-examples.md)
+延伸阅读　[DARPA 37 个工具的公开协议逐项对照](/semantic/entities/projects/darpa/2026-10-20-tool-display-design-walkthrough.md) · [DARPA Agent 角色、资源与平行对话](/semantic/entities/projects/darpa/agent/architecture.md) · [DARPA 10月测试机发布历史](/semantic/entities/projects/darpa/deployment/release-history-2026-10.md) · [DARPA 改后全部工具协议与展示示例](/semantic/entities/projects/darpa/2026-10-21-tool-protocol-examples.md)
 
-[《DARPA PR 43 前后 37 个工具返回信息完整性审查》的完整记录与原始材料](/archive/records/episodic/2026/10/21/investigations/darpa/2026-10-21-tool-return-completeness-audit.md)
+[《DARPA PR 43 前后 37 个工具返回信息完整性审查》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/21/investigations/darpa/2026-10-21-tool-return-completeness-audit.md)

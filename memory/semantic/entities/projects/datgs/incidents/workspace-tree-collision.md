@@ -13,8 +13,12 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/incidents/workspace-tree-collision.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/incidents/workspace-tree-collision.md
   title: DATGS prod Workspace Tree 同名草稿目录（重写前全文）
+- resource: "ssh://fayu-dev-tsk/home/tsk/projects/datgs-backend?ref=develop"
+  title: "DATGS prod Workspace Tree 同名草稿目录 · datgs-develop-workspace-projection"
+- resource: "https://datgsdev.com/chat/agent_chat?id=e333d1be-0fe1-44bf-a203-d65fa764804c"
+  title: "DATGS prod Workspace Tree 同名草稿目录 · datgs-agent-chat-workspace-collision"
 ---
 
 # DATGS prod Workspace Tree 同名草稿目录
@@ -27,4 +31,4 @@ sources:
 
 若界面只需保留一个目录，可另行清理已确认的历史空目录，或由 API 隐藏空业务目录。按展示名合并会破坏读取、下载和归档所需的路径身份。自动清理也应限定为本次新建且仍为空的违规目录。此次没有改动生产目录或部署代码。
 
-[《DATGS prod Workspace Tree 同名草稿目录》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/incidents/workspace-tree-collision.md)
+[《DATGS prod Workspace Tree 同名草稿目录》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/incidents/workspace-tree-collision.md)

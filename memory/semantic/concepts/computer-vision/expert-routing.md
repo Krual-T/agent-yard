@@ -8,13 +8,35 @@ tags:
 - routing
 - mixture-of-experts
 - literature-review
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/concepts/computer-vision/expert-routing.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/computer-vision/expert-routing.md
   title: 分类专家路由相关工作与改进方案（重写前全文）
+- resource: "https://arxiv.org/html/1703.08119"
+  title: "Dodge与Karam，Quality Resilient Deep Neural Networks，2017；分退化专家、分组权重监督与hard／soft mixture原文"
+- resource: "https://doi.org/10.1109/TIP.2018.2855966"
+  title: "Dodge与Karam，Quality Robust Mixtures of Deep Neural Networks，IEEE TIP 2018，MixQualNet"
+- resource: "https://arxiv.org/html/1811.00217"
+  title: "Cruz等，META-DES.Oracle，Information Fusion 2017；2018年上传的公开全文"
+- resource: "https://cs.nyu.edu/~mohri/pub/tdef.pdf"
+  title: "Mao等，Two-Stage Learning to Defer with Multiple Experts，NeurIPS 2023"
+- resource: "https://arxiv.org/html/2604.27723"
+  title: "Cortes等，Optimized Deferral for Imbalanced Settings，ICML 2026；MILD正文及图像专家构造附录"
+- resource: "https://proceedings.mlr.press/v306/cortes26b.html"
+  title: "MILD的ICML 2026正式出版记录"
+- resource: "https://proceedings.mlr.press/v206/verma23a.html"
+  title: "Verma等，Learning to Defer to Multiple Experts，AISTATS 2023；一致损失、置信校准和图像分类实验"
+- resource: "https://people.eecs.berkeley.edu/~xdwang/projects/RIDE/"
+  title: "Wang等，RIDE，ICLR 2021；作者项目页与官方代码入口"
+- resource: "https://deslib.readthedocs.io/en/latest/modules/des/meta_des.html"
+  title: "DESlib官方META-DES实现文档；该实现对应META-DES系列，不等同完整META-DES.Oracle"
+- resource: "https://github.com/rajevv/Multi_L2D"
+  title: "AISTATS 2023官方Multi_L2D"
+- resource: "https://github.com/frank-xwang/RIDE-LongTailRecognition"
+  title: "RIDE官方实现"
 ---
 
 # 分类专家路由相关工作与改进方案
@@ -35,4 +57,4 @@ pooled 答对了部分三专家全错的图，三模型和四模型等权融合�
 
 延伸阅读　[v1.1.2标签下冻结特征路由的相对代价对照](/semantic/entities/projects/cyanobacteria/experiments/router-relative-cost-v112.md) · [20号冻结权重的失效分析、v1.1.2重计分、概率融合与四候选上限](/episodic/2026/11/22/experiments/cyanobacteria/classification/routing/version-and-gain-analysis.md)
 
-[《分类专家路由相关工作与改进方案》的完整记录和引用](/archive/records/semantic/concepts/computer-vision/expert-routing.md)
+[《分类专家路由相关工作与改进方案》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/computer-vision/expert-routing.md)

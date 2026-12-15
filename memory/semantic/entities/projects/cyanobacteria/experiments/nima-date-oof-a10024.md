@@ -7,8 +7,28 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/cyanobacteria/experiments/nima-date-oof-a10024.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/experiments/nima-date-oof-a10024.md
   title: 蓝藻单次日期折外路由对照：A100 与 batch 24（重写前全文）
+- resource: "conversation://codex/01a2020e-6380-79f3-af83-96b01b965ac3"
+  title: "本人确定本轮都用24，不在3090跑"
+- resource: "ssh://hhu-lab-a100-zhoujunyu/data/tsk-nima-v111-oof-b24-20261122-jmkHqdpC/teacher_convergence.json"
+  title: "六位教师逐一复评的末轮混淆矩阵、按折内日志确定的Macro-F1峰值"
+- resource: "ssh://hhu-lab-a100-zhoujunyu/data/tsk-nima-v111-oof-b24-20261122-jmkHqdpC/best_macro_f1/status.json"
+  title: "折内最佳教师独立对照调度状态"
+- resource: "ssh://hhu-lab-a100-zhoujunyu/data/tsk-nima-v111-oof-b24-20261122-jmkHqdpC/strict/matrix/performance_matrix.jsonl"
+  title: "严格折外末轮教师逐图预测；outer_audit 子集与同运行根 reference 中的正式专家开发预测按图配对"
+- resource: "ssh://hhu-lab-a100-zhoujunyu/data/tsk-nima-v111-oof-b24-20261122-jmkHqdpC/seen/matrix/performance_matrix.jsonl"
+  title: "样本内末轮教师逐图预测，outer_audit 子集与上述矩阵核对图片ID及真值"
+- resource: "ssh://hhu-lab-a100-zhoujunyu/data/tsk-nima-v111-oof-b24-20261122-jmkHqdpC/results.json"
+  title: "末轮四组已训练路由、三种子逐图配对和按开发日期重抽的区间"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/curation-20261123/evidence/tmp/cyanobacteria/nima-oof-a10024-summary/latest.md?versionId=620a08cc-7e85-45f0-9c90-57882c0030c2"
+  title: "最终上限与路由汇总"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/nima-single-date-oof-20261122-q82Zlc/design.json"
+  title: "冻结的日期、来源、五级计数、教师与路由超参数及推进判据"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/nima-single-date-oof-20261122-q82Zlc/status.json"
+  title: "持久控制器逐阶段状态、PID、时间及命令"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/curation-20261123/final-relay/tmp/nima-oof-20261122-q82Zlc/%E5%AE%9E%E9%AA%8C%E6%8A%A5%E5%91%8A.md?versionId=07448d22-ba78-4ebb-aafe-99df5428b948"
+  title: "旧队列进度及对比表"
 ---
 
 # 蓝藻单次日期折外路由对照：A100 与 batch 24
@@ -34,9 +54,9 @@ sources:
 
 [现场记录《六位教师逐一复评的末轮混淆矩阵、按折内日志确定的Macro-F1峰值》](ssh://hhu-lab-a100-zhoujunyu/data/tsk-nima-v111-oof-b24-20261122-jmkHqdpC/teacher_convergence.json) · [现场记录《严格折外末轮教师逐图预测；outer_audit 子集与同运行根 reference 中的正式专家开发预测按图配对》](ssh://hhu-lab-a100-zhoujunyu/data/tsk-nima-v111-oof-b24-20261122-jmkHqdpC/strict/matrix/performance_matrix.jsonl)
 
-延伸阅读　[蓝藻分类 v1.1.1：NIMA 三场景专家、pooled 与路由](/semantic/entities/projects/cyanobacteria/experiments/classification-v111-nima-experts.md) · [NIMA 折外监督的分组设计与五折启动条件](/archive/records/semantic/entities/projects/cyanobacteria/experiments/nima-oof-pilot-20261122.md) · [NIMA 新旧路由公平性：固定同一组专家比较谁选得好](/episodic/2026/11/23/experiments/cyanobacteria/classification/routing/nima-within-pool-fairness.md)
+延伸阅读　[蓝藻分类 v1.1.1：NIMA 三场景专家、pooled 与路由](/semantic/entities/projects/cyanobacteria/experiments/classification-v111-nima-experts.md) · [NIMA 折外监督的分组设计与五折启动条件](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/experiments/nima-oof-pilot-20261122.md) · [NIMA 新旧路由公平性：固定同一组专家比较谁选得好](/episodic/2026/11/23/experiments/cyanobacteria/classification/routing/nima-within-pool-fairness.md)
 
-[《蓝藻单次日期折外路由对照：A100 与 batch 24》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/experiments/nima-date-oof-a10024.md)
+[《蓝藻单次日期折外路由对照：A100 与 batch 24》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/experiments/nima-date-oof-a10024.md)
 
 ## 怎样排除教师提前见过验证图的影响
 

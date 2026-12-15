@@ -7,8 +7,28 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/20/investigations/darpa/2026-10-20-ry-bug-diagnosis.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/20/investigations/darpa/2026-10-20-ry-bug-diagnosis.md
   title: DARPA 文件搜索失败与 Skill 状态文案重复（重写前全文）
+- resource: "conversation://codex/01a15718-aced-79b0-81d9-c80adb134e2d"
+  title: "DARPA 文件搜索失败与 Skill 状态文案重复 · owner-diagnosis-request"
+- resource: "https://applink.feishu.cn/client/chat/open?openChatId=oc_fbf23f9b996b51de8b8b4b2e40ae9267&position=2856"
+  title: "DARPA 文件搜索失败与 Skill 状态文案重复 · file-search-screenshot"
+- resource: "https://applink.feishu.cn/client/chat/open?openChatId=oc_fbf23f9b996b51de8b8b4b2e40ae9267&position=2857"
+  title: "DARPA 文件搜索失败与 Skill 状态文案重复 · skill-label-screenshot"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/34"
+  title: "DARPA 文件搜索失败与 Skill 状态文案重复 · session-context-prompt-pr"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/13"
+  title: "DARPA 文件搜索失败与 Skill 状态文案重复 · frontend-skill-label-pr"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/35"
+  title: "DARPA 文件搜索失败与 Skill 状态文案重复 · backend-skill-label-pr"
+- resource: "https://applink.feishu.cn/client/chat/open?openChatId=oc_cfc2eaa4ae94b2ed3dc243c025d12cdd&position=49"
+  title: "DARPA 文件搜索失败与 Skill 状态文案重复 · feishu-pr-delivery"
+- resource: "conversation://codex/01a15822-2efe-7820-9e11-e56bccff6c67"
+  title: "DARPA 文件搜索失败与 Skill 状态文案重复 · owner-pr-merge-request"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/36"
+  title: "DARPA 文件搜索失败与 Skill 状态文案重复 · workspace-search-init-pr"
+- resource: "https://applink.feishu.cn/client/chat/open?openChatId=oc_cfc2eaa4ae94b2ed3dc243c025d12cdd&position=50"
+  title: "DARPA 文件搜索失败与 Skill 状态文案重复 · workspace-search-init-delivery"
 ---
 
 # DARPA 文件搜索失败与 Skill 状态文案重复
@@ -35,4 +55,4 @@ Skill 实际读取成功。后端把“浏览”写进文件名摘要，前端�
 
 延伸阅读　[DARPA 测试机发布记录](/semantic/entities/projects/darpa/test-deployment-preflight.md)
 
-[《DARPA 文件搜索失败与 Skill 状态文案重复》的完整记录与原始材料](/archive/records/episodic/2026/10/20/investigations/darpa/2026-10-20-ry-bug-diagnosis.md)
+[《DARPA 文件搜索失败与 Skill 状态文案重复》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/20/investigations/darpa/2026-10-20-ry-bug-diagnosis.md)

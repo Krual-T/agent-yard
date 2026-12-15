@@ -11,8 +11,12 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/cyanobacteria/data/sample-inventory-20261109.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/data/sample-inventory-20261109.md
   title: 2026-11-09 蓝藻原图样本导入与盘点（重写前全文）
+- resource: "conversation://lifekernel/2026-11-09-cyanobacteria-sample-download"
+  title: "2026-11-09 蓝藻原图样本导入与盘点 · sample-request"
+- resource: "git://lifekernel/0f725f7ebe934a8f1df76f10530dad93c56fcd60/wiki/projects/cyanobacteria-water-bloom-vision.md"
+  title: "2026-11-09 蓝藻原图样本导入与盘点 · original-project-record"
 ---
 
 # 2026-11-09 蓝藻原图样本导入与盘点
@@ -25,4 +29,4 @@ sources:
 
 延伸阅读　[蓝藻项目背景与阶段记录（2026年8—11月）](/semantic/entities/projects/cyanobacteria/history/project-context-202608-202611.md)
 
-[《2026-11-09 蓝藻原图样本导入与盘点》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/data/sample-inventory-20261109.md)
+[《2026-11-09 蓝藻原图样本导入与盘点》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/data/sample-inventory-20261109.md)

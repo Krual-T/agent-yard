@@ -13,7 +13,7 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/cyanobacteria/classification/overview.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/classification/overview.md
   title: 蓝藻分类研究（重写前全文）
 - resource: "/semantic/entities/projects/cyanobacteria/experiments/nima-date-oof-a10024.md"
   title: "蓝藻单次日期折外路由对照：A100 与 batch 24"
@@ -47,11 +47,15 @@ sources:
   title: "蓝藻旧形态分类 MAE 首轮与监督探索"
 - resource: "/semantic/entities/projects/cyanobacteria/history/classification-morphology-v2.md"
   title: "蓝藻旧形态分类 MAE v2：协议与历史结果"
+- resource: "git://lifekernel/561c4d7e19e91e0e7b94beba57e9fec86de18166/wiki/projects/cyanobacteria/data/labels-and-versions.md"
+  title: "蓝藻分类实验与数据版本"
+- resource: "git://lifekernel/561c4d7e19e91e0e7b94beba57e9fec86de18166/wiki/projects/cyanobacteria/experiments/classification-v111-losses.md"
+  title: "蓝藻分类实验与数据版本"
 ---
 
 # 蓝藻分类研究
 
-整图分类给一张图判一个等级，分割要给图里的像素判级。即使数据版本号相近，两项任务也各有标签字典和训练、验证划分。复算之前先找回[这次实验使用的冻结标签和选模规则](/archive/records/semantic/entities/projects/cyanobacteria/classification.md)。
+整图分类给一张图判一个等级，分割要给图里的像素判级。即使数据版本号相近，两项任务也各有标签字典和训练、验证划分。复算之前先找回[这次实验使用的冻结标签和选模规则](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/classification.md)。
 
 ## 原图分类怎样比较
 
@@ -73,6 +77,6 @@ v1.1.1 的 CORAL 解码诊断和八项损失比较都用了这 710 张图。两�
 
 延伸阅读　[蓝藻分类 v1.1.1：NIMA 三场景专家、pooled 与路由](/semantic/entities/projects/cyanobacteria/experiments/classification-v111-nima-experts.md) · [蓝藻分类 v1.1.2：NIMA 原图重训](/semantic/entities/projects/cyanobacteria/experiments/classification-v112-nima.md) · [NIMA 新旧路由公平性：固定同一组专家比较谁选得好](/episodic/2026/11/23/experiments/cyanobacteria/classification/routing/nima-within-pool-fairness.md) · [蓝藻分类 v1.1.1：八项有序损失与 CORAL 诊断](/semantic/entities/projects/cyanobacteria/experiments/classification-v111-losses.md)
 
-[《蓝藻分类研究》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/classification/overview.md)
+[《蓝藻分类研究》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/classification/overview.md)
 
 [怎样判断下一轮该改专家还是改路由](/semantic/methods/expert-routing-evaluation.md)

@@ -7,12 +7,12 @@ tags:
 - git
 - template
 - upstream
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/lifekernel/template-upstream.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/template-upstream.md
   title: LifeKernel 能力源与 LifeKit 公共发布（重写前全文）
 - resource: "/semantic/entities/projects/lifekernel/upstream/2026-10-19/T0%E9%A6%96%E6%89%B9%E6%8F%90%E5%8F%96%E4%B8%8E%E9%AA%8C%E6%94%B6.md"
   title: "LifeKernel 公共 T0 提取与接入验收"
@@ -20,12 +20,28 @@ sources:
   title: "LifeKit 阅读式复盘提取与私人接入"
 - resource: "/semantic/entities/projects/moonguard-lifekit-migration.md"
   title: "Moonguard 与 LifeKit 的接入和更新"
-- resource: "/archive/records/semantic/entities/projects/lifekernel/pre-question-judgments/2026-W43.md"
+- resource: "git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/pre-question-judgments/2026-W43.md"
   title: "提问前判断记录：2026-W43"
 - resource: "/semantic/methods/decisions/lifekernel-data-placement.md"
   title: "LifeKernel 数据放置与 Git 策略"
 - resource: "/semantic/entities/projects/codex-task-title-organizer.md"
   title: "Codex 对话标题插件：标题格式、侧栏主题与运行维护"
+- resource: "https://github.com/Krual-T/LifeKit/tree/0614de2fed6cb820a7d4c7f16c690de96d438687"
+  title: "LifeKernel 能力源与 LifeKit 公共发布 · public-update-20261107"
+- resource: "conversation://codex/01a1b18f-8658-7222-a001-83f421585de7"
+  title: "盘点待同步 Skill，并按私人侧先实践的约定取消 upstream"
+- resource: "conversation://codex/01a1aa6c-c0e8-7a00-982a-7d2129576805"
+  title: "LifeKernel 能力源与 LifeKit 公共发布 · native-initialization-approval-20261105"
+- resource: "conversation://codex/01a152f9-d962-7362-9c29-f3a212fa38a1"
+  title: "LifeKernel 能力源与 LifeKit 公共发布 · owner-clarification"
+- resource: "conversation://codex/01a154b8-f01d-7522-84c2-e2240fe6a4f4"
+  title: "LifeKernel 能力源与 LifeKit 公共发布 · public-release-approval"
+- resource: "https://github.com/Krual-T/LifeKit"
+  title: "LifeKernel 能力源与 LifeKit 公共发布 · public-github-repository"
+- resource: "conversation://codex/01a1622f-c36d-7ed3-aa16-18acddeb2053"
+  title: "LifeKernel 能力源与 LifeKit 公共发布 · private-first-workflow-20261022"
+- resource: "https://github.com/Krual-T/LifeKit/tree/v0.1.0"
+  title: "LifeKernel 能力源与 LifeKit 公共发布 · `v0.1.0`"
 ---
 
 # LifeKernel 能力源与 LifeKit 公共发布
@@ -50,6 +66,6 @@ LifeKit 提供助手模板、当时的 Wiki 导航检索、通用 Skills、阅�
 
 [对话《批准迁移并调整 pack 组织，补充核对 Assistant 与 AGENTS 初始化模板》](conversation://codex/01a1b18f-8658-7222-a001-83f421585de7)
 
-延伸阅读　[LifeKernel 到 LifeKit 的 Skill 同步盘点](/semantic/entities/projects/lifekernel/upstream/2026-11-06/%E5%90%8C%E6%AD%A5%E7%9B%98%E7%82%B9.md) · [LifeKernel Jarvis 个人助手演进](/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md) · [LifeKernel 模板复用与上游更新](/semantic/entities/projects/lifekernel/upstream/2026-10-19/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md) · [LifeKernel 全量功能边界与 Git 上游接入方案](/semantic/entities/projects/lifekernel/upstream/2026-10-19/T0%E6%8F%90%E5%8F%96%E6%96%B9%E6%A1%88.md)
+延伸阅读　[LifeKernel 到 LifeKit 的 Skill 同步盘点](/semantic/entities/projects/lifekernel/upstream/2026-11-06/%E5%90%8C%E6%AD%A5%E7%9B%98%E7%82%B9.md) · [LifeKernel Jarvis 个人助手演进](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md) · [LifeKernel 模板复用与上游更新](/semantic/entities/projects/lifekernel/upstream/2026-10-19/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md) · [LifeKernel 全量功能边界与 Git 上游接入方案](/semantic/entities/projects/lifekernel/upstream/2026-10-19/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md)
 
-[《LifeKernel 能力源与 LifeKit 公共发布》的完整记录和引用](/archive/records/semantic/entities/projects/lifekernel/template-upstream.md)
+[《LifeKernel 能力源与 LifeKit 公共发布》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/template-upstream.md)

@@ -9,13 +9,25 @@ tags:
 - clash
 - ssh
 - codex-yard
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/27/investigations/pad6-memory-pressure.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/27/investigations/pad6-memory-pressure.md
   title: Pad 6 内存压力、Clash 被杀与 7860 断连排查（重写前全文）
+- resource: "conversation://codex/01a218c0-c6dd-72e0-81fb-34be50468194"
+  title: "本人反馈Pad回环7860时通时断、Clash自行关闭，并要求排查内存泄漏"
+- resource: "s3://lifekernel/data/wiki/pad6/memory-pressure/2026-11-27/evidence-0100.json?versionId=dcbdb2bb-6262-4024-a5ec-cfeecf9708fa"
+  title: "只读内存、分配器、进程退出和内核低内存日志，上传后按指定版本回读并经cmp核对"
+- resource: "s3://lifekernel/data/wiki/pad6/memory-pressure/2026-11-27/after-reboot-0105.json?versionId=527d6aa9-9fa3-4f59-80d1-a82ffc3aafda"
+  title: "本人重启后01时04分41秒至01时05分44秒五次内存与低内存事件采样，按指定版本回读并经cmp核对"
+- resource: "s3://lifekernel/data/wiki/pad6/memory-pressure/2026-11-27/recheck-0539.json?versionId=6daaa973-063d-4a0d-bf78-72eeb78913b8"
+  title: "重启约4.5小时后内存、Clash进程启动时间及低内存记录，按指定版本回读并经cmp核对"
+- resource: "https://perfetto.dev/docs/data-sources/native-heap-profiler"
+  title: "原生分配栈采样及user构建的进程限制"
+- resource: "https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-16.0.0_r2/core/java/android/provider/Settings.java"
+  title: "FORCE_ENABLE_PSS_PROFILING使AppProfiler按PSS采集进程内存统计"
 ---
 
 # Pad 6 内存压力、Clash 被杀与 7860 断连排查
@@ -40,4 +52,4 @@ Yard最初显示Pad的蓝藻标注隧道被远端关闭，SSH退出码255。同�
 
 延伸阅读　[设备与访问](/semantic/entities/infrastructure/devices-and-access.md)
 
-[《Pad 6 内存压力、Clash 被杀与 7860 断连排查》的完整记录与原始材料](/archive/records/episodic/2026/11/27/investigations/pad6-memory-pressure.md)
+[《Pad 6 内存压力、Clash 被杀与 7860 断连排查》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/27/investigations/pad6-memory-pressure.md)

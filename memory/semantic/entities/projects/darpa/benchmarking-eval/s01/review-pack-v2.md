@@ -2,13 +2,23 @@
 type: Research Record
 title: S01 评审包 v2：低功耗 AI 路线建议
 description: S01 新版评审把低功耗 AI 调研拆成存算架构、视觉前端、计算表示和三维集成等选择，重点看差异是否足以改变调研优先级。历史答卷已确认误述 HyDDENN 的硬件要求，错误是否改变初步推荐仍待裁决。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/benchmarking-eval/s01/review-pack-v2.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/benchmarking-eval/s01/review-pack-v2.md
   title: S01 评审包 v2：低功耗 AI 路线建议（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/benchmarking-eval/s01/review-pack-v2.md"
+  title: "S01 评审包 v2：低功耗 AI 路线建议 · original-research-record"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/s01/execution-case.json?versionId=d3ed6751-3288-4309-b133-3c0b2a9173a6"
+  title: "S01 评审包 v2：低功耗 AI 路线建议 · execution-case.json"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/s01/trial-results.json?versionId=0822089b-48f0-42b7-ae7f-c3dd407e1a78"
+  title: "S01 评审包 v2：低功耗 AI 路线建议 · trial-results.json"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/s01/result-20261016.json?versionId=d5de3f68-e3ac-48a0-a569-7e5fc7772701"
+  title: "S01 评审包 v2：低功耗 AI 路线建议 · result-20261016.json"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/s01/review-v2-20261016.json?versionId=fc7d9e2d-5b0c-426c-aca6-d33b413a9d02"
+  title: "S01 评审包 v2：低功耗 AI 路线建议 · review-v2-20261016.json"
 ---
 
 # S01 评审包 v2：低功耗 AI 路线建议
@@ -28,4 +38,4 @@ S01 的用户只知道小设备跑 AI 耗电，隐约听说有办法减少数据
 
 延伸阅读　[S01 评审样板：未知项目下的低功耗AI路线调研](/semantic/entities/projects/darpa/benchmarking-eval/s01/review-pack.md) · [路线建议评分规则 v2](/semantic/entities/projects/darpa/benchmarking-eval/route-advice-metrics-draft-20261016.md)
 
-[《S01 评审包 v2：低功耗 AI 路线建议》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/benchmarking-eval/s01/review-pack-v2.md)
+[《S01 评审包 v2：低功耗 AI 路线建议》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/benchmarking-eval/s01/review-pack-v2.md)

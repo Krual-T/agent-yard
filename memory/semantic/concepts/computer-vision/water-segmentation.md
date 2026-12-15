@@ -2,13 +2,41 @@
 type: Research Report
 title: 无人机 RGB 水体分割：近期领先方法与十张随机试跑
 description: 在固定十张无人机RGB原图的零样本试跑中，SegEarth-OV3整图推理最适合先生成水域候选。分块容易整片漏掉水面，加入整图融合后效果接近整图，耗时约增至八倍。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/concepts/computer-vision/water-segmentation.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/computer-vision/water-segmentation.md
   title: 无人机 RGB 水体分割：近期领先方法与十张随机试跑（重写前全文）
+- resource: "conversation://codex/01a1edf5-796c-7900-86c8-e4e4c9e4d02b"
+  title: "无人机 RGB 水体分割：近期领先方法与十张随机试跑 · request"
+- resource: "https://www.mdpi.com/2072-4292/18/21/3656"
+  title: "无人机 RGB 水体分割：近期领先方法与十张随机试跑 · RLGD — A High-Resolution UAV Dataset and Benchmark for Semantic Segmentation and Revetment Extraction in Waterway Scenes"
+- resource: "https://github.com/yang199809/RLGD"
+  title: "无人机 RGB 水体分割：近期领先方法与十张随机试跑 · rlgd-repo"
+- resource: "https://research.itu.edu.tr/en/publications/deep-learningbased-water-body-extraction-using-high-resolution-rg/"
+  title: "无人机 RGB 水体分割：近期领先方法与十张随机试跑 · antarctica"
+- resource: "https://doi.org/10.1016/j.rsase.2026.101970"
+  title: "无人机 RGB 水体分割：近期领先方法与十张随机试跑 · narrow-rivers"
+- resource: "https://github.com/earth-insights/SegEarth-OV-3"
+  title: "无人机 RGB 水体分割：近期领先方法与十张随机试跑 · segearth"
+- resource: "https://github.com/facebookresearch/sam3"
+  title: "无人机 RGB 水体分割：近期领先方法与十张随机试跑 · sam3"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/water-segmentation-pilot-20261118/"
+  title: "无人机 RGB 水体分割：近期领先方法与十张随机试跑 · pilot"
+- resource: "https://github.com/Project-MONAI/MONAI/blob/dev/monai/inferers/utils.py"
+  title: "无人机 RGB 水体分割：近期领先方法与十张随机试跑 · sliding-window-reference"
+- resource: "https://doi.org/10.1007/s10661-026-15519-3"
+  title: "论文 DOI"
+- resource: "https://arxiv.org/abs/2512.08730"
+  title: "论文"
+- resource: "https://macvi.org/embed/lars/semantic-segmentation"
+  title: "LaRS语义榜"
+- resource: "https://macvi.org/embed/lars/panoptic-segmentation"
+  title: "全景榜"
+- resource: "https://github.com/lojzezust/PanSR"
+  title: "PanSR代码及权重入口"
 ---
 
 # 无人机 RGB 水体分割：近期领先方法与十张随机试跑
@@ -27,4 +55,4 @@ SAM3与SegEarth-OV3共用权重，在RTX 3090上用BF16、单图推理，无点�
 
 提取整体范围优先用整图。若要判断岸线精度是否值得局部细化，先补浓藻、桥边、植被和反光处的水体真值，再比较IoU、精确率、召回率和轮廓误差。
 
-[《无人机 RGB 水体分割：近期领先方法与十张随机试跑》的完整记录和引用](/archive/records/semantic/concepts/computer-vision/water-segmentation.md)
+[《无人机 RGB 水体分割：近期领先方法与十张随机试跑》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/computer-vision/water-segmentation.md)

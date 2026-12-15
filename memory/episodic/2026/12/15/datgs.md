@@ -7,8 +7,14 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/12/15/datgs.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/12/15/datgs.md
   title: DATGS 开发与部署核对记录（重写前全文）
+- resource: "ssh://fayu-dev-tsk/home/tsk/projects/datgs/AGENTS.md"
+  title: "DATGS 开发与部署核对记录"
+- resource: "git://lifekernel/5181706388626d0fad924b62c91ae8e11690e198/scripts/devices/mounts.tsv"
+  title: "DATGS 开发与部署核对记录"
+- resource: "git://lifekernel/5181706388626d0fad924b62c91ae8e11690e198/wiki/infrastructure/devices-and-access.md"
+  title: "DATGS 开发与部署核对记录"
 ---
 
 # DATGS 开发与部署核对记录
@@ -24,4 +30,4 @@ sources:
 
 在 `datgs-nanwang-policy-test` 上，监听 4536 的 Node 进程 PID 为 3191，与使用 host 网络的 `nanwang-pgsql-20261021-frontend-1` 一致。同镜像的 `zyreview-rehearsal-frontend-1` 映射到 14536。此次没有调用业务接口，应用能否正常处理请求仍未知。
 
-[《DATGS 开发与部署核对记录》的完整记录与原始材料](/archive/records/episodic/2026/12/15/datgs.md)
+[《DATGS 开发与部署核对记录》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/12/15/datgs.md)

@@ -2,13 +2,17 @@
 type: Research Record
 title: DARPA 资料交付约定与后端接入
 description: DARPA 首批交付约定用六张业务 CSV 和实际原件承载全部项目、六类公告及其材料，允许项目和公告独立存在。约定形成时完成了本地预导出，正文准备、附件扫描、完整导入和检索验收尚未开展。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/2026-09-30-delivery-spec.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/2026-09-30-delivery-spec.md
   title: DARPA 资料交付约定与后端接入（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-09-30-delivery-spec.md"
+  title: "DARPA 资料交付约定与后端接入 · original-research-record"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/delivery-contract-v1/template/README.md?versionId=9d4e7089-c74e-4026-b81c-d651e3df34aa"
+  title: "交付 README"
 ---
 
 # DARPA 资料交付约定与后端接入
@@ -31,4 +35,4 @@ sources:
 
 延伸阅读　[DARPA 现有项目介绍、公告与 FAQ 原料盘点](/episodic/2026/09/30/investigations/darpa/2026-09-30-material-inventory.md) · [DARPA 全域关系模型、表结构与字段来源](/semantic/entities/projects/darpa/2026-09-28-relational-model-and-field-dictionary.md) · [DARPA 六类公告与课题导出](/episodic/2026/09/30/investigations/darpa/2026-09-30-six-type-export.md)
 
-[《DARPA 资料交付约定与后端接入》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/2026-09-30-delivery-spec.md)
+[《DARPA 资料交付约定与后端接入》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/2026-09-30-delivery-spec.md)

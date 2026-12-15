@@ -7,13 +7,33 @@ tags:
 - superagent
 - architecture
 - event-driven
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/codex-yard/superagent-architecture.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/codex-yard/superagent-architecture.md
   title: Yard 的 DS Super-agent 适配架构（重写前全文）
+- resource: "conversation://codex/01a1ea87-5f33-7480-aa60-52925fafe77b"
+  title: "本文架构建议及仓库核对，尚未实施"
+- resource: "git://lifekernel/20e6c1557ebf8d471c078dac49f4aafdcf6947e8/projects/codex-yard"
+  title: "2026-11-18只读核对的Yard源码，含定时运行、Codex连接、工具宿主和通知"
+- resource: "https://github.com/deepseek-ai/dsh-superagent-prototype/tree/8c32a9dc5d72c033816c6a8110b37f40cf94fba4"
+  title: "独立领域核心、端口、事务及任务生命周期的参考实现"
+- resource: "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/docs/004-prompts.md"
+  title: "DS 角色与协作约定"
+- resource: "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/README.md"
+  title: "公开原型范围"
+- resource: "https://docs.temporal.io/workflow-execution"
+  title: "Temporal 持久执行说明"
+- resource: "https://github.com/cloudevents/spec/blob/v1.0.2/cloudevents/spec.md"
+  title: "CloudEvents 事件身份规范"
+- resource: "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/docs/007-architecture.md"
+  title: "DS 核心架构"
+- resource: "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/core/ports.ts"
+  title: "端口契约"
+- resource: "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/core/assignments.ts"
+  title: "DS Assignment 恢复语义"
 ---
 
 # Yard 的 DS Super-agent 适配架构
@@ -36,4 +56,4 @@ sources:
 
 延伸阅读　[DeepSeek Super-agent 设计与开源实现：Yard 的下一步](/semantic/concepts/agents/superagent.md) · [LifeKernel 周期复盘](/semantic/entities/projects/lifekernel-periodic-review-v2.md)
 
-[《Yard 的 DS Super-agent 适配架构》的完整记录和引用](/archive/records/semantic/entities/projects/codex-yard/superagent-architecture.md)
+[《Yard 的 DS Super-agent 适配架构》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/codex-yard/superagent-architecture.md)

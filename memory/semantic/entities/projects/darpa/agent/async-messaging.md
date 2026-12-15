@@ -7,8 +7,28 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/agent/async-messaging.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/agent/async-messaging.md
   title: DARPA 异步子智能体与消息投递（重写前全文）
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/40"
+  title: "DARPA 异步子智能体与消息投递 · original-turn-continuation-backend-pr-20261021"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/16"
+  title: "DARPA 异步子智能体与消息投递 · original-turn-continuation-frontend-pr-20261021"
+- resource: "conversation://codex/01a159a4-2167-7551-9c31-f197905f05fe"
+  title: "DARPA 异步子智能体与消息投递 · owner-composer-button-clarification-20261020"
+- resource: "conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1"
+  title: "DARPA 异步子智能体与消息投递 · async-motivation-reflection-20261018"
+- resource: "conversation://codex/01a143db-618c-77f1-a130-b801ee0f11fe"
+  title: "DARPA 异步子智能体与消息投递 · agent-message-identity-intent-20261016"
+- resource: "conversation://codex/01a13fe2-b83b-7881-9470-2711ae953fd4"
+  title: "DARPA 异步子智能体与消息投递 · subagent-usage-intent-20261016"
+- resource: "git://lifekernel/263ccb9/wiki/projects/darpa-benchmark-retrieval-model.md"
+  title: "DARPA 异步子智能体与消息投递"
+- resource: "conversation://codex/01a13d76-0931-7d12-acc7-503e434ec6c6/2026-10-15-ui"
+  title: "DARPA 异步子智能体与消息投递"
+- resource: "https://docs.langchain.com/oss/python/langgraph/checkpointers"
+  title: "官方 checkpoint 说明"
+- resource: "https://docs.langchain.com/oss/python/langgraph/interrupts"
+  title: "interrupt 说明"
 ---
 
 # DARPA 异步子智能体与消息投递
@@ -37,4 +57,4 @@ sources:
 
 延伸阅读　[DARPA 异步输入、Turn 生命周期与展示核查](/episodic/2026/10/15/investigations/darpa/2026-10-15-async-turn-presentation-audit.md) · [LangGraph State 与存储机制：DARPA 实查](/semantic/concepts/agents/langgraph-state-storage.md) · [Langfuse 部署、DARPA 轨迹观察与数据保留](/semantic/entities/infrastructure/fayu-langfuse-performance.md) · [Codex 子智能体交互与 DARPA 异步改造调研](/semantic/concepts/agents/async-subagents.md)
 
-[《DARPA 异步子智能体与消息投递》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/agent/async-messaging.md)
+[《DARPA 异步子智能体与消息投递》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/agent/async-messaging.md)

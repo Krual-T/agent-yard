@@ -11,7 +11,7 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/lifekernel/skills-history.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/skills-history.md
   title: LifeKernel 技能盘点与安装历史（重写前全文）
 - resource: "/semantic/entities/projects/product-management-skills.md"
   title: "产品经理 Skills 的单入口安装"
@@ -19,6 +19,30 @@ sources:
   title: "前端开发 Skills 的选型与安装"
 - resource: "/semantic/entities/infrastructure/devices-and-access.md"
   title: "设备与访问"
+- resource: "conversation://codex/01a1b017-d180-7a72-bab1-b3e23dd10c90"
+  title: "output-style更名为Presentation Style"
+- resource: "conversation://codex/01a180c7-ed90-71a2-a81d-837948055f5a"
+  title: "LifeKernel 技能盘点与安装历史 · official-browser-migration-20261028"
+- resource: "conversation://codex/01a17e0d-6fef-7ec0-94f7-31864b79cdae"
+  title: "确认共用委派原则、区分子智能体和独立会话操作，并用具体 bad case 与好示例指导信息筛选"
+- resource: "conversation://codex/01a16171-2293-7a00-ac74-4a7d01a8b97e"
+  title: "LifeKernel 技能盘点与安装历史 · methodology-consolidation-request-20261022"
+- resource: "https://learn.chatgpt.com/docs/build-skills"
+  title: "LifeKernel 技能盘点与安装历史 · official-skill-discovery-20261022"
+- resource: "conversation://codex/01a14a3c-37c4-72c3-8029-7b3cebf1dd0e"
+  title: "LifeKernel 技能盘点与安装历史 · owner-request"
+- resource: "conversation://codex/01a14ec4-4f06-7251-945a-75602bef51c6"
+  title: "LifeKernel 技能盘点与安装历史 · feishu-cleanup-request"
+- resource: "conversation://codex/01a14fc4-6d98-7320-a7aa-11f17af33207"
+  title: "LifeKernel 技能盘点与安装历史 · feishu-single-entry-requirement"
+- resource: "https://github.com/larksuite/cli/blob/v1.0.98/internal/skillscheck/layout.go"
+  title: "LifeKernel 技能盘点与安装历史 · official-suite-layout"
+- resource: "https://github.com/larksuite/cli/blob/v1.0.98/cmd/update/update.go"
+  title: "LifeKernel 技能盘点与安装历史 · official-skills-update"
+- resource: "https://github.com/langfuse/skills/tree/127253d0e26dfa77fb6d732d1b70c36625581eb4/skills/langfuse"
+  title: "LifeKernel 技能盘点与安装历史 · langfuse-skill-upstream"
+- resource: "https://github.com/larksuite/cli/blob/v1.0.98/internal/skillscheck/sync.go"
+  title: "同步逻辑"
 ---
 
 # LifeKernel 技能盘点与安装历史
@@ -43,4 +67,4 @@ Langfuse 安装自 `langfuse/skills` 的 `127253d0e26dfa77fb6d732d1b70c36625581e
 
 延伸阅读　[LifeKernel 演进 Skill 效果评估与退役](/semantic/entities/projects/lifekernel/evolution-effectiveness.md) · [LifeKernel 方法与工作流：问题分析与重构讨论](/semantic/entities/projects/lifekernel/methodology-consolidation-proposal.md) · [LifeKernel 方法论与技能使用地图](/semantic/entities/projects/lifekernel/skills-map.md) · [Langfuse 部署、DARPA 轨迹观察与数据保留](/semantic/entities/infrastructure/fayu-langfuse-performance.md)
 
-[《LifeKernel 技能盘点与安装历史》的完整记录和引用](/archive/records/semantic/entities/projects/lifekernel/skills-history.md)
+[《LifeKernel 技能盘点与安装历史》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/skills-history.md)

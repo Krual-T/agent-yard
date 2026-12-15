@@ -8,13 +8,21 @@ tags:
 - writing
 - ui
 - api
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/writing-ui-api-map.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/writing-ui-api-map.md
   title: 白山撰写界面的组件与 API 映射（重写前全文）
+- resource: "conversation://codex/01a1c48a-6140-7db3-ba71-5fb38c3b974b"
+  title: "2026-11-10本人要求首条消息后出现时间轴、复用问答组件并梳理各阶段API"
+- resource: "git://datgs-frontend/ccabdb2ec9e186519ee78997c559723b71a419e9"
+  title: "当前开发服务源码；写作容器、会话订阅与问答展示"
+- resource: "git://datgs-frontend/60a8d1b746fed49a331e7550ae90628c2d6fc710"
+  title: "2026-11-11 develop 隔离基线；箴研原生消息、工具行、澄清与展示适配合同"
+- resource: "git://datgs-backend/e24667e68610eeb76c0b249fdb12225f86f4dae9"
+  title: "写作阶段、确认、工作区、会话和正文合同"
 ---
 
 # 白山撰写界面的组件与 API 映射
@@ -37,4 +45,4 @@ sources:
 
 延伸阅读　[白山智能撰写 UI 设计参考](/semantic/entities/projects/datgs/writing-ui-design.md)
 
-[《白山撰写界面的组件与 API 映射》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/writing-ui-api-map.md)
+[《白山撰写界面的组件与 API 映射》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/writing-ui-api-map.md)

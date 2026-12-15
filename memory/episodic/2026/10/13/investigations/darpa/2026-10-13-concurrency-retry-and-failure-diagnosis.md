@@ -2,13 +2,21 @@
 type: Research Record
 title: DARPA 并发等待重试与剩余失败诊断
 description: DARPA 批量解析的失败分属并发等待、摘要审核、Office 转换和图片参数四类。五份等待超时、后来十二份摘要及四份正文解析失败文档先后重新入队，两份 PPT 的资源限制已定位并调整，图片参数错误未能复现。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/13/investigations/darpa/2026-10-13-concurrency-retry-and-failure-diagnosis.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/13/investigations/darpa/2026-10-13-concurrency-retry-and-failure-diagnosis.md
   title: DARPA 并发等待重试与剩余失败诊断（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-10-13-concurrency-retry-and-failure-diagnosis.md"
+  title: "DARPA 并发等待重试与剩余失败诊断 · original-research-record"
+- resource: "https://help.aliyun.com/zh/model-studio/content-security"
+  title: "百炼输入输出安全护栏文档"
+- resource: "https://help.aliyun.com/en/model-studio/qwen-api-via-openai-chat-completions"
+  title: "OpenAI 兼容 API 文档"
+- resource: "https://www.alibabacloud.com/help/en/model-studio/data-retention-policy"
+  title: "数据留存政策"
 ---
 
 # DARPA 并发等待重试与剩余失败诊断
@@ -29,4 +37,6 @@ sources:
 
 延伸阅读　[DARPA 摘要内容审核失败诊断（2026-10-13）](/episodic/2026/10/13/investigations/darpa/2026-10-13-summary-inspection-diagnosis.md) · [知识库模型内容审核选项](/semantic/entities/projects/darpa/2026-10-13-knowledge-content-safety.md)
 
-[《DARPA 并发等待重试与剩余失败诊断》的完整记录与原始材料](/archive/records/episodic/2026/10/13/investigations/darpa/2026-10-13-concurrency-retry-and-failure-diagnosis.md)
+[《DARPA 并发等待重试与剩余失败诊断》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/13/investigations/darpa/2026-10-13-concurrency-retry-and-failure-diagnosis.md)
+
+据《DARPA 导入进度与失败分类》，完成12,766份时，六份不足1 MiB的文件在五分钟内集中失败，三份转换超时、三份清理目录报非空，附近采样显示I/O等待63%–83%，串行复测全部成功，支持资源争用的解释。 [DARPA 导入进度与失败分类（合并前）](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memorygit://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memorygit://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/episodic/2026/10/13/darpa-import.md)

@@ -6,6 +6,9 @@ status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
+sources:
+- resource: "conversation://codex/01a271eb-9831-72c1-87e2-5710d4b382d8"
+  title: "我把记忆重构做成了一次搬家"
 ---
 
 # 我把记忆重构做成了一次搬家

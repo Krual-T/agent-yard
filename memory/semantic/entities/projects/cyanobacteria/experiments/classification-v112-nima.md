@@ -7,8 +7,10 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/cyanobacteria/experiments/classification-v112-nima.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/experiments/classification-v112-nima.md
   title: 蓝藻分类 v1.1.2：NIMA 原图重训（重写前全文）
+- resource: "git://lifekernel/b0ee6b84/wiki/projects/cyanobacteria/classification-severity-training.md"
+  title: "整理前的完整记录与原始来源"
 ---
 
 # 蓝藻分类 v1.1.2：NIMA 原图重训
@@ -34,4 +36,4 @@ SigLIP2 Base 五视图配合 NIMA 式 EMD，从相同外部预训练起点重新
 
 同一批验证图中，67张修订有58张改成了旧模型预测的类别。复用 v1.1.1 第13轮逐图预测，换用新标签后，Macro-F1 从82.6054%升至90.6912%，Macro-MAE 从0.158479降至0.065839，跨至少两级错误从9张降至1张。新模型最佳 F1 仍低2.0126个百分点。各版按自身标签画出的同期曲线混合了标签变化和重训效果，比较权重时应把两版放到同一套标签上。
 
-[《蓝藻分类 v1.1.2：NIMA 原图重训》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/experiments/classification-v112-nima.md)
+[《蓝藻分类 v1.1.2：NIMA 原图重训》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/experiments/classification-v112-nima.md)

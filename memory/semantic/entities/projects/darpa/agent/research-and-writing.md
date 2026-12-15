@@ -7,8 +7,38 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/agent/research-and-writing.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/agent/research-and-writing.md
   title: DARPA 调研与写作协作（重写前全文）
+- resource: "conversation://codex/01a16964-319c-7402-b51c-0e637ef45208"
+  title: "DARPA 调研与写作协作 · owner-benchmarking-merge-and-deploy-20261023"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/59"
+  title: "DARPA 调研与写作协作 · benchmarking-research-only-pr-20261023"
+- resource: "conversation://codex/01a16906-c5ad-75e2-9d01-6c1b0b1f4060"
+  title: "DARPA 调研与写作协作 · owner-benchmarking-scope-20261023"
+- resource: "git://darpa_backend/49e8b632a035ccf11d247cc7c6183d309119c418/app/modules/agent/applications/benchmarking/assistants/main/definition.py"
+  title: "DARPA 调研与写作协作 · benchmarking-main-capabilities-20261023"
+- resource: "git://darpa_fullstack/be5aee7b1fa499d4e03d3e1410593a1abc38e85f/frontend/lib/agent/applications.ts"
+  title: "DARPA 调研与写作协作 · benchmarking-main-ui-20261023"
+- resource: "conversation://codex/01a14dcb-b6f8-7f20-84a3-3b3ebb19c73d"
+  title: "DARPA 调研与写作协作 · owner-research-skill-copy-20261018"
+- resource: "conversation://codex/01a14a82-487b-77f3-bb63-c5c2cb31ccbb"
+  title: "DARPA 调研与写作协作 · owner-knowledge-tool-todos-20261018"
+- resource: "conversation://lifekernel/2026-10-15-benchmarking-builtin-researcher"
+  title: "DARPA 调研与写作协作 · owner-builtin-researcher-20261015"
+- resource: "conversation://codex/01a13eb4-ed2a-71d3-a100-f25b67b2880d"
+  title: "DARPA 调研与写作协作 · owner-orchestration-skill-reuse-20261015"
+- resource: "conversation://lifekernel/2026-10-15-research-routing"
+  title: "DARPA 调研与写作协作 · owner-research-routing-20261015"
+- resource: "conversation://lifekernel/2026-10-15-research-skill-expression"
+  title: "DARPA 调研与写作协作 · owner-research-skill-expression-20261015"
+- resource: "conversation://lifekernel/2026-10-15-research-skill-implementation"
+  title: "DARPA 调研与写作协作 · owner-research-skill-implementation-20261015"
+- resource: "conversation://lifekernel/2026-10-15-research-skill-depth-feedback"
+  title: "DARPA 调研与写作协作 · owner-research-skill-depth-feedback-20261015"
+- resource: "git://lifekernel/263ccb9/wiki/projects/darpa-dev-environment.md"
+  title: "DARPA 调研与写作协作"
+- resource: "s3://lifekernel/data/wiki/system-prompts/darpa-harness-comparison/main.codex.md?versionId=86278dce-aedf-4712-be4e-584eb3bb7abf"
+  title: "Codex 的 Using skills"
 ---
 
 # DARPA 调研与写作协作
@@ -33,4 +63,4 @@ sources:
 
 延伸阅读　[Benchmarking 主 Prompt、Skill 与应用上下文职责](/semantic/entities/projects/darpa/benchmarking-instruction-responsibilities-20261014.md) · [Benchmarking 场景的研究深度：方法、相似系统与采用建议](/semantic/concepts/agents/research-depth.md) · [DARPA Agent 角色、资源与平行对话](/semantic/entities/projects/darpa/agent/architecture.md) · [DARPA 前后端 PR 发布记录与主题来源](/episodic/2026/10/17/delivery/darpa/pr-20261017/README.md)
 
-[《DARPA 调研与写作协作》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/agent/research-and-writing.md)
+[《DARPA 调研与写作协作》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/agent/research-and-writing.md)

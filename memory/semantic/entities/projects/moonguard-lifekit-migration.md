@@ -7,13 +7,31 @@ tags:
 - lifekit
 - migration
 - memory
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/moonguard-lifekit-migration.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/moonguard-lifekit-migration.md
   title: Moonguard 与 LifeKit 的接入和更新（重写前全文）
+- resource: "https://github.com/Krual-T/LifeKit/tree/0614de2fed6cb820a7d4c7f16c690de96d438687"
+  title: "Moonguard 与 LifeKit 的接入和更新 · published-update"
+- resource: "conversation://lifekernel/2026-11-05-moonguard-lifekit-migration"
+  title: "Moonguard 与 LifeKit 的接入和更新 · owner-request"
+- resource: "https://github.com/Krual-T/LifeKit/tree/1e068c4f07970b52f1857fc25e95b91593bf8627"
+  title: "Moonguard 与 LifeKit 的接入和更新 · public-baseline"
+- resource: "https://learn.chatgpt.com/docs/projects"
+  title: "Moonguard 与 LifeKit 的接入和更新 · codex-projects"
+- resource: "https://learn.chatgpt.com/docs/config-file/config-reference"
+  title: "Moonguard 与 LifeKit 的接入和更新 · codex-configuration"
+- resource: "https://docs.github.com/en/pull-requests/how-tos/work-with-forks/syncing-a-fork"
+  title: "GitHub 官方同步说明"
+- resource: "https://git-scm.com/docs/git-merge-tree"
+  title: "Git 官方 merge-tree 文档"
+- resource: "https://git-scm.com/docs/git-revert"
+  title: "Git 官方 revert 文档"
+- resource: "https://github.com/Krual-T/LifeKit/blob/1e068c4f07970b52f1857fc25e95b91593bf8627/README.md"
+  title: "Moonguard 与 LifeKit 的接入和更新 · README"
 ---
 
 # Moonguard 与 LifeKit 的接入和更新
@@ -38,6 +56,6 @@ sources:
 
 撤回这次升级时，在暂停写入后对 `6084ca0` 执行 `git revert -m 1`，保留其后的私人记录和回执，并从 WSL 的 `~/.local/share/moonguard/backups/kit-update-20261107.U4XQaL/` 恢复配套环境。首次迁移归档内也叫 `Moonguard/`，恢复时须另选解压目录。
 
-延伸阅读　[LifeKernel Jarvis 个人助手演进](/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md) · [Codex 基础提示词覆盖与模型目录兼容性](/semantic/concepts/codex/instruction-override.md)
+延伸阅读　[LifeKernel Jarvis 个人助手演进](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md) · [Codex 基础提示词覆盖与模型目录兼容性](/semantic/concepts/codex/instruction-override.md)
 
-[《Moonguard 与 LifeKit 的接入和更新》的完整记录和引用](/archive/records/semantic/entities/projects/moonguard-lifekit-migration.md)
+[《Moonguard 与 LifeKit 的接入和更新》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/moonguard-lifekit-migration.md)

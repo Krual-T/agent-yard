@@ -2,13 +2,27 @@
 type: Research Record
 title: S01 评审样板：未知项目下的低功耗AI路线调研
 description: S01 最初用一道用户不知道项目名称的低功耗 AI 问题，试验开放式调研能否得到一致评价。`s01-rubric-v1.1` 允许有充分依据的单个调研起点通过，重点检查候选关联、事实强度、下一步选择和用户实际披露的信息。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/benchmarking-eval/s01/review-pack.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/benchmarking-eval/s01/review-pack.md
   title: S01 评审样板：未知项目下的低功耗AI路线调研（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/benchmarking-eval/s01/review-pack.md"
+  title: "S01 评审样板：未知项目下的低功耗AI路线调研 · original-research-record"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/discovery-scenarios.json?versionId=cab524be-cb41-4a2d-9751-8a891fe74218"
+  title: "原场景"
+- resource: "https://www.darpa.mil/research/programs/optimum-processing-technology-inside-memory-arrays"
+  title: "DARPA项目页"
+- resource: "https://www.darpa.mil/research/programs/foundations-required-for-novel-compute"
+  title: "DARPA项目页"
+- resource: "https://research-authority.tau.ac.il/sites/resauth.tau.ac.il/files/DARPA-HyDDENN-PA-19-03-03.pdf"
+  title: "DARPA征集文件的大学镜像"
+- resource: "https://www.darpa.mil/research/programs/three-dimensional-monolithic-system-on-a-chip"
+  title: "DARPA项目页"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/s01/responses.json?versionId=9b02d17b-7f9e-4299-8cd2-551642aed447"
+  title: "S01 评审样板：未知项目下的低功耗AI路线调研 · responses.json"
 ---
 
 # S01 评审样板：未知项目下的低功耗AI路线调研
@@ -33,4 +47,4 @@ R1 检查真实候选与需求的关联，R2 检查外部主张、指标条件�
 
 延伸阅读　[S01 答案评审试验](/episodic/2026/10/16/experiments/darpa/benchmarking-eval/s01/trial-report.md) · [Benchmarking 能力核查与真实材料走查](/episodic/2026/10/14/investigations/darpa/benchmarking-eval/capability-audit-20261014.md)
 
-[《S01 评审样板：未知项目下的低功耗AI路线调研》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/benchmarking-eval/s01/review-pack.md)
+[《S01 评审样板：未知项目下的低功耗AI路线调研》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/benchmarking-eval/s01/review-pack.md)

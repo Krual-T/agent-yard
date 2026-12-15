@@ -13,8 +13,12 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/codex-yard/ui-parity-items.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/codex-yard/ui-parity-items.md
   title: Yard 原生对齐修复 Items（重写前全文）
+- resource: "conversation://codex/01a20442-0e33-7c43-b9bb-8e033dc84b7e"
+  title: "本人要求全部记为item并开始持续推进"
+- resource: "conversation://codex/01a211b1-e81e-7031-9db2-d5f220128ed4"
+  title: "更正参考为Codex App，指出右侧树与左侧文件正文缺失，要求排查原版复刻和字体细节"
 ---
 
 # Yard 原生对齐修复 Items
@@ -37,4 +41,4 @@ Plan、压缩提示、审批、Hook、模型改路、侧栏状态、分组及重
 
 延伸阅读　[对话、侧栏、文件审查结论与隔离复现](/semantic/entities/projects/codex-yard/ui-parity-audit-20261123.md)
 
-[《Yard 原生对齐修复 Items》的完整记录和引用](/archive/records/semantic/entities/projects/codex-yard/ui-parity-items.md)
+[《Yard 原生对齐修复 Items》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/codex-yard/ui-parity-items.md)

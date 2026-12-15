@@ -12,8 +12,14 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/fayu-service-hub-inventory.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/fayu-service-hub-inventory.md
   title: 法雨设备与服务盘点（重写前全文）
+- resource: "conversation://codex/01a1c374-94fd-7fe0-811c-4c499b19150c"
+  title: "确认环境工作台原型并要求盘点现有设备、服务"
+- resource: "https://182.92.185.42:7006/"
+  title: "法雨工作台；盘点证据包括已授权主机的进程、监听、代理及受控配置摘录"
+- resource: "conversation://codex/01a1c861-f30a-7cc2-9708-c15354271628"
+  title: "要求明确每项信息来源、不要自行补录，并授权清空工作台数据库"
 ---
 
 # 法雨设备与服务盘点
@@ -32,4 +38,4 @@ sources:
 
 延伸阅读　[Fayu Service Hub](/semantic/entities/projects/company-dashboard.md) · [设备与访问](/semantic/entities/infrastructure/devices-and-access.md)
 
-[《法雨设备与服务盘点》的完整记录和引用](/archive/records/semantic/entities/projects/fayu-service-hub-inventory.md)
+[《法雨设备与服务盘点》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/fayu-service-hub-inventory.md)

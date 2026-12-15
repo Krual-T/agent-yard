@@ -7,8 +7,10 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/cyanobacteria/experiments/classification-v111-nima-experts.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/experiments/classification-v111-nima-experts.md
   title: 蓝藻分类 v1.1.1：NIMA 三场景专家、pooled 与路由（重写前全文）
+- resource: "git://lifekernel/b0ee6b84/wiki/projects/cyanobacteria/classification-severity-training.md"
+  title: "整理前的完整记录与原始来源"
 ---
 
 # 蓝藻分类 v1.1.1：NIMA 三场景专家、pooled 与路由
@@ -29,4 +31,4 @@ sources:
 
 延伸阅读　[NIMA水华路由：按退化场景直连专家](/semantic/entities/projects/cyanobacteria/experiments/nima-scene-direct.md) · [NIMA场景专家的效果、过拟合与标签影响](/episodic/2026/11/22/experiments/cyanobacteria/classification/diagnostics/expert-generalization-20261122.md) · [五级水华分类路由：专家监督、分差与最终验证](/episodic/2026/11/22/experiments/cyanobacteria/classification/routing/nima-final-validation-audit.md) · [蓝藻单次日期折外路由对照：A100 与 batch 24](/semantic/entities/projects/cyanobacteria/experiments/nima-date-oof-a10024.md)
 
-[《蓝藻分类 v1.1.1：NIMA 三场景专家、pooled 与路由》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/experiments/classification-v111-nima-experts.md)
+[《蓝藻分类 v1.1.1：NIMA 三场景专家、pooled 与路由》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/experiments/classification-v111-nima-experts.md)

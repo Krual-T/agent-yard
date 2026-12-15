@@ -7,8 +7,10 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/cyanobacteria/experiments/classification-v111-e0.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/experiments/classification-v111-e0.md
   title: 蓝藻分类 v1.1.1：人工复核后的 E0 重训（重写前全文）
+- resource: "git://lifekernel/b0ee6b84/wiki/projects/cyanobacteria/classification-severity-training.md"
+  title: "整理前的完整记录与原始来源"
 ---
 
 # 蓝藻分类 v1.1.1：人工复核后的 E0 重训
@@ -25,4 +27,4 @@ E0沿用SigLIP2 Base五视图配方，从外部图像预训练权重重新开始
 
 第16轮EMA独立验证Macro-MAE为0.175158，Macro-F1为80.3065%，跨至少两级错误9/710。第17轮分别为0.177848、80.6302%和10/710。两份模型对18张重度均只低估1张，差一级。第17至28轮训练损失从1.0094降至0.9045，验证损失从1.0348升至1.1610。Macro-MAE连续12轮未改善后早停，保留第16、17轮两份模型。这轮未对709张测试图推理。
 
-[《蓝藻分类 v1.1.1：人工复核后的 E0 重训》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/experiments/classification-v111-e0.md)
+[《蓝藻分类 v1.1.1：人工复核后的 E0 重训》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/experiments/classification-v111-e0.md)

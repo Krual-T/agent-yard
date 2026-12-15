@@ -2,13 +2,27 @@
 type: Research Record
 title: 写作与 Agentic RAG 评测建议核查
 description: DARPA 路线建议评测应先判断回答能否支持选择，再用真实工具记录定位失败。最值得尝试的是用人工裁决过的真实答案和成对变体检验裁判能否分清事实、完成度与证据问题。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/concepts/agents/evaluation-advice.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/agents/evaluation-advice.md
   title: 写作与 Agentic RAG 评测建议核查（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/benchmarking-eval/external-evaluation-advice-review-20261017.md"
+  title: "写作与 Agentic RAG 评测建议核查 · original-research-record"
+- resource: "https://arxiv.org/html/2503.05244v4"
+  title: "写作与 Agentic RAG 评测建议核查 · WritingBench"
+- resource: "https://aclanthology.org/2026.acl-long.317.pdf"
+  title: "写作与 Agentic RAG 评测建议核查 · HoWToBench / ToW"
+- resource: "https://arxiv.org/html/2602.19127v1"
+  title: "写作与 Agentic RAG 评测建议核查 · AgenticRAGTracer"
+- resource: "https://arxiv.org/abs/2510.04550"
+  title: "写作与 Agentic RAG 评测建议核查 · TRAJECT-Bench"
+- resource: "https://arxiv.org/abs/2511.04502"
+  title: "写作与 Agentic RAG 评测建议核查 · RAGalyst"
+- resource: "https://github.com/datacurve-ai/deep-swe"
+  title: "写作与 Agentic RAG 评测建议核查 · Datacurve DeepSWE"
 ---
 
 # 写作与 Agentic RAG 评测建议核查
@@ -31,4 +45,4 @@ WritingBench 每题生成五条标准再经人工审阅，值得借鉴的是审�
 
 延伸阅读　[Benchmarking 评测：任务定义、参考答案与公开基准对照](/semantic/concepts/agents/evaluation-benchmarks.md) · [路线建议评分规则 v2](/semantic/entities/projects/darpa/benchmarking-eval/route-advice-metrics-draft-20261016.md) · [S01 答案评审试验](/episodic/2026/10/16/experiments/darpa/benchmarking-eval/s01/trial-report.md)
 
-[《写作与 Agentic RAG 评测建议核查》的完整记录和引用](/archive/records/semantic/concepts/agents/evaluation-advice.md)
+[《写作与 Agentic RAG 评测建议核查》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/agents/evaluation-advice.md)

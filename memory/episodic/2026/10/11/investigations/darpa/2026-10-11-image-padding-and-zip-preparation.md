@@ -2,13 +2,15 @@
 type: Research Record
 title: DARPA 小图修复与 ZIP 数据准备
 description: DARPA 历史小图通过请求副本补白后，真实 OCR 和图片描述均调用成功。新接收目录将 ZIP 成员整理为独立材料，共 13,922 份，预演通过，原 ZIP 集中归档和正式导入仍暂停。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/11/investigations/darpa/2026-10-11-image-padding-and-zip-preparation.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/11/investigations/darpa/2026-10-11-image-padding-and-zip-preparation.md
   title: DARPA 小图修复与 ZIP 数据准备（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-10-11-image-padding-and-zip-preparation.md"
+  title: "DARPA 小图修复与 ZIP 数据准备 · original-research-record"
 ---
 
 # DARPA 小图修复与 ZIP 数据准备
@@ -31,4 +33,4 @@ sources:
 
 延伸阅读　[DARPA 本地接收、附件来源和处理进度讨论稿](/semantic/entities/projects/darpa/2026-10-11-local-ingestion-and-progress-proposal.md)
 
-[《DARPA 小图修复与 ZIP 数据准备》的完整记录与原始材料](/archive/records/episodic/2026/10/11/investigations/darpa/2026-10-11-image-padding-and-zip-preparation.md)
+[《DARPA 小图修复与 ZIP 数据准备》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/11/investigations/darpa/2026-10-11-image-padding-and-zip-preparation.md)

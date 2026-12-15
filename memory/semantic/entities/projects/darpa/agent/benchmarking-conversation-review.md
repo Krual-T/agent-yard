@@ -7,8 +7,14 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/agent/benchmarking-conversation-review.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/agent/benchmarking-conversation-review.md
   title: DARPA benchmarking 试用前对话清理（重写前全文）
+- resource: "conversation://codex/01a15c68-6cc0-7581-b1fa-95937d134313"
+  title: "DARPA benchmarking 试用前对话清理 · owner-request"
+- resource: "git://darpa_backend/d37c5e1503e3/app/modules/agent/sessions/repositories/agent_session_thread_repository.py"
+  title: "DARPA benchmarking 试用前对话清理 · application-source"
+- resource: "git://darpa_backend/d37c5e1503e3/app/modules/user/identity.py"
+  title: "DARPA benchmarking 试用前对话清理 · owner-visibility"
 ---
 
 # DARPA benchmarking 试用前对话清理
@@ -23,4 +29,4 @@ sources:
 
 延伸阅读　[DARPA 测试机发布记录](/semantic/entities/projects/darpa/test-deployment-preflight.md) · [DARPA Agent 评测与 Langfuse 平台](/semantic/entities/projects/darpa/agent/evaluation.md)
 
-[《DARPA benchmarking 试用前对话清理》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/agent/benchmarking-conversation-review.md)
+[《DARPA benchmarking 试用前对话清理》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/agent/benchmarking-conversation-review.md)

@@ -12,8 +12,16 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/cyanobacteria/experiments/mbaunet-v1.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/experiments/mbaunet-v1.md
   title: MBAUNet 的 V1 RGB 迁移实验（重写前全文）
+- resource: "conversation://codex/01a1d551-18d5-71a2-acd9-46a99cf10720"
+  title: "查找MBAUNet并在我们的v1数据集上运行查看效果"
+- resource: "https://doi.org/10.1109/JSTARS.2025.3571766"
+  title: "MBAUNet 的 V1 RGB 迁移实验 · A Deep Learning Approach for Extracting Cyanobacterial Blooms in Eutrophic Lakes From Satellite Imagery"
+- resource: "https://www.researchgate.net/publication/391927322"
+  title: "论文全文"
+- resource: "https://www.cvat.ai/resources/blog/how-to-create-data-annotation-guidelines"
+  title: "CVAT标注规范建议"
 ---
 
 # MBAUNet 的 V1 RGB 迁移实验
@@ -41,4 +49,4 @@ Wang 等人在 IEEE JSTARS 发表的 MBAUNet 使用 Sentinel-2 的12个波段加
 
 延伸阅读　[SAM 3 蓝藻重标注试验](/semantic/entities/projects/cyanobacteria/experiments/sam3-v1-pilot.md)
 
-[《MBAUNet 的 V1 RGB 迁移实验》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/experiments/mbaunet-v1.md)
+[《MBAUNet 的 V1 RGB 迁移实验》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/experiments/mbaunet-v1.md)

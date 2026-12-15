@@ -7,7 +7,7 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/cyanobacteria/delivery-and-report.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/delivery-and-report.md
   title: 蓝藻项目交付与导师汇报（重写前全文）
 - resource: "/semantic/entities/projects/hhu-masters-research-planning.md"
   title: "河海硕士学业与蓝藻项目规划"
@@ -15,6 +15,14 @@ sources:
   title: "蓝藻分割项目进度汇报"
 - resource: "/semantic/entities/projects/cyanobacteria-water-bloom-vision.md"
   title: "蓝藻水华视觉识别项目总览"
+- resource: "conversation://lifekernel/2026-08-27-teacher-biweekly-plan"
+  title: "蓝藻项目交付与导师汇报 · teacher-biweekly-plan-requirement"
+- resource: "conversation://lifekernel/2026-08-27-cyanobacteria-full-responsibility"
+  title: "蓝藻项目交付与导师汇报 · cyanobacteria-current-full-responsibility"
+- resource: "git://lifekernel/263ccb9/wiki/projects/hhu-masters-research-planning.md"
+  title: "蓝藻项目交付与导师汇报"
+- resource: "conversation://codex/01a13e2f-001a-76e2-88a1-141b9cce634d"
+  title: "蓝藻项目交付与导师汇报 · advisor-report-tone-20261015"
 ---
 
 # 蓝藻项目交付与导师汇报
@@ -41,4 +49,4 @@ V2 原图复核稿专门展示识别效果与标注疑点，按少坤要求移�
 
 延伸阅读　[接收历史交付，并在3090跑通MAE分割、面积、存储和结果消息](/semantic/entities/projects/cyanobacteria/platform.md) · [MAE 在 V2 原图上的分割效果与标注复核](/episodic/2026/10/15/experiments/cyanobacteria/segmentation/MAE_V2_VISUAL_REVIEW_20261015.md) · [MAE 在 V2 原图测试集上的表现](/episodic/2026/10/15/experiments/cyanobacteria/segmentation/MAE_V2_ORIGINAL_TEST_20261015.md) · [少坤与导师的一对一开题及项目交付交流，12月3日少坤确认日期并接收录音与纪要](/semantic/entities/projects/cyanobacteria/delivery/proposal-and-delivery-meeting.md)
 
-[《蓝藻项目交付与导师汇报》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/delivery-and-report.md)
+[《蓝藻项目交付与导师汇报》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/delivery-and-report.md)

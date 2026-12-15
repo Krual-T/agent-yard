@@ -2,13 +2,15 @@
 type: Research Record
 title: 路由像素收益监督对照
 description: 蓝藻路由把第二阶段监督改为像素收益后，训练损失下降47.57%，验证损失却上升28.89%。验证集最终选回公共起点，旧 `low_lr` 继续保留。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_UTILITY_20261007.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_UTILITY_20261007.md
   title: 路由像素收益监督对照（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/cyanobacteria-scene-augmentation/ROUTER_UTILITY_20261007.md"
+  title: "路由像素收益监督对照 · original-research-record"
 ---
 
 # 路由像素收益监督对照
@@ -25,4 +27,4 @@ sources:
 
 当时建议固定专家，用已有训练源图和三场景配方重新采样，先看同场景能否产生足够多的不同赢家和高代价错选，再决定是否补训。新增视图仍来自原有源图，跨日期泛化问题可能继续存在。尚未生成新数据。
 
-[《路由像素收益监督对照》的完整记录与原始材料](/archive/records/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_UTILITY_20261007.md)
+[《路由像素收益监督对照》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_UTILITY_20261007.md)

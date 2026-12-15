@@ -18,7 +18,7 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/people/pan-xiaoquan.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/people/pan-xiaoquan.md
   title: 潘孝权（重写前全文）
 ---
 
@@ -30,6 +30,6 @@ sources:
 
 和他一起排障，我会先说清环境、页面、账号角色、复现步骤和期望结果，附截图或视频。若显示状态和实际执行不一致，还要对照日志，讲清谁提供字段、状态从哪里来、前后端各自验证哪一步。
 
-延伸阅读　[2026-W24 周报事实与飞书联系人画像归档（2026-06）](/archive/records/episodic/weeks/2026/2026-W24/facts.md)
+延伸阅读　[2026-W24 周报事实与飞书联系人画像归档（2026-06）](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/weeks/2026/2026-W24/facts.md)
 
-[《潘孝权》的完整记录和引用](/archive/records/semantic/entities/people/pan-xiaoquan.md)
+[《潘孝权》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/people/pan-xiaoquan.md)

@@ -14,8 +14,12 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/concepts/agents/dsh-context.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/agents/dsh-context.md
   title: dsh-context 0.74.0 实现逻辑与上下文还原边界（重写前全文）
+- resource: "https://github.com/bowenliang123/dsh-context/tree/14aa60d33e829eb6bbcc8bdcea9f97819b24caea"
+  title: "dsh-context 0.74.0 源码"
+- resource: "https://github.com/deepseek-ai/deepseek-harness/tree/687f282e8625c6b8d11ff58211a90524be2e4317"
+  title: "DeepSeek Harness dsh-v0.2.1-rc.2 源码"
 ---
 
 # dsh-context 0.74.0 实现逻辑与上下文还原边界
@@ -40,4 +44,4 @@ DSH 负责组装模型请求和执行压缩，dsh-context 负责解释这些操�
 
 [DeepSeek Harness dsh-v0.2.1-rc.2 源码](https://github.com/deepseek-ai/deepseek-harness/tree/687f282e8625c6b8d11ff58211a90524be2e4317) · [dsh-context 0.74.0 源码](https://github.com/bowenliang123/dsh-context/tree/14aa60d33e829eb6bbcc8bdcea9f97819b24caea)
 
-[《dsh-context 0.74.0 实现逻辑与上下文还原边界》的完整记录和引用](/archive/records/semantic/concepts/agents/dsh-context.md)
+[《dsh-context 0.74.0 实现逻辑与上下文还原边界》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/agents/dsh-context.md)

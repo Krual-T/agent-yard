@@ -3,4 +3,4 @@
 ## 文档
 
 * [2026-W23 周分析（历史迁移）](/episodic/weeks/2026/2026-W23.md) - 从旧周报目录迁入的 2026-W23 最终分析
-* [2026-W23 周事实记录（历史迁移）](/archive/records/episodic/weeks/2026/2026-W23/facts.md) - 从旧周报目录迁入的 2026-W23 最终事实记录
+* [2026-W23 周事实记录（历史迁移）](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/weeks/2026/2026-W23/facts.md) - 从旧周报目录迁入的 2026-W23 最终事实记录

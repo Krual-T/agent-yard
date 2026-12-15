@@ -18,7 +18,7 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/cyanobacteria/mae-method.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/mae-method.md
   title: 蓝藻 MAE：样本构造、监督与课程演变（重写前全文）
 - resource: "/semantic/entities/projects/cyanobacteria/segmentation.md"
   title: "蓝藻分割研究"
@@ -52,6 +52,26 @@ sources:
   title: "蓝藻视觉识别论文库与研究脉络"
 - resource: "/episodic/2026/10/05/experiments/cyanobacteria/segmentation/ROUTING_REVIEW_20261005.md"
   title: "V1 三专家性能监督路由：调研与推荐方案"
+- resource: "https://www.mdpi.com/2079-9292/15/2/407"
+  title: "Okran等：折外逐图IoU软监督与Top-K专家融合"
+- resource: "https://arxiv.org/html/2203.13591v1"
+  title: "CoTTA原论文的持续测试时更新、平均教师预测与随机恢复机制"
+- resource: "https://github.com/qinenergy/cotta/blob/main/cifar/cotta.py"
+  title: "CoTTA作者实现中的教师EMA、条件增强平均和随机参数恢复"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/classification-severity-v111-nima-experts-router-20261121/router_nima_emd/history.json"
+  title: "11月23日只读核对的正式路由逐轮样本数与选模记录"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/classification-severity-v111-nima-experts-router-20261121/router_nima_emd/matrix_manifest.json"
+  title: "矩阵覆盖、专家权重、训练来源复用和实际源码版本"
+- resource: "git://cyanobacteria_mae/652a8bbf622db13d26850f4407456fe8f06a34cd/src/cyanobacteria_mae/classification_mae.py"
+  title: "正式NIMA路由的效用公式、热身筛选、加权MSE与两阶段训练"
+- resource: "git://cyanobacteria_mae/594110218912af57708e67691a3e0c2020a2cd49/scripts/fit_nima_date_pilot.py"
+  title: "日期折外小试固定特征、65%抽样、重要性校正和残差训练"
+- resource: "git://cyanobacteria_mae/594110218912af57708e67691a3e0c2020a2cd49/scripts/report_nima_date_pilot.py"
+  title: "场景默认专家与阈值改选的实际规则"
+- resource: "git://cyanobacteria_mae/594110218912af57708e67691a3e0c2020a2cd49/src/cyanobacteria_mae/models/components/classification_router.py"
+  title: "分类路由整图预处理、768维特征及末两块解冻"
+- resource: "conversation://codex/01a2063d-e4cf-7690-a514-cbe4d6cccec5"
+  title: "11月23日讨论MAE方法细节、CoTTA候选及研究卡点时回看相近文献的用法"
 ---
 
 # 蓝藻 MAE：样本构造、监督与课程演变
@@ -76,4 +96,4 @@ MAE（Model Adaptive Engine）先按采集日期隔离原图，再为每张图�
 
 延伸阅读　[蓝藻分类 v1.1.1：NIMA 三场景专家、pooled 与路由](/semantic/entities/projects/cyanobacteria/experiments/classification-v111-nima-experts.md) · [蓝藻五级分类v1.1：日期划分、专家与路由](/semantic/entities/projects/cyanobacteria/experiments/classification-severity-v11.md) · [前景IoU并列时使用背景IoU的最小对照](/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_TIES_20261007.md) · [NIMA水华路由：单次日期折外监督对照](/semantic/entities/projects/cyanobacteria/experiments/nima-date-oof-a10024.md)
 
-[《蓝藻 MAE：样本构造、监督与课程演变》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/mae-method.md)
+[《蓝藻 MAE：样本构造、监督与课程演变》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/mae-method.md)

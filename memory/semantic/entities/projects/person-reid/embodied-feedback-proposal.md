@@ -2,13 +2,35 @@
 type: Research Record
 title: 同一模型多路信号与统一反馈：具身实验草案
 description: 少坤提出让同一模型同时产生内部信号和技能命令，执行结果与内部信号一起回到下一步输入。具身实验草案用单机器人取放任务区分思考回流与调度频率各自的贡献，完成了技术设计审阅，尚未部署或训练。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/person-reid/embodied-feedback-proposal.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/person-reid/embodied-feedback-proposal.md
   title: 同一模型多路信号与统一反馈：具身实验草案（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/embodied-feedback-agent/EXPERIMENT_PROPOSAL_20261008.md"
+  title: "同一模型多路信号与统一反馈：具身实验草案 · original-research-record"
+- resource: "https://github.com/facebookresearch/partnr-planner#learned-skills"
+  title: "官方入口"
+- resource: "https://github.com/facebookresearch/partnr-planner/blob/main/INSTALLATION.md"
+  title: "安装与资源"
+- resource: "https://github.com/facebookresearch/partnr-planner/blob/main/habitat_llm/tools/motor_skills/skill.py"
+  title: "技能实现"
+- resource: "https://github.com/facebookresearch/partnr-planner/blob/main/habitat_llm/tools/motor_skills/nav/nn_nav_skill.py"
+  title: "导航实现"
+- resource: "https://github.com/facebookresearch/partnr-planner/blob/main/habitat_llm/tools/motor_skills/pick/nn_pick_skill.py"
+  title: "抓取实现"
+- resource: "https://github.com/facebookresearch/partnr-planner/blob/main/habitat_llm/tools/motor_skills/place/nn_place_skill.py"
+  title: "放置实现"
+- resource: "https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct"
+  title: "同一模型多路信号与统一反馈：具身实验草案 · Qwen3-VL-2B-Instruct"
+- resource: "https://huggingface.co/docs/transformers/model_doc/qwen3_vl"
+  title: "Transformers 接口"
+- resource: "https://arxiv.org/abs/1707.06347"
+  title: "PPO 原论文"
+- resource: "https://github.com/facebookresearch/habitat-lab/blob/main/habitat-baselines/habitat_baselines/rl/hrl/hierarchical_policy.py"
+  title: "上游高层调用与存储标志"
 ---
 
 # 同一模型多路信号与统一反馈：具身实验草案
@@ -31,4 +53,4 @@ sources:
 
 少坤确认可用 A100，卡数、显存和使用期限待定。原型须先跑通技能权重、抓放、取消和持物状态，再测单环境显存与吞吐。若模型只重复文字或收益无法复现，先检查任务的记忆需求与奖励分配，暂缓扩大训练。
 
-[《同一模型多路信号与统一反馈：具身实验草案》的完整记录和引用](/archive/records/semantic/entities/projects/person-reid/embodied-feedback-proposal.md)
+[《同一模型多路信号与统一反馈：具身实验草案》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/person-reid/embodied-feedback-proposal.md)

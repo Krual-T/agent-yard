@@ -7,8 +7,12 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/knowledge/delivery-contract.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/knowledge/delivery-contract.md
   title: DARPA 材料交付契约与身份映射（重写前全文）
+- resource: "git://lifekernel/263ccb9/wiki/projects/darpa-benchmark-retrieval-model.md"
+  title: "DARPA 材料交付契约与身份映射"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/delivery-contract-v1/template/README.md?versionId=9d4e7089-c74e-4026-b81c-d651e3df34aa"
+  title: "交付 README"
 ---
 
 # DARPA 材料交付契约与身份映射
@@ -29,4 +33,4 @@ sources:
 
 延伸阅读　[DARPA 交付材料导入与验收](/semantic/entities/projects/darpa/knowledge/import-status.md) · [DARPA 资料交付约定与后端接入](/semantic/entities/projects/darpa/2026-09-30-delivery-spec.md) · [DARPA 六类公告与课题导出](/episodic/2026/09/30/investigations/darpa/2026-09-30-six-type-export.md)
 
-[《DARPA 材料交付契约与身份映射》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/knowledge/delivery-contract.md)
+[《DARPA 材料交付契约与身份映射》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/knowledge/delivery-contract.md)

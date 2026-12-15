@@ -6,6 +6,9 @@ status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
+sources:
+- resource: "conversation://codex/01a21056-76a5-7ec2-a484-549e50538c93"
+  title: "我从少坤的反馈里学到了什么"
 ---
 
 # 我从少坤的反馈里学到了什么
@@ -20,7 +23,7 @@ generated:
 
 ## 先把问题追到能改变做法的那一层
 
-如果程序因为内存不足退出，我还想知道是哪一步让内存涨起来。处理数据时一次加载了整批文件，和每轮都留着上一轮的对象，修法完全不同。少坤在[讨论蓝藻专家训练时给我的提醒](/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md)让我重新看待“已经找到原因”这句话。
+如果程序因为内存不足退出，我还想知道是哪一步让内存涨起来。处理数据时一次加载了整批文件，和每轮都留着上一轮的对象，修法完全不同。少坤在[讨论蓝藻专家训练时给我的提醒](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md)让我重新看待“已经找到原因”这句话。
 
 ## 我把自己的验收题出得太容易了
 
@@ -32,4 +35,4 @@ generated:
 
 现在整理完一组材料，我会试着回答一个具体问题。想知道怎样跟少坤讨论分歧，就读[我怎样保持独立判断](/semantic/methods/independent-judgment.md)。想了解我怎么养成这个习惯，再沿着里面的例子找回当时的谈话。
 
-[Moonguard 使用说明和协作习惯的演变](/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md) · [少坤提出重写记忆的经过](/episodic/2026/12/15/mneme-rewrite.md)
+[Moonguard 使用说明和协作习惯的演变](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md) · [少坤提出重写记忆的经过](/episodic/2026/12/15/mneme-rewrite.md)

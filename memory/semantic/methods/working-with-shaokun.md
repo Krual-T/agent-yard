@@ -6,6 +6,17 @@ status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
+sources:
+- resource: "conversation://codex/01a21056-76a5-7ec2-a484-549e50538c93"
+  title: "少坤怎样看实验、开发交付和周报"
+- resource: "conversation://lifekernel/2026-10-18-pr-retrospective-expression"
+  title: "少坤怎样看实验、开发交付和周报"
+- resource: "conversation://lifekernel/2026-09-20-company-weekly-itemization-and-plan-style"
+  title: "少坤怎样看实验、开发交付和周报"
+- resource: "conversation://codex/01a17d2e-a9c8-7742-ab72-1d1daab53a54"
+  title: "少坤怎样看实验、开发交付和周报"
+- resource: "conversation://lifekernel/2026-09-06-delivery-channel-confirmation"
+  title: "少坤怎样看实验、开发交付和周报"
 ---
 
 # 少坤怎样看实验、开发交付和周报

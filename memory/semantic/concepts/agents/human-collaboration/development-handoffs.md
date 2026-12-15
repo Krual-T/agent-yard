@@ -7,13 +7,31 @@ tags:
 - software-development
 - code-review
 - communication
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/concepts/agents/human-collaboration/development-handoffs.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/agents/human-collaboration/development-handoffs.md
   title: 开发协作中怎样说明改动、传递设计理由并支持接手（重写前全文）
+- resource: "conversation://codex/01a21056-76a5-7ec2-a484-549e50538c93"
+  title: "实验说明已认可，开发说明继续讨论，要求调研团队怎样解决此类沟通问题"
+- resource: "https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/ICSE202013-codereview.pdf"
+  title: "开发协作中怎样说明改动、传递设计理由并支持接手 · Expectations, Outcomes, and Challenges of Modern Code Review"
+- resource: "https://google.github.io/eng-practices/review/developer/cl-descriptions.html"
+  title: "开发协作中怎样说明改动、传递设计理由并支持接手 · Writing good CL descriptions"
+- resource: "https://google.github.io/eng-practices/review/developer/small-cls.html"
+  title: "开发协作中怎样说明改动、传递设计理由并支持接手 · Small CLs"
+- resource: "https://docs.arc42.org/section-6/"
+  title: "开发协作中怎样说明改动、传递设计理由并支持接手 · Runtime View"
+- resource: "https://docs.arc42.org/tips/6-1/"
+  title: "arc42 运行场景与系统结构的对应"
+- resource: "https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions"
+  title: "开发协作中怎样说明改动、传递设计理由并支持接手 · Documenting Architecture Decisions"
+- resource: "https://simonwillison.net/guides/agentic-engineering-patterns/linear-walkthroughs/"
+  title: "开发协作中怎样说明改动、传递设计理由并支持接手 · Linear walkthroughs"
+- resource: "https://simonwillison.net/guides/agentic-engineering-patterns/interactive-explanations/"
+  title: "开发协作中怎样说明改动、传递设计理由并支持接手 · Interactive explanations"
 ---
 
 # 开发协作中怎样说明改动、传递设计理由并支持接手
@@ -32,4 +50,4 @@ sources:
 
 延伸阅读　[DATGS 的整体流程、内部生成步骤、数据交接与复用偏差](/semantic/entities/projects/datgs/knowledge-base-v2/design-discussions-2026-11.md) · [汤少坤](/semantic/entities/you.md)
 
-[《开发协作中怎样说明改动、传递设计理由并支持接手》的完整记录和引用](/archive/records/semantic/concepts/agents/human-collaboration/development-handoffs.md)
+[《开发协作中怎样说明改动、传递设计理由并支持接手》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/agents/human-collaboration/development-handoffs.md)

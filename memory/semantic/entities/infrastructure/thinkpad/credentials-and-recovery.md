@@ -6,13 +6,29 @@ tags:
 - infrastructure
 - thinkpad
 - kde
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/infrastructure/thinkpad/credentials-and-recovery.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/infrastructure/thinkpad/credentials-and-recovery.md
   title: ThinkPad KDE 凭据迁移与应用恢复（重写前全文）
+- resource: "git://lifekernel/cabc4621e8e9e089c6c5e082abdcc20068530891/wiki/infrastructure/thinkpad-kde-desktop.md"
+  title: "ThinkPad KDE 凭据迁移与应用恢复 · original-record"
+- resource: "https://chromium.googlesource.com/chromium/src/+/HEAD/docs/linux/password_storage.md"
+  title: "Chromium 官方文档"
+- resource: "https://github.com/canonical/snapd-desktop-integration/blob/main/src/sdi-theme-monitor.c"
+  title: "Canonical 主题监测代码"
+- resource: "conversation://codex/01a15c03-6c0b-7582-991f-7ab986c048cb"
+  title: "本人说明与安装授权"
+- resource: "conversation://codex/01a151c3-6752-7112-99b4-34a27ea1fa26"
+  title: "本轮讨论"
+- resource: "https://docs.kde.org/stable_kf6/en/kwalletmanager/kwalletmanager/introduction.html"
+  title: "KWallet 官方说明"
+- resource: "https://wiki.gnome.org/Projects/GnomeKeyring/RunningDaemon"
+  title: "GNOME 启动机制"
+- resource: "https://code.visualstudio.com/docs/configure/settings-sync"
+  title: "官方后端说明"
 ---
 
 # ThinkPad KDE 凭据迁移与应用恢复
@@ -37,4 +53,4 @@ HHU 服务增加了连接、租约和受限状态触发，每轮结束约 30 秒
 
 延伸阅读　[ThinkPad KDE 桌面迁移与美化](/semantic/entities/infrastructure/thinkpad-kde-desktop.md) · [设备与访问](/semantic/entities/infrastructure/devices-and-access.md)
 
-[《ThinkPad KDE 凭据迁移与应用恢复》的完整记录和引用](/archive/records/semantic/entities/infrastructure/thinkpad/credentials-and-recovery.md)
+[《ThinkPad KDE 凭据迁移与应用恢复》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/infrastructure/thinkpad/credentials-and-recovery.md)

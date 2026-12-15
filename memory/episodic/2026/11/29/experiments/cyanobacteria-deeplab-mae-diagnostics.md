@@ -13,8 +13,14 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/29/experiments/cyanobacteria-deeplab-mae-diagnostics.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/29/experiments/cyanobacteria-deeplab-mae-diagnostics.md
   title: 六类 DeepLab MAE 失败归因与三折日期数据摸底（重写前全文）
+- resource: "ssh://hhu-lab-3090-tsk/home/tsk/projects/cyanobacteria_mae/experiments/v16-deeplab-e0-mae-20261129/router/comparison.json"
+  title: "六类 DeepLab MAE 失败归因与三折日期数据摸底"
+- resource: "ssh://hhu-lab-3090-tsk/home/tsk/projects/cyanobacteria_mae/experiments/v16-deeplab-mae-diagnostics-20261129/scene-head5/protocol.json"
+  title: "六类 DeepLab MAE 失败归因与三折日期数据摸底"
+- resource: "ssh://hhu-lab-3090-tsk/home/tsk/projects/cyanobacteria_mae/experiments/v16-deeplab-mae-diagnostics-20261129/audit.json"
+  title: "六类 DeepLab MAE 失败归因与三折日期数据摸底"
 ---
 
 # 六类 DeepLab MAE 失败归因与三折日期数据摸底
@@ -29,4 +35,4 @@ sources:
 
 准备按日期做三折时还发现，217张金标覆盖19天，2025年8月26日和9月15日合占4级像素的85.25%，宜分到不同折。919张未标图中611张与金标同日，若启用半监督，留出日期对应的未标图也要一起排除。
 
-[《六类 DeepLab MAE 失败归因与三折日期数据摸底》的完整记录与原始材料](/archive/records/episodic/2026/11/29/experiments/cyanobacteria-deeplab-mae-diagnostics.md)
+[《六类 DeepLab MAE 失败归因与三折日期数据摸底》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/29/experiments/cyanobacteria-deeplab-mae-diagnostics.md)

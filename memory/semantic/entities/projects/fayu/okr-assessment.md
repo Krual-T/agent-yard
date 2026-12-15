@@ -12,8 +12,10 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/fayu/okr-assessment.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/fayu/okr-assessment.md
   title: 法雨团队采用 OKR 的成本收益判断（重写前全文）
+- resource: "conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1"
+  title: "法雨团队采用 OKR 的成本收益判断 · owner-okr-reflection-20261018"
 ---
 
 # 法雨团队采用 OKR 的成本收益判断
@@ -24,4 +26,4 @@ sources:
 
 再讨论法雨是否适合采用 OKR，值得先弄清现有目标管理遇到了什么困难、谁能承担维护工作，以及预期改善是否值得这份投入。当时还缺少成本测算和成效数据。
 
-[《法雨团队采用 OKR 的成本收益判断》的完整记录和引用](/archive/records/semantic/entities/projects/fayu/okr-assessment.md)
+[《法雨团队采用 OKR 的成本收益判断》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/fayu/okr-assessment.md)

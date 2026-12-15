@@ -12,12 +12,24 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/cyanobacteria/experiments/classification-severity-v11.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/experiments/classification-severity-v11.md
   title: 蓝藻五级分类v1.1：日期划分、专家与路由（重写前全文）
 - resource: "/episodic/2026/11/22/experiments/cyanobacteria/classification/routing/version-and-gain-analysis.md"
   title: "蓝藻分类路由版本核对与收益分析"
 - resource: "/semantic/entities/projects/cyanobacteria/data/labels-and-versions.md"
   title: "蓝藻数据、标签与版本"
+- resource: "git://lifekernel/3afbee60e7a5ab12cd4a6a5c2549bff6c457ac88/wiki/projects/cyanobacteria/classification-severity-training.md"
+  title: "拆分前的完整训练记录与原始命令、会话及产物来源"
+- resource: "https://developers.google.com/machine-learning/crash-course/overfitting/dividing-datasets"
+  title: "Google训练／验证／测试指南"
+- resource: "https://scikit-learn.org/stable/modules/cross_validation.html#cross-validation-iterators-for-grouped-data"
+  title: "scikit-learn分组说明"
+- resource: "https://arxiv.org/abs/2502.14786"
+  title: "SigLIP2论文"
+- resource: "https://arxiv.org/abs/2301.00808"
+  title: "ConvNeXtV2论文"
+- resource: "https://scikit-learn.org/stable/common_pitfalls.html#data-leakage"
+  title: "scikit-learn数据泄漏说明"
 ---
 
 # 蓝藻五级分类v1.1：日期划分、专家与路由
@@ -36,4 +48,4 @@ sources:
 
 延伸阅读　[蓝藻旧形态分类 MAE v2：协议与历史结果](/semantic/entities/projects/cyanobacteria/history/classification-morphology-v2.md) · [蓝藻分类研究](/semantic/entities/projects/cyanobacteria/classification/overview.md) · [蓝藻分类 v1.1.1：人工复核后的 E0 重训](/semantic/entities/projects/cyanobacteria/experiments/classification-v111-e0.md) · [蓝藻严重程度分类的标签歧义与调整建议](/semantic/concepts/computer-vision/ordinal-label-ambiguity.md)
 
-[《蓝藻五级分类v1.1：日期划分、专家与路由》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/experiments/classification-severity-v11.md)
+[《蓝藻五级分类v1.1：日期划分、专家与路由》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/experiments/classification-severity-v11.md)

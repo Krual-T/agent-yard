@@ -13,7 +13,7 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/cyanobacteria/data/labels-and-versions.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/data/labels-and-versions.md
   title: 蓝藻数据、标签与版本（重写前全文）
 - resource: "/episodic/2026/11/13/cyanobacteria-workspace-20261113-22.md"
   title: "蓝藻标注工作台上线与分类复核历史（11月13—22日）"
@@ -87,4 +87,4 @@ v1.2是五级人工基线。v1.2.1和v1.3分别用88、156张人标全量训练�
 
 延伸阅读　[DeepLab五级分割156张重训与v1.3覆盖](/semantic/entities/projects/cyanobacteria/experiments/deeplab-v13-20261124.md) · [DeepLab水面五级有序分割与v1.2.1](/semantic/entities/projects/cyanobacteria/experiments/deeplab-v121.md) · [五级分割v1.5的260张人标与跨账号任务核查](/episodic/2026/11/26/investigations/cyanobacteria-segmentation-v15.md) · [蓝藻五级分类v1.1：日期划分、专家与路由](/semantic/entities/projects/cyanobacteria/experiments/classification-severity-v11.md)
 
-[《蓝藻数据、标签与版本》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/data/labels-and-versions.md)
+[《蓝藻数据、标签与版本》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/data/labels-and-versions.md)

@@ -2,13 +2,17 @@
 type: Research Record
 title: DARPA 评测管理界面实施记录
 description: DARPA 评测管理页改为从结果进入，支持按问题逐题查看回答、证据与过程，追加人工复核并比较版本。17 日 23:52 开发环境完成前端更新，6 次评测共 55 条执行记录的分类统计与后端一致。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/17/investigations/darpa/benchmarking-eval/evaluation-ui-implementation-20261017.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/17/investigations/darpa/benchmarking-eval/evaluation-ui-implementation-20261017.md
   title: DARPA 评测管理界面实施记录（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/benchmarking-eval/evaluation-ui-implementation-20261017.md"
+  title: "DARPA 评测管理界面实施记录 · original-research-record"
+- resource: "http://100.92.227.64:15016/agent/evaluation"
+  title: "评测管理"
 ---
 
 # DARPA 评测管理界面实施记录
@@ -33,4 +37,4 @@ sources:
 
 延伸阅读　[DARPA 评测管理界面原型](/episodic/2026/10/17/investigations/darpa/benchmarking-eval/evaluation-ui-prototype-20261017.md)
 
-[《DARPA 评测管理界面实施记录》的完整记录与原始材料](/archive/records/episodic/2026/10/17/investigations/darpa/benchmarking-eval/evaluation-ui-implementation-20261017.md)
+[《DARPA 评测管理界面实施记录》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/17/investigations/darpa/benchmarking-eval/evaluation-ui-implementation-20261017.md)

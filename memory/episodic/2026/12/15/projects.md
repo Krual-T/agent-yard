@@ -7,8 +7,14 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/12/15/projects.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/12/15/projects.md
   title: 跨项目开发位置核对（重写前全文）
+- resource: "git://lifekernel/561c4d7e19e91e0e7b94beba57e9fec86de18166/AGENTS.md"
+  title: "跨项目开发位置核对"
+- resource: "ssh://fayu-dev-tsk/home/tsk/projects/darpa_fullstack/AGENTS.md"
+  title: "跨项目开发位置核对"
+- resource: "git://lifekernel/561c4d7e19e91e0e7b94beba57e9fec86de18166/projects/agent-yard/AGENTS.md"
+  title: "跨项目开发位置核对"
 ---
 
 # 跨项目开发位置核对
@@ -21,4 +27,4 @@ sources:
 
 这次只读了项目规则和 Git 状态，没有切换分支或改动服务。下次提交前还要在实际改动目录核对仓库根和当时检出的分支。
 
-[《跨项目开发位置核对》的完整记录与原始材料](/archive/records/episodic/2026/12/15/projects.md)
+[《跨项目开发位置核对》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/12/15/projects.md)

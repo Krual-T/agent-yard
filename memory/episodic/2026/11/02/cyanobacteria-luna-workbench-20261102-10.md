@@ -7,8 +7,26 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md
   title: 蓝藻三类标注工作台与审核 Agent 历史（11月2—10日）（重写前全文）
+- resource: "git://lifekernel/b0ee6b84/wiki/research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md"
+  title: "整理前的完整记录与原始来源"
+- resource: "http://localhost:7860/"
+  title: "新版全量人工复核页"
+- resource: "conversation://codex/01a1c59c-0b62-7d52-b842-4b414530e119"
+  title: "本人要求及授权"
+- resource: "conversation://codex/01a1c09a-9e72-73e1-921b-05494984170d"
+  title: "本人要求"
+- resource: "conversation://codex/01a1c438-5cfd-7ca3-b9ca-ff83d2836c4b"
+  title: "本人补充"
+- resource: "conversation://codex/01a1a437-19b1-72b3-8ec5-bed0b551d488"
+  title: "本人要求与纠正"
+- resource: "conversation://codex/01a1aad2-8653-7e33-8dfa-4926f70ead4a"
+  title: "本人反馈"
+- resource: "https://www.anthropic.com/research/building-effective-agents"
+  title: "Agent 工具反馈循环"
+- resource: "https://langfuse.com/docs/evaluation/experiments/datasets"
+  title: "基于实际输入和预期结果评估"
 ---
 
 # 蓝藻三类标注工作台与审核 Agent 历史（11月2—10日）
@@ -31,4 +49,4 @@ sources:
 
 延伸阅读　[蓝藻标注工作台](/semantic/entities/projects/cyanobacteria/annotation/workspace.md) · [蓝藻 PyTorch 工程性审查与模板迁移（2026-11-06）](/semantic/entities/projects/cyanobacteria/engineering.md)
 
-[《蓝藻三类标注工作台与审核 Agent 历史（11月2—10日）》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md)
+[《蓝藻三类标注工作台与审核 Agent 历史（11月2—10日）》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/luna-workbench-20261102-10.md)

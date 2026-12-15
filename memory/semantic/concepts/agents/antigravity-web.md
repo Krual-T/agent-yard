@@ -8,13 +8,39 @@ tags:
 - web
 - remote-control
 - acp
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/concepts/agents/antigravity-web.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/agents/antigravity-web.md
   title: Antigravity（agy）的 Web 访问：官方远控、云端 Agent 与社区方案（重写前全文）
+- resource: "https://antigravity.google/docs/remote-control/"
+  title: "Antigravity（agy）的 Web 访问：官方远控、云端 Agent 与社区方案"
+- resource: "https://antigravity.google/docs/cli/reference/"
+  title: "Antigravity（agy）的 Web 访问：官方远控、云端 Agent 与社区方案"
+- resource: "https://antigravity.google/docs/remote-agents/"
+  title: "Antigravity（agy）的 Web 访问：官方远控、云端 Agent 与社区方案"
+- resource: "https://antigravity.google/docs/ssh/"
+  title: "Antigravity（agy）的 Web 访问：官方远控、云端 Agent 与社区方案"
+- resource: "https://antigravity.google/docs/changelog?tab=cli"
+  title: "Antigravity（agy）的 Web 访问：官方远控、云端 Agent 与社区方案"
+- resource: "https://antigravity.google/blog/remote-control-for-antigravity"
+  title: "Antigravity（agy）的 Web 访问：官方远控、云端 Agent 与社区方案"
+- resource: "https://github.com/sjadalarshd-gif/agy-web"
+  title: "Antigravity（agy）的 Web 访问：官方远控、云端 Agent 与社区方案"
+- resource: "https://github.com/keremuysal/antigravity-web"
+  title: "Antigravity（agy）的 Web 访问：官方远控、云端 Agent 与社区方案"
+- resource: "https://github.com/AFSlayer/antigravity-server"
+  title: "Antigravity（agy）的 Web 访问：官方远控、云端 Agent 与社区方案"
+- resource: "https://antigravity.google.com"
+  title: "Antigravity（agy）的 Web 访问：官方远控、云端 Agent 与社区方案 · antigravity.google.com"
+- resource: "https://antigravity.google/docs/remote-control/#remote-control-headless-daemon"
+  title: "后台服务说明"
+- resource: "https://antigravity.google/docs/remote-control/#cli-troubleshooting"
+  title: "远控排查"
+- resource: "https://antigravity.google/docs/remote-agents/#start-a-remote-agent-session"
+  title: "CLI 远程会话说明"
 ---
 
 # Antigravity（agy）的 Web 访问：官方远控、云端 Agent 与社区方案
@@ -35,4 +61,4 @@ Remote Agents 在 Google 托管的隔离环境里运行，本机休眠后任务�
 
 按各项目 README，`sjadalarshd-gif/agy-web` 通过 ACP 统一接入多种编码助手。`keremuysal/antigravity-web` 侧重本地历史检索和续聊，默认跳过工具权限确认。`AFSlayer/antigravity-server` 提供原界面与手机适配，其桌面伴随模式从 Antigravity 2.34.0 起失效。三者当时都未安装。
 
-[《Antigravity（agy）的 Web 访问：官方远控、云端 Agent 与社区方案》的完整记录和引用](/archive/records/semantic/concepts/agents/antigravity-web.md)
+[《Antigravity（agy）的 Web 访问：官方远控、云端 Agent 与社区方案》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/agents/antigravity-web.md)

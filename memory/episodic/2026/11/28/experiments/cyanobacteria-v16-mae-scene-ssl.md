@@ -12,8 +12,26 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/28/experiments/cyanobacteria-v16-mae-scene-ssl.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/28/experiments/cyanobacteria-v16-mae-scene-ssl.md
   title: 六类 MAE：三个场景专家与混合基线的半监督训练（重写前全文）
+- resource: "conversation://codex/01a21fa3-019a-7442-9a2b-359b0bd86d24"
+  title: "确认三位专家、混合基线与半监督，并明确逐场景对比对应专家和同一个基线"
+- resource: "git://cyanobacteria_mae/966a6b3/scripts/run_six_class_scene_ssl.py"
+  title: "六类 MAE：三个场景专家与混合基线的半监督训练"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-v16-mae-scenes-ssl-800-20261128/queue.json"
+  title: "六类 MAE：三个场景专家与混合基线的半监督训练"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-v16-mae-scenes-ssl-800-20261128/dark_shadow/comparison.json"
+  title: "六类 MAE：三个场景专家与混合基线的半监督训练"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-v16-mae-scenes-ssl-800-20261128/low_contrast/comparison.json"
+  title: "六类 MAE：三个场景专家与混合基线的半监督训练"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-v16-mae-scenes-ssl-800-20261128/glare_wave/comparison.json"
+  title: "六类 MAE：三个场景专家与混合基线的半监督训练"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-v16-mae-scenes-ssl-800-20261128/pooled/comparison.json"
+  title: "六类 MAE：三个场景专家与混合基线的半监督训练"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-v16-mae-scenes-ssl-20261128/stopped-by-user.json"
+  title: "六类 MAE：三个场景专家与混合基线的半监督训练"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-v16-mae-scenes-ssl-20261128/view-audit.json"
+  title: "六类 MAE：三个场景专家与混合基线的半监督训练"
 ---
 
 # 六类 MAE：三个场景专家与混合基线的半监督训练
@@ -40,4 +58,4 @@ v1.6 Fold 0用217张人标训练，940张未标中排除验证日期的21张，�
 
 延伸阅读　[蓝藻二值分割 V1：三场景增强与专家互补](/semantic/entities/projects/cyanobacteria/experiments/segmentation-experts-v1.md) · [双头分割的详细训练配置、Loss、源码与v1.6六类评测](/episodic/2026/11/27/experiments/cyanobacteria-dual-head-config-code.md)
 
-[《六类 MAE：三个场景专家与混合基线的半监督训练》的完整记录与原始材料](/archive/records/episodic/2026/11/28/experiments/cyanobacteria-v16-mae-scene-ssl.md)
+[《六类 MAE：三个场景专家与混合基线的半监督训练》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/28/experiments/cyanobacteria-v16-mae-scene-ssl.md)

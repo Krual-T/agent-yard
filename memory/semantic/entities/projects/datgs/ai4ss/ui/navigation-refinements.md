@@ -4,13 +4,37 @@ title: AI4SS 导航与面板细化
 description: 少坤希望保留 Dashboard 与项目工作区的布局，用连续推移表达页面切换，用目录、页签和独立滚动区维持阅读位置。研究方向与项目的单行归属路径停留在交互稿，其余多项导航改造已部署。
 tags:
 - wiki-curation
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/ai4ss/ui/navigation-refinements.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/ai4ss/ui/navigation-refinements.md
   title: AI4SS 导航与面板细化（重写前全文）
+- resource: "git://lifekernel/cabc4621e8e9e089c6c5e082abdcc20068530891/wiki/projects/datgs/ai4ss-ui-issues.md"
+  title: "AI4SS 导航与面板细化 · original-record-1"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1321"
+  title: "AI4SS 导航与面板细化 · PR1321"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1322"
+  title: "AI4SS 导航与面板细化 · PR1322"
+- resource: "https://motion.dev/docs/react-layout-animations"
+  title: "Motion布局动画"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1324"
+  title: "AI4SS 导航与面板细化 · PR1324"
+- resource: "https://www.w3.org/WAI/WCAG22/Understanding/focus-visible"
+  title: "W3C焦点可见性说明"
+- resource: "https://www.carbondesignsystem.com/building-blocks/core/components/breadcrumb/guidelines"
+  title: "Carbon面包屑规范"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1327"
+  title: "AI4SS 导航与面板细化 · PR1327"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1328"
+  title: "AI4SS 导航与面板细化 · PR1328"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1329"
+  title: "AI4SS 导航与面板细化 · PR1329"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1342"
+  title: "AI4SS 导航与面板细化 · PR1342"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1344"
+  title: "AI4SS 导航与面板细化 · PR1344"
 ---
 
 # AI4SS 导航与面板细化
@@ -33,4 +57,4 @@ sources:
 
 延伸阅读　[AI4SS UI 问题入口](/semantic/entities/projects/datgs/ai4ss-ui-issues.md) · [AI4SS 10月前端部署与验收历史](/semantic/entities/projects/datgs/ai4ss/frontend-deployment-2026-10.md) · [AI4SS 前端页面与组件约定](/semantic/entities/projects/datgs/ai4ss-frontend-components.md)
 
-[《AI4SS 导航与面板细化》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/ai4ss/ui/navigation-refinements.md)
+[《AI4SS 导航与面板细化》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/ai4ss/ui/navigation-refinements.md)

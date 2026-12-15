@@ -5,12 +5,12 @@ description: 工作台逐条入库和写作 Prompt 原地审阅让少坤能直�
 tags:
 - daily-review
 - personal-reflection
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/11/days/review.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/11/days/review.md
   title: 2026-11-11 复盘准备：让确认有具体对象，让实验保留比较条件（重写前全文）
 - resource: "/episodic/2026/11/10/days/review.md"
   title: "2026-11-10 复盘准备：人的介入位置与方法的实际收益"
@@ -42,6 +42,12 @@ sources:
   title: "蓝藻分类 MAE v2 上限与低收益诊断"
 - resource: "/semantic/methods/independent-judgment.md"
   title: "提问前判断记录"
+- resource: "conversation://codex/01a1cb3b-5194-7fb0-bba8-e1fd15b2c6ca"
+  title: "2026-11-11 复盘准备：让确认有具体对象，让实验保留比较条件 · preparation-conversation"
+- resource: "conversation://codex/01a1c8ce-2c6d-7690-8eed-beb79507d937"
+  title: "2026-11-11 复盘准备：让确认有具体对象，让实验保留比较条件 · writing-review-conversation"
+- resource: "https://www.microsoft.com/en-us/research/blog/guidelines-for-human-ai-interaction-design/"
+  title: "2026-11-11 复盘准备：让确认有具体对象，让实验保留比较条件 · human-ai-guidelines"
 ---
 
 # 2026-11-11 复盘准备：让确认有具体对象，让实验保留比较条件
@@ -66,4 +72,4 @@ Fayu Service Hub 最初只需把“系统”拆成前端、后端，环境改作
 
 延伸阅读　[Fayu Service Hub](/semantic/entities/projects/company-dashboard.md) · [AI4SS 对话、搜索与运行问题](/semantic/entities/projects/datgs/ai4ss/ui/conversation-and-search.md) · [专报系列撰写智能体 Team](/semantic/entities/projects/zhuanbao-writing-agent-team.md) · [法雨设备与服务盘点](/semantic/entities/projects/fayu-service-hub-inventory.md)
 
-[《2026-11-11 复盘准备：让确认有具体对象，让实验保留比较条件》的完整记录与原始材料](/archive/records/episodic/2026/11/11/days/review.md)
+[《2026-11-11 复盘准备：让确认有具体对象，让实验保留比较条件》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/11/days/review.md)

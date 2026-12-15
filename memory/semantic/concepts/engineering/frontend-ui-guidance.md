@@ -9,13 +9,59 @@ tags:
 - animation
 - accessibility
 - skills
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/concepts/engineering/frontend-ui-guidance.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/engineering/frontend-ui-guidance.md
   title: Modern Web 与 UI 收藏的实现、动效和设计参考（重写前全文）
+- resource: "s3://lifekernel/data/wiki/frontend-ui/2026-11-25/xhs-caption-excerpts.json?versionId=1a1e8f98-a2db-4be2-b851-e92058611a85"
+  title: "Modern Web 与 UI 收藏的实现、动效和设计参考 · xhs-captions"
+- resource: "https://developer.chrome.com/docs/modern-web-guidance"
+  title: "Modern Web 与 UI 收藏的实现、动效和设计参考 · modern-web"
+- resource: "https://github.com/emilkowalski/skills/blob/main/skills/apple-design/SKILL.md"
+  title: "Modern Web 与 UI 收藏的实现、动效和设计参考 · apple-design"
+- resource: "https://github.com/csdjk/loading-motion-skill"
+  title: "Modern Web 与 UI 收藏的实现、动效和设计参考 · loading-motion"
+- resource: "https://book.oiloil.org/articles/ai-ui-design"
+  title: "Modern Web 与 UI 收藏的实现、动效和设计参考 · oil-article"
+- resource: "https://github.com/oil-oil/oil-ui/blob/main/SKILL.md"
+  title: "Modern Web 与 UI 收藏的实现、动效和设计参考 · oil-ui"
+- resource: "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/"
+  title: "Modern Web 与 UI 收藏的实现、动效和设计参考 · tabs-apg"
+- resource: "https://www.xiaohongshu.com/explore/6b064c40000000002a00f78e"
+  title: "UI 微交互动效第5期"
+- resource: "https://www.xiaohongshu.com/explore/6afd8a4c0000000026012fe8"
+  title: "Modern Web 与 UI 收藏的实现、动效和设计参考 · Loading Motion"
+- resource: "https://www.xiaohongshu.com/explore/6b0404920000000025012227"
+  title: "UI 微交互动效第4期"
+- resource: "https://github.com/guanmo-ai"
+  title: "Modern Web 与 UI 收藏的实现、动效和设计参考 · guanmo-ai"
+- resource: "https://www.xiaohongshu.com/explore/6b041568000000001603e14b"
+  title: "UI侧栏开关、标签与圆角"
+- resource: "https://www.xiaohongshu.com/explore/6b0012e2000000001c031959"
+  title: "液态标签页复刻"
+- resource: "https://www.xiaohongshu.com/explore/6afbae3b000000002c00daa1"
+  title: "横向标签栏的5个细节"
+- resource: "https://www.xiaohongshu.com/explore/6af82e7f0000000025012aea"
+  title: "Modern Web 与 UI 收藏的实现、动效和设计参考 · Apple Design Skill"
+- resource: "https://www.xiaohongshu.com/explore/6af739b9000000002a02e25b"
+  title: "Modern Web 与 UI 收藏的实现、动效和设计参考 · Modern Web Guidance"
+- resource: "https://www.xiaohongshu.com/explore/6af6f19a000000002b03e355"
+  title: "如何使用 AI 做出有高级感的设计"
+- resource: "https://github.com/GoogleChrome/modern-web-guidance"
+  title: "官方项目"
+- resource: "https://github.com/GoogleChrome/modern-web-guidance-src"
+  title: "源仓库"
+- resource: "https://github.com/GoogleChrome/modern-web-guidance/blob/main/skills/modern-web-guidance/SKILL.md"
+  title: "入口 Skill"
+- resource: "https://github.com/GoogleChrome/modern-web-guidance/blob/main/skills/modern-web-guidance/guides/ui-components/navigation-drawer.md"
+  title: "Modern Web 与 UI 收藏的实现、动效和设计参考 · Navigation Drawer"
+- resource: "https://github.com/csdjk/loading-motion-skill/blob/main/skills/loading-motion/SKILL.md"
+  title: "Modern Web 与 UI 收藏的实现、动效和设计参考 · SKILL"
+- resource: "https://github.com/csdjk/loading-motion-skill/blob/main/skills/loading-motion/references/catalog.md"
+  title: "索引"
 ---
 
 # Modern Web 与 UI 收藏的实现、动效和设计参考
@@ -40,4 +86,4 @@ Oil公开文章前两节建议拿真实内容探索方向，让候选在字体�
 
 延伸阅读　[求是 Skill：总原则、九种方法与工作流](/semantic/entities/sources/articles/qiushi-skill.md) · [私人收藏库与小红书增量续存](/semantic/entities/projects/private-favorites-library.md)
 
-[《Modern Web 与 UI 收藏的实现、动效和设计参考》的完整记录和引用](/archive/records/semantic/concepts/engineering/frontend-ui-guidance.md)
+[《Modern Web 与 UI 收藏的实现、动效和设计参考》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/engineering/frontend-ui-guidance.md)

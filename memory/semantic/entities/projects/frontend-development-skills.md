@@ -12,8 +12,14 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/frontend-development-skills.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/frontend-development-skills.md
   title: 前端开发 Skills 的选型与安装（重写前全文）
+- resource: "conversation://codex/01a144c0-3e00-75c0-a75c-aa3ef1ab74fe"
+  title: "前端开发 Skills 的选型与安装 · owner-request"
+- resource: "https://github.com/vercel-labs/agent-skills/tree/063bee94c3f4df8453406c830b0a7df0f2860278"
+  title: "前端开发 Skills 的选型与安装 · vercel-upstream"
+- resource: "https://github.com/anthropics/skills/tree/dbd4588f9e1033efb41dad4bef2f7947c8993d44"
+  title: "前端开发 Skills 的选型与安装 · anthropic-upstream"
 ---
 
 # 前端开发 Skills 的选型与安装
@@ -29,4 +35,4 @@ sources:
 
 四项均通过 `quick_validate.py`，独立启动的 Codex CLI `0.162.1` app-server 强制刷新后均显示 `enabled: true`、`scope: user`。当时还没有在 DARPA 任务中比较使用效果。安装脚本拒绝覆盖已有目录，升级前先看上游差异，需要回退时可把原目录移出搜索路径并保留副本。
 
-[《前端开发 Skills 的选型与安装》的完整记录和引用](/archive/records/semantic/entities/projects/frontend-development-skills.md)
+[《前端开发 Skills 的选型与安装》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/frontend-development-skills.md)

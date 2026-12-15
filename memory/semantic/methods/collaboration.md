@@ -7,10 +7,16 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/methods/collaboration.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/methods/collaboration.md
   title: 与少坤协作（重写前全文）
 - resource: "/semantic/entities/you.md"
   title: "汤少坤"
+- resource: "conversation://codex/01a1cb3b-5194-7fb0-bba8-e1fd15b2c6ca"
+  title: "与少坤协作"
+- resource: "conversation://lifekernel/2026-10-23-dialogue-no-invented-rebuttal"
+  title: "与少坤协作"
+- resource: "conversation://codex/01a18048-6c27-7bf3-b916-114a3fc66fdb"
+  title: "与少坤协作"
 ---
 
 # 与少坤协作

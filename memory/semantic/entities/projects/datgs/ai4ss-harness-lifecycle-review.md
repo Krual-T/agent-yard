@@ -8,13 +8,41 @@ tags:
 - harness
 - architecture
 - lifecycle
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/ai4ss-harness-lifecycle-review.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/ai4ss-harness-lifecycle-review.md
   title: DATGS 会话结束流程与客户端版本兼容（重写前全文）
+- resource: "conversation://codex/01a18cd8-071e-7262-b81b-4521322d3f89"
+  title: "2026-10-31授权FE4与E/D临时集成部署5000/5006，已执行v2真实UI验收"
+- resource: "conversation://codex/01a18c26-4a34-7150-9f6e-99f3ed3ab2dc"
+  title: "2026-10-30 确认按事件版本保留旧客户端接续行为，优先验证普通DATGS，v2及真实SSE录制回放延期"
+- resource: "git://datgs-backend/7e7fae0c"
+  title: "按持久化展示版本区分准入，保留v1客户端合同及所有版本的精确运行写入隔离"
+- resource: "git://datgs-backend/d5710e950c9ab4d60573a8f7f93368d4fb17a979"
+  title: "PR935最终来源，已同步develop并提交真实SSE回放TODO；合入后的develop与原目录部署文件一致"
+- resource: "conversation://codex/01a18aa1-b467-7aa0-8415-96eaffcfe99a"
+  title: "2026-10-30 要求解释停止确认、审查业务耦合并给出最佳方案，随后确认按方案实施"
+- resource: "git://datgs-backend/3fe99280bd2a7cbf34c4ac37e66e757255710112"
+  title: "待合入B分支源码及现有测试，只读核对"
+- resource: "git://datgs-backend/a3c36f04912ef3e51be69ade4b6884d4f8496a2d"
+  title: "统一运行收尾与原子撤权实施提交，独立源码复核通过"
+- resource: "git://datgs-backend/8023893a38a7fb1e535b347f93d5ae42151ebb16"
+  title: "同步develop后的最终来源，修正结束提交、父运行资格及其他消费者测试准备"
+- resource: "https://docs.python.org/3.11/library/asyncio-task.html"
+  title: "Python 3.11 取消与任务等待"
+- resource: "https://docs.python.org/3.11/reference/expressions.html#asynchronous-generator-iterator-methods"
+  title: "异步生成器的异常传播与关闭"
+- resource: "https://redis.io/docs/latest/develop/clients/patterns/distributed-locks/"
+  title: "Redis 租约有效期、续租及按所有者释放"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/935"
+  title: "DATGS 会话结束流程与客户端版本兼容 · PR #935"
+- resource: "https://docs.python.org/3.11/library/asyncio-task.html#task-cancellation"
+  title: "Python 任务取消"
+- resource: "http://182.92.185.42:5000/login"
+  title: "普通 DATGS 登录页"
 ---
 
 # DATGS 会话结束流程与客户端版本兼容
@@ -41,4 +69,4 @@ PR #935 已合入。普通 DATGS 在隔离实例通过真实模型追问、重�
 
 延伸阅读　[AI4SS 10月前端部署与验收历史](/semantic/entities/projects/datgs/ai4ss/frontend-deployment-2026-10.md) · [AI4SS 10月31日集成与续验记录](/episodic/2026/10/31/ai4ss-acceptance-2026-10-31.md)
 
-[《DATGS 会话结束流程与客户端版本兼容》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/ai4ss-harness-lifecycle-review.md)
+[《DATGS 会话结束流程与客户端版本兼容》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/ai4ss-harness-lifecycle-review.md)

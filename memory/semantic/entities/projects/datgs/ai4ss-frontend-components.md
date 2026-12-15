@@ -8,12 +8,12 @@ tags:
 - ai4ss
 - frontend
 - components
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/ai4ss-frontend-components.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/ai4ss-frontend-components.md
   title: AI4SS 前端页面与组件约定（重写前全文）
 - resource: "/semantic/entities/projects/zhuanbao-writing-agent-team.md"
   title: "专报系列撰写智能体 Team"
@@ -29,6 +29,16 @@ sources:
   title: "AI4SS 与共享对话能力的目标目录及迁移清单"
 - resource: "/episodic/2026/10/31/ai4ss-acceptance-2026-10-31.md"
   title: "AI4SS 10月31日集成与续验记录"
+- resource: "git://lifekernel/cabc4621e8e9e089c6c5e082abdcc20068530891/wiki/projects/datgs/ai4ss-frontend-components.md"
+  title: "拆分前原文及完整来源"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1323"
+  title: "AI4SS 前端页面与组件约定 · PR1323"
+- resource: "https://github.com/remarkjs/react-markdown#appendix-a-html-in-markdown"
+  title: "官方HTML说明"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1344"
+  title: "AI4SS 前端页面与组件约定 · PR1344"
+- resource: "http://182.92.185.42:5000/ai4ss"
+  title: "AI4SS 前端页面与组件约定 · 5000 AI4SS"
 ---
 
 # AI4SS 前端页面与组件约定
@@ -51,4 +61,4 @@ PR1323 去掉两处灰色眉题，空间名固定显示，“空间资料”“�
 
 延伸阅读　[AI4SS 应用级 Sandbox 布局与 HTML 图表导出设计](/semantic/entities/projects/datgs/ai4ss-sandbox-layout-and-html-export.md) · [AI4SS 工作区布局与首轮修订](/semantic/entities/projects/datgs/ai4ss/ui/workspace-layout.md) · [AI4SS 对话、搜索与运行问题](/semantic/entities/projects/datgs/ai4ss/ui/conversation-and-search.md) · [AI4SS 10月前端部署与验收历史](/semantic/entities/projects/datgs/ai4ss/frontend-deployment-2026-10.md)
 
-[《AI4SS 前端页面与组件约定》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/ai4ss-frontend-components.md)
+[《AI4SS 前端页面与组件约定》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/ai4ss-frontend-components.md)

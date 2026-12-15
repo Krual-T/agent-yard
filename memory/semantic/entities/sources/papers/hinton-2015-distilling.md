@@ -6,13 +6,17 @@ tags:
 - knowledge-distillation
 - soft-targets
 - specialists
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/sources/papers/hinton-2015-distilling.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/sources/papers/hinton-2015-distilling.md
   title: Hinton 等（2015）：Distilling the Knowledge in a Neural Network（重写前全文）
+- resource: "https://arxiv.org/abs/1503.02531v1"
+  title: "Hinton 等（2015）：Distilling the Knowledge in a Neural Network · paper"
+- resource: "s3://lifekernel/data/wiki/papers/hinton-2015-distilling/1503.02531v1.pdf?versionId=42979189-72ce-4c52-8e98-1fb664a096e3"
+  title: "Hinton 等（2015）：Distilling the Knowledge in a Neural Network · original-pdf"
 ---
 
 # Hinton 等（2015）：Distilling the Knowledge in a Neural Network
@@ -33,4 +37,4 @@ Geoffrey Hinton、Oriol Vinyals 和 Jeff Dean 在 2015 年的《Distilling the K
 
 延伸阅读　[视觉知识蒸馏与CLIP→Mamba：方法地图和直接相关工作](/semantic/concepts/computer-vision/knowledge-distillation.md)
 
-[《Hinton 等（2015）：Distilling the Knowledge in a Neural Network》的完整记录和引用](/archive/records/semantic/entities/sources/papers/hinton-2015-distilling.md)
+[《Hinton 等（2015）：Distilling the Knowledge in a Neural Network》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/sources/papers/hinton-2015-distilling.md)

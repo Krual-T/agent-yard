@@ -2,13 +2,15 @@
 type: Research Record
 title: 正式训练增强图对照
 description: 少坤想知道蓝藻增强是否过于保守。对照正式训练的36张增强图后，我发现强档光度变化已很明显，最值得先改的是反光纹理与真实水面高光的差异。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/04/experiments/cyanobacteria/segmentation/results-epoch-20261004/visual-review.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/04/experiments/cyanobacteria/segmentation/results-epoch-20261004/visual-review.md
   title: 正式训练增强图对照（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/cyanobacteria-scene-augmentation/results-epoch-20261004/visual-review.md"
+  title: "正式训练增强图对照 · original-research-record"
 ---
 
 # 正式训练增强图对照
@@ -21,4 +23,4 @@ sources:
 
 我建议先改反光形态和作用范围，暗光考虑噪声与局部欠曝，低对比关注藻水局部可辨性。调强度时要看目标是否仍可辨，避免证据已经消失却照用原标签。这次对照没有改数据或重训，少坤此前提过的异构专家也仍是候选。
 
-[《正式训练增强图对照》的完整记录与原始材料](/archive/records/episodic/2026/10/04/experiments/cyanobacteria/segmentation/results-epoch-20261004/visual-review.md)
+[《正式训练增强图对照》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/04/experiments/cyanobacteria/segmentation/results-epoch-20261004/visual-review.md)

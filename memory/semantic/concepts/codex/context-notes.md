@@ -12,8 +12,14 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/concepts/codex/context-notes.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/codex/context-notes.md
   title: Codex Context Management Notes 架构与缓存研究（重写前全文）
+- resource: "conversation://lifekernel/2026-09-06/codex-context-notes"
+  title: "Codex Context Management Notes 架构与缓存研究 · owner-research-request"
+- resource: "https://lawftech.feishu.cn/docx/LNOZd2MKSoPCZ2xkYqKcQXDlnIf"
+  title: "Codex Context Management Notes 架构与缓存研究 · delivered-research-report"
+- resource: "https://github.com/openai/codex/tree/rust-v0.153.4"
+  title: "Codex Context Management Notes 架构与缓存研究 · codex-versioned-source"
 ---
 
 # Codex Context Management Notes 架构与缓存研究
@@ -30,4 +36,4 @@ sources:
 
 八章飞书报告《Codex Context Management Notes：架构、上下文切换与缓存机制》已交付少坤，含架构图、切换流程、九个工具的协议和任务示例。此次未改变持久配置、登录方式或服务。若另行设计 API Key 环境的类似能力，需要分别确定存储、历史检索、窗口控制和评测方案，少坤当时委托的工作止于机制研究。
 
-[《Codex Context Management Notes 架构与缓存研究》的完整记录和引用](/archive/records/semantic/concepts/codex/context-notes.md)
+[《Codex Context Management Notes 架构与缓存研究》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/codex/context-notes.md)

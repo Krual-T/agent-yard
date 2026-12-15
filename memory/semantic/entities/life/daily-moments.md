@@ -12,8 +12,12 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/life/daily-moments.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/life/daily-moments.md
   title: 日常生活片段（重写前全文）
+- resource: "conversation://codex/01a14d21-e76f-7303-b40c-58462a8718ab"
+  title: "日常生活片段 · weekly-life-moments-20261018"
+- resource: "conversation://codex/01a1b3bc-5197-7d40-b55a-a86b6156ae30"
+  title: "日常生活片段 · weekly-life-moments-20261107"
 ---
 
 # 日常生活片段
@@ -24,4 +28,4 @@ sources:
 
 延伸阅读　[邓采方](/semantic/entities/people/deng-caifang.md)
 
-[《日常生活片段》的完整记录和引用](/archive/records/semantic/entities/life/daily-moments.md)
+[《日常生活片段》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/life/daily-moments.md)

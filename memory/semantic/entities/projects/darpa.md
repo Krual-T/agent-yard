@@ -7,8 +7,10 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa.md
   title: DARPA（重写前全文）
+- resource: "ssh://fayu-dev-tsk/home/tsk/projects/darpa_fullstack/AGENTS.md"
+  title: "DARPA · DARPA"
 ---
 
 # DARPA
@@ -24,4 +26,4 @@ sources:
 
 延伸阅读　[DARPA 后端仓库](/semantic/entities/repositories/darpa-backend.md) · [DARPA 全栈仓库](/semantic/entities/repositories/darpa-fullstack.md) · [松风](/semantic/entities/devices/songfeng.md) · [跨项目开发位置核对](/episodic/2026/12/15/projects.md)
 
-[《DARPA》的完整记录和引用](/archive/records/semantic/entities/projects/darpa.md)
+[《DARPA》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa.md)

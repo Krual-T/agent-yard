@@ -7,8 +7,16 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/22/experiments/cyanobacteria/classification/routing/nima-final-validation-audit.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/22/experiments/cyanobacteria/classification/routing/nima-final-validation-audit.md
   title: 五级水华分类路由：专家监督、分差与最终验证（重写前全文）
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/classification-severity-v111-nima-experts-router-20261121/router_nima_emd/performance_matrix.jsonl"
+  title: "NIMA三位冻结专家在训练及验证的25542行五级概率、等级、EMD及来源"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/classification-severity-v111-nima-experts-router-20261121/router_nima_emd/validation_report_macro_mae.json"
+  title: "同目录双best正式导出、两份逐图验证预测、训练历史与运行清单；上级data和router-data保存划分"
+- resource: "ssh://hhu-lab-a100-zhoujunyu/home/zhoujunyu/tsk-classification-severity-v11-router-20261120/router_rank_mae/validation_report_macro_mae.json"
+  title: "旧版正式验证、训练及验证专家矩阵与两份逐图路由预测"
+- resource: "ssh://hhu-lab-3090-tsk/home/tsk/projects/worktrees/cyanobacteria_mae/classification-v111-nima-experts-router/src/cyanobacteria_mae/models/components/classification_router.py"
+  title: "R740训练源码652a8bb，模型、阶段冻结与RGB预处理；路由拟合和选模见同仓classification_mae.py"
 ---
 
 # 五级水华分类路由：专家监督、分差与最终验证
@@ -27,4 +35,4 @@ sources:
 
 延伸阅读　[v1.1.3的14:16快照、改标与三张3／4级口头分歧](/episodic/2026/11/22/experiments/cyanobacteria/classification/diagnostics/minority-labels-20261122.md) · [蓝藻五级分类v1.1：日期划分、专家与路由](/semantic/entities/projects/cyanobacteria/experiments/classification-severity-v11.md) · [蓝藻分类路由版本核对与收益分析](/episodic/2026/11/22/experiments/cyanobacteria/classification/routing/version-and-gain-analysis.md)
 
-[《五级水华分类路由：专家监督、分差与最终验证》的完整记录与原始材料](/archive/records/episodic/2026/11/22/experiments/cyanobacteria/classification/routing/nima-final-validation-audit.md)
+[《五级水华分类路由：专家监督、分差与最终验证》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/22/experiments/cyanobacteria/classification/routing/nima-final-validation-audit.md)

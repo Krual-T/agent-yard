@@ -6,13 +6,15 @@ tags:
 - reading
 - philosophy
 - history
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/personal-reading-bookshelf.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/personal-reading-bookshelf.md
   title: 个人书架：哲学、政治经济与历史（重写前全文）
+- resource: "conversation://lifekernel/2026-09-06-bookshelf"
+  title: "个人书架：哲学、政治经济与历史 · bookshelf-request"
 ---
 
 # 个人书架：哲学、政治经济与历史
@@ -32,4 +34,4 @@ sources:
 
 我还推荐了密尔《论自由》、萨根《魔鬼出没的世界》和冯友兰《中国哲学简史》，分别补充个人权利、证据判断和中国思想。读叔本华时，也可以逐条想想他的判断适用于怎样的生活。
 
-[《个人书架：哲学、政治经济与历史》的完整记录和引用](/archive/records/semantic/entities/personal-reading-bookshelf.md)
+[《个人书架：哲学、政治经济与历史》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/personal-reading-bookshelf.md)

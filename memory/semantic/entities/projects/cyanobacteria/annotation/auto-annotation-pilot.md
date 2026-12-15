@@ -13,10 +13,18 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/cyanobacteria/annotation/auto-annotation-pilot.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/annotation/auto-annotation-pilot.md
   title: 蓝藻自动五类分割试点（重写前全文）
 - resource: "/semantic/entities/projects/cyanobacteria/annotation/segmentation-editor.md"
   title: "蓝藻五级分割区域编辑器"
+- resource: "conversation://codex/01a1f82f-fd22-7842-93ae-cb3cb09ac251"
+  title: "要求本地化验证附件、提供效果、优先qirz、新开v1.3，并指定GPT 6.1 Sol和追问DINOv2覆盖"
+- resource: "https://github.com/facebookresearch/dinov2"
+  title: "DINOv2官方模型"
+- resource: "https://arxiv.org/abs/1708.00489"
+  title: "主动学习的core-set选样"
+- resource: "https://www.ilastik.org/documentation/pixelclassification/pixelclassification"
+  title: "ilastik交互式像素分类"
 ---
 
 # 蓝藻自动五类分割试点
@@ -41,4 +49,4 @@ qirz 在2025年4月17日拍摄的13张留作验证，其余10张制作色卡。�
 
 延伸阅读　[DeepLab五级分割156张重训与v1.3覆盖](/semantic/entities/projects/cyanobacteria/experiments/deeplab-v13-20261124.md) · [DeepLab水面五级有序分割与v1.2.1](/semantic/entities/projects/cyanobacteria/experiments/deeplab-v121.md) · [提问前判断记录](/semantic/methods/independent-judgment.md) · [蓝藻分类原图聚类](/semantic/entities/projects/cyanobacteria/data/image-clustering.md)
 
-[《蓝藻自动五类分割试点》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/annotation/auto-annotation-pilot.md)
+[《蓝藻自动五类分割试点》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/annotation/auto-annotation-pilot.md)

@@ -13,7 +13,7 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md
   title: 蓝藻标注工作台上线与分类复核历史（11月13—22日）（重写前全文）
 - resource: "/semantic/entities/projects/cyanobacteria/annotation/multiuser.md"
   title: "蓝藻标注工作台：多人协作"
@@ -29,6 +29,34 @@ sources:
   title: "蓝藻分类源码恢复与数据盘点"
 - resource: "/semantic/entities/projects/cyanobacteria/patent/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md"
   title: "蓝藻多级标注转换专利扩检与智能体技术定位"
+- resource: "conversation://codex/01a1fd48-a2eb-7f23-87bb-fc4a87828b6d"
+  title: "本人要求逐轮对照上一版人工标签，完成v1.1.2后重训NIMA、移除分割SAM3，11月22日继续创建v1.1.3复核"
+- resource: "conversation://codex/01a1dddd-79f1-7692-9bcb-855b8dcb3060"
+  title: "本人确定分割版本与1200张重新待审核，授权数据隔离改造，并追加分类v1.0原始、v1.1重新标注"
+- resource: "conversation://codex/01a1fecb-8f63-7501-9642-68e7b676ba91"
+  title: "本人确认v1.1.3改标完成并授权分析，另给出四张中度偏重的看图判断"
+- resource: "conversation://codex/01a1f863-b0f6-7e23-b4ee-fa77dd2e663a"
+  title: "本人要求以v1.1人工标注和SigLIP预测组合筛选分歧、重置复核并优化UI；授权上线后继续复核，要求冻结v1.1.1并重训E0"
+- resource: "conversation://codex/01a1f238-e38f-7bd0-8c93-e66ad816f188"
+  title: "本人确认分类v1.1重标完成，要求沿用此前代码重训E0并继续有序分类研究"
+- resource: "conversation://codex/01a1e85a-1346-7df1-b70c-b03fcf35cb0b"
+  title: "本人描述严重程度邻近类别难分、单一标签未表达歧义，询问经典问题及分类工作是否需要重做"
+- resource: "conversation://codex/01a1e447-a5b6-7243-855e-bbd00d4f3395"
+  title: "本人反馈分类图片经常难以定级，提出两半轮流训练预测、复核疑似错标的迭代思路"
+- resource: "https://www.sqlite.org/wal.html"
+  title: "SQLite官方WAL-reset缺陷影响范围、修复版本与低概率触发条件"
+- resource: "conversation://codex/01a1d764-a9dc-73f1-85a1-e06f015b41a5"
+  title: "本人补充分级实践观察：无／轻度／重度易出现标注口径不一致，推荐五级划分"
+- resource: "conversation://codex/01a1d08c-0a3c-7bc3-bcc0-05995f4aa942"
+  title: "本人要求分类重标注工作台、统一侧栏和0—4严重程度新标签"
+- resource: "conversation://codex/01a1d551-18d5-71a2-acd9-46a99cf10720"
+  title: "基于现有标签重标，要求合并分区、框选生成待分级分区，并明确参考分类五级类别"
+- resource: "http://127.0.0.1:7860"
+  title: "工作台"
+- resource: "http://127.0.0.1:7860/#classification"
+  title: "分类标注"
+- resource: "http://127.0.0.1:7860/#segmentation"
+  title: "分割标注"
 ---
 
 # 蓝藻标注工作台上线与分类复核历史（11月13—22日）
@@ -55,4 +83,4 @@ R740 上的分类与分割合并到7860，切换时保留未保存编辑。两�
 
 延伸阅读　[v1.1.2复核完成后的冻结数据、固定划分与NIMA正式重训记录](/semantic/entities/projects/cyanobacteria/classification/overview.md) · [NIMA专家的少数类数据与重度标签复核](/episodic/2026/11/22/experiments/cyanobacteria/classification/diagnostics/minority-labels-20261122.md) · [蓝藻水华、均匀绿水与分割标注口径](/semantic/concepts/computer-vision/bloom-definition-and-labeling.md) · [蓝藻标注工作台](/semantic/entities/projects/cyanobacteria/annotation/workspace.md)
 
-[《蓝藻标注工作台上线与分类复核历史（11月13—22日）》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md)
+[《蓝藻标注工作台上线与分类复核历史（11月13—22日）》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/workspace-20261113-22.md)

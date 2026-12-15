@@ -6,13 +6,19 @@ tags:
 - datgs
 - nanwang
 - citation
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/nanwang/citation-display.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/nanwang/citation-display.md
   title: DATGS 南网引注标题编码与连续脚注格式（重写前全文）
+- resource: "http://39.107.193.134:4520/chat/agent_chat?id=b90b3437-a1aa-4f39-b244-2d96c5ce5c4c&assistant_id=survey"
+  title: "DATGS 南网引注标题编码与连续脚注格式 · encoded-title-thread"
+- resource: "ssh://root@39.107.193.134/srv/nanwang-qa-datgs/runtime/sandboxes/a8b3c543-b6b2-4526-9c4d-6a8e3ada9c4b/outputs/南方电网人工智能+推广优先级专题研究报告.md"
+  title: "DATGS 南网引注标题编码与连续脚注格式 · adjacent-citation-report"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/838"
+  title: "DATGS 南网引注标题编码与连续脚注格式 · #838"
 ---
 
 # DATGS 南网引注标题编码与连续脚注格式
@@ -33,4 +39,4 @@ sources:
 
 两项显示修复当时均未实施。另交付的 PR #838 同步了引用错误附近各最多 80 字符的反馈、属性换行转义和取消时等待已启动写入结束的保护，48 项测试通过。少坤要求留给他检查，交付时未合并或部署。
 
-[《DATGS 南网引注标题编码与连续脚注格式》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/nanwang/citation-display.md)
+[《DATGS 南网引注标题编码与连续脚注格式》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/nanwang/citation-display.md)

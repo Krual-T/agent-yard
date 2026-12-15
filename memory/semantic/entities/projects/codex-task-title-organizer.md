@@ -12,8 +12,30 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/codex-task-title-organizer.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/codex-task-title-organizer.md
   title: Codex 对话标题插件：标题格式、侧栏主题与运行维护（重写前全文）
+- resource: "conversation://codex/01a20275-6812-7710-9968-c8e380b874b1"
+  title: "澄清Side chats独立于左侧列表与主对话，短标题仅省略子对话的项目字段；批准信任本机三个Hook"
+- resource: "git://codex-task-title-organizer/81486ed"
+  title: "恢复主对话项目字段，Skill与Hook按持久化Side chats区分标题格式"
+- resource: "file:///home/Shaokun.Tang/.local/state/codex-task-title-organizer/deploy-20261122-sidechat-format/verified.json"
+  title: "本对话实际后端热加载、三个Hook受信任及新版Skill识别回执"
+- resource: "conversation://codex/01a1fc22-ff42-7583-b886-1ef01744c2b6"
+  title: "标题字段顺序与独立侧栏主题讨论"
+- resource: "git://lifekernel/cabc4621e8e9e089c6c5e082abdcc20068530891/wiki/projects/codex-task-title-organizer.md"
+  title: "拆分前原文及完整来源"
+- resource: "conversation://codex/01a15895-6918-7301-8ac6-fa0a30c23e53"
+  title: "本人确认"
+- resource: "conversation://codex/01a157b9-466b-7812-884d-d304e2e3f662"
+  title: "Worktree 直提 PR：规则解耦与冲突控制"
+- resource: "conversation://codex/01a14354-47b4-7f31-9ed9-40ea64cee363"
+  title: "角色设定：兼容性与规则冲突"
+- resource: "conversation://codex/01a159aa-5843-7a00-8009-df655b234e10"
+  title: "该对话"
+- resource: "https://github.com/znbsf/codex-task-title-organizer/pull/1"
+  title: "Codex 对话标题插件：标题格式、侧栏主题与运行维护 · PR #1"
+- resource: "conversation://codex/01a1251f-54db-77f1-b81a-ad4e2f9d6a0b"
+  title: "本人要求"
 ---
 
 # Codex 对话标题插件：标题格式、侧栏主题与运行维护
@@ -46,4 +68,4 @@ sources:
 
 延伸阅读　[Codex 标题插件 Hook 排查与修订历史](/semantic/entities/projects/codex-task-title-organizer/hook-history.md) · [设备与访问](/semantic/entities/infrastructure/devices-and-access.md)
 
-[《Codex 对话标题插件：标题格式、侧栏主题与运行维护》的完整记录和引用](/archive/records/semantic/entities/projects/codex-task-title-organizer.md)
+[《Codex 对话标题插件：标题格式、侧栏主题与运行维护》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/codex-task-title-organizer.md)

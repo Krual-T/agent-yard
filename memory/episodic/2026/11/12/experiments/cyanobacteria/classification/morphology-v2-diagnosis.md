@@ -13,8 +13,38 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/12/experiments/cyanobacteria/classification/morphology-v2-diagnosis.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/12/experiments/cyanobacteria/classification/morphology-v2-diagnosis.md
   title: 蓝藻分类 MAE v2 上限与低收益诊断（重写前全文）
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/classification-mae-20261109/router/seed42/performance_matrix.jsonl"
+  title: "medium 首轮三专家的路由训练和验证逐图预测"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/classification-mae-20261109/router/seed42-bce-comparison-20261111/bce_disagreement/validation_predictions.jsonl"
+  title: "此前 77.73% BCE 路由的冻结验证选择及预测"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/classification-mae-seed42-v2-20261111/runs/seed42/"
+  title: "E0、三专家的初始化记录、训练契约、最佳权重及 CSV 曲线"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/classification-mae-seed42-v2-20261111/router/seed42/performance_matrix.jsonl"
+  title: "路由训练和验证的冻结三专家逐图预测"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/classification-mae-seed42-v2-20261111/reports/seed42-test/performance_matrix.jsonl"
+  title: "最终测试的冻结三专家逐图预测"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/classification-mae-seed42-v2-20261111/reports/seed42-test/evaluation_predictions.jsonl"
+  title: "最终路由的逐图预测、分数及错误归因"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/classification-mae-seed42-v2-20261111/router/seed42/history.json"
+  title: "路由两阶段训练曲线"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/classification-mae-seed42-v2-20261111/splits/"
+  title: "专家训练、路由训练、验证和测试的原始来源及日期清单"
+- resource: "ssh://hhu-lab-3090-tsk/home/tsk/projects/worktrees/cyanobacteria_mae/classification-seed42-v2-20261111/src/cyanobacteria_mae/classification_mae.py"
+  title: "ca2b7a1 的损失、选模、逐图归因和项目指标实现"
+- resource: "ssh://hhu-lab-3090-tsk/home/tsk/projects/worktrees/cyanobacteria_mae/classification-seed42-v2-20261111/src/cyanobacteria_mae/classification_router.py"
+  title: "ca2b7a1 的 SigLIP2 路由输入与冻结范围"
+- resource: "https://deslib.readthedocs.io/en/latest/modules/static/oracle.html"
+  title: "固定分类器池的 oracle 选择上限定义"
+- resource: "https://scikit-learn.org/stable/modules/generated/sklearn.metrics.f1_score.html"
+  title: "逐类 F1 与 Macro-F1 定义"
+- resource: "https://arxiv.org/abs/1910.09217"
+  title: "蓝藻分类 MAE v2 上限与低收益诊断 · Decoupling Representation and Classifier for Long-Tailed Recognition，ICLR 2020"
+- resource: "https://proceedings.mlr.press/v139/koh21a.html"
+  title: "WILDS，ICML 2021，真实日期与环境分布迁移的评估"
+- resource: "https://research.google/pubs/long-tail-learning-via-logit-adjustment/"
+  title: "蓝藻分类 MAE v2 上限与低收益诊断 · Long-tail Learning via Logit Adjustment，ICLR 2021"
 ---
 
 # 蓝藻分类 MAE v2 上限与低收益诊断
@@ -41,4 +71,4 @@ v2 从完整 E0 权重出发，骨干和分类头学习率均降至旧版的五�
 
 延伸阅读　[seed42 v2 冻结协议、执行版本与最终验证测试矩阵](/semantic/entities/projects/cyanobacteria/history/classification-morphology-v2.md)
 
-[《蓝藻分类 MAE v2 上限与低收益诊断》的完整记录与原始材料](/archive/records/episodic/2026/11/12/experiments/cyanobacteria/classification/morphology-v2-diagnosis.md)
+[《蓝藻分类 MAE v2 上限与低收益诊断》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/12/experiments/cyanobacteria/classification/morphology-v2-diagnosis.md)

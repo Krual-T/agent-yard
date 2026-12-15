@@ -6,13 +6,15 @@ tags:
 - lifekernel
 - reference
 - curation
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/27/experiments/codex-tools/response-samples.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/27/experiments/codex-tools/response-samples.md
   title: App 工具返回样本与证据范围（重写前全文）
+- resource: "git://lifekernel/6ebf7279fe18c0cf689ccd5dd94a1489c9b20698/wiki/research/codex/2026-10-27-cross-conversation-tools/调研报告.md"
+  title: "App 工具返回样本与证据范围 · original-record"
 ---
 
 # App 工具返回样本与证据范围
@@ -35,4 +37,4 @@ sources:
 
 延伸阅读　[Codex 跨对话与子智能体工具全景及调用契约](/semantic/concepts/codex/protocol/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md)
 
-[《App 工具返回样本与证据范围》的完整记录与原始材料](/archive/records/episodic/2026/10/27/experiments/codex-tools/response-samples.md)
+[《App 工具返回样本与证据范围》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/27/experiments/codex-tools/response-samples.md)

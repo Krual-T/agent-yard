@@ -13,8 +13,12 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/devices/songfeng.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/devices/songfeng.md
   title: 松风（重写前全文）
+- resource: "git://lifekernel/5181706388626d0fad924b62c91ae8e11690e198/wiki/infrastructure/devices-and-access.md"
+  title: "松风"
+- resource: "git://lifekernel/5181706388626d0fad924b62c91ae8e11690e198/scripts/devices/mounts.tsv"
+  title: "松风"
 ---
 
 # 松风
@@ -25,4 +29,4 @@ DATGS 和 DARPA 共用松风，项目工作区各自独立。接续开发时要�
 
 延伸阅读　[DATGS 开发与部署核对记录](/episodic/2026/12/15/datgs.md)
 
-[《松风》的完整记录和引用](/archive/records/semantic/entities/devices/songfeng.md)
+[《松风》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/devices/songfeng.md)

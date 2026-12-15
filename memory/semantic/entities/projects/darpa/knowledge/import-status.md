@@ -7,7 +7,7 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/knowledge/import-status.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/knowledge/import-status.md
   title: DARPA 交付材料导入与验收（重写前全文）
 - resource: "/episodic/2026/10/13/darpa-conversion.md"
   title: "Office 转换超时与收尾修复方案"
@@ -17,6 +17,8 @@ sources:
   title: "DARPA 材料交付契约与身份映射"
 - resource: "/semantic/entities/projects/darpa/knowledge/parsing-and-recovery.md"
   title: "DARPA 解析、失败恢复与收尾"
+- resource: "git://lifekernel/263ccb9/wiki/projects/darpa-benchmark-retrieval-model.md"
+  title: "DARPA 交付材料导入与验收"
 ---
 
 # DARPA 交付材料导入与验收
@@ -39,4 +41,4 @@ ZIP 放在公告的 `attachments/_archives/<archive_id>/`，由根目录 `archiv
 
 延伸阅读　[DARPA demo 官方来源核对](/episodic/2026/10/09/investigations/darpa/2026-10-09-demo-official-source-audit.md) · [DARPA ZIP 原件归档与交付校验](/episodic/2026/10/12/investigations/darpa/2026-10-12-archives-validation.md) · [DARPA 知识库配置、归属与材料界面](/semantic/entities/projects/darpa/knowledge/configuration-and-ui.md) · [DARPA 摘要内容质量核查](/semantic/entities/projects/darpa/knowledge/summary-quality.md)
 
-[《DARPA 交付材料导入与验收》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/knowledge/import-status.md)
+[《DARPA 交付材料导入与验收》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/knowledge/import-status.md)

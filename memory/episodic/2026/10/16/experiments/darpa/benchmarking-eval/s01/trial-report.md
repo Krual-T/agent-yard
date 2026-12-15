@@ -2,13 +2,21 @@
 type: Research Record
 title: S01 答案评审试验
 description: S01 用十份同题练习回答试验如何评价模糊需求下的初步调研。两轮试判厘清了外部技术事实、用户实际披露的信息和路线建议各自怎样评分，也验证了参考包外的合理候选可以补证后通过。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/16/experiments/darpa/benchmarking-eval/s01/trial-report.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/16/experiments/darpa/benchmarking-eval/s01/trial-report.md
   title: S01 答案评审试验（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/benchmarking-eval/s01/trial-report.md"
+  title: "S01 答案评审试验 · original-research-record"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/s01/responses.json?versionId=9b02d17b-7f9e-4299-8cd2-551642aed447"
+  title: "S01 答案评审试验 · responses.json"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/s01/trial-results.json?versionId=0822089b-48f0-42b7-ae7f-c3dd407e1a78"
+  title: "S01 答案评审试验 · trial-results.json"
+- resource: "https://www.darpa.mil/research/programs/three-dimensional-monolithic-system-on-a-chip"
+  title: "3DSoC官方页"
 ---
 
 # S01 答案评审试验
@@ -27,4 +35,4 @@ A07 推荐的 3DSoC 超出了原证据包。补读官方原文，把单片三维
 
 延伸阅读　[S01 评审样板：未知项目下的低功耗AI路线调研](/semantic/entities/projects/darpa/benchmarking-eval/s01/review-pack.md)
 
-[《S01 答案评审试验》的完整记录与原始材料](/archive/records/episodic/2026/10/16/experiments/darpa/benchmarking-eval/s01/trial-report.md)
+[《S01 答案评审试验》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/16/experiments/darpa/benchmarking-eval/s01/trial-report.md)

@@ -8,13 +8,23 @@ tags:
 - routing
 - relative-cost
 - experiment
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/cyanobacteria/experiments/router-relative-cost-v112.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/experiments/router-relative-cost-v112.md
   title: v1.1.2标签下冻结特征路由的相对代价对照（重写前全文）
+- resource: "conversation://codex/01a1ff1e-1dd5-7561-a6eb-64303290f802"
+  title: "本人要求先试相对代价监督，并询问路由训练耗时"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/classification-router-relative-cost-v112-20261122/formal/run_manifest.json"
+  title: "正式运行配方、来源版本、标签分布、开始结束时间及成功状态"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/classification-router-relative-cost-v112-20261122/formal/comparison.json"
+  title: "六次冻结头训练的双best、逐场景指标和三种子汇总"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/classification-router-relative-cost-v112-20261122/independent_audit.json"
+  title: "独立重读76680条预测，复算F1、Macro-MAE和误选数；核对配对初始化及完整轮checkpoint"
+- resource: "ssh://hhu-lab-3090-tsk/home/tsk/projects/cyanobacteria_mae/scripts/compare_frozen_router_losses.py"
+  title: "R740提交be7f8b85cf106eb043f47193535cf8cf5ca0ea66；冻结特征对照入口"
 ---
 
 # v1.1.2标签下冻结特征路由的相对代价对照
@@ -37,4 +47,4 @@ sources:
 
 延伸阅读　[20号原路由、pooled与固定三专家选择上限的冻结预测诊断](/episodic/2026/11/22/experiments/cyanobacteria/classification/routing/version-and-gain-analysis.md) · [相对代价目标的推导与相关论文](/semantic/concepts/computer-vision/expert-routing.md)
 
-[《v1.1.2标签下冻结特征路由的相对代价对照》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/experiments/router-relative-cost-v112.md)
+[《v1.1.2标签下冻结特征路由的相对代价对照》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/experiments/router-relative-cost-v112.md)

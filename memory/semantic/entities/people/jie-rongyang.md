@@ -16,8 +16,10 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/people/jie-rongyang.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/people/jie-rongyang.md
   title: 揭熔阳（重写前全文）
+- resource: "conversation://codex/01a15718-aced-79b0-81d9-c80adb134e2d"
+  title: "揭熔阳 · owner-ry-alias-20261020"
 ---
 
 # 揭熔阳
@@ -28,6 +30,6 @@ sources:
 
 遇到跨模块故障，我会把复现步骤、接口字段、状态含义、错误码和日志放在一起，指出实际返回与预期从哪一步开始分岔。涉及迁移时，可以和他逐段拆解改动、风险和验证方法。
 
-延伸阅读　[2026-W24 周报事实与飞书联系人画像归档（2026-06）](/archive/records/episodic/weeks/2026/2026-W24/facts.md)
+延伸阅读　[2026-W24 周报事实与飞书联系人画像归档（2026-06）](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/weeks/2026/2026-W24/facts.md)
 
-[《揭熔阳》的完整记录和引用](/archive/records/semantic/entities/people/jie-rongyang.md)
+[《揭熔阳》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/people/jie-rongyang.md)

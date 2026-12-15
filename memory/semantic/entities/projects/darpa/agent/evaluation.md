@@ -7,7 +7,7 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/agent/evaluation.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/agent/evaluation.md
   title: DARPA Agent 评测与 Langfuse 平台（重写前全文）
 - resource: "/episodic/2026/10/17/investigations/darpa/benchmarking-eval/evaluation-ui-prototype-20261017.md"
   title: "DARPA 评测管理界面原型"
@@ -37,6 +37,40 @@ sources:
   title: "Benchmarking 专项评测：数据、执行、判分与页面设计"
 - resource: "/semantic/entities/projects/darpa/benchmarking-eval/s01/review-pack.md"
   title: "S01 评审样板：未知项目下的低功耗AI路线调研"
+- resource: "https://langfuse.com/docs/evaluation/overview"
+  title: "DARPA Agent 评测与 Langfuse 平台 · langfuse-evaluation-docs"
+- resource: "https://langfuse.com/docs/evaluation/scores/score-analytics"
+  title: "DARPA Agent 评测与 Langfuse 平台 · langfuse-score-analytics-docs"
+- resource: "conversation://codex/01a1582a-83dc-7783-bc07-fa26a73bc02a"
+  title: "DARPA Agent 评测与 Langfuse 平台 · owner-evaluation-optimization-20261020"
+- resource: "conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1"
+  title: "DARPA Agent 评测与 Langfuse 平台 · owner-quality-reflection-20261018"
+- resource: "conversation://codex/01a14a33-53dc-7de2-9c15-6c0d2546252a"
+  title: "DARPA Agent 评测与 Langfuse 平台 · owner-evaluation-ui-20261017"
+- resource: "conversation://codex/01a14418-2416-7782-a6a4-892e2d16f264"
+  title: "DARPA Agent 评测与 Langfuse 平台 · owner-live-benchmark-corpus-20261016"
+- resource: "conversation://codex/01a1427e-484f-72d2-b1f5-8377ee18391e"
+  title: "DARPA Agent 评测与 Langfuse 平台 · owner-benchmark-metric-boundaries-20261016"
+- resource: "conversation://lifekernel/2026-10-16-benchmarking-first-principles"
+  title: "DARPA Agent 评测与 Langfuse 平台 · owner-first-principles-benchmark-20261016"
+- resource: "git://lifekernel/263ccb9/wiki/projects/darpa-dev-environment.md"
+  title: "DARPA Agent 评测与 Langfuse 平台"
+- resource: "http://182.92.185.42:2222/project/cmv87gdy80006o907l68nt5j7/dashboards/cmvhjkbm90005ml30d3wymm7p?dateRange=1792108800000-1792281600000"
+  title: "评测基准概览"
+- resource: "http://182.92.185.42:2222/project/cmv87gdy80006o907l68nt5j7/experiments?dateRange=90d&viewId=cmvhkgy1t000fml309j0tmltq"
+  title: "实验结果"
+- resource: "http://182.92.185.42:2222/project/cmv87gdy80006o907l68nt5j7/traces/c2fef7bf160249aab379aa1209c1e2f4?observation=b379aa1209c1e2f4"
+  title: "对应收卷 observation"
+- resource: "http://182.92.185.42:2222/project/cmv87gdy80006o907l68nt5j7/experiments/results?baseline=70fa1501-fbc0-4e87-a22c-21710f8bba68%3A1&c=10add42c-d8c8-472b-a82a-6c6f278c216b%3A1"
+  title: "逐题比较"
+- resource: "http://182.92.185.42:2222/project/cmv87gdy80006o907l68nt5j7"
+  title: "DARPA 项目"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/s01/review-v2-20261016.json?versionId=fc7d9e2d-5b0c-426c-aca6-d33b413a9d02"
+  title: "v2追加评审"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/discovery-scenarios.json?versionId=cab524be-cb41-4a2d-9751-8a891fe74218"
+  title: "6 个模糊需求主场景"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/case-format.example.json?versionId=dedd8351-5393-4e4b-95c8-528e10c8df49"
+  title: "S01 结构示例"
 ---
 
 # DARPA Agent 评测与 Langfuse 平台
@@ -55,4 +89,4 @@ sources:
 
 延伸阅读　[Benchmarking 正式题集发布与验收](/episodic/2026/10/16/investigations/darpa/benchmarking-eval/release-20261016.md) · [Benchmarking 评测系统实施记录](/episodic/2026/10/16/investigations/darpa/benchmarking-eval/implementation-20261016.md) · [Benchmarking 评测体系：概念、数据与管理需求](/semantic/entities/projects/darpa/benchmarking-eval/evaluation-blueprint-20261016.md) · [Benchmarking 评测：任务定义、参考答案与公开基准对照](/semantic/concepts/agents/evaluation-benchmarks.md)
 
-[《DARPA Agent 评测与 Langfuse 平台》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/agent/evaluation.md)
+[《DARPA Agent 评测与 Langfuse 平台》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/agent/evaluation.md)

@@ -2,13 +2,17 @@
 type: Research Record
 title: 三段真实对话的内容组织与表达审阅
 description: 少坤指出 benchmarking 回复的标题和组织不够专业。我审阅三个真实会话的四份答复后，将专业语气、请求遵循、信息层次和证据呈现纳入评测草案。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/14/reviews/darpa/benchmarking-eval/presentation-review-20261014.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/14/reviews/darpa/benchmarking-eval/presentation-review-20261014.md
   title: 三段真实对话的内容组织与表达审阅（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/benchmarking-eval/presentation-review-20261014.md"
+  title: "三段真实对话的内容组织与表达审阅 · original-research-record"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/presentation-cases.json?versionId=99ec8819-e37e-4ede-9757-23f442c10d7c"
+  title: "三段真实对话的内容组织与表达审阅 · presentation-cases.json"
 ---
 
 # 三段真实对话的内容组织与表达审阅
@@ -23,4 +27,4 @@ sources:
 
 延伸阅读　[Benchmarking 内容组织与表达评审](/semantic/concepts/writing/research-presentation-rubric.md) · [DARPA 真实材料 demo](/episodic/2026/10/09/investigations/darpa/2026-10-09-real-material-demo.md)
 
-[《三段真实对话的内容组织与表达审阅》的完整记录与原始材料](/archive/records/episodic/2026/10/14/reviews/darpa/benchmarking-eval/presentation-review-20261014.md)
+[《三段真实对话的内容组织与表达审阅》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/14/reviews/darpa/benchmarking-eval/presentation-review-20261014.md)

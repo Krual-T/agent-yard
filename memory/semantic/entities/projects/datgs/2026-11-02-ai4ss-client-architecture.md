@@ -8,13 +8,33 @@ tags:
 - frontend
 - architecture
 - components
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/2026-11-02-ai4ss-client-architecture.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/2026-11-02-ai4ss-client-architecture.md
   title: AI4SS 前端结构、重复实现与组件边界分析（重写前全文）
+- resource: "conversation://codex/01a19c40-083d-78b3-a1d2-2e9eaf1f76fe"
+  title: "要求分析AI4SS结构与必要协议差异；11月3日明确沿用Page和既有开发习惯、原TypeScript版本及现有界面，通过复用、v2升级或原地兼容收敛"
+- resource: "git://datgs-frontend/9b9caa41e20ea133c1d43d2d5eed540e8384160c"
+  title: "Fayu开发机共享检出的已提交源码，本轮分析基线"
+- resource: "git://datgs-frontend/77aec74536bd3a6bf8bc8d2bdea6d3ebe9120618"
+  title: "首个AI4SS提交df4f1ffc的前一版本，package.json明确声明TypeScript 4.4.4"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1339"
+  title: "11月3日按Page与组件模式整理AI4SS并共享HTTP及SSE，包含完整验证和基线问题说明"
+- resource: "git://datgs-frontend/8a9d12f25d4d293c2ba7d1d583d39f2bf32ee55f"
+  title: "10月30日动画提交将package.json及yarn.lock中TypeScript从4.4.4改为4.9.5"
+- resource: "git://datgs-frontend/4380d40e42cee4fcc85b616b9770e13fdc9d0541"
+  title: "10月29日将迁入时升级的TypeScript恢复至4.4.4并适配依赖"
+- resource: "git://darpa_fullstack/f7f211ef8a2db8fb0342e98b4724b9a7d1286e23"
+  title: "对照DARPA的AgentChatPage、useChatWorkspace与WorkspacePanel"
+- resource: "https://react.dev/learn/reusing-logic-with-custom-hooks"
+  title: "React官方关于Hook逻辑复用与独立状态实例的说明"
+- resource: "https://martinfowler.com/eaaDev/SeparatedPresentation.html"
+  title: "展示逻辑与领域逻辑分离及依赖方向"
+- resource: "https://html.spec.whatwg.org/multipage/server-sent-events.html#parsing-an-event-stream"
+  title: "WHATWG定义SSE分帧规则，业务事件载荷在其上解释"
 ---
 
 # AI4SS 前端结构、重复实现与组件边界分析
@@ -37,4 +57,4 @@ sources:
 
 延伸阅读　[AI4SS 与共享对话能力的目标目录及迁移清单](/semantic/entities/projects/datgs/2026-11-03-ai4ss-target-structure.md) · [用户已确认的共享范围、DARPA独立维护和既有客户行为要求](/semantic/entities/projects/datgs/frontend-architecture-and-variants.md)
 
-[《AI4SS 前端结构、重复实现与组件边界分析》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/2026-11-02-ai4ss-client-architecture.md)
+[《AI4SS 前端结构、重复实现与组件边界分析》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/2026-11-02-ai4ss-client-architecture.md)

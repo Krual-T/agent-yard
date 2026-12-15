@@ -6,12 +6,12 @@ tags:
 - personal-reflection
 - weekly-review
 - daily-review
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/24/days/daily-weekly-catch-up.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/24/days/daily-weekly-catch-up.md
   title: 截至11月24日的日周合看：最近做了什么，哪几道坎反复出现（重写前全文）
 - resource: "/episodic/2026/10/18/personal-review.md"
   title: "2026-10-18 周复盘：收获很多，仍然累，但压力在减轻"
@@ -75,6 +75,30 @@ sources:
   title: "185张五级分割的三组损失与日期留出验证"
 - resource: "/semantic/methods/independent-judgment.md"
   title: "提问前判断记录"
+- resource: "conversation://codex/01a20e3f-ad50-7572-95e3-beb7cb3db107"
+  title: "合并未复盘的日期和周次，回看时间线、隐含卡点、经验帖与人际交流"
+- resource: "s3://lifekernel/data/daily_log/2026/10/23/review/brief.md?versionId=362ae568-a95e-489d-acb0-108dce10f9ee"
+  title: "当日提要"
+- resource: "s3://lifekernel/data/daily_log/2026/10/25/review/brief.md?versionId=4e6dd2d1-384e-4522-ba1e-143432f82820"
+  title: "25日提要"
+- resource: "s3://lifekernel/data/daily_log/2026/10/27/review/brief.md?versionId=ffb87c61-002b-4eb4-84ca-ddd5e6243e0a"
+  title: "27日使用路径"
+- resource: "s3://lifekernel/data/daily_log/2026/10/28/review/brief.md?versionId=2b36359c-c35b-493f-95ae-82c80327988f"
+  title: "28日提要"
+- resource: "https://news.ycombinator.com/item?id=16453227"
+  title: "Hacker News 的任务切换讨论"
+- resource: "https://adg.csdn.net/69523db45b9f5f31781b40d3.html"
+  title: "周远哲在 CSDN 的竞赛复盘"
+- resource: "https://forums.fast.ai/t/how-to-split-data-at-patient-level-instead-of-image-level/80650"
+  title: "fast.ai 论坛作者"
+- resource: "https://zhuanlan.zhihu.com/p/2081480455786860890"
+  title: "知乎刊载的孙宽访谈"
+- resource: "https://www.geekpark.net/news/370150"
+  title: "极客公园原访谈的最后一节"
+- resource: "https://workplace.stackexchange.com/questions/151154/about-knowledge-transfer-issue/151164"
+  title: "工程师交接自述"
+- resource: "https://interpersonal.stackexchange.com/questions/637/how-to-tell-when-a-friend-wants-advice-regarding-their-complaint/640"
+  title: "Interpersonal Skills 上一位答主"
 ---
 
 # 截至11月24日的日周合看：最近做了什么，哪几道坎反复出现
@@ -99,4 +123,4 @@ W40至W47都缺正式周稿，W45聊过，W46有准备稿。10月18日另做过�
 
 延伸阅读　[蓝藻标注工作台上线与分类复核历史（11月13—22日）](/episodic/2026/11/13/cyanobacteria-workspace-20261113-22.md) · [AI4SS 原文入库缺少检索投影的恢复记录](/episodic/2026/11/24/ai4ss-index.md) · [person-reid 行人重识别项目](/semantic/entities/projects/person-reid.md) · [2026-11-24 复盘准备：明确评价取舍，接手知识构建](/episodic/2026/11/24/days/review.md)
 
-[《截至11月24日的日周合看：最近做了什么，哪几道坎反复出现》的完整记录与原始材料](/archive/records/episodic/2026/11/24/days/daily-weekly-catch-up.md)
+[《截至11月24日的日周合看：最近做了什么，哪几道坎反复出现》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/24/days/daily-weekly-catch-up.md)

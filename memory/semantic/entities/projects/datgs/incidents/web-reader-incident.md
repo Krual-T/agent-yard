@@ -14,8 +14,10 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/incidents/web-reader-incident.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/incidents/web-reader-incident.md
   title: DATGS prod 网页读取故障排查（重写前全文）
+- resource: "https://datgsdev.com/chat/agent_chat?id=90e26e28-f59c-4b1c-b2d5-0ded868dc4f3"
+  title: "DATGS prod 网页读取故障排查 · datgs-agent-chat-incident"
 ---
 
 # DATGS prod 网页读取故障排查
@@ -28,4 +30,4 @@ sources:
 
 当时 Jina → Tavily 兜底只用于搜索，`web_reader` 和 `write_v6_web_reader` 都只走 Jina。现成的 Tavily `/extract` 探针从同一天津网页取到约 2.5 万字符，可用于逐 URL 兜底。成功应要求正文非空且可读，避免将 2xx 空正文缓存 24 小时，并让顶层状态、成功数及逐页结果一致。此次实际故障是请求错误，未产生该 URL 的失败缓存，正文兜底尚未实施。
 
-[《DATGS prod 网页读取故障排查》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/incidents/web-reader-incident.md)
+[《DATGS prod 网页读取故障排查》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/incidents/web-reader-incident.md)

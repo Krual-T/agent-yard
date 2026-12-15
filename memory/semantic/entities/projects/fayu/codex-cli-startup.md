@@ -11,7 +11,7 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/fayu/codex-cli-startup.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/fayu/codex-cli-startup.md
   title: Fayu 开发机 Codex CLI 慢启动诊断（重写前全文）
 ---
 
@@ -27,4 +27,4 @@ sources:
 
 若每次启动都慢，先比较连续两次 TUI 就绪时间，再结合 WAL、日志条数、`freelist_count` 和进程 I/O 判断是否反复清理。需要回收磁盘空间时，可在没有活跃任务并完成备份后单独压缩或重建日志库。
 
-[《Fayu 开发机 Codex CLI 慢启动诊断》的完整记录和引用](/archive/records/semantic/entities/projects/fayu/codex-cli-startup.md)
+[《Fayu 开发机 Codex CLI 慢启动诊断》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/fayu/codex-cli-startup.md)

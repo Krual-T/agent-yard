@@ -2,13 +2,15 @@
 type: Research Record
 title: DARPA 评测管理界面原型
 description: DARPA 评测管理原型把默认入口改为评测结果，让使用者从具体成绩追到回答、评分依据和逐题变化。少坤认可改造方向后要求开始实施，正式界面随后合入开发机 develop。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/17/investigations/darpa/benchmarking-eval/evaluation-ui-prototype-20261017.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/17/investigations/darpa/benchmarking-eval/evaluation-ui-prototype-20261017.md
   title: DARPA 评测管理界面原型（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/benchmarking-eval/evaluation-ui-prototype-20261017.md"
+  title: "DARPA 评测管理界面原型 · original-research-record"
 ---
 
 # DARPA 评测管理界面原型
@@ -31,4 +33,4 @@ sources:
 
 延伸阅读　[DARPA 评测管理界面实施记录](/episodic/2026/10/17/investigations/darpa/benchmarking-eval/evaluation-ui-implementation-20261017.md) · [Benchmarking 正式题集发布与验收](/episodic/2026/10/16/investigations/darpa/benchmarking-eval/release-20261016.md) · [路线建议评分规则 v2](/semantic/entities/projects/darpa/benchmarking-eval/route-advice-metrics-draft-20261016.md)
 
-[《DARPA 评测管理界面原型》的完整记录与原始材料](/archive/records/episodic/2026/10/17/investigations/darpa/benchmarking-eval/evaluation-ui-prototype-20261017.md)
+[《DARPA 评测管理界面原型》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/17/investigations/darpa/benchmarking-eval/evaluation-ui-prototype-20261017.md)

@@ -6,15 +6,73 @@ tags:
 - datgs
 - knowledge-base
 - wiki-curation
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md
   title: DATGS 知识库 v2：11月6日交付与后续部署故障（重写前全文）
 - resource: "/semantic/entities/projects/datgs/knowledge-base-v2.md"
   title: "DATGS 知识库 v2"
+- resource: "conversation://codex/01a1b17b-8d7a-7f33-81dd-50e15f4f0ec6"
+  title: "本人说明原本就应使用云端ES，先前双方沟通未清楚"
+- resource: "conversation://codex/01a1b649-1004-7520-8f38-c0961c63fe9b"
+  title: "本人授权合入PR998与1001，核验流水线239和240及共享数据库迁移缺失"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1017"
+  title: "五字段Wiki检索、生成引用容量与配置更新修复，核验已普通合并develop"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1393"
+  title: "未加载分页中的Wiki链接定位，核验已普通合并develop"
+- resource: "https://applink.feishu.cn/client/chat/open?openChatId=oc_026bd1bb129658d27e4eb811b12132a8&position=4962"
+  title: "潘孝权私聊反馈ENV部署失败并怀疑分支未合"
+- resource: "https://applink.feishu.cn/client/chat/open?openChatId=oc_41807918f466da9fb1969f0f54bd2019&position=12124"
+  title: "陈泽在箴研与知识库开发小组反馈ES认证配置与部署失败"
+- resource: "git://lifekernel/aaf5d82758f4107231015e9a6c40104963a0b322/wiki/projects/datgs/knowledge-base-v2.md"
+  title: "DATGS 知识库 v2：11月6日交付与后续部署故障 · original-knowledge-v2-record"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/992"
+  title: "后端 PR 992"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1366"
+  title: "前端 PR 1366"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/998"
+  title: "DATGS 知识库 v2：11月6日交付与后续部署故障 · PR 998"
+- resource: "https://www.elastic.co/docs/troubleshoot/elasticsearch/red-yellow-cluster-status"
+  title: "Elastic官方排障说明"
+- resource: "https://help.aliyun.com/zh/es/user-guide/configure-a-public-or-private-network-access-whitelist"
+  title: "阿里云白名单配置说明"
+- resource: "https://docs.pydantic.dev/latest/concepts/pydantic_settings/#dotenv-env-support"
+  title: "Pydantic 配置文档"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1001"
+  title: "1001：DARPA分层Wiki生成器"
+- resource: "http://localhost:5000/login?redirect=%2Fai4ss"
+  title: "DATGS 知识库 v2：11月6日交付与后续部署故障 · AI4SS"
+- resource: "conversation://codex/01a1c135-210d-77e3-be0a-9ea29a1da225"
+  title: "询问是否需要为 LifeKernel Wiki 增加向量与混合检索"
+- resource: "https://www.sqlite.org/fts5.html#the_bm25_function"
+  title: "DATGS 知识库 v2：11月6日交付与后续部署故障 · sqlite-fts5-bm25"
+- resource: "https://www.elastic.co/docs/reference/elasticsearch/rest-apis/reciprocal-rank-fusion"
+  title: "DATGS 知识库 v2：11月6日交付与后续部署故障 · reciprocal-rank-fusion"
+- resource: "git://lifekernel/32ac1ec8d92aa26c1920be5eda7b0c2e21ee7204/.agents/skills/memory-pack/using-wiki/SKILL.md"
+  title: "DATGS 知识库 v2：11月6日交付与后续部署故障 · wiki-policy"
+- resource: "git://lifekernel/32ac1ec8d92aa26c1920be5eda7b0c2e21ee7204/.agents/skills/memory-pack/using-wiki/SKILL.md#查"
+  title: "DATGS 知识库 v2：11月6日交付与后续部署故障 · retrieval-contract"
+- resource: "git://lifekernel/32ac1ec8d92aa26c1920be5eda7b0c2e21ee7204/projects/okf-retrieval/src/okf_retrieval/core.py"
+  title: "DATGS 知识库 v2：11月6日交付与后续部署故障 · retrieval-runtime"
+- resource: "git://lifekernel/32ac1ec8d92aa26c1920be5eda7b0c2e21ee7204/.agents/skills/memory-pack/using-wiki/scripts/wiki_sync_hook.py"
+  title: "DATGS 知识库 v2：11月6日交付与后续部署故障 · wiki-sync-hook"
+- resource: "conversation://codex/01a152a8-efcb-76e1-8df7-2dfe2ef8335d"
+  title: "DATGS 知识库 v2：11月6日交付与后续部署故障 · wiki-sync-hook-request"
+- resource: "git://lifekernel/32ac1ec8d92aa26c1920be5eda7b0c2e21ee7204/projects/okf-retrieval/tests/test_core.py"
+  title: "DATGS 知识库 v2：11月6日交付与后续部署故障 · retrieval-tests"
+- resource: "git://lifekernel/32ac1ec8d92aa26c1920be5eda7b0c2e21ee7204/projects/okf-retrieval/tests/test_cli.py"
+  title: "DATGS 知识库 v2：11月6日交付与后续部署故障 · retrieval-cli-tests"
+- resource: "https://github.com/VectifyAI/OpenKB/tree/ff54396e575ee6feb0113b631a34caa082b441cc"
+  title: "DATGS 知识库 v2：11月6日交付与后续部署故障 · openkb-source-review"
+- resource: "https://github.com/VectifyAI/PageIndex/tree/5189cf28928a2fad903eff7315b2df4f102074ad"
+  title: "DATGS 知识库 v2：11月6日交付与后续部署故障 · pageindex-source-review"
+- resource: "https://github.com/VectifyAI/PageIndex-OSS-Benchmark/tree/ad4c0b92970a6f4801f09ff2e647389e8f5874fa"
+  title: "DATGS 知识库 v2：11月6日交付与后续部署故障 · pageindex-oss-benchmark"
+- resource: "conversation://codex/01a123bf-da2c-70c0-9311-deeeea6fe3b7"
+  title: "本人要求"
 ---
 
 # DATGS 知识库 v2：11月6日交付与后续部署故障
@@ -37,6 +95,6 @@ sources:
 
 [对话《少坤说明原本就应使用云端ES，先前双方沟通未清楚》](conversation://codex/01a1b17b-8d7a-7f33-81dd-50e15f4f0ec6) · [对话《少坤授权合入PR998与1001，核验流水线239和240及共享数据库迁移缺失》](conversation://codex/01a1b649-1004-7520-8f38-c0961c63fe9b)
 
-延伸阅读　[DATGS 知识库 v2 与 DARPA 的能力审阅（2026-11-09）](/episodic/2026/11/09/reviews/datgs/2026-11-09-knowledge-base-darpa-review.md) · [DATGS Wiki 的生成链路、并发与冲突](/semantic/entities/projects/datgs/knowledge-base-v2/wiki-generation-and-concurrency.md) · [LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki](/archive/records/semantic/entities/projects/lifekernel/wiki-retrieval-runtime.md) · [AI4SS 对话、搜索与运行问题](/semantic/entities/projects/datgs/ai4ss/ui/conversation-and-search.md)
+延伸阅读　[DATGS 知识库 v2 与 DARPA 的能力审阅（2026-11-09）](/episodic/2026/11/09/reviews/datgs/2026-11-09-knowledge-base-darpa-review.md) · [DATGS Wiki 的生成链路、并发与冲突](/semantic/entities/projects/datgs/knowledge-base-v2/wiki-generation-and-concurrency.md) · [LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/wiki-retrieval-runtime.md) · [AI4SS 对话、搜索与运行问题](/semantic/entities/projects/datgs/ai4ss/ui/conversation-and-search.md)
 
-[《DATGS 知识库 v2：11月6日交付与后续部署故障》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md)
+[《DATGS 知识库 v2：11月6日交付与后续部署故障》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/knowledge-base-v2/implementation-2026-11-06.md)

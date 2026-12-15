@@ -13,8 +13,26 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/nanwang/research-agent-responsibilities.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/nanwang/research-agent-responsibilities.md
   title: 南网研究智能体专业职责重构（重写前全文）
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/958"
+  title: "南网研究智能体专业职责重构"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/954"
+  title: "南网研究智能体专业职责重构"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/951"
+  title: "南网研究智能体专业职责重构"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/949"
+  title: "南网研究智能体专业职责重构"
+- resource: "conversation://codex/01a18cb1-551c-71e3-b2f3-72e8c5bd972b"
+  title: "南网研究智能体专业职责重构"
+- resource: "http://39.107.193.134:4536/nwdec/chat/policy_research?id=e6059cf1-ff6e-4327-b438-685d581df02b"
+  title: "南网研究智能体专业职责重构 · `e6059cf1-ff6e-4327-b438-685d581df02b`"
+- resource: "http://39.107.193.134:4536/nwdec/chat/policy_research?id=309c5f5e-51d9-4960-ba8c-41075b375589"
+  title: "南网研究智能体专业职责重构 · `309c5f5e-51d9-4960-ba8c-41075b375589`"
+- resource: "http://39.107.193.134:4536/nwdec/chat/policy_research?id=42bc3ae9-b60a-49fc-9d18-4a15d35630c5"
+  title: "南网研究智能体专业职责重构 · `42bc3ae9-b60a-49fc-9d18-4a15d35630c5`"
+- resource: "http://39.107.193.134:4536/nwdec/chat/policy_research?id=6c3a5836-731f-4731-868f-ebb46b851664"
+  title: "南网研究智能体专业职责重构 · `6c3a5836-731f-4731-868f-ebb46b851664`"
 ---
 
 # 南网研究智能体专业职责重构
@@ -35,4 +53,4 @@ PR #958（`7f984e34`）只将政研和调查主笔切到 `deepseek-v4-pro`，输
 
 延伸阅读　[DATGS 南网独立开发环境](/semantic/entities/projects/datgs/nanwang/worktree.md)
 
-[《南网研究智能体专业职责重构》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/nanwang/research-agent-responsibilities.md)
+[《南网研究智能体专业职责重构》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/nanwang/research-agent-responsibilities.md)

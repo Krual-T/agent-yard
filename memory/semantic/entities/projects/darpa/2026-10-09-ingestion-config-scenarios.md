@@ -2,13 +2,15 @@
 type: Research Record
 title: DARPA 导入配置、解析风险与前端场景梳理
 description: DARPA 导入排查应沿原件、解析正文、图片、分段、索引和摘要逐步定位，尤其要分清任务执行成功、正文可检索和内容准确。开发分支后来补齐了诊断、历史处理记录、资源对照和范围检索，图片失败隔离、可靠原页码及并发竞争仍未解决。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/2026-10-09-ingestion-config-scenarios.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/2026-10-09-ingestion-config-scenarios.md
   title: DARPA 导入配置、解析风险与前端场景梳理（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-10-09-ingestion-config-scenarios.md"
+  title: "DARPA 导入配置、解析风险与前端场景梳理 · original-research-record"
 ---
 
 # DARPA 导入配置、解析风险与前端场景梳理
@@ -33,4 +35,4 @@ CLI 串行处理文档，失败后继续下一份，续跑跳过已完成材料�
 
 延伸阅读　[DARPA 知识库材料检查界面](/semantic/entities/projects/darpa/2026-10-09-knowledge-inspection-ui.md) · [DARPA 知识库配置说明与决定记录](/semantic/entities/projects/darpa/2026-10-08-knowledge-base-config-decisions.md)
 
-[《DARPA 导入配置、解析风险与前端场景梳理》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/2026-10-09-ingestion-config-scenarios.md)
+[《DARPA 导入配置、解析风险与前端场景梳理》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/2026-10-09-ingestion-config-scenarios.md)

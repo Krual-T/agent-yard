@@ -11,7 +11,7 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/company-dashboard.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/company-dashboard.md
   title: Fayu Service Hub（重写前全文）
 - resource: "/semantic/entities/you.md"
   title: "汤少坤"
@@ -19,6 +19,56 @@ sources:
   title: "提问前判断记录"
 - resource: "/semantic/entities/projects/fayu-service-hub-inventory.md"
   title: "法雨设备与服务盘点"
+- resource: "conversation://codex/01a1c374-94fd-7fe0-811c-4c499b19150c"
+  title: "公司看板开发、合并部署、公司名称与真实资产纠正；端口确认及多客户前端在同环境共享后端的需求"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub"
+  title: "Fayu Service Hub私有代码库"
+- resource: "conversation://codex/01a1c861-f30a-7cc2-9708-c15354271628"
+  title: "要求每条先确认再插入；将首条人工信源location改为开发机IP后，明确确认插入"
+- resource: "ssh://fayu-dev-tsk/home/tsk/projects/company-dashboard/var/backups/20261111-110639-catalog-reset/reset-report.json"
+  title: "备份与目录清理报告；含清理前后计数、数据库校验与正式 HTTPS API 空目录验证"
+- resource: "ssh://fayu-dev-tsk/home/tsk/projects/company-dashboard/backend/company_dashboard/domain/runtime.py"
+  title: "只读核对 main 的运行数据模型与 probes.py 采集实现，确认 DATGS 指标、HTTP 及数据库字段"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/10"
+  title: "本人确认开始修改后完成新版目录实现，随后授权合并部署；41项测试及正式HTTPS验证通过"
+- resource: "ssh://fayu-dev-tsk/home/tsk/projects/company-dashboard/var/backups/20261111-200930-catalog-model/deployment-report.json"
+  title: "PR10快进合入main并部署88ef7a2；迁移保留账号与审计，12张业务表为空"
+- resource: "https://backstage.io/docs/features/software-catalog/"
+  title: "Backstage服务目录"
+- resource: "https://www.forrester.com/blogs/cmdb-is-dead-long-live-the-it-management-graph/"
+  title: "Forrester术语说明"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/4"
+  title: "Fayu Service Hub · PR #4"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/5"
+  title: "Fayu Service Hub · PR #5"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/6"
+  title: "Fayu Service Hub · PR #6"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/7"
+  title: "Fayu Service Hub · PR #7"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/8"
+  title: "Fayu Service Hub · PR #8"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/9"
+  title: "Fayu Service Hub · PR #9"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/fayu-service-hub/change/11"
+  title: "Fayu Service Hub · PR #11"
+- resource: "https://182.92.185.42:7006/"
+  title: "Fayu Service Hub · HTTPS 7006"
+- resource: "https://backstage.io/docs/features/software-catalog/system-model/"
+  title: "Backstage系统模型"
+- resource: "https://www.nngroup.com/articles/progressive-disclosure/"
+  title: "渐进披露"
+- resource: "https://eclipse.dev/elk/reference/algorithms/org-eclipse-elk-layered.html"
+  title: "Fayu Service Hub · ELK Layered"
+- resource: "https://reactflow.dev/learn/layouting/layouting"
+  title: "React Flow布局说明"
+- resource: "https://backstage.io/docs/features/software-catalog/well-known-relations/"
+  title: "关系定义"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1033"
+  title: "Fayu Service Hub · PR #1033"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1034"
+  title: "Fayu Service Hub · PR #1034"
+- resource: "https://github.com/taskiq-python/taskiq-redis/pull/142"
+  title: "上游PR #142"
 ---
 
 # Fayu Service Hub
@@ -43,4 +93,4 @@ sources:
 
 延伸阅读　[Fayu Service Hub 的多环境、客户前端与配置管理调研](/semantic/entities/projects/fayu/service-hub/fayu-service-hub-product-ui/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md) · [DATGS 20 份客户配置的差异与整理建议](/semantic/entities/projects/datgs/2026-10-26-customer-configuration/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md) · [应少坤要求，对照 Backstage、NetBox、GitLab 和 iTop 的实际模型及来源规则](/semantic/entities/projects/fayu/service-hub/fayu-service-hub-data-model/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md) · [设备与访问](/semantic/entities/infrastructure/devices-and-access.md)
 
-[《Fayu Service Hub》的完整记录和引用](/archive/records/semantic/entities/projects/company-dashboard.md)
+[《Fayu Service Hub》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/company-dashboard.md)

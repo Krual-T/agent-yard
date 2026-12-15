@@ -2,13 +2,15 @@
 type: Research Record
 title: DARPA Taskiq 并行接入实验
 description: Taskiq 从隔离实验发展到全面接管实现，10 月 15 日合入开发机 `develop`。十并发试验暴露的取消和超时缺陷已修复，正式服务仍运行 Celery，实际切换另待少坤确认。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/12/investigations/darpa/2026-10-12-taskiq-peer-integration.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/12/investigations/darpa/2026-10-12-taskiq-peer-integration.md
   title: DARPA Taskiq 并行接入实验（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-10-12-taskiq-peer-integration.md"
+  title: "DARPA Taskiq 并行接入实验 · original-research-record"
 ---
 
 # DARPA Taskiq 并行接入实验
@@ -31,4 +33,4 @@ sources:
 
 15 日合并提交 `6192e5b`，状态说明 `0f0ae10`，增量验证 398 项通过。代码未推送或部署，业务和维护 worker 默认并发分别为 5 和 2。少坤要求实际切换前再确认，届时须暂停生产者和 beat、检查并排空 Celery、停止旧消费者，再启动 Taskiq 并核对知识库和附件。旧消息未排空时保留队列。
 
-[《DARPA Taskiq 并行接入实验》的完整记录与原始材料](/archive/records/episodic/2026/10/12/investigations/darpa/2026-10-12-taskiq-peer-integration.md)
+[《DARPA Taskiq 并行接入实验》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/12/investigations/darpa/2026-10-12-taskiq-peer-integration.md)

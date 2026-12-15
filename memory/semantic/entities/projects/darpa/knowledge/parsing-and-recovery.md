@@ -7,14 +7,16 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/knowledge/parsing-and-recovery.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/knowledge/parsing-and-recovery.md
   title: DARPA 解析、失败恢复与收尾（重写前全文）
 - resource: "/semantic/entities/projects/darpa/2026-10-13-knowledge-content-safety.md"
   title: "知识库模型内容审核选项"
-- resource: "/episodic/2026/10/13/darpa-import.md"
+- resource: "/episodic/2026/10/13/investigations/darpa/2026-10-13-concurrency-retry-and-failure-diagnosis.md"
   title: "DARPA 导入进度与失败分类"
 - resource: "/semantic/entities/projects/darpa/task-queue.md"
   title: "DARPA 后台任务与 Taskiq 切换"
+- resource: "git://lifekernel/263ccb9/wiki/projects/darpa-benchmark-retrieval-model.md"
+  title: "DARPA 解析、失败恢复与收尾"
 ---
 
 # DARPA 解析、失败恢复与收尾
@@ -35,6 +37,6 @@ sources:
 
 延伸阅读　[Office 转换超时与收尾修复方案](/episodic/2026/10/13/darpa-conversion.md) · [DARPA 入库后失败恢复与重复写入](/episodic/2026/10/13/investigations/darpa/2026-10-13-resume-idempotency-fix.md) · [DARPA 交付材料导入与验收](/semantic/entities/projects/darpa/knowledge/import-status.md) · [DARPA 文档解析与批次故障恢复](/episodic/2026/10/12/darpa-parsing.md)
 
-[《DARPA 解析、失败恢复与收尾》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/knowledge/parsing-and-recovery.md)
+[《DARPA 解析、失败恢复与收尾》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/knowledge/parsing-and-recovery.md)
 
 [从解析、检索和 Wiki 生成结果判断该重试哪一步](/semantic/methods/ingestion-recovery.md)

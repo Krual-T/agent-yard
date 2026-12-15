@@ -7,8 +7,34 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/cyanobacteria/experiments/classification-v111-losses.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/experiments/classification-v111-losses.md
   title: 蓝藻分类 v1.1.1：八项有序损失与 CORAL 诊断（重写前全文）
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/curation-20261123/inventory-manifest.json?versionId=48422f85-4021-4e9f-accb-29b4ad85f880"
+  title: "11月23日两机正式验证报告与逐轮CSV轮数"
+- resource: "git://lifekernel/b0ee6b84/wiki/projects/cyanobacteria/classification-severity-training.md"
+  title: "整理前的完整记录与原始来源"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/curation-20261123/evidence/tmp/cyanobacteria/v111-loss-comparison-20261121-1041/loss-curves.png?versionId=5fd59a09-8727-4c05-bc4c-0f2c07e464a3"
+  title: "蓝藻分类 v1.1.1：八项有序损失与 CORAL 诊断 · PNG"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/curation-20261123/evidence/tmp/cyanobacteria/v111-loss-comparison-20261121-1041/loss-curves.svg?versionId=927f7bb5-3526-49e2-90f8-9220e476dc5c"
+  title: "蓝藻分类 v1.1.1：八项有序损失与 CORAL 诊断 · SVG"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/curation-20261123/evidence/tmp/cyanobacteria/v111-loss-comparison-20261121-1041/same_epoch_metrics.csv?versionId=1622cc5b-0b67-4c9e-bf45-10c90c196562"
+  title: "蓝藻分类 v1.1.1：八项有序损失与 CORAL 诊断 · CSV"
+- resource: "https://github.com/Raschka-research-group/coral-pytorch/blob/main/coral_pytorch/layers.py"
+  title: "作者CoralLayer"
+- resource: "https://github.com/Raschka-research-group/coral-pytorch/blob/main/coral_pytorch/losses.py"
+  title: "四阈值损失"
+- resource: "https://github.com/Raschka-research-group/coral-pytorch/blob/main/coral_pytorch/dataset.py"
+  title: "原生计数"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/curation-20261123/evidence/tmp/cyanobacteria/coral-threshold-diagnosis-20261121/coral-threshold-diagnosis.png?versionId=764cb27e-6940-4dba-9227-e2ef8373dd3c"
+  title: "诊断图PNG"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/curation-20261123/evidence/tmp/cyanobacteria/coral-threshold-diagnosis-20261121/coral-threshold-diagnosis.svg?versionId=7169c562-75e5-43ba-a64f-e823339b49d8"
+  title: "蓝藻分类 v1.1.1：八项有序损失与 CORAL 诊断 · SVG"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/curation-20261123/evidence/tmp/cyanobacteria/coral-threshold-lr-first-four-20261121-1132/first-four-curves.png?versionId=4da6da5d-79ed-46b3-bfab-b76c8e52aef7"
+  title: "曲线PNG"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/curation-20261123/evidence/tmp/cyanobacteria/coral-threshold-lr-first-four-20261121-1132/first-four-curves.svg?versionId=25010700-f4d6-4c7a-bf39-011406a220e9"
+  title: "蓝藻分类 v1.1.1：八项有序损失与 CORAL 诊断 · SVG"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/curation-20261123/evidence/tmp/cyanobacteria/coral-threshold-lr-first-four-20261121-1132/same_epoch_metrics.csv?versionId=9ba21bdd-3fe7-4dc2-8ab9-13c3165387e6"
+  title: "逐轮CSV"
 ---
 
 # 蓝藻分类 v1.1.1：八项有序损失与 CORAL 诊断
@@ -31,4 +57,4 @@ CE＋RPS和SORD两项均优于E0。SLACE降低了Macro-MAE，F1略低。CE＋期
 
 延伸阅读　[蓝藻分类 v1.1.1：NIMA 三场景专家、pooled 与路由](/semantic/entities/projects/cyanobacteria/experiments/classification-v111-nima-experts.md) · [提问前判断记录](/semantic/methods/independent-judgment.md)
 
-[《蓝藻分类 v1.1.1：八项有序损失与 CORAL 诊断》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/experiments/classification-v111-losses.md)
+[《蓝藻分类 v1.1.1：八项有序损失与 CORAL 诊断》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/experiments/classification-v111-losses.md)

@@ -2,13 +2,21 @@
 type: Research Record
 title: 路由错选代价与课程学习核对
 description: 90／89／80 的例子揭示了旧课程遗漏的一类训练图。前两名难分高下时，路由仍能从明显落后的第三名学到应避开的选择。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_COST_CURRICULUM_ANALYSIS_20261007.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_COST_CURRICULUM_ANALYSIS_20261007.md
   title: 路由错选代价与课程学习核对（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/cyanobacteria-scene-augmentation/ROUTER_COST_CURRICULUM_ANALYSIS_20261007.md"
+  title: "路由错选代价与课程学习核对 · original-research-record"
+- resource: "https://proceedings.mlr.press/v119/mozannar20b.html"
+  title: "官方论文"
+- resource: "https://proceedings.mlr.press/v119/mozannar20b/mozannar20b.pdf"
+  title: "PDF第3页"
+- resource: "https://proceedings.neurips.cc/paper_files/paper/2023/file/0b17d256cf1fe1cc084922a8c6b565b7-Supplemental-Conference.pdf"
+  title: "Two-Stage Learning to Defer with Multiple Experts，NeurIPS 2023全文"
 ---
 
 # 路由错选代价与课程学习核对
@@ -25,4 +33,4 @@ sources:
 
 延伸阅读　[官方 SigLIP 初始化的课程与代价对照](/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_COST_CURRICULUM_RUN_20261007.md)
 
-[《路由错选代价与课程学习核对》的完整记录与原始材料](/archive/records/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_COST_CURRICULUM_ANALYSIS_20261007.md)
+[《路由错选代价与课程学习核对》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_COST_CURRICULUM_ANALYSIS_20261007.md)

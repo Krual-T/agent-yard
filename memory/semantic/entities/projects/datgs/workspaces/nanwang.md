@@ -10,7 +10,7 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/workspaces/nanwang.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/workspaces/nanwang.md
   title: 南网后端开发（重写前全文）
 - resource: "/archive/datgs/nanwang-develop.md"
   title: "南网后端旧工作树 nanwang-develop"
@@ -24,4 +24,4 @@ sources:
 
 如果要看客户正在使用的页面，沿[望舒上的南网测试部署](/semantic/entities/projects/datgs/deployments/policy.md)查运行实例。
 
-[《南网后端开发》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/workspaces/nanwang.md)
+[《南网后端开发》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/workspaces/nanwang.md)

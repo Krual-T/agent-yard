@@ -12,8 +12,12 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/24/experiments/cyanobacteria-185-fivefold.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/24/experiments/cyanobacteria-185-fivefold.md
   title: 185张五级分割的日期分组五折测试（重写前全文）
+- resource: "conversation://codex/01a20cc0-1ad5-7282-93ee-c6a9e8c841e7"
+  title: "询问有序多级分割mIoU后要求也试五折测试"
+- resource: "https://scikit-learn.org/stable/modules/cross_validation.html#cross-validation-iterators-for-grouped-data"
+  title: "185张五级分割的日期分组五折测试"
 ---
 
 # 185张五级分割的日期分组五折测试
@@ -38,4 +42,4 @@ sources:
 
 延伸阅读　[185张五级分割的三组损失与日期留出验证](/episodic/2026/11/24/experiments/cyanobacteria-185-losses-validation.md) · [类别不平衡的蓝藻有序分割评价指标](/semantic/concepts/computer-vision/ordinal-segmentation-metrics.md)
 
-[《185张五级分割的日期分组五折测试》的完整记录与原始材料](/archive/records/episodic/2026/11/24/experiments/cyanobacteria-185-fivefold.md)
+[《185张五级分割的日期分组五折测试》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/24/experiments/cyanobacteria-185-fivefold.md)

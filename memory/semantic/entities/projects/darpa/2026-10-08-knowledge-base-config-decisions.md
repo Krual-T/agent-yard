@@ -2,13 +2,15 @@
 type: Research Record
 title: DARPA 知识库配置说明与决定记录
 description: 少坤确定知识库创建时复制后端默认配置，整库统一处理，前端只允许修改名称和说明。开发环境已创建永久的“DARPA 项目与公告知识库”，完成配置回读和真实服务样本验证，尚未导入正式材料或部署到正式服务。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/2026-10-08-knowledge-base-config-decisions.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/2026-10-08-knowledge-base-config-decisions.md
   title: DARPA 知识库配置说明与决定记录（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-10-08-knowledge-base-config-decisions.md"
+  title: "DARPA 知识库配置说明与决定记录 · original-research-record"
 ---
 
 # DARPA 知识库配置说明与决定记录
@@ -34,4 +36,4 @@ sources:
 
 延伸阅读　[DARPA 交付包接入知识库：开发记录](/episodic/2026/10/08/investigations/darpa/2026-10-08-knowledge-ingestion-implementation.md) · [DARPA 知识库解析配置核查](/episodic/2026/10/08/investigations/darpa/2026-10-08-knowledge-configuration-audit.md)
 
-[《DARPA 知识库配置说明与决定记录》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/2026-10-08-knowledge-base-config-decisions.md)
+[《DARPA 知识库配置说明与决定记录》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/2026-10-08-knowledge-base-config-decisions.md)

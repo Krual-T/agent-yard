@@ -2,13 +2,15 @@
 type: Research Record
 title: MAE 在 V2 原图上的分割效果与标注复核
 description: V2 原图对照显示，MAE 在部分未见日期上能识别绿色主体、靠岸细带和窄水带。争议集中在均匀泛绿水面、渐变区和强反光区，判断漏检前需要明确项目要识别的水华范围。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/15/experiments/cyanobacteria/segmentation/MAE_V2_VISUAL_REVIEW_20261015.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/15/experiments/cyanobacteria/segmentation/MAE_V2_VISUAL_REVIEW_20261015.md
   title: MAE 在 V2 原图上的分割效果与标注复核（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/cyanobacteria-scene-augmentation/MAE_V2_VISUAL_REVIEW_20261015.md"
+  title: "MAE 在 V2 原图上的分割效果与标注复核 · original-research-record"
 ---
 
 # MAE 在 V2 原图上的分割效果与标注复核
@@ -23,4 +25,4 @@ sources:
 
 最需要请老师确认的是，项目是否把没有明显聚集纹理的泛绿水面算作前景，颜色渐变和反光遮挡处又该怎样划线。复核保留了原标注和正式成绩。
 
-[《MAE 在 V2 原图上的分割效果与标注复核》的完整记录与原始材料](/archive/records/episodic/2026/10/15/experiments/cyanobacteria/segmentation/MAE_V2_VISUAL_REVIEW_20261015.md)
+[《MAE 在 V2 原图上的分割效果与标注复核》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/15/experiments/cyanobacteria/segmentation/MAE_V2_VISUAL_REVIEW_20261015.md)

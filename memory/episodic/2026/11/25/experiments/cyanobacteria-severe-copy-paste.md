@@ -12,8 +12,14 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/25/experiments/cyanobacteria-severe-copy-paste.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/25/experiments/cyanobacteria-severe-copy-paste.md
   title: 重度区域Copy-Paste的日期五折对照（重写前全文）
+- resource: "conversation://codex/01a20cc0-1ad5-7282-93ee-c6a9e8c841e7"
+  title: "询问重度日期数并要求复制重度像素训练，追加随机丢弃、光滑边缘、大角度旋转和效果预览"
+- resource: "https://openaccess.thecvf.com/content/CVPR2021/html/Ghiasi_Simple_Copy-Paste_Is_a_Strong_Data_Augmentation_Method_for_Instance_CVPR_2021_paper.html"
+  title: "重度区域Copy-Paste的日期五折对照 · Simple Copy-Paste，CVPR 2021"
+- resource: "https://openaccess.thecvf.com/content/WACV2021/html/Olsson_ClassMix_Segmentation-Based_Data_Augmentation_for_Semi-Supervised_Learning_WACV_2021_paper.html"
+  title: "重度区域Copy-Paste的日期五折对照 · ClassMix，WACV 2021"
 ---
 
 # 重度区域Copy-Paste的日期五折对照
@@ -38,4 +44,4 @@ sources:
 
 延伸阅读　[185张五级分割的日期分组五折测试](/episodic/2026/11/24/experiments/cyanobacteria-185-fivefold.md)
 
-[《重度区域Copy-Paste的日期五折对照》的完整记录与原始材料](/archive/records/episodic/2026/11/25/experiments/cyanobacteria-severe-copy-paste.md)
+[《重度区域Copy-Paste的日期五折对照》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/25/experiments/cyanobacteria-severe-copy-paste.md)

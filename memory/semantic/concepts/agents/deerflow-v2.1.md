@@ -7,13 +7,53 @@ tags:
 - agent-harness
 - darpa
 - lifekernel
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/concepts/agents/deerflow-v2.1.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/agents/deerflow-v2.1.md
   title: DeerFlow 2.1：发布内容与可借鉴机制（重写前全文）
+- resource: "https://github.com/bytedance/deer-flow/releases/tag/v2.1.0"
+  title: "DeerFlow 2.1：发布内容与可借鉴机制"
+- resource: "https://github.com/bytedance/deer-flow/blob/v2.1.0/CHANGELOG_zh.md"
+  title: "DeerFlow 2.1：发布内容与可借鉴机制"
+- resource: "https://github.com/bytedance/deer-flow/pull/4659"
+  title: "DeerFlow 2.1：发布内容与可借鉴机制"
+- resource: "https://github.com/bytedance/deer-flow/pull/5076"
+  title: "DeerFlow 2.1：发布内容与可借鉴机制"
+- resource: "https://github.com/bytedance/deer-flow/pull/5109"
+  title: "DeerFlow 2.1：发布内容与可借鉴机制"
+- resource: "https://github.com/bytedance/deer-flow/pull/4998"
+  title: "DeerFlow 2.1：发布内容与可借鉴机制"
+- resource: "https://github.com/bytedance/deer-flow/pull/5289"
+  title: "DeerFlow 2.1：发布内容与可借鉴机制"
+- resource: "https://github.com/bytedance/deer-flow/pull/5382"
+  title: "DeerFlow 2.1：发布内容与可借鉴机制"
+- resource: "https://github.com/bytedance/deer-flow/pull/3592"
+  title: "DeerFlow 2.1：发布内容与可借鉴机制"
+- resource: "https://github.com/bytedance/deer-flow/pull/5159"
+  title: "DeerFlow 2.1：发布内容与可借鉴机制"
+- resource: "https://github.com/bytedance/deer-flow/pull/3824"
+  title: "DeerFlow 2.1：发布内容与可借鉴机制"
+- resource: "https://github.com/bytedance/deer-flow/pull/4425"
+  title: "DeerFlow 2.1：发布内容与可借鉴机制"
+- resource: "https://github.com/bytedance/deer-flow/pull/4292"
+  title: "DeerFlow 2.1：发布内容与可借鉴机制"
+- resource: "https://github.com/bytedance/deer-flow/pull/5443"
+  title: "DeerFlow 2.1：发布内容与可借鉴机制"
+- resource: "https://github.com/bytedance/deer-flow/pull/4955"
+  title: "DeerFlow 2.1：发布内容与可借鉴机制"
+- resource: "https://github.com/bytedance/deer-flow/pull/5209"
+  title: "DeerFlow 2.1：发布内容与可借鉴机制"
+- resource: "https://github.com/bytedance/deer-flow/blob/v2.1.0/backend/packages/harness/deerflow/subagents/acceptance_checks.py"
+  title: "DeerFlow 2.1：发布内容与可借鉴机制"
+- resource: "https://github.com/bytedance/deer-flow/blob/v2.1.0/docs/task-continuity.md"
+  title: "DeerFlow 2.1：发布内容与可借鉴机制"
+- resource: "https://github.com/bytedance/deer-flow/blob/v2.1.0/config.example.yaml"
+  title: "DeerFlow 2.1：发布内容与可借鉴机制"
+- resource: "https://github.com/bytedance/deer-flow/pull/3824/files"
+  title: "具体代码差异"
 ---
 
 # DeerFlow 2.1：发布内容与可借鉴机制
@@ -40,4 +80,4 @@ DARPA 可从已有调用 ID、成果引用和 `delivery:true` 入手，先试两
 
 延伸阅读　[DARPA Agent 角色、资源与平行对话](/semantic/entities/projects/darpa/agent/architecture.md) · [DARPA 对话容量与上下文整理](/semantic/entities/projects/darpa/agent/context-memory.md) · [DARPA 异步子智能体与消息投递](/semantic/entities/projects/darpa/agent/async-messaging.md) · [LangGraph State 与存储机制：DARPA 实查](/semantic/concepts/agents/langgraph-state-storage.md)
 
-[《DeerFlow 2.1：发布内容与可借鉴机制》的完整记录和引用](/archive/records/semantic/concepts/agents/deerflow-v2.1.md)
+[《DeerFlow 2.1：发布内容与可借鉴机制》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/agents/deerflow-v2.1.md)

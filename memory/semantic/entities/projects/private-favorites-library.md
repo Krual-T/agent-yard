@@ -11,8 +11,30 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/private-favorites-library.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/private-favorites-library.md
   title: 私人收藏库与小红书增量续存（重写前全文）
+- resource: "conversation://codex/01a21057-a027-7f00-ab0a-a16b131c01e8"
+  title: "要求更新小红书新增收藏、排查代理并改用电脑直接打开普通Chrome"
+- resource: "conversation://codex/01a1c88a-4fe5-7e80-aa73-1eaccf1669ab"
+  title: "私人收藏库与小红书增量续存 · favorites-increment-20261111"
+- resource: "conversation://lifekernel/2026-09-06-private-favorites-sync"
+  title: "私人收藏库与小红书增量续存 · favorites-sync-authorization"
+- resource: "git://lifekernel/32ac1ec8d92aa26c1920be5eda7b0c2e21ee7204/scripts/favorites/README.md"
+  title: "私人收藏库与小红书增量续存 · favorites-local-contract"
+- resource: "s3://lifekernel/data/favorites/manifest.json"
+  title: "私人收藏库与小红书增量续存 · favorites-storage-manifest"
+- resource: "https://forum.trae.cn/t/topic/177580"
+  title: "私人收藏库与小红书增量续存 · khazix-prompt-text-reprint"
+- resource: "https://www.xiaohongshu.com/explore/6ac70b7100000000120363fe"
+  title: "私人收藏库与小红书增量续存 · research-starter-xhs"
+- resource: "https://github.com/LAMDA-NeSy/Research-Starter-Kit"
+  title: "私人收藏库与小红书增量续存 · research-starter-repository"
+- resource: "https://mp.weixin.qq.com/s/NAdhdFrUq9-BKelqzqpwBQ"
+  title: "公众号原文"
+- resource: "s3://lifekernel/data/favorites/manifest.json?versionId=6770f318-0ad0-44cc-aaea-07bfd9799812`；本批覆盖信息保存在该清单的"
+  title: "私人收藏库与小红书增量续存"
+- resource: "s3://lifekernel/data/favorites/manifest.json`：发布入口，包含每个平台文件的固定"
+  title: "私人收藏库与小红书增量续存"
 ---
 
 # 私人收藏库与小红书增量续存
@@ -35,4 +57,4 @@ sources:
 
 延伸阅读　[设备与访问](/semantic/entities/infrastructure/devices-and-access.md) · [PDF 解析收藏核验](/semantic/concepts/document-processing/pdf-parsing.md)
 
-[《私人收藏库与小红书增量续存》的完整记录和引用](/archive/records/semantic/entities/projects/private-favorites-library.md)
+[《私人收藏库与小红书增量续存》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/private-favorites-library.md)

@@ -9,7 +9,7 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/lifekernel/periodic-review/implementation-history.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/periodic-review/implementation-history.md
   title: 周期复盘实施与旧采集流程历史（重写前全文）
 - resource: "/episodic/2026/10/06.md"
   title: "2026-10-06：让项目回到交付目标，让实验回到原方案"
@@ -25,14 +25,52 @@ sources:
   title: "2026-09 月分析"
 - resource: "/episodic/2026/10/08/experiments/lifekernel-periodic-review/source-expansion-observation-20261008.md"
   title: "日报新增信源影子观察（2026-09-08 至 10-08）"
-- resource: "/archive/records/episodic/2026/09/05/days/facts.md"
+- resource: "git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/09/05/days/facts.md"
   title: "2026-09-05 当日事实记录"
 - resource: "/semantic/entities/projects/hhu-masters-research-planning.md"
   title: "河海硕士学业与蓝藻项目规划"
-- resource: "/archive/records/episodic/2026/08/18/days/facts.md"
+- resource: "git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/08/18/days/facts.md"
   title: "2026-08-18 当日事实记录"
 - resource: "/episodic/2026/08/18.md"
   title: "2026-08-18 日分析"
+- resource: "git://lifekernel/cabc4621e8e9e089c6c5e082abdcc20068530891/wiki/projects/lifekernel-periodic-review-v2.md"
+  title: "周期复盘实施与旧采集流程历史 · original-record-1"
+- resource: "conversation://codex/01a14fc2-c2d1-7a81-801b-88292f5c36bd"
+  title: "本人要求"
+- resource: "conversation://lifekernel/2026-10-18-darpa-review-git-sources"
+  title: "本人授权"
+- resource: "conversation://codex/01a124fc-433b-7302-8635-259344b28243"
+  title: "本人反馈"
+- resource: "conversation://codex/01a123bf-da2c-70c0-9311-deeeea6fe3b7"
+  title: "本人反馈"
+- resource: "conversation://codex/01a11e59-90ef-7042-847b-2349c33d54c6"
+  title: "本人反馈"
+- resource: "conversation://codex/01a11a35-c982-7cd1-9f15-ba38024a2d35"
+  title: "本人纠正"
+- resource: "conversation://codex/01a0faaf-1bdb-70b2-94e0-e7fdcf87bd64"
+  title: "本人授权"
+- resource: "conversation://lifekernel/2026-09-14-periodic-object-title-links"
+  title: "用户偏好"
+- resource: "conversation://lifekernel/2026-09-06-non-dsh-review-fixes"
+  title: "修复授权"
+- resource: "conversation://lifekernel/2026-09-06-project-dialogue-implementation"
+  title: "本次授权"
+- resource: "conversation://lifekernel/2026-09-06-datgs-git-source-correction"
+  title: "用户纠正及接入要求"
+- resource: "conversation://lifekernel/2026-09-08-routine-test-reporting-preference"
+  title: "用户要求"
+- resource: "conversation://lifekernel/2026-10-02-monthly-report-value-feedback"
+  title: "讨论入口"
+- resource: "conversation://lifekernel/2026-09-14-daily-report-writing-rules"
+  title: "用户要求"
+- resource: "s3://lifekernel/data/daily_log/2026/10/17/review/manifest.json"
+  title: "17日完成状态"
+- resource: "conversation://codex/01a14d21-e76f-7303-b40c-58462a8718ab"
+  title: "本次核查"
+- resource: "conversation://codex/01a154c5-9d52-7850-9701-a54ab038238c"
+  title: "本人选择"
+- resource: "https://applink.feishu.cn/client/todo/detail?guid=fac4cd4f-3805-43d5-bf3a-f370cfb52ab9"
+  title: "日报信源扩展任务"
 ---
 
 # 周期复盘实施与旧采集流程历史
@@ -55,4 +93,4 @@ sources:
 
 延伸阅读　[LifeKernel 周期复盘](/semantic/entities/projects/lifekernel-periodic-review-v2.md) · [LifeKernel 对象存储与知识归档](/semantic/entities/projects/lifekernel/evidence-storage.md) · [2026-10-04：帮忙查清解析链路，蓝藻增强继续准备](/episodic/2026/10/04.md) · [2026-10-05：相近论文让毕业选题回到实质贡献](/episodic/2026/10/05.md)
 
-[《周期复盘实施与旧采集流程历史》的完整记录和引用](/archive/records/semantic/entities/projects/lifekernel/periodic-review/implementation-history.md)
+[《周期复盘实施与旧采集流程历史》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/periodic-review/implementation-history.md)

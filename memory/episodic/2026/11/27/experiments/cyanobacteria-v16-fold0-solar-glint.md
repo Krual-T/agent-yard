@@ -12,8 +12,10 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/27/experiments/cyanobacteria-v16-fold0-solar-glint.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/27/experiments/cyanobacteria-v16-fold0-solar-glint.md
   title: v1.6 Fold 0 水面太阳过曝模拟对照（重写前全文）
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/segmentation-v16/2026-11-27/old-vs-A-diagnosis.json?versionId=9a930dd7-d136-49d2-b740-10d2a4a5d7cd"
+  title: "固定旧权重与A组的同图新旧标签交叉复评；复盘整理时按指定版本回读并经cmp核对"
 ---
 
 # v1.6 Fold 0 水面太阳过曝模拟对照
@@ -36,4 +38,4 @@ sources:
 
 延伸阅读　[v1.6 Fold 0 双头纯监督与分层边界松弛](/episodic/2026/11/27/experiments/cyanobacteria-v16-dual-jump-blr.md) · [分割v1.6标注快照与固定双头权重重评分](/episodic/2026/11/27/investigations/cyanobacteria-segmentation-v16.md) · [蓝藻分割研究](/semantic/entities/projects/cyanobacteria/segmentation.md)
 
-[《v1.6 Fold 0 水面太阳过曝模拟对照》的完整记录与原始材料](/archive/records/episodic/2026/11/27/experiments/cyanobacteria-v16-fold0-solar-glint.md)
+[《v1.6 Fold 0 水面太阳过曝模拟对照》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/27/experiments/cyanobacteria-v16-fold0-solar-glint.md)

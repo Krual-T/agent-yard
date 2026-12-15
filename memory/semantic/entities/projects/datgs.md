@@ -7,8 +7,10 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs.md
   title: DATGS / AI4SS（重写前全文）
+- resource: "git://lifekernel/5181706388626d0fad924b62c91ae8e11690e198/wiki/projects/datgs/development-workflow.md"
+  title: "DATGS / AI4SS · DATGS / AI4SS"
 ---
 
 # DATGS / AI4SS
@@ -29,6 +31,6 @@ sources:
 
 [我在两台机器上核对仓库、工作树和容器的记录](/episodic/2026/12/15/datgs.md)保留了当时的分支和监听情况。
 
-[《DATGS / AI4SS》的完整记录和引用](/archive/records/semantic/entities/projects/datgs.md)
+[《DATGS / AI4SS》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs.md)
 
 [文档入库失败后从哪一步恢复](/semantic/methods/ingestion-recovery.md)

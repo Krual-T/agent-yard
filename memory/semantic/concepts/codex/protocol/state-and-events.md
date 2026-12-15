@@ -6,13 +6,15 @@ tags:
 - lifekernel
 - reference
 - curation
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/concepts/codex/protocol/state-and-events.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/codex/protocol/state-and-events.md
   title: 线程状态、错误、游标与事件（重写前全文）
+- resource: "git://lifekernel/6ebf7279fe18c0cf689ccd5dd94a1489c9b20698/wiki/research/codex/2026-10-27-cross-conversation-tools/调研报告.md"
+  title: "线程状态、错误、游标与事件 · original-record"
 ---
 
 # 线程状态、错误、游标与事件
@@ -35,4 +37,4 @@ App `wait_threads` 最多等 8 个目标，各自传 `afterCursor`，默认 1200
 
 延伸阅读　[Codex 跨对话与子智能体工具全景及调用契约](/semantic/concepts/codex/protocol/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md)
 
-[《线程状态、错误、游标与事件》的完整记录和引用](/archive/records/semantic/concepts/codex/protocol/state-and-events.md)
+[《线程状态、错误、游标与事件》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/codex/protocol/state-and-events.md)

@@ -11,7 +11,7 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/cyanobacteria/segmentation.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/segmentation.md
   title: 蓝藻分割研究（重写前全文）
 - resource: "/episodic/2026/12/02/experiments/cyanobacteria-heterogeneous-hard-fivefold.md"
   title: "异构三强Hard路由的v1.6全量日期五折交叉验证"
@@ -99,6 +99,24 @@ sources:
   title: "蓝藻标注工作台：多人协作"
 - resource: "/semantic/concepts/computer-vision/bloom-definition-and-labeling.md"
   title: "蓝藻水华、均匀绿水与分割标注口径"
+- resource: "conversation://codex/01a21fa3-019a-7442-9a2b-359b0bd86d24"
+  title: "六类MAE沿用旧版三场景专家训练，另训混合三场景的baseline，结合近期半监督方法"
+- resource: "conversation://codex/01a21320-3b7a-7d20-80c9-1be3d29ee888"
+  title: "本人说明按范围整体赋等级而非细致按颜色逐像素描绘，询问区域连贯性、自回归、DINOv2及区域损失"
+- resource: "https://www.epfl.ch/labs/ivrl/research/slic-superpixels/"
+  title: "SLIC原作者说明颜色与空间联合聚类"
+- resource: "https://github.com/facebookresearch/dinov2"
+  title: "DINOv2官方骨干与语义分割头"
+- resource: "https://arxiv.org/abs/2112.01527"
+  title: "Mask2Former区域掩膜预测与masked attention"
+- resource: "https://arxiv.org/abs/2105.15203"
+  title: "SegFormer分层Transformer与多尺度特征"
+- resource: "ssh://hhu-lab-3090-tsk/home/tsk/projects/cyanobacteria_mae/experiments/v16-deeplab-oof-repair-20261129/pipeline.json"
+  title: "本轮进度"
+- resource: "ssh://hhu-lab-3090-tsk/home/tsk/projects/cyanobacteria_mae/experiments/v16-deeplab-oof-repair-20261129/preflight.json"
+  title: "划分与冻结配方"
+- resource: "ssh://hhu-lab-3090-tsk/home/tsk/projects/cyanobacteria_mae/experiments/v16-deeplab-oof-repair-20261129/report.md"
+  title: "完整五块报告、权重与复算数据入口"
 ---
 
 # 蓝藻分割研究
@@ -121,4 +139,4 @@ DINOv2、修复版 Mask2Former 与 YOLO26m-sem 用日期折外预测训练选择
 
 延伸阅读　[DINOv2-B与YOLO26m-sem的三场景异构互补推理](/episodic/2026/11/30/experiments/cyanobacteria-dino-yolo-complementarity.md) · [DINO／Mask2Former／YOLO三折日期OOF质量路由](/episodic/2026/12/01/experiments/cyanobacteria-heterogeneous-oof-routing.md) · [v1.5 Fold0冲分：DINOv2与区域KL合并训练](/episodic/2026/11/26/experiments/cyanobacteria-v15-dinov2-regional.md) · [v1.6 Fold 0 水面太阳过曝模拟对照](/episodic/2026/11/27/experiments/cyanobacteria-v16-fold0-solar-glint.md)
 
-[《蓝藻分割研究》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/segmentation.md)
+[《蓝藻分割研究》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/segmentation.md)

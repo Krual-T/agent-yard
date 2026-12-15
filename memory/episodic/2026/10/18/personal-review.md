@@ -12,10 +12,26 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/life/2026-10-18-weekly-review.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/life/2026-10-18-weekly-review.md
   title: 2026-10-18 周复盘：收获很多，仍然累，但压力在减轻（重写前全文）
 - resource: "/semantic/entities/life/daily-moments.md"
   title: "日常生活片段"
+- resource: "conversation://codex/01a14d21-e76f-7303-b40c-58462a8718ab"
+  title: "2026-10-18 周复盘：收获很多，仍然累，但压力在减轻 · weekly-rest-improvement-20261018"
+- resource: "conversation://codex/01a12671-0177-7761-a771-43a0688f1d0d"
+  title: "2026-10-18 周复盘：收获很多，仍然累，但压力在减轻 · graduation-priority-reflection-20261011"
+- resource: "conversation://codex/01a124fc-433b-7302-8635-259344b28243"
+  title: "2026-10-18 周复盘：收获很多，仍然累，但压力在减轻 · graduation-priority-20261010"
+- resource: "conversation://lifekernel/2026-09-01-agent-topic-evaluation-criteria"
+  title: "2026-10-18 周复盘：收获很多，仍然累，但压力在减轻 · agent-topic-evaluation-criteria"
+- resource: "conversation://lifekernel/2026-09-01-agent-memory-a100-frontier"
+  title: "2026-10-18 周复盘：收获很多，仍然累，但压力在减轻 · agent-memory-and-a100-frontier-interest"
+- resource: "conversation://lifekernel/2026-09-14-mae-direction-correction"
+  title: "2026-10-18 周复盘：收获很多，仍然累，但压力在减轻 · mae-remains-thesis-direction"
+- resource: "conversation://lifekernel/2026-09-15-project-mae-thesis-moe-exploration"
+  title: "2026-10-18 周复盘：收获很多，仍然累，但压力在减轻 · thesis-moe-exploration"
+- resource: "git://lifekernel/263ccb9/wiki/projects/hhu-masters-research-planning.md"
+  title: "硕士选题与毕业优先级的变化"
 ---
 
 # 2026-10-18 周复盘：收获很多，仍然累，但压力在减轻
@@ -36,6 +52,6 @@ sources:
 
 那阵子少坤和蛋炒饭每天午晚饭一起看《繁花》，有空也玩洛克王国手游。周六两人逛了景枫和金鹰，买榴莲，吃鲜临其境的龙口粉丝，里面有花甲和大虾。金鹰负一楼还有家女装店，他觉得价格平实、质量不错。周日中午他吃了肯德基肉霸堡，聊完复盘还打算去玩一会儿。
 
-延伸阅读　[硕士选题与毕业优先级的变化](/archive/records/semantic/entities/projects/hhu/thesis-direction-history.md) · [DARPA 实践中的个人收获](/semantic/entities/projects/darpa/learning-and-reflection.md) · [提问前判断记录](/semantic/methods/independent-judgment.md) · [河海硕士学业与蓝藻项目规划](/semantic/entities/projects/hhu-masters-research-planning.md)
+延伸阅读　[硕士选题与毕业优先级的变化](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/hhu/thesis-direction-history.md) · [DARPA 实践中的个人收获](/semantic/entities/projects/darpa/learning-and-reflection.md) · [提问前判断记录](/semantic/methods/independent-judgment.md) · [河海硕士学业与蓝藻项目规划](/semantic/entities/projects/hhu-masters-research-planning.md)
 
-[《2026-10-18 周复盘：收获很多，仍然累，但压力在减轻》的完整记录和引用](/archive/records/semantic/entities/life/2026-10-18-weekly-review.md)
+[《2026-10-18 周复盘：收获很多，仍然累，但压力在减轻》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/life/2026-10-18-weekly-review.md)

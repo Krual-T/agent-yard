@@ -7,7 +7,7 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/agent/benchmarking.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/agent/benchmarking.md
   title: DARPA 对标镜鉴应用与查询契约（重写前全文）
 - resource: "/semantic/entities/projects/datgs/pishu-academic-search-design.md"
   title: "DATGS 皮书学术检索与统一搜索账本设计"
@@ -15,6 +15,58 @@ sources:
   title: "DARPA 引用自动补全与审阅"
 - resource: "/semantic/concepts/agents/citation-delivery.md"
   title: "Agent 引用来源如何交付给前端"
+- resource: "git://darpa_backend/8a383d38/app/modules/agent/"
+  title: "DARPA 对标镜鉴应用与查询契约 · citation-hydration-plan-backend-20261021"
+- resource: "git://darpa_backend/48bf2aa3/app/modules/agent/"
+  title: "DARPA 对标镜鉴应用与查询契约 · citation-delivery-backend-20261020"
+- resource: "git://darpa_fullstack/d26a9e44/frontend/"
+  title: "DARPA 对标镜鉴应用与查询契约 · citation-delivery-frontend-20261020"
+- resource: "git://darpa_backend/3d6c60ec/app/modules/agent/"
+  title: "DARPA 对标镜鉴应用与查询契约 · citation-lookup-performance-backend-20261020"
+- resource: "ssh://tsk@fayu-dev-tsk/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/unified-knowledge-citations-20261020/citation-eval/candidate/mixed/workspace/artifacts/search_records.sqlite3"
+  title: "DARPA 对标镜鉴应用与查询契约 · citation-lookup-performance-sample-20261020"
+- resource: "git://datgs-backend/49702cc8/server/agent_runtime/prompts/write/zh/sub_agent/research_specialist.md"
+  title: "DARPA 对标镜鉴应用与查询契约 · citation-prompt-history-datgs-20260831"
+- resource: "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices"
+  title: "DARPA 对标镜鉴应用与查询契约 · citation-prompt-expression-reference-20261020"
+- resource: "https://html.spec.whatwg.org/multipage/text-level-semantics.html#the-cite-element"
+  title: "DARPA 对标镜鉴应用与查询契约 · citation-html-cite-semantics-20261020"
+- resource: "git://darpa_backend/3980beac/app/modules/agent/"
+  title: "DARPA 对标镜鉴应用与查询契约 · citation-table-diagnosis-backend-20261020"
+- resource: "git://darpa_fullstack/e625148c/frontend/"
+  title: "DARPA 对标镜鉴应用与查询契约 · citation-table-diagnosis-frontend-20261020"
+- resource: "ssh://tsk@fayu-dev-tsk/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/unified-knowledge-citations-20261020/citation-eval/candidate/report/"
+  title: "DARPA 对标镜鉴应用与查询契约 · citation-report-evidence-20261020"
+- resource: "git://darpa_backend/96382bc5/app/"
+  title: "DARPA 对标镜鉴应用与查询契约 · citation-implementation-backend-20261020"
+- resource: "git://darpa_fullstack/7d925eef/frontend/"
+  title: "DARPA 对标镜鉴应用与查询契约 · citation-implementation-frontend-20261020"
+- resource: "git://darpa_backend/7cda6fd5/docs/experience/benchmarking-application.md"
+  title: "DARPA 对标镜鉴应用与查询契约 · citation-evaluation-20261020"
+- resource: "conversation://codex/01a1582e-fb5d-7c01-971f-f1e5c80dda24"
+  title: "DARPA 对标镜鉴应用与查询契约 · owner-citation-optimization-20261020"
+- resource: "git://darpa_backend/a92ee597/app/modules/agent/"
+  title: "DARPA 对标镜鉴应用与查询契约 · citation-audit-backend-20261020"
+- resource: "git://darpa_backend/a92ee597/app/modules/knowledge/"
+  title: "DARPA 对标镜鉴应用与查询契约 · citation-audit-knowledge-20261020"
+- resource: "git://darpa_backend/a92ee597/app/core/document/"
+  title: "DARPA 对标镜鉴应用与查询契约 · citation-audit-export-20261020"
+- resource: "git://darpa_backend/738bf369/app/"
+  title: "DARPA 对标镜鉴应用与查询契约 · citation-plan-backend-20261020"
+- resource: "git://darpa_fullstack/1c07a884/frontend/"
+  title: "DARPA 对标镜鉴应用与查询契约 · citation-audit-frontend-20261020"
+- resource: "git://darpa_fullstack/a47915ac/frontend/"
+  title: "DARPA 对标镜鉴应用与查询契约 · citation-plan-frontend-20261020"
+- resource: "git://datgs-backend/38ebda93/server/agent_runtime/"
+  title: "DARPA 对标镜鉴应用与查询契约 · citation-reference-datgs-backend-20261020"
+- resource: "git://datgs-backend/38ebda93/server/document/citation_footnotes.py"
+  title: "DARPA 对标镜鉴应用与查询契约 · citation-reference-datgs-export-20261020"
+- resource: "git://datgs-frontend/1b082a95/src/components/"
+  title: "DARPA 对标镜鉴应用与查询契约 · citation-reference-datgs-frontend-20261020"
+- resource: "conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1"
+  title: "DARPA 对标镜鉴应用与查询契约 · owner-demand-contact-reflection-20261018"
+- resource: "git://lifekernel/263ccb9/wiki/projects/darpa-dev-environment.md"
+  title: "DARPA 对标镜鉴应用与查询契约"
 ---
 
 # DARPA 对标镜鉴应用与查询契约
@@ -39,4 +91,4 @@ sources:
 
 延伸阅读　[Benchmarking 代码结构与接口设计](/semantic/entities/projects/darpa/benchmarking-code-design-20261014.md) · [Benchmarking 能力核查与真实材料走查](/episodic/2026/10/14/investigations/darpa/benchmarking-eval/capability-audit-20261014.md) · [DARPA Agent 评测与 Langfuse 平台](/semantic/entities/projects/darpa/agent/evaluation.md) · [DARPA 调研与写作协作](/semantic/entities/projects/darpa/agent/research-and-writing.md)
 
-[《DARPA 对标镜鉴应用与查询契约》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/agent/benchmarking.md)
+[《DARPA 对标镜鉴应用与查询契约》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/agent/benchmarking.md)

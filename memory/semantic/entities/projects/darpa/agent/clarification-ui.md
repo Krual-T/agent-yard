@@ -7,8 +7,20 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/agent/clarification-ui.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/agent/clarification-ui.md
   title: DARPA 提问与回答交互（重写前全文）
+- resource: "git://lifekernel/263ccb9/wiki/projects/darpa-dev-environment.md"
+  title: "DARPA 提问与回答交互"
+- resource: "conversation://codex/01a144ce-4af7-7c31-b97a-bd91a00c4f4a"
+  title: "DARPA 提问与回答交互"
+- resource: "conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1"
+  title: "DARPA 提问与回答交互"
+- resource: "ssh://fayu-dev-tsk/home/tsk/projects/darpa_fullstack?ref=9094c008"
+  title: "DARPA 提问与回答交互"
+- resource: "ssh://fayu-dev-tsk/home/tsk/projects/darpa_fullstack?ref=904ab09c"
+  title: "DARPA 提问与回答交互"
+- resource: "ssh://fayu-dev-tsk/home/tsk/projects/darpa_fullstack?ref=e6ac9c7e"
+  title: "DARPA 提问与回答交互"
 ---
 
 # DARPA 提问与回答交互
@@ -25,4 +37,4 @@ Agent 主页面和平行对话页共用底部核验提示，全页只出现一�
 
 延伸阅读　[DARPA 异步子智能体与消息投递](/semantic/entities/projects/darpa/agent/async-messaging.md)
 
-[《DARPA 提问与回答交互》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/agent/clarification-ui.md)
+[《DARPA 提问与回答交互》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/agent/clarification-ui.md)

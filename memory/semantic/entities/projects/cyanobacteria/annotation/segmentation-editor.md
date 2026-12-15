@@ -7,7 +7,7 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/cyanobacteria/annotation/segmentation-editor.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/annotation/segmentation-editor.md
   title: 蓝藻五级分割区域编辑器（重写前全文）
 - resource: "/episodic/2026/11/14/cyanobacteria-segmentation-editor-20261114-21.md"
   title: "蓝藻五级分割编辑器开发与上线历史（11月14—21日）"
@@ -17,6 +17,8 @@ sources:
   title: "蓝藻数据、标签与版本"
 - resource: "/semantic/entities/projects/cyanobacteria/annotation/auto-annotation-pilot.md"
   title: "蓝藻自动五类分割试点"
+- resource: "conversation://codex/01a20cc0-1ad5-7282-93ee-c6a9e8c841e7"
+  title: "要求仅在v1.3按出现类别筛选，各类别按像素量一次性排序，后续改标不动态排序"
 ---
 
 # 蓝藻五级分割区域编辑器
@@ -39,4 +41,4 @@ v1.2.1的DeepLab初稿把同级像素归到一个分区，五级水面加背景�
 
 延伸阅读　[DeepLab水面五级有序分割与v1.2.1](/semantic/entities/projects/cyanobacteria/experiments/deeplab-v121.md) · [DeepLab五级分割156张重训与v1.3覆盖](/semantic/entities/projects/cyanobacteria/experiments/deeplab-v13-20261124.md) · [蓝藻标注工作台](/semantic/entities/projects/cyanobacteria/annotation/workspace.md) · [蓝藻标注工作台：多人协作](/semantic/entities/projects/cyanobacteria/annotation/multiuser.md)
 
-[《蓝藻五级分割区域编辑器》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/annotation/segmentation-editor.md)
+[《蓝藻五级分割区域编辑器》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/annotation/segmentation-editor.md)

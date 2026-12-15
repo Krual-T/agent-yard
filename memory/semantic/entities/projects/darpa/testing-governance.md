@@ -7,8 +7,40 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/testing-governance.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/testing-governance.md
   title: DARPA 测试与提交门禁（重写前全文）
+- resource: "git://lifekernel/263ccb9/wiki/projects/darpa-benchmark-retrieval-model.md"
+  title: "DARPA 测试与提交门禁"
+- resource: "conversation://codex/01a1475e-d495-7011-82f8-8910e70fd187"
+  title: "DARPA 测试门禁修复"
+- resource: "conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1"
+  title: "逐日补复盘"
+- resource: "git://lifekernel/cabc4621e8e9e089c6c5e082abdcc20068530891/wiki/projects/lifekernel-pre-question-judgments.md"
+  title: "DARPA 测试与提交门禁 · original-record-1"
+- resource: "conversation://codex/01a14d21-e76f-7303-b40c-58462a8718ab"
+  title: "本周复盘"
+- resource: "s3://lifekernel/data/daily_log/2026/10/17/runs/20261018T102430%2B0800/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-17-dialogue-0004.md"
+  title: "17 日 PR 改写记录"
+- resource: "conversation://codex/01a14a33-53dc-7de2-9c15-6c0d2546252a"
+  title: "17 日界面讨论"
+- resource: "https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents"
+  title: "Anthropic 的 Agent 评测实践"
+- resource: "https://crfm.stanford.edu/2022/11/17/helm.html"
+  title: "Stanford HELM 的场景覆盖与多指标方法"
+- resource: "https://docs.langchain.com/langsmith/analyze-an-experiment"
+  title: "LangSmith 的实验结果分析"
+- resource: "s3://lifekernel/data/daily_log/2026/10/16/runs/20261018T013245%2B0800/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-16-dialogue-0009.md"
+  title: "16 日测试提问"
+- resource: "https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf"
+  title: "DARPA 测试与提交门禁 · ISTQB CTFL v4.0.1"
+- resource: "s3://lifekernel/data/daily_log/2026/10/16/runs/20261018T013245%2B0800/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-16-dialogue-0011.md"
+  title: "当日事件 17—19"
+- resource: "s3://lifekernel/data/daily_log/2026/10/16/runs/20261018T013245%2B0800/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-16-dialogue-0003.md"
+  title: "入口纠正原文"
+- resource: "s3://lifekernel/data/daily_log/2026/10/16/runs/20261018T013245%2B0800/project-dialogues/codex-lifekernel/drafts/codex-lifekernel-2026-10-16-dialogue-0008.md"
+  title: "冻结方案说明与本人撤回"
+- resource: "conversation://codex/01a14acb-5b3b-7fc1-aff4-c4ada780b235"
+  title: "本轮来源"
 ---
 
 # DARPA 测试与提交门禁
@@ -23,6 +55,6 @@ sources:
 
 后端补齐迁移、资源和脚本的测试关联，worker 回归改用真实 Taskiq 启停。`319b7f70..b00a4169` 累计门禁通过 48 项治理和 1,748 项业务测试，1 项因缺少真实 PaddleOCR 配置跳过，33 项外部测试按规则排除。改动已合入开发机 `develop`，未向远端推送或重启开发服务。
 
-延伸阅读　[DARPA 测试指导与门禁修改记录](/episodic/2026/10/14/investigations/darpa/2026-10-14-testing-policy-audit.md) · [DARPA 开发环境历史与提交映射](/semantic/entities/projects/darpa/development-history.md) · [提问前判断记录：2026-W42](/archive/records/semantic/entities/projects/lifekernel/pre-question-judgments/2026-W42.md)
+延伸阅读　[DARPA 测试指导与门禁修改记录](/episodic/2026/10/14/investigations/darpa/2026-10-14-testing-policy-audit.md) · [DARPA 开发环境历史与提交映射](/semantic/entities/projects/darpa/development-history.md) · [提问前判断记录：2026-W42](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/pre-question-judgments/2026-W42.md)
 
-[《DARPA 测试与提交门禁》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/testing-governance.md)
+[《DARPA 测试与提交门禁》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/testing-governance.md)

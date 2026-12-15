@@ -24,8 +24,24 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/methods/decisions/lifekernel-memory-model.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/methods/decisions/lifekernel-memory-model.md
   title: LifeKernel 记忆存储与索引（重写前全文）
+- resource: "conversation://codex/01a1b943-d358-7820-8d68-22e7ac0ae4a7"
+  title: "LifeKernel 记忆存储与索引 · idea-box-20261108"
+- resource: "conversation://codex/01a14fd4-ba50-7931-8597-0bce55ee2b72"
+  title: "LifeKernel 记忆存储与索引 · memory-curation-feedback-20261019"
+- resource: "git://lifekernel/355ffe1"
+  title: "LifeKernel 记忆存储与索引 · initial-project-curation"
+- resource: "conversation://codex/01a13e70-1905-74a1-a1ad-7edadcd220d6"
+  title: "LifeKernel 记忆存储与索引 · memory-curation-approval-20261015"
+- resource: "conversation://codex/01a123bf-da2c-70c0-9311-deeeea6fe3b7"
+  title: "LifeKernel 记忆存储与索引 · memory-model-clarification-20261010"
+- resource: "conversation://lifekernel/2026-08-26-single-store-hot-cache"
+  title: "LifeKernel 记忆存储与索引 · simplified-memory-model-approval"
+- resource: "git://lifekernel/181b0fe-continuity-design"
+  title: "LifeKernel 记忆存储与索引 · original-continuity-design"
+- resource: "conversation://lifekernel/2026-08-26-open-long-term-memory"
+  title: "LifeKernel 记忆存储与索引 · open-memory-plan"
 ---
 
 # LifeKernel 记忆存储与索引
@@ -46,4 +62,4 @@ sources:
 
 旧流程要求我在最终回复中逐项说明自动增改或删除的正式长期知识及对应页面。少坤说“忘掉”时，默认清除正文中的相应内容、近期入口和派生检索记录。彻底清除 Git 历史需另行确认。私有记忆可含个人叙述，凭据和原始附件另行保管。
 
-[《LifeKernel 记忆存储与索引》的完整记录和引用](/archive/records/semantic/methods/decisions/lifekernel-memory-model.md)
+[《LifeKernel 记忆存储与索引》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/methods/decisions/lifekernel-memory-model.md)

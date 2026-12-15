@@ -12,8 +12,14 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/codex-yard/interaction-motion.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/codex-yard/interaction-motion.md
   title: Yard 整体交互动效优化（重写前全文）
+- resource: "git://lifekernel/7692c999/projects/codex-yard/src/native/app-menu-renderer.ts"
+  title: "菜单生命周期、HTML模式保留与新标签页反馈的首轮实现"
+- resource: "file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/interaction-motion-20261118/standalone/"
+  title: "干净源码在屏蔽App与个人Codex配置后的自动测试、界面及真实CLI验收"
+- resource: "https://www.radix-ui.com/primitives/docs/guides/animation"
+  title: "Radix的CSS动画及延迟卸载机制"
 ---
 
 # Yard 整体交互动效优化
@@ -36,4 +42,4 @@ HTML 预览和源码用短暂的透明度过渡。各模式首次访问时创建
 
 延伸阅读　[Yard 左侧边栏开合与过渡动画](/semantic/entities/projects/codex-yard/sidebar-toggle-performance.md)
 
-[《Yard 整体交互动效优化》的完整记录和引用](/archive/records/semantic/entities/projects/codex-yard/interaction-motion.md)
+[《Yard 整体交互动效优化》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/codex-yard/interaction-motion.md)

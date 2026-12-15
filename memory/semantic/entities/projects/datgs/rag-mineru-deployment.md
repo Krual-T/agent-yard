@@ -12,8 +12,14 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/rag-mineru-deployment.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/rag-mineru-deployment.md
   title: DATGS RAG 部署与 MinerU 解析链路（重写前全文）
+- resource: "conversation://lifekernel/2026-10-04-datgs-rag-mineru"
+  title: "DATGS RAG 部署与 MinerU 解析链路 · owner-investigation-request"
+- resource: "https://applink.feishu.cn/client/chat/open?openChatId=oc_026bd1bb129658d27e4eb811b12132a8&position=2855"
+  title: "DATGS RAG 部署与 MinerU 解析链路 · server-address-message"
+- resource: "https://applink.feishu.cn/client/chat/open?openChatId=oc_e87987c66ffb4464369f1495192d254a&position=3901"
+  title: "DATGS RAG 部署与 MinerU 解析链路 · worker-address-message"
 ---
 
 # DATGS RAG 部署与 MinerU 解析链路
@@ -36,4 +42,4 @@ sources:
 
 延伸阅读　[DATGS / algorag-22m 知识库文档数量与文件体积排名](/episodic/2026/10/14/investigations/darpa/2026-10-14-rag-kb-document-ranking.md) · [DATGS 与 algorag-22m 文档、分段对账](/episodic/2026/10/14/investigations/darpa/2026-10-14-datgs-rag-count-reconciliation.md) · [algorag-22m 知识库文档数与向量内存排名](/episodic/2026/10/14/investigations/darpa/2026-10-14-rag-kb-memory-ranking.md) · [设备与访问](/semantic/entities/infrastructure/devices-and-access.md)
 
-[《DATGS RAG 部署与 MinerU 解析链路》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/rag-mineru-deployment.md)
+[《DATGS RAG 部署与 MinerU 解析链路》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/rag-mineru-deployment.md)

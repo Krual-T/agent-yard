@@ -2,13 +2,23 @@
 type: Research Record
 title: DARPA 应用／助手二级选择与 general 改名
 description: DARPA 把 `/agent` 改成内部调试台，按后端目录选择应用和顶层助手，历史筛选与新会话配置彼此独立。通用应用由 `test` 迁至 `general`，随后两个主助手统一叫“专业版”，输入框再用应用名区分。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/17/investigations/darpa/2026-10-17-application-model-selector-audit.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/17/investigations/darpa/2026-10-17-application-model-selector-audit.md
   title: DARPA 应用／助手二级选择与 general 改名（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-10-17-application-model-selector-audit.md"
+  title: "DARPA 应用／助手二级选择与 general 改名 · original-research-record"
+- resource: "git://darpa_fullstack/cad89a2c"
+  title: "DARPA 应用／助手二级选择与 general 改名 · agent-hover-feedback-20261020"
+- resource: "git://darpa_fullstack/78195e76"
+  title: "DARPA 应用／助手二级选择与 general 改名 · agent-collapse-focus-20261020"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/15"
+  title: "DARPA 应用／助手二级选择与 general 改名 · agent-interaction-pr-20261020"
+- resource: "https://github.com/vercel/next.js/issues/99114"
+  title: "Next.js 上游问题 #99114"
 ---
 
 # DARPA 应用／助手二级选择与 general 改名
@@ -33,4 +43,4 @@ sources:
 
 延伸阅读　[DARPA Agent 角色、资源与平行对话](/semantic/entities/projects/darpa/agent/architecture.md)
 
-[《DARPA 应用／助手二级选择与 general 改名》的完整记录与原始材料](/archive/records/episodic/2026/10/17/investigations/darpa/2026-10-17-application-model-selector-audit.md)
+[《DARPA 应用／助手二级选择与 general 改名》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/17/investigations/darpa/2026-10-17-application-model-selector-audit.md)

@@ -13,8 +13,22 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/12/02/experiments/cyanobacteria-heterogeneous-hard-fivefold.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/12/02/experiments/cyanobacteria-heterogeneous-hard-fivefold.md
   title: 异构三强Hard路由的v1.6全量日期五折交叉验证（重写前全文）
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-heterogeneous-hard-5fold-20261202/splits.json"
+  title: "固定Fold0的五折日期划分及各外折三折内OOF"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-heterogeneous-hard-5fold-20261202/preflight.json"
+  title: "48份配置、训练侧选模与纯Hard约束"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-heterogeneous-hard-5fold-20261202/pipeline.json"
+  title: "当前阶段、进程及已完成外折"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-heterogeneous-hard-5fold-20261202/code-validation.json"
+  title: "371项完整CPU回归及15项最终定向检查通过"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-heterogeneous-hard-5fold-20261202/startup-check.json"
+  title: "首模型前60次更新、物理batch16与零未标暴露实跑核验"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-heterogeneous-hard-5fold-20261202/Fold1/complete-results.json"
+  title: "Fold1冻结486张退化图的系统成绩及选人分布"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-heterogeneous-hard-5fold-20261202/Fold1/cleanup-inner.json"
+  title: "Fold1九份内折权重已清理、释放1.89GiB"
 ---
 
 # 异构三强Hard路由的v1.6全量日期五折交叉验证
@@ -46,4 +60,4 @@ Fold1 暗光比 DINO 高 5.69 点，低对比、反光分别低 2.00、1.70 点�
 
 延伸阅读　[DINO／Mask2Former／YOLO三折日期OOF质量路由](/episodic/2026/12/01/experiments/cyanobacteria-heterogeneous-oof-routing.md) · [蓝藻分割研究](/semantic/entities/projects/cyanobacteria/segmentation.md)
 
-[《异构三强Hard路由的v1.6全量日期五折交叉验证》的完整记录与原始材料](/archive/records/episodic/2026/12/02/experiments/cyanobacteria-heterogeneous-hard-fivefold.md)
+[《异构三强Hard路由的v1.6全量日期五折交叉验证》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/12/02/experiments/cyanobacteria-heterogeneous-hard-fivefold.md)

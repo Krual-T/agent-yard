@@ -7,8 +7,16 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/cyanobacteria/experiments/early-baselines.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/experiments/early-baselines.md
   title: 蓝藻与水葫芦 MAE 的早期基线（重写前全文）
+- resource: "conversation://lifekernel/2026-08-27-cyanobacteria-gpu-training-strategy"
+  title: "蓝藻与水葫芦 MAE 的早期基线 · cyanobacteria-gpu-training-strategy"
+- resource: "conversation://lifekernel/2026-08-28-cyanobacteria-v1-complementary-expert-priority"
+  title: "蓝藻与水葫芦 MAE 的早期基线 · cyanobacteria-v1-complementary-expert-priority"
+- resource: "git://lifekernel/263ccb9/wiki/projects/hhu-masters-research-planning.md"
+  title: "蓝藻与水葫芦 MAE 的早期基线"
+- resource: "conversation://lifekernel/2026-08-27-cyanobacteria-switch-to-v2-multiscene"
+  title: "比较与决定"
 ---
 
 # 蓝藻与水葫芦 MAE 的早期基线
@@ -29,4 +37,4 @@ V1 有1,200对图、29天，V2 有3,200对、81天，两套数据有1,186个同�
 
 延伸阅读　[蓝藻二值分割 V1：三场景增强与专家互补](/semantic/entities/projects/cyanobacteria/experiments/segmentation-experts-v1.md) · [蓝藻二值分割 V1：路由目标与泛化结论](/semantic/entities/projects/cyanobacteria/experiments/segmentation-routing-v1.md) · [蓝藻水华视觉识别项目总览](/semantic/entities/projects/cyanobacteria-water-bloom-vision.md) · [蓝藻水华严重程度的研究问题](/semantic/entities/projects/cyanobacteria/severity-research.md)
 
-[《蓝藻与水葫芦 MAE 的早期基线》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/experiments/early-baselines.md)
+[《蓝藻与水葫芦 MAE 的早期基线》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/experiments/early-baselines.md)

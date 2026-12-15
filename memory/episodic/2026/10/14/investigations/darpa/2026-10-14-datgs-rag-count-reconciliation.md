@@ -2,13 +2,15 @@
 type: Research Record
 title: DATGS 与 algorag-22m 文档、分段对账
 description: algorag-22m 的 2,683,228 条有效向量中，2,478,582 条来自未删除文档及知识库，181,138 条来自图谱，删除残留占约 0.88%。大文件、图谱和过碎分段共同推高容量，单清残留能释放的空间有限。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/14/investigations/darpa/2026-10-14-datgs-rag-count-reconciliation.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/14/investigations/darpa/2026-10-14-datgs-rag-count-reconciliation.md
   title: DATGS 与 algorag-22m 文档、分段对账（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-10-14-datgs-rag-count-reconciliation.md"
+  title: "DATGS 与 algorag-22m 文档、分段对账 · original-research-record"
 ---
 
 # DATGS 与 algorag-22m 文档、分段对账
@@ -31,4 +33,4 @@ ES 共 2,684,021 条有效主记录，其中 2,683,228 条带向量。按 `kb_id
 
 延伸阅读　[RAG 共享 ES 向量容量排查](/episodic/2026/10/11/investigations/darpa/2026-10-11-rag-es-capacity-audit.md)
 
-[《DATGS 与 algorag-22m 文档、分段对账》的完整记录与原始材料](/archive/records/episodic/2026/10/14/investigations/darpa/2026-10-14-datgs-rag-count-reconciliation.md)
+[《DATGS 与 algorag-22m 文档、分段对账》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/14/investigations/darpa/2026-10-14-datgs-rag-count-reconciliation.md)

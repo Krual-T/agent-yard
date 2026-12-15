@@ -7,13 +7,19 @@ tags:
 - datgs
 - api
 - frontend
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/ai4ss-page-api-inventory.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/ai4ss-page-api-inventory.md
   title: AI4SS 新页面模块与 API 清单（重写前全文）
+- resource: "conversation://codex/01a17b42-b401-7250-91d5-d4c46cc775ec"
+  title: "新页面按模块与 API 开展；旧页面适配退出当前范围"
+- resource: "conversation://codex/01a17b47-d51c-70e2-b6f0-ef0daaf86e16"
+  title: "2026-10-27 新页面后端源码盘点；主控从授权宿主的本对话最终回复取回"
+- resource: "https://lawftech.feishu.cn/docx/QswJdzZxdoGiwyxd3OYcCjbPnJb"
+  title: "AI4SS 任务交互与字段设计，主控读取 revision 1745"
 ---
 
 # AI4SS 新页面模块与 API 清单
@@ -38,6 +44,6 @@ SSE 提供 `cell_state`、`cell_delta`、`stream_end`，事件 ID 用于续传�
 
 [AI4SS 任务交互与字段设计，主控读取 revision 1745](https://lawftech.feishu.cn/docx/QswJdzZxdoGiwyxd3OYcCjbPnJb) · [对话《新页面按模块与 API 开展；旧页面适配退出当前范围》](conversation://codex/01a17b42-b401-7250-91d5-d4c46cc775ec)
 
-延伸阅读　[AI4SS 初期范围与架构讨论](/semantic/entities/projects/datgs/ai4ss/scope-2026-10-27.md) · [当前开发范围、目录命名与后续讨论安排](/semantic/entities/projects/datgs/ai4ss-development-plan.md)
+延伸阅读　[AI4SS 初期范围与架构讨论](/semantic/entities/projects/datgs/ai4ss/scope-2026-10-27.md) · [当前开发范围、目录命名与后续讨论安排](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/semantic/entities/projects/datgs/ai4ss-development-plan.md)
 
-[《AI4SS 新页面模块与 API 清单》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/ai4ss-page-api-inventory.md)
+[《AI4SS 新页面模块与 API 清单》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/ai4ss-page-api-inventory.md)

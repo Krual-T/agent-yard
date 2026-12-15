@@ -2,13 +2,17 @@
 type: Research Record
 title: SigLIP路由解冻对照
 description: 从同一阶段一权重出发，冻结、原学习率解冻和低学习率解冻各训练 12 轮。降低学习率缓和了验证损失上升，测试前景 IoU 达到 75.72%，与上一版基本持平。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_DIAGNOSTIC_TRAINING_20261007.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_DIAGNOSTIC_TRAINING_20261007.md
   title: SigLIP路由解冻对照（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/cyanobacteria-scene-augmentation/ROUTER_DIAGNOSTIC_TRAINING_20261007.md"
+  title: "SigLIP路由解冻对照 · original-research-record"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-router-diagnostic-20261007/comparison.json?versionId=cb710ace-aace-40bc-8641-ff80187d94cc"
+  title: "SigLIP路由解冻对照 · comparison.json"
 ---
 
 # SigLIP路由解冻对照
@@ -27,4 +31,4 @@ sources:
 
 少坤随后要求补评测试集，沿用验证选出的权重，对 1,737 张增强图做 RGB 路由推理，再汇总已有专家混淆计数。低学习率组排名第一，比混合模型高 2.64456 点，距全局前景最优仍差 5.24234 点。相对原学习率，暗光和弱对比分别提高 0.71、0.79 点，反光下降 0.43 点。与上一版场景初始化路由相比，总体只高 0.03640 点。
 
-[《SigLIP路由解冻对照》的完整记录与原始材料](/archive/records/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_DIAGNOSTIC_TRAINING_20261007.md)
+[《SigLIP路由解冻对照》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_DIAGNOSTIC_TRAINING_20261007.md)

@@ -23,8 +23,12 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/methods/decisions/fayu-internship-disclosure-boundary.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/methods/decisions/fayu-internship-disclosure-boundary.md
   title: Fayu 实习披露边界（重写前全文）
+- resource: "conversation://lifekernel/2026-08-13-internship-disclosure-boundary"
+  title: "Fayu 实习披露边界 · internship-disclosure-boundary"
+- resource: "conversation://lifekernel/2026-08-26-open-long-term-memory"
+  title: "Fayu 实习披露边界 · open-memory-plan-approval"
 ---
 
 # Fayu 实习披露边界
@@ -37,4 +41,4 @@ sources:
 
 延伸阅读　[汤少坤](/semantic/entities/you.md)
 
-[《Fayu 实习披露边界》的完整记录和引用](/archive/records/semantic/methods/decisions/fayu-internship-disclosure-boundary.md)
+[《Fayu 实习披露边界》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/methods/decisions/fayu-internship-disclosure-boundary.md)

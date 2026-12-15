@@ -14,8 +14,12 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/26/experiments/cyanobacteria-v14-fold0-fast800.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/26/experiments/cyanobacteria-v14-fold0-fast800.md
   title: v1.4 Fold0快速纯监督：800步、增强、EMA与TTA（重写前全文）
+- resource: "conversation://codex/01a21320-3b7a-7d20-80c9-1be3d29ee888"
+  title: "不纠结归因，优先最快提高mIoU；提出混淆矩阵诊断及800步增强监督、平滑权重、EMA和翻转TTA"
+- resource: "https://scikit-learn.org/stable/modules/learning_curve.html"
+  title: "scikit-learn训练与验证曲线说明"
 ---
 
 # v1.4 Fold0快速纯监督：800步、增强、EMA与TTA
@@ -48,4 +52,4 @@ sources:
 
 延伸阅读　[v1.4整图Fold0的SORD纯监督与在线半监督对照](/episodic/2026/11/26/experiments/cyanobacteria-v14-fold0-ssl.md)
 
-[《v1.4 Fold0快速纯监督：800步、增强、EMA与TTA》的完整记录与原始材料](/archive/records/episodic/2026/11/26/experiments/cyanobacteria-v14-fold0-fast800.md)
+[《v1.4 Fold0快速纯监督：800步、增强、EMA与TTA》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/26/experiments/cyanobacteria-v14-fold0-fast800.md)

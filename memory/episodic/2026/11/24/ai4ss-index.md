@@ -14,8 +14,18 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/knowledge-base-v2/original-index-recovery-20261124.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/knowledge-base-v2/original-index-recovery-20261124.md
   title: AI4SS 原文入库缺少检索投影的恢复记录（重写前全文）
+- resource: "ssh://fayu-dev-tsk/home/tsk/projects/datgs/.dev/darpa-parsing-20261124/ingest-incident-before.json"
+  title: "原文处理状态与独立检索表缺失的只读取证"
+- resource: "ssh://fayu-dev-tsk/home/tsk/projects/datgs/.dev/darpa-parsing-20261124/ingest-index-provision.json"
+  title: "同一开发库新增pg_trgm及执行既有检索投影脚本后的核验"
+- resource: "ssh://fayu-dev-tsk/home/tsk/projects/datgs/.dev/darpa-parsing-20261124/ingest-incident-verified.json"
+  title: "原版本恢复、索引块逐项匹配、Wiki发布及PDF实际检索结果"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/commit/6fb249d2a32c563d107199c645ab6926897e2115"
+  title: "部署指南明确独立检索投影初始化及原版本重试入口"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1127"
+  title: "AI4SS 原文入库缺少检索投影的恢复记录 · develop PR1127"
 ---
 
 # AI4SS 原文入库缺少检索投影的恢复记录
@@ -32,4 +42,4 @@ API 和 worker 连接的 `datgs_test.public` 已有 `vector`，缺少 `pg_trgm` 
 
 延伸阅读　[DARPA 解析流程迁入 DATGS 的技术设计](/semantic/entities/projects/datgs/knowledge-base-v2/darpa-parsing-migration-design.md) · [DATGS 开发分支与交付约定](/semantic/entities/projects/datgs/development-workflow.md)
 
-[《AI4SS 原文入库缺少检索投影的恢复记录》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/knowledge-base-v2/original-index-recovery-20261124.md)
+[《AI4SS 原文入库缺少检索投影的恢复记录》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/knowledge-base-v2/original-index-recovery-20261124.md)

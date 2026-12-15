@@ -8,12 +8,12 @@ tags:
 - knowledge-base
 - wiki
 - ontology
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/knowledge-base-v2.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/knowledge-base-v2.md
   title: DATGS 知识库 v2（重写前全文）
 - resource: "/episodic/2026/11/06/datgs-delivery.md"
   title: "DATGS 知识库 v2：11月6日交付与后续部署故障"
@@ -27,6 +27,18 @@ sources:
   title: "AI4SS 对话、搜索与运行问题"
 - resource: "/semantic/entities/projects/datgs/ai4ss/2026-11-04-knowledge-schema/%E5%AE%9E%E7%8E%B0%E8%AE%BE%E8%AE%A1.md"
   title: "AI4SS知识库用例的API、Service与Repository设计"
+- resource: "https://applink.feishu.cn/client/chat/open?openChatId=oc_3743f6aa8c6fe6bc563fec5dc2a5a850&position=8065"
+  title: "11月24日00:17陈泽提出交接AI4SS知识网络，00:20汤少坤回应没问题"
+- resource: "https://lawftech.feishu.cn/minutes/obcne67e27gd7z37s71d49nw"
+  title: "11月24日10:29—10:45两人会议；读取10:31:30开始的完整13分50秒录制逐字稿"
+- resource: "https://applink.feishu.cn/client/chat/open?openChatId=oc_3743f6aa8c6fe6bc563fec5dc2a5a850&position=8071"
+  title: "11月24日10:24本人发送社科知识组织的六类目录提案"
+- resource: "https://applink.feishu.cn/client/chat/open?openChatId=oc_3743f6aa8c6fe6bc563fec5dc2a5a850&position=8074"
+  title: "11月24日10:46陈泽回复上传与Wiki索引状态截图，说明这项由他处理并合PR"
+- resource: "conversation://codex/01a20c6d-60e8-7473-95df-2745b14b5f72"
+  title: "本人要求更新最新代码、追查PaddleOCR遗漏，并规划DARPA解析逻辑1:1迁入DATGS"
+- resource: "http://localhost:5000/login?redirect=%2Fai4ss"
+  title: "共享 AI4SS"
 ---
 
 # DATGS 知识库 v2
@@ -49,6 +61,6 @@ sources:
 
 延伸阅读　[DARPA 解析流程迁入 DATGS 的技术设计](/semantic/entities/projects/datgs/knowledge-base-v2/darpa-parsing-migration-design.md) · [AI4SS 知识库数据库设计与 DARPA、WeKnora 对照](/semantic/entities/projects/datgs/ai4ss/2026-11-04-knowledge-schema/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md) · [DATGS 知识库 v2 与 DARPA 的能力审阅（2026-11-09）](/episodic/2026/11/09/reviews/datgs/2026-11-09-knowledge-base-darpa-review.md) · [DATGS Wiki 的生成链路、并发与冲突](/semantic/entities/projects/datgs/knowledge-base-v2/wiki-generation-and-concurrency.md)
 
-[《DATGS 知识库 v2》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/knowledge-base-v2.md)
+[《DATGS 知识库 v2》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/knowledge-base-v2.md)
 
 [从解析、检索和 Wiki 生成结果判断该重试哪一步](/semantic/methods/ingestion-recovery.md)

@@ -7,15 +7,25 @@ tags:
 - personal-reflection
 - concurrency
 - workflow
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/21/investigations/codex-usage.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/21/investigations/codex-usage.md
   title: 2026-10-21 Codex 使用变化：并发增加的表现与原因（重写前全文）
 - resource: "/episodic/2026/10/18/personal-review.md"
   title: "2026-10-18 周复盘：收获很多，仍然累，但压力在减轻"
+- resource: "conversation://codex/01a15df2-0f9c-7423-854d-04130f4733c9"
+  title: "2026-10-21 Codex 使用变化：并发增加的表现与原因 · current-request"
+- resource: "file:///home/Shaokun.Tang/.codex/state_5.sqlite"
+  title: "2026-10-21 Codex 使用变化：并发增加的表现与原因 · dt-home-records"
+- resource: "ssh://fayu-dev-tsk/home/tsk/.codex/state_5.sqlite"
+  title: "2026-10-21 Codex 使用变化：并发增加的表现与原因 · fayu-records"
+- resource: "conversation://codex/01a13ec8-6b21-7bd2-bfdf-f22c84935ce1"
+  title: "2026-10-21 Codex 使用变化：并发增加的表现与原因 · merge-rules"
+- resource: "conversation://codex/01a1535e-1f30-7f60-9073-f6c1c544f204"
+  title: "2026-10-21 Codex 使用变化：并发增加的表现与原因 · worktree-rules"
 ---
 
 # 2026-10-21 Codex 使用变化：并发增加的表现与原因
@@ -42,4 +52,4 @@ sources:
 
 延伸阅读　[Codex 对话标题插件：标题格式、侧栏主题与运行维护](/semantic/entities/projects/codex-task-title-organizer.md) · [DARPA 前后端 PR 冲突、依赖与提交流程核查](/episodic/2026/10/21/investigations/darpa/2026-10-21-pr-merge-audit.md) · [2026-10-16 本人复盘补充](/episodic/2026/10/16/days/reflection.md) · [DARPA 实践中的个人收获](/semantic/entities/projects/darpa/learning-and-reflection.md)
 
-[《2026-10-21 Codex 使用变化：并发增加的表现与原因》的完整记录与原始材料](/archive/records/episodic/2026/10/21/investigations/codex-usage.md)
+[《2026-10-21 Codex 使用变化：并发增加的表现与原因》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/21/investigations/codex-usage.md)

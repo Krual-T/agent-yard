@@ -12,8 +12,10 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/30/experiments/cyanobacteria-mae-ordinal-audit.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/30/experiments/cyanobacteria-mae-ordinal-audit.md
   title: 六类MAE冻结预测的Macro-MAE与QWK复算（重写前全文）
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-mae-ordinal-audit-20261130/results.json"
+  title: "两套430张矩阵、全局有序指标、单图Oracle与数据交叉核验"
 ---
 
 # 六类MAE冻结预测的Macro-MAE与QWK复算
@@ -41,4 +43,4 @@ DeepLab的误差收益主要来自暗光，MAE下降0.0463，低对比和反光�
 
 延伸阅读　[DeepLab修正SORD伪标v2终审](/episodic/2026/11/30/experiments/cyanobacteria-deeplab-pseudo-v2-upper-bound.md) · [DINOv2三专家与混合基线](/episodic/2026/11/28/experiments/cyanobacteria-v16-mae-scene-ssl.md) · [DINOv2专家矩阵的第二份冻结副本](/episodic/2026/11/28/experiments/cyanobacteria-v16-mae-router.md)
 
-[《六类MAE冻结预测的Macro-MAE与QWK复算》的完整记录与原始材料](/archive/records/episodic/2026/11/30/experiments/cyanobacteria-mae-ordinal-audit.md)
+[《六类MAE冻结预测的Macro-MAE与QWK复算》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/30/experiments/cyanobacteria-mae-ordinal-audit.md)

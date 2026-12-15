@@ -11,12 +11,12 @@ tags:
 - augmentation
 - domain-adaptation
 - mixture-of-experts
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/concepts/computer-vision/bloom-vision-literature.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/computer-vision/bloom-vision-literature.md
   title: 蓝藻视觉识别论文库与研究脉络（重写前全文）
 - resource: "/semantic/concepts/computer-vision/bloom-classification-literature.md"
   title: "蓝藻分类的专家路由、数据增强与架构论文调研"
@@ -26,6 +26,108 @@ sources:
   title: "NIMA 新旧路由公平性：固定同一组专家比较谁选得好"
 - resource: "/episodic/2026/10/04/experiments/cyanobacteria/segmentation/EVIDENCE_REVIEW_20261004.md"
   title: "蓝藻场景增强：按论文证据重新选方法"
+- resource: "conversation://codex/01a2063d-e4cf-7690-a514-cbe4d6cccec5"
+  title: "研究迷茫时回看相近工作如何推进；以Okran裂缝路由和CoTTA为具体讨论对象"
+- resource: "conversation://lifekernel/2026-10-05-crack-routing-priority"
+  title: "蓝藻视觉识别论文库与研究脉络 · crack-routing-priority-20261005"
+- resource: "https://doi.org/10.3390/electronics15020407"
+  title: "蓝藻视觉识别论文库与研究脉络 · crack-topk-oof-routing-2026"
+- resource: "https://github.com/AmmarOkran/CrackRefineNet"
+  title: "蓝藻视觉识别论文库与研究脉络 · crackrefinenet-official-resources"
+- resource: "conversation://lifekernel/2026-08-28-paper-library"
+  title: "蓝藻视觉识别论文库与研究脉络 · paper-collection-request"
+- resource: "https://doi.org/10.1016/j.patcog.2026.113198"
+  title: "蓝藻视觉识别论文库与研究脉络 · fewtd-paper"
+- resource: "https://doi.org/10.1038/s41598-026-66858-7"
+  title: "蓝藻视觉识别论文库与研究脉络 · lmod-yolo-paper"
+- resource: "https://doi.org/10.1007/s10044-026-01754-4"
+  title: "蓝藻视觉识别论文库与研究脉络 · orchardda-yolo-paper"
+- resource: "https://openaccess.thecvf.com/content/CVPR2025/html/Yan_HVI_A_New_Color_Space_for_Low-light_Image_Enhancement_CVPR_2025_paper.html"
+  title: "蓝藻视觉识别论文库与研究脉络 · hvi-cidnet-paper"
+- resource: "https://openaccess.thecvf.com/content/CVPR2025/html/Xie_Mamba-Adaptor_State_Space_Model_Adaptor_for_Visual_Recognition_CVPR_2025_paper.html"
+  title: "蓝藻视觉识别论文库与研究脉络 · mamba-adaptor-paper"
+- resource: "https://openaccess.thecvf.com/content/CVPR2026F/html/Ruan_LWTformer_A_Detail-Aware_Learnable_Wavelet-Transformer_for_Ancient_Chinese_Character_Image_CVPRF_2026_paper.html"
+  title: "蓝藻视觉识别论文库与研究脉络 · lwtformer-paper"
+- resource: "https://proceedings.mlr.press/v267/sun25k.html"
+  title: "蓝藻视觉识别论文库与研究脉络 · tg-ecnet-paper"
+- resource: "https://doi.org/10.1007/s00343-026-6009-4"
+  title: "蓝藻视觉识别论文库与研究脉络 · glmfenet-cyanobacterial-segmentation"
+- resource: "https://doi.org/10.3390/rs18162682"
+  title: "蓝藻视觉识别论文库与研究脉络 · msa-net-long-term-cyanobacteria"
+- resource: "https://doi.org/10.1109/JSTARS.2025.3571766"
+  title: "蓝藻视觉识别论文库与研究脉络 · mbaunet-cyanobacterial-blooms"
+- resource: "https://doi.org/10.1016/j.eswa.2025.128169"
+  title: "蓝藻视觉识别论文库与研究脉络 · synthetic-cyanobacterial-blooms-sdxl"
+- resource: "https://doi.org/10.1016/j.wse.2023.08.001"
+  title: "蓝藻视觉识别论文库与研究脉络 · uav-algal-bloom-area-estimation"
+- resource: "https://doi.org/10.1016/j.asoc.2024.111849"
+  title: "蓝藻视觉识别论文库与研究脉络 · cyanobacterial-detection-segmentation"
+- resource: "https://openaccess.thecvf.com/content/CVPR2024/html/Ahn_Style_Blind_Domain_Generalized_Semantic_Segmentation_via_Covariance_Alignment_and_CVPR_2024_paper.html"
+  title: "蓝藻视觉识别论文库与研究脉络 · blindnet-domain-generalization"
+- resource: "https://openaccess.thecvf.com/content/CVPR2024/html/Chen_Mind_Marginal_Non-Crack_Regions_Clustering-Inspired_Representation_Learning_for_Crack_Segmentation_CVPR_2024_paper.html"
+  title: "蓝藻视觉识别论文库与研究脉络 · marginal-non-crack-cirl"
+- resource: "https://openaccess.thecvf.com/content_CVPRW_2020/papers/w20/Pavlitskaya_Using_Mixture_of_Expert_Models_to_Gain_Insights_Into_Semantic_CVPRW_2020_paper.pdf"
+  title: "蓝藻视觉识别论文库与研究脉络 · scene-semantic-segmentation-moe"
+- resource: "https://openaccess.thecvf.com/content/CVPR2026W/SAIAD/html/Pavlitska_Design_and_Behavior_of_Sparse_Mixture-of-Experts_Layers_in_CNN-based_Semantic_CVPRW_2026_paper.html"
+  title: "蓝藻视觉识别论文库与研究脉络 · patch-convolutional-moe-segmentation"
+- resource: "https://arxiv.org/abs/2603.13352"
+  title: "蓝藻视觉识别论文库与研究脉络 · spectralmoe-local-precise-refinement"
+- resource: "https://arxiv.org/abs/2512.06664"
+  title: "蓝藻视觉识别论文库与研究脉络 · moe-ram-driving-segmentation"
+- resource: "https://doi.org/10.3390/rs18091349"
+  title: "蓝藻视觉识别论文库与研究脉络 · ugdmoe-open-vocabulary-segmentation"
+- resource: "https://arxiv.org/abs/2604.13508"
+  title: "蓝藻视觉识别论文库与研究脉络 · cluster-aware-upcycling"
+- resource: "https://arxiv.org/abs/2604.21330"
+  title: "蓝藻视觉识别论文库与研究脉络 · teacher-guided-sparse-routing"
+- resource: "https://proceedings.neurips.cc/paper/2021/hash/48237d9f2dea8c74c2a72126cf63d933-Abstract.html"
+  title: "蓝藻视觉识别论文库与研究脉络 · vision-sparse-moe-foundation"
+- resource: "https://arxiv.org/abs/2308.00951"
+  title: "蓝藻视觉识别论文库与研究脉络 · soft-moe-foundation"
+- resource: "https://arxiv.org/abs/2509.04816"
+  title: "蓝藻视觉识别论文库与研究脉络 · uncertainty-model-level-segmentation-moe"
+- resource: "https://arxiv.org/abs/2412.11608"
+  title: "蓝藻视觉识别论文库与研究脉络 · adversarial-model-level-segmentation-moe"
+- resource: "https://arxiv.org/abs/2604.13761"
+  title: "蓝藻视觉识别论文库与研究脉络 · patch-convolutional-moe-segmentation-preprint"
+- resource: "conversation://lifekernel/2026-09-15-project-mae-thesis-moe-exploration"
+  title: "蓝藻视觉识别论文库与研究脉络 · thesis-moe-exploration-20260915"
+- resource: "https://doi.org/10.1016/j.asoc.2023.110315"
+  title: "蓝藻视觉识别论文库与研究脉络 · cyanohabs-synthetic-2023"
+- resource: "https://doi.org/10.1038/s41597-024-03929-2"
+  title: "蓝藻视觉识别论文库与研究脉络 · flood-synthetic-waterbodies-2024"
+- resource: "https://doi.org/10.1007/s11554-026-01888-y"
+  title: "蓝藻视觉识别论文库与研究脉络 · swiris-2026"
+- resource: "https://pmc.ncbi.nlm.nih.gov/articles/PMC12108291/"
+  title: "蓝藻视觉识别论文库与研究脉络 · lake-fish-augmentation-2025"
+- resource: "https://www.mdpi.com/2079-9292/15/2/407"
+  title: "论文原文"
+- resource: "https://www.researchgate.net/publication/370107657_Semantic_segmentation_based_on_Deep_learning_for_the_detection_of_Cyanobacterial_Harmful_Algal_Blooms_CyanoHABs_using_synthetic_images"
+  title: "作者上传全文"
+- resource: "https://www.researchgate.net/publication/391792531_Customization_of_the_text-to-image_diffusion_model_by_fine-tuning_for_the_generation_of_synthetic_images_of_cyanobacterial_blooms_in_lentic_water_bodies"
+  title: "作者上传全文"
+- resource: "https://link.springer.com/article/10.1007/s11554-026-01888-y"
+  title: "原文"
+- resource: "https://github.com/Ljmn30/SWIRIS-Dataset"
+  title: "作者仓库"
+- resource: "https://www.nature.com/articles/s41597-024-03929-2"
+  title: "原文"
+- resource: "https://github.com/FujitsuResearch/SyntheticWaterBodies"
+  title: "作者代码"
+- resource: "https://github.com/yongchangxu/FEWTD"
+  title: "蓝藻视觉识别论文库与研究脉络 · FEWTD"
+- resource: "https://github.com/LeeX54946/TG-ECNet"
+  title: "蓝藻视觉识别论文库与研究脉络 · TG-ECNet"
+- resource: "https://github.com/moc5402-sketch/OrchardDA-YOLO"
+  title: "蓝藻视觉识别论文库与研究脉络 · OrchardDA-YOLO"
+- resource: "https://github.com/INWLY/LWTformer"
+  title: "蓝藻视觉识别论文库与研究脉络 · LWTformer"
+- resource: "https://github.com/Fediory/HVI-CIDNet"
+  title: "蓝藻视觉识别论文库与研究脉络 · HVI-CIDNet"
+- resource: "https://www.nature.com/articles/s41598-026-66858-7"
+  title: "开放全文"
+- resource: "https://github.com/yangxyyy/LMOD-YOLO"
+  title: "蓝藻视觉识别论文库与研究脉络 · LMOD-YOLO"
 ---
 
 # 蓝藻视觉识别论文库与研究脉络
@@ -46,6 +148,6 @@ MAE 是项目交付。少坤要求毕业论文有两个实质模块，曾考虑�
 
 [对话《研究迷茫时回看相近工作如何推进；以Okran裂缝路由和CoTTA为具体讨论对象》](conversation://codex/01a2063d-e4cf-7690-a514-cbe4d6cccec5)
 
-延伸阅读　[蓝藻 MAE：样本构造、监督与课程演变](/semantic/entities/projects/cyanobacteria/mae-method.md) · [蓝藻项目背景与阶段记录（2026年8—11月）](/semantic/entities/projects/cyanobacteria/history/project-context-202608-202611.md) · [蓝藻论文第二模块：从领域综述定位研究问题](/semantic/entities/projects/cyanobacteria/research-directions/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md) · [裂缝路由已有工作对蓝藻硕士论文的影响](/semantic/entities/projects/cyanobacteria/thesis/mae-position-20261005.md)
+延伸阅读　[蓝藻 MAE：样本构造、监督与课程演变](/semantic/entities/projects/cyanobacteria/mae-method.md) · [蓝藻项目背景与阶段记录（2026年8—11月）](/semantic/entities/projects/cyanobacteria/history/project-context-202608-202611.md) · [蓝藻论文第二模块：从领域综述定位研究问题](/semantic/entities/projects/cyanobacteria/research-directions/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md) · [裂缝路由已有工作对蓝藻硕士论文的影响](/semantic/entities/projects/cyanobacteria/thesis/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md)
 
-[《蓝藻视觉识别论文库与研究脉络》的完整记录和引用](/archive/records/semantic/concepts/computer-vision/bloom-vision-literature.md)
+[《蓝藻视觉识别论文库与研究脉络》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/computer-vision/bloom-vision-literature.md)

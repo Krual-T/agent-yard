@@ -7,12 +7,20 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/cyanobacteria/experiments/segmentation-experts-v1.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/experiments/segmentation-experts-v1.md
   title: 蓝藻二值分割 V1：三场景增强与专家互补（重写前全文）
 - resource: "/semantic/entities/projects/cyanobacteria-water-bloom-vision.md"
   title: "蓝藻水华视觉识别项目总览"
 - resource: "/semantic/entities/projects/cyanobacteria/segmentation/scene-routing.md"
   title: "蓝藻场景增强原型"
+- resource: "git://lifekernel/263ccb9/wiki/projects/hhu-masters-research-planning.md"
+  title: "蓝藻二值分割 V1：三场景增强与专家互补"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-epoch-20261004/report.md?versionId=6d321e72-3af1-4775-8ee2-0721d5cad199"
+  title: "结果"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-epoch-20261004/complementarity.md?versionId=f7118f7f-ff63-4946-a510-806fb468d722"
+  title: "互补分析"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-epoch-20261004/pool_ablation.md?versionId=2b5808fe-c3c7-4435-bdb8-91cd56fb2955"
+  title: "删减对照"
 ---
 
 # 蓝藻二值分割 V1：三场景增强与专家互补
@@ -35,4 +43,4 @@ V1 按日期隔离的训练、验证、测试原图各有821、186、193张。�
 
 延伸阅读　[V1 纯增强数据、完整轮次重训](/episodic/2026/10/03/experiments/cyanobacteria/segmentation/EPOCH_RETRAIN_V1.md) · [V1 四模型 × 三场景评测](/episodic/2026/10/03/experiments/cyanobacteria/segmentation/SCENE_EVALUATION_V1.md) · [正式训练增强图对照](/episodic/2026/10/04/experiments/cyanobacteria/segmentation/results-epoch-20261004/visual-review.md) · [蓝藻二值分割 V1：路由目标与泛化结论](/semantic/entities/projects/cyanobacteria/experiments/segmentation-routing-v1.md)
 
-[《蓝藻二值分割 V1：三场景增强与专家互补》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/experiments/segmentation-experts-v1.md)
+[《蓝藻二值分割 V1：三场景增强与专家互补》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/experiments/segmentation-experts-v1.md)

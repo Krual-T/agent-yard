@@ -13,8 +13,16 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/26/experiments/cyanobacteria-v15-dinov2-regional.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/26/experiments/cyanobacteria-v15-dinov2-regional.md
   title: v1.5 Fold0冲分：DINOv2与区域KL合并训练（重写前全文）
+- resource: "conversation://codex/01a21320-3b7a-7d20-80c9-1be3d29ee888"
+  title: "独立使用推理后处理，DINOv2与区域损失合并训练，代码检查后先确认配置，重心放在提点并争取80mIoU"
+- resource: "https://arxiv.org/abs/2205.14135"
+  title: "FlashAttention原论文：避免显式存储完整注意力矩阵"
+- resource: "https://docs.pytorch.org/docs/stable/checkpoint.html"
+  title: "PyTorch梯度检查点以反向重计算换取更低激活显存"
+- resource: "https://github.com/facebookresearch/dinov2"
+  title: "DINOv2官方带register权重"
 ---
 
 # v1.5 Fold0冲分：DINOv2与区域KL合并训练
@@ -41,4 +49,4 @@ v1.5共260张人标，沿用三个验证日期，217张训练、43张验证。10
 
 延伸阅读　[v1.4 Fold0快速纯监督：800步、增强、EMA与TTA](/episodic/2026/11/26/experiments/cyanobacteria-v14-fold0-fast800.md) · [五级分割v1.5的260张人标与跨账号任务核查](/episodic/2026/11/26/investigations/cyanobacteria-segmentation-v15.md)
 
-[《v1.5 Fold0冲分：DINOv2与区域KL合并训练》的完整记录与原始材料](/archive/records/episodic/2026/11/26/experiments/cyanobacteria-v15-dinov2-regional.md)
+[《v1.5 Fold0冲分：DINOv2与区域KL合并训练》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/26/experiments/cyanobacteria-v15-dinov2-regional.md)

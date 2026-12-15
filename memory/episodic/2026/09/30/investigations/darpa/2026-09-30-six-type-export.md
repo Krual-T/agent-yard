@@ -2,13 +2,19 @@
 type: Research Record
 title: DARPA 六类公告与课题导出
 description: 加入 SBIR_TOPIC 和 JA 后，DARPA 交付清单包含 825 个项目、4,908 条公告或课题、2,275 对关联。102 个项目和 2,635 条公告或课题缺少范围内关联，另有 19 条源关系指向不存在的记录。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/09/30/investigations/darpa/2026-09-30-six-type-export.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/09/30/investigations/darpa/2026-09-30-six-type-export.md
   title: DARPA 六类公告与课题导出（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-09-30-six-type-export.md"
+  title: "DARPA 六类公告与课题导出 · original-research-record"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/delivery-contract-v1/template/README.md?versionId=9d4e7089-c74e-4026-b81c-d651e3df34aa"
+  title: "README 模板"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/delivery-contract-v1-template.tar.zst?versionId=5a42aa82-f680-4d31-bc09-e3e23cb9e77a"
+  title: "DARPA 项目与公告预导出"
 ---
 
 # DARPA 六类公告与课题导出
@@ -33,4 +39,4 @@ sources:
 
 延伸阅读　[DARPA 资料交付约定与后端接入](/semantic/entities/projects/darpa/2026-09-30-delivery-spec.md)
 
-[《DARPA 六类公告与课题导出》的完整记录与原始材料](/archive/records/episodic/2026/09/30/investigations/darpa/2026-09-30-six-type-export.md)
+[《DARPA 六类公告与课题导出》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/09/30/investigations/darpa/2026-09-30-six-type-export.md)

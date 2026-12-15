@@ -2,13 +2,31 @@
 type: Research Record
 title: SigLIP选模修复、完整代价与选择行为对照
 description: SigLIP 允许保留微调前权重后，开发前景 IoU 从75.78%升至76.14%，改用三对专家的代价监督后达到76.25%。三组实际成绩都没有超过条件置乱均值，尚未检出路由针对具体源图选择专家的额外收益。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/06/experiments/cyanobacteria/segmentation/ROUTER_COST_AND_SELECTION_20261006.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/06/experiments/cyanobacteria/segmentation/ROUTER_COST_AND_SELECTION_20261006.md
   title: SigLIP选模修复、完整代价与选择行为对照（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/cyanobacteria-scene-augmentation/ROUTER_COST_AND_SELECTION_20261006.md"
+  title: "SigLIP选模修复、完整代价与选择行为对照 · original-research-record"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-siglip2-selection-fixed-20261006/summary.json?versionId=8a4854a3-64a4-42bb-8292-680824b819b0"
+  title: "修复CE历史"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-siglip2-pairwise-20261006/summary.json?versionId=b3e53598-84aa-4ba1-ac5a-31d39ae76fd4"
+  title: "pairwise历史"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/analyze_router_selection.py?versionId=869deaff-3878-4fc8-b983-ff051c47da3b"
+  title: "SigLIP选模修复、完整代价与选择行为对照 · analyze_router_selection.py"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-selection-20261006/original/selection_analysis.md?versionId=ed7144db-7cb2-4e5a-b64b-0bad8bca9602"
+  title: "统计与自检"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/run_scene_router_followup.sh?versionId=b16ffa24-a7c3-4553-b3f6-e697f1283506"
+  title: "后续流水线"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-selection-20261006/selection-fixed/selection_analysis.md?versionId=76b056b2-124b-445e-82e7-60f3a8688824"
+  title: "修复CE"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-selection-20261006/pairwise/selection_analysis.md?versionId=f7e8f9a8-5c6b-41b4-8e79-8250328f3dfb"
+  title: "SigLIP选模修复、完整代价与选择行为对照 · pairwise"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/check_router_cost.py?versionId=4904015f-1774-44f5-9ff6-48b50f4ab504"
+  title: "SigLIP选模修复、完整代价与选择行为对照 · check_router_cost.py"
 ---
 
 # SigLIP选模修复、完整代价与选择行为对照
@@ -29,4 +47,4 @@ sources:
 
 6日晚场景预训练失联。7日查到旧进程已消失，缓存未生成，日志停在7368/7389。系统曾因内存不足杀掉一个约占31.45 GiB的 Python 进程，缺少原启动 PID 核实身份。已改用逐批有限值检查，在新目录恢复训练。场景初始化路由与直接用场景头选专家的对照当时尚无结果。
 
-[《SigLIP选模修复、完整代价与选择行为对照》的完整记录与原始材料](/archive/records/episodic/2026/10/06/experiments/cyanobacteria/segmentation/ROUTER_COST_AND_SELECTION_20261006.md)
+[《SigLIP选模修复、完整代价与选择行为对照》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/06/experiments/cyanobacteria/segmentation/ROUTER_COST_AND_SELECTION_20261006.md)

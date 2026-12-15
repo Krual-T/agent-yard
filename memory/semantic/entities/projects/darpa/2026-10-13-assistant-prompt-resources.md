@@ -2,13 +2,15 @@
 type: Research Record
 title: DARPA Agent 与 Prompt 资源重构
 description: DARPA 将 Agent 的通用定义、内置角色和共享 Prompt 放入 Harness，具体主角色与专属能力归 Applications。最终版本统一模型 ID 和资源加载规则，删除 Wiki Fixer 专用角色，保留九个 Wiki 工具。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/2026-10-13-assistant-prompt-resources.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/2026-10-13-assistant-prompt-resources.md
   title: DARPA Agent 与 Prompt 资源重构（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-10-13-assistant-prompt-resources.md"
+  title: "DARPA Agent 与 Prompt 资源重构 · original-research-record"
 ---
 
 # DARPA Agent 与 Prompt 资源重构
@@ -25,4 +27,4 @@ sources:
 
 最终提交 `291eaa6` 的独立安装包包含9份资源，9个角色在搜索开关两种设置下共18组基础 Prompt 逐字节一致。相关复验33项、提交选测450项通过。早期版本完成过1,325项非 external 回归，最终合并版全量回归中断，未评估真实模型输出质量，也未推送或部署。
 
-[《DARPA Agent 与 Prompt 资源重构》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/2026-10-13-assistant-prompt-resources.md)
+[《DARPA Agent 与 Prompt 资源重构》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/2026-10-13-assistant-prompt-resources.md)

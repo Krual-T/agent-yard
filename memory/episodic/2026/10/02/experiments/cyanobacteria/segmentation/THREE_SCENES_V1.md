@@ -2,13 +2,17 @@
 type: Research Record
 title: 三场景完整训练数据集与专家训练
 description: 少坤决定直接用完整 V1 数据训练三位蓝藻分割专家，并指定全场景混合模型为主要对照。三位专家在原图验证集上的全局前景 IoU 都低于混合模型，逐图表现则有互补空间。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/02/experiments/cyanobacteria/segmentation/THREE_SCENES_V1.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/02/experiments/cyanobacteria/segmentation/THREE_SCENES_V1.md
   title: 三场景完整训练数据集与专家训练（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/cyanobacteria-scene-augmentation/THREE_SCENES_V1.md"
+  title: "三场景完整训练数据集与专家训练 · original-research-record"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-heldout-20261003/report.md?versionId=8513cbd2-8f6f-4fe0-a195-87bed3784dd4"
+  title: "完整矩阵"
 ---
 
 # 三场景完整训练数据集与专家训练
@@ -33,4 +37,4 @@ V1 的1,200张原图按拍摄日期整组划分，训练、验证、测试各占
 
 延伸阅读　[V1 四模型 × 三场景评测](/episodic/2026/10/03/experiments/cyanobacteria/segmentation/SCENE_EVALUATION_V1.md)
 
-[《三场景完整训练数据集与专家训练》的完整记录与原始材料](/archive/records/episodic/2026/10/02/experiments/cyanobacteria/segmentation/THREE_SCENES_V1.md)
+[《三场景完整训练数据集与专家训练》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/02/experiments/cyanobacteria/segmentation/THREE_SCENES_V1.md)

@@ -5,12 +5,12 @@ description: 少坤提出用 CLIP 或 SigLIP 指导 Mamba，我搭建 ReID 工�
 tags:
 - daily-review
 - personal-reflection
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/08/days/review.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/08/days/review.md
   title: 2026-11-08 复盘准备：让设想接受实验与使用反馈（重写前全文）
 - resource: "/episodic/2026/11/07/days/review.md"
   title: "2026-11-07 复盘准备：把解释、实现与实际运行对齐"
@@ -34,6 +34,10 @@ sources:
   title: "周期复盘体验与分析反馈"
 - resource: "/semantic/methods/independent-judgment.md"
   title: "提问前判断记录"
+- resource: "conversation://codex/01a1bbc8-287a-7193-b635-68be1353986c"
+  title: "2026-11-08 复盘准备：让设想接受实验与使用反馈 · preparation-conversation"
+- resource: "https://itl.nist.gov/div898/handbook/pri/section3/pri333.htm"
+  title: "2026-11-08 复盘准备：让设想接受实验与使用反馈 · NIST/SEMATECH e-Handbook，Full factorial designs"
 ---
 
 # 2026-11-08 复盘准备：让设想接受实验与使用反馈
@@ -58,4 +62,4 @@ sources:
 
 延伸阅读　[person-reid 研究 ideas：CLIP／SigLIP 教师指导 Mamba 学生](/semantic/entities/projects/person-reid/ideas.md) · [person-reid 行人重识别项目](/semantic/entities/projects/person-reid.md) · [DATGS 知识库 v2：11月6日交付与后续部署故障](/episodic/2026/11/06/datgs-delivery.md) · [DATGS 知识库 v2](/semantic/entities/projects/datgs/knowledge-base-v2.md)
 
-[《2026-11-08 复盘准备：让设想接受实验与使用反馈》的完整记录与原始材料](/archive/records/episodic/2026/11/08/days/review.md)
+[《2026-11-08 复盘准备：让设想接受实验与使用反馈》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/08/days/review.md)

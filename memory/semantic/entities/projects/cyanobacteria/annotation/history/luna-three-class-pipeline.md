@@ -7,8 +7,10 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/cyanobacteria/annotation/history/luna-three-class-pipeline.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/luna-three-class-pipeline.md
   title: 蓝藻三类标注：旧范围映射与双 Luna 流程历史（重写前全文）
+- resource: "git://lifekernel/b0ee6b84/wiki/research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md"
+  title: "整理前的完整记录与原始来源"
 ---
 
 # 蓝藻三类标注：旧范围映射与双 Luna 流程历史
@@ -27,4 +29,4 @@ V1 有1200张原图，按拍摄日期隔离的训练、验证、测试集分别�
 
 延伸阅读　[蓝藻标注工作台](/semantic/entities/projects/cyanobacteria/annotation/workspace.md) · [蓝藻三类标注工作台与审核 Agent 历史（11月2—10日）](/episodic/2026/11/02/cyanobacteria-luna-workbench-20261102-10.md)
 
-[《蓝藻三类标注：旧范围映射与双 Luna 流程历史》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/luna-three-class-pipeline.md)
+[《蓝藻三类标注：旧范围映射与双 Luna 流程历史》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/luna-three-class-pipeline.md)

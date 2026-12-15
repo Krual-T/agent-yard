@@ -5,12 +5,12 @@ description: 少坤找蓝藻第二个研究点时，逐渐把筛选依据落到�
 tags:
 - weekly-review
 - personal-reflection
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/weeks/2026/2026-W45/review.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/weeks/2026/2026-W45/review.md
   title: 2026-W45 周复盘：明确问题与验收依据（重写前全文）
 - resource: "/episodic/2026/10/21/investigations/codex-usage.md"
   title: "2026-10-21 Codex 使用变化：并发增加的表现与原因"
@@ -36,6 +36,14 @@ sources:
   title: "日常生活片段"
 - resource: "/semantic/methods/independent-judgment.md"
   title: "提问前判断记录"
+- resource: "conversation://codex/01a1b3bc-5197-7d40-b55a-a86b6156ae30"
+  title: "2026-W45 周复盘：明确问题与验收依据 · preparation-conversation"
+- resource: "https://www.microsoft.com/en-us/research/publication/the-impact-of-generative-ai-on-critical-thinking-self-reported-reductions-in-cognitive-effort-and-confidence-effects-from-a-survey-of-knowledge-workers/"
+  title: "2026-W45 周复盘：明确问题与验收依据 · critical-thinking-study"
+- resource: "https://www.designcouncil.org.uk/resources/the-double-diamond/"
+  title: "2026-W45 周复盘：明确问题与验收依据 · problem-definition-reference"
+- resource: "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=2414478"
+  title: "2026-W45 周复盘：明确问题与验收依据 · reflection-learning-reference"
 ---
 
 # 2026-W45 周复盘：明确问题与验收依据
@@ -62,4 +70,4 @@ sources:
 
 延伸阅读　[蓝藻三类标注工作台与审核 Agent 历史（11月2—10日）](/episodic/2026/11/02/cyanobacteria-luna-workbench-20261102-10.md) · [AI4SS 开发同步（2026年11月2日）](/semantic/entities/projects/datgs/2026-11-02-development-sync.md) · [DATGS 知识库 v2：11月设计讨论与判断依据](/semantic/entities/projects/datgs/knowledge-base-v2/design-discussions-2026-11.md) · [DATGS 知识库 v2：11月6日交付与后续部署故障](/episodic/2026/11/06/datgs-delivery.md)
 
-[《2026-W45 周复盘：明确问题与验收依据》的完整记录与原始材料](/archive/records/episodic/weeks/2026/2026-W45/review.md)
+[《2026-W45 周复盘：明确问题与验收依据》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/weeks/2026/2026-W45/review.md)

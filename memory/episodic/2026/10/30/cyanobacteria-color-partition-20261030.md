@@ -8,13 +8,29 @@ tags:
 - segmentation
 - color-clustering
 - weak-supervision
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/cyanobacteria/annotation/history/color-partition-20261030.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/color-partition-20261030.md
   title: 蓝藻颜色分区：8 张随机原图小试（重写前全文）
+- resource: "conversation://lifekernel/2026-10-30-mae-color-partition-probe"
+  title: "蓝藻颜色分区：8 张随机原图小试 · owner-request"
+- resource: "file:///home/Shaokun.Tang/.codex/visualizations/2026/10/30/01a18c4f-1585-7352-8095-a8773528e36c/manifest.json"
+  title: "蓝藻颜色分区：8 张随机原图小试 · experiment-manifest"
+- resource: "file:///home/Shaokun.Tang/.codex/visualizations/2026/10/30/01a18c4f-1585-7352-8095-a8773528e36c/water-roi/manifest.json"
+  title: "蓝藻颜色分区：8 张随机原图小试 · water-roi-manifest"
+- resource: "https://doi.org/10.1016/j.asoc.2023.110315"
+  title: "蓝藻颜色分区：8 张随机原图小试 · cyanohabs-synthetic-2023"
+- resource: "https://doi.org/10.1093/inteam/vjae003"
+  title: "蓝藻颜色分区：8 张随机原图小试 · uav-rgb-density-2025"
+- resource: "https://doi.org/10.3390/rs15010215"
+  title: "蓝藻颜色分区：8 张随机原图小试 · pseudo-water-color-2023"
+- resource: "https://pubmed.ncbi.nlm.nih.gov/39879207/"
+  title: "摘要与题录"
+- resource: "https://www.mdpi.com/2072-4292/15/1/215"
+  title: "原文"
 ---
 
 # 蓝藻颜色分区：8 张随机原图小试
@@ -29,4 +45,4 @@ sources:
 
 延伸阅读　[蓝藻视觉识别论文库与研究脉络](/semantic/concepts/computer-vision/bloom-vision-literature.md)
 
-[《蓝藻颜色分区：8 张随机原图小试》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/color-partition-20261030.md)
+[《蓝藻颜色分区：8 张随机原图小试》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/color-partition-20261030.md)

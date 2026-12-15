@@ -5,12 +5,12 @@ description: 11月13日，少坤把蓝藻分类改为五级水华程度，并将
 tags:
 - daily-review
 - personal-reflection
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/13/days/review.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/13/days/review.md
   title: 2026-11-13 复盘准备：重新核对分类标注与专报体裁（重写前全文）
 - resource: "/episodic/2026/11/12/days/review.md"
   title: "2026-11-12 复盘准备：分类低收益的原因与运行优化的边界"
@@ -34,6 +34,8 @@ sources:
   title: "蓝藻数据、标签与版本"
 - resource: "/semantic/entities/projects/cyanobacteria/history/project-context-202608-202611.md"
   title: "蓝藻项目背景与阶段记录（2026年8—11月）"
+- resource: "conversation://codex/01a1d588-0472-7320-8b5a-3da2dce6222c"
+  title: "2026-11-13 复盘准备：重新核对分类标注与专报体裁 · preparation-conversation"
 ---
 
 # 2026-11-13 复盘准备：重新核对分类标注与专报体裁
@@ -60,4 +62,4 @@ sources:
 
 延伸阅读　[MBAUNet 的 V1 RGB 迁移实验](/semantic/entities/projects/cyanobacteria/experiments/mbaunet-v1.md) · [Agent Yard](/semantic/entities/projects/agent-yard.md) · [蓝藻分类 E0 失败场景与过拟合分析](/episodic/2026/11/12/experiments/cyanobacteria/classification/diagnostics/e0-failures.md) · [蓝藻标注工作台](/semantic/entities/projects/cyanobacteria/annotation/workspace.md)
 
-[《2026-11-13 复盘准备：重新核对分类标注与专报体裁》的完整记录与原始材料](/archive/records/episodic/2026/11/13/days/review.md)
+[《2026-11-13 复盘准备：重新核对分类标注与专报体裁》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/13/days/review.md)

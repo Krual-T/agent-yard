@@ -9,13 +9,37 @@ tags:
 - imbalance
 - overfitting
 - siglip
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/12/experiments/cyanobacteria/classification/diagnostics/e0-failures.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/12/experiments/cyanobacteria/classification/diagnostics/e0-failures.md
   title: 蓝藻分类 E0 失败场景与过拟合分析（重写前全文）
+- resource: "conversation://codex/01a1d050-ebe1-7082-8936-62d9c06b526b"
+  title: "本人要求中文正确与错误样例对照，并提出反光、绳索及颗粒误标为带状的复核线索"
+- resource: "conversation://codex/01a1cb72-8ba4-7580-b5b0-6a1b72c97ad2"
+  title: "本人要求从类别不均衡、过拟合等多方面分析E0失败场景，随后指出部分标注疑似有误"
+- resource: "https://arxiv.org/abs/1910.09217"
+  title: "蓝藻分类 E0 失败场景与过拟合分析 · Decoupling Representation and Classifier for Long-Tailed Recognition，ICLR 2020"
+- resource: "https://arxiv.org/abs/1901.05555"
+  title: "蓝藻分类 E0 失败场景与过拟合分析 · Class-Balanced Loss Based on Effective Number of Samples，CVPR 2019"
+- resource: "https://arxiv.org/abs/2202.10054"
+  title: "蓝藻分类 E0 失败场景与过拟合分析 · Fine-Tuning can Distort Pretrained Features and Underperform Out-of-Distribution，ICLR 2022"
+- resource: "https://arxiv.org/abs/1906.02629"
+  title: "蓝藻分类 E0 失败场景与过拟合分析 · When Does Label Smoothing Help?，NeurIPS 2019"
+- resource: "https://arxiv.org/abs/1911.00068"
+  title: "Confident Learning，JAIR 2021，标签质量与疑似错标排序"
+- resource: "https://docs.cleanlab.ai/stable/tutorials/indepth_overview.html"
+  title: "Cleanlab官方文档，使用样本外预测审核标签"
+- resource: "https://arxiv.org/abs/1611.03530"
+  title: "Understanding deep learning requires rethinking generalization，ICLR 2017，随机标签记忆实验"
+- resource: "https://arxiv.org/abs/2004.07780"
+  title: "蓝藻分类 E0 失败场景与过拟合分析 · Shortcut Learning in Deep Neural Networks，Nature Machine Intelligence 2020"
+- resource: "https://arxiv.org/abs/1311.2901"
+  title: "Visualizing and Understanding Convolutional Networks，ECCV 2014，区域遮挡分析"
+- resource: "https://aclanthology.org/2020.acl-main.385/"
+  title: "Quantifying Attention Flow in Transformers，ACL 2020，注意力流与多层解释"
 ---
 
 # 蓝藻分类 E0 失败场景与过拟合分析
@@ -46,4 +70,4 @@ sources:
 
 延伸阅读　[第12—13节，图文适配与正则化配方](/semantic/concepts/computer-vision/bloom-classification-methods.md) · [实验版本、完整队列、数据协议和训练状态](/semantic/entities/projects/cyanobacteria/history/classification-morphology-v2.md)
 
-[《蓝藻分类 E0 失败场景与过拟合分析》的完整记录与原始材料](/archive/records/episodic/2026/11/12/experiments/cyanobacteria/classification/diagnostics/e0-failures.md)
+[《蓝藻分类 E0 失败场景与过拟合分析》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/12/experiments/cyanobacteria/classification/diagnostics/e0-failures.md)

@@ -2,13 +2,15 @@
 type: Research Record
 title: 前景IoU并列时使用背景IoU的最小对照
 description: 蓝藻分割路由增加了前景 IoU 精确并列时的背景监督。两阶段训练后，测试集前景 IoU 比旧模型高 0.01129 个百分点，真正需要区分并列冠军的样本上，选对数量没有变化。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_TIES_20261007.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_TIES_20261007.md
   title: 前景IoU并列时使用背景IoU的最小对照（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/cyanobacteria-scene-augmentation/ROUTER_TIES_20261007.md"
+  title: "前景IoU并列时使用背景IoU的最小对照 · original-research-record"
 ---
 
 # 前景IoU并列时使用背景IoU的最小对照
@@ -25,4 +27,4 @@ V1 纯增强数据按训练、验证、测试分别为 7,389、1,674、1,737 张
 
 这次补齐了监督定义，实际选择基本持平。保留实现和两版模型，暂不增加并列阈值或权重。更值得研究的是前景得分已有明显差距、选错代价又高的样本如何泛化。当时尚未追加数据或训练。
 
-[《前景IoU并列时使用背景IoU的最小对照》的完整记录与原始材料](/archive/records/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_TIES_20261007.md)
+[《前景IoU并列时使用背景IoU的最小对照》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_TIES_20261007.md)

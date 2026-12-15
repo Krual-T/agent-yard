@@ -12,7 +12,7 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/concepts/computer-vision/ordinal-segmentation-metrics.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/computer-vision/ordinal-segmentation-metrics.md
   title: 类别不平衡的蓝藻有序分割评价指标（重写前全文）
 - resource: "/episodic/2026/11/24/experiments/cyanobacteria-185-losses-validation.md"
   title: "185张五级分割的三组损失与日期留出验证"
@@ -22,6 +22,22 @@ sources:
   title: "DeepLab水面五级有序分割与v1.2.1"
 - resource: "/episodic/2026/11/24/experiments/cyanobacteria-185-fivefold.md"
   title: "185张五级分割的日期分组五折测试"
+- resource: "conversation://codex/01a1f82f-fd22-7842-93ae-cb3cb09ac251"
+  title: "要求背景mask、水面含无水华，并调研类别不平衡有序分割常用指标"
+- resource: "https://iris.cnr.it/retrieve/5bcf86c7-cd68-4884-93b5-ff86095082ec/prod_91979-doc_199135.pdf"
+  title: "类别不平衡的蓝藻有序分割评价指标 · Evaluation Measures for Ordinal Regression，2009"
+- resource: "https://arxiv.org/html/2309.08701v1"
+  title: "类别不平衡的蓝藻有序分割评价指标 · Performance Metrics for Probabilistic Ordinal Classifiers，MICCAI 2023"
+- resource: "https://arxiv.org/html/2407.20959v1"
+  title: "类别不平衡的蓝藻有序分割评价指标 · Learning Ordinality in Semantic Segmentation，2024"
+- resource: "https://papers.nips.cc/paper_files/paper/2023/hash/bd3611971089d466ab4ca96a20f7ab13-Abstract-Datasets_and_Benchmarks.html"
+  title: "类别不平衡的蓝藻有序分割评价指标 · Revisiting Evaluation Metrics for Semantic Segmentation，NeurIPS 2023"
+- resource: "https://link.springer.com/article/10.1007/s10994-024-06654-4"
+  title: "类别不平衡的蓝藻有序分割评价指标 · Adapting performance metrics for ordinal classification to interval scale，2025"
+- resource: "https://www.mdpi.com/2075-4418/16/17/2752"
+  title: "Ordered ER-IHC Segmentation的不平衡策略对照，2026-08-27"
+- resource: "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=6898603"
+  title: "SORD-SegFormer预印本摘要"
 ---
 
 # 类别不平衡的蓝藻有序分割评价指标
@@ -52,4 +68,4 @@ Macro-MAE先求各真实等级的像素平均绝对误差，再对出现的等�
 
 延伸阅读　[六类MAE冻结预测的Macro-MAE与QWK复算](/episodic/2026/11/30/experiments/cyanobacteria-mae-ordinal-audit.md) · [分割v1.6标注快照与固定双头权重重评分](/episodic/2026/11/27/investigations/cyanobacteria-segmentation-v16.md) · [v1.6 Fold 0 双头纯监督与分层边界松弛](/episodic/2026/11/27/experiments/cyanobacteria-v16-dual-jump-blr.md) · [v1.6 Fold 0 水面太阳过曝模拟对照](/episodic/2026/11/27/experiments/cyanobacteria-v16-fold0-solar-glint.md)
 
-[《类别不平衡的蓝藻有序分割评价指标》的完整记录和引用](/archive/records/semantic/concepts/computer-vision/ordinal-segmentation-metrics.md)
+[《类别不平衡的蓝藻有序分割评价指标》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/computer-vision/ordinal-segmentation-metrics.md)

@@ -8,13 +8,17 @@ tags:
 - upload
 - ppt
 - agent-chat
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/incidents/ppt-upload-formats.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/incidents/ppt-upload-formats.md
   title: DATGS Agent 聊天 PPT 上传排查（重写前全文）
+- resource: "https://datgsdev.com/_next/static/chunks/8139-5dfa6e17fac89748.js"
+  title: "DATGS Agent 聊天 PPT 上传排查 · live-chat-upload"
+- resource: "https://datgsdev.com/_next/static/chunks/9181-0727d35ad1e36f77.js"
+  title: "DATGS Agent 聊天 PPT 上传排查 · live-agent-chat-component"
 ---
 
 # DATGS Agent 聊天 PPT 上传排查
@@ -27,4 +31,4 @@ sources:
 
 处理这份原件时，应先添加至少一页含文字的幻灯片，再另存为 `.pptx`，需要 `.ppt` 时选择 PowerPoint 97–2003 格式。此次在服务内部复现，prod 只做了内存校验，未发起完整业务上传或修改服务。
 
-[《DATGS Agent 聊天 PPT 上传排查》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/incidents/ppt-upload-formats.md)
+[《DATGS Agent 聊天 PPT 上传排查》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/incidents/ppt-upload-formats.md)

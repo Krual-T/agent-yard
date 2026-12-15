@@ -2,13 +2,21 @@
 type: Research Record
 title: 路由失败分析：监督目标、场景捷径与专家能力边界
 description: 低学习率路由的测试前景 IoU 距全局最优差 5.24 个百分点，其中覆盖率 1%～10% 的藻体图贡献 2.69 点。失败样本同时暴露了场景内错选、逐图监督与总体指标冲突，以及三位专家共同漏检的问题。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_FAILURE_ANALYSIS_20261007.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_FAILURE_ANALYSIS_20261007.md
   title: 路由失败分析：监督目标、场景捷径与专家能力边界（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/cyanobacteria-scene-augmentation/ROUTER_FAILURE_ANALYSIS_20261007.md"
+  title: "路由失败分析：监督目标、场景捷径与专家能力边界 · original-research-record"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-router-failures-20261007/analysis.json?versionId=a187f5b1-e4d6-4ea7-9c0d-290d80e6e190"
+  title: "路由失败分析：监督目标、场景捷径与专家能力边界 · analysis.json"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-router-failures-20261007/cases.json?versionId=9e8f0500-d4cc-4f65-bab7-119ce9904463"
+  title: "路由失败分析：监督目标、场景捷径与专家能力边界 · cases.json"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-router-failures-20261007/visual-audit.json?versionId=cf3fc33f-0f9f-4bbf-b151-cfc25f18d326"
+  title: "路由失败分析：监督目标、场景捷径与专家能力边界 · visual-audit.json"
 ---
 
 # 路由失败分析：监督目标、场景捷径与专家能力边界
@@ -29,4 +37,4 @@ sources:
 
 当时建议只把第二阶段监督换成 `(TP−λ×FP)/802816`。取训练集比值 `λ=0.9405673138`，用真值选择可得测试 80.95784%。实际训练收益待测，还要观察稀疏召回和面积误差。测试图已参与方案构思。
 
-[《路由失败分析：监督目标、场景捷径与专家能力边界》的完整记录与原始材料](/archive/records/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_FAILURE_ANALYSIS_20261007.md)
+[《路由失败分析：监督目标、场景捷径与专家能力边界》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_FAILURE_ANALYSIS_20261007.md)

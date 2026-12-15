@@ -6,13 +6,15 @@ tags:
 - fayu
 - paddleocr
 - security
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/fayu/paddle-ocr-api-key.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/fayu/paddle-ocr-api-key.md
   title: Fayu PaddleOCR 公网鉴权与 API Key 管理（重写前全文）
+- resource: "conversation://lifekernel/2026-09-24-fayu-paddle-ocr-autodl"
+  title: "Fayu PaddleOCR 公网鉴权与 API Key 管理 · owner-requirement"
 ---
 
 # Fayu PaddleOCR 公网鉴权与 API Key 管理
@@ -33,4 +35,4 @@ ragservice `2c69898` 的审查提交完整 PDF，接收 202 后轮询状态、�
 
 延伸阅读　[设备与访问](/semantic/entities/infrastructure/devices-and-access.md)
 
-[《Fayu PaddleOCR 公网鉴权与 API Key 管理》的完整记录和引用](/archive/records/semantic/entities/projects/fayu/paddle-ocr-api-key.md)
+[《Fayu PaddleOCR 公网鉴权与 API Key 管理》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/fayu/paddle-ocr-api-key.md)

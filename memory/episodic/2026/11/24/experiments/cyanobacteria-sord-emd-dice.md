@@ -12,8 +12,16 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/24/experiments/cyanobacteria-sord-emd-dice.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/24/experiments/cyanobacteria-sord-emd-dice.md
   title: 156张五级分割的SORD与EMD加Dice损失对照（重写前全文）
+- resource: "conversation://codex/01a20cc0-1ad5-7282-93ee-c6a9e8c841e7"
+  title: "要求测试SORD（KL/CE）加Multi-class Dice和EMD加Dice两组损失"
+- resource: "https://rauldiaz.github.io/pdfs/sord_cvpr_2019.pdf"
+  title: "156张五级分割的SORD与EMD加Dice损失对照 · Soft Labels for Ordinal Regression，CVPR2019"
+- resource: "https://arxiv.org/abs/1611.05916"
+  title: "156张五级分割的SORD与EMD加Dice损失对照 · Squared Earth Mover's Distance-based Loss for Training Deep Neural Networks"
+- resource: "https://arxiv.org/pdf/1611.05916"
+  title: "Hou等公式10"
 ---
 
 # 156张五级分割的SORD与EMD加Dice损失对照
@@ -30,4 +38,4 @@ SORD比CE的4级IoU提高2.7495个百分点，3级也有改善，0、1级有所�
 
 延伸阅读　[DeepLab五级分割156张重训与v1.3覆盖](/semantic/entities/projects/cyanobacteria/experiments/deeplab-v13-20261124.md)
 
-[《156张五级分割的SORD与EMD加Dice损失对照》的完整记录与原始材料](/archive/records/episodic/2026/11/24/experiments/cyanobacteria-sord-emd-dice.md)
+[《156张五级分割的SORD与EMD加Dice损失对照》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/24/experiments/cyanobacteria-sord-emd-dice.md)

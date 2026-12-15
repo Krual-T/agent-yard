@@ -7,7 +7,7 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/cyanobacteria/annotation/workspace.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/annotation/workspace.md
   title: 蓝藻标注工作台（重写前全文）
 - resource: "/semantic/entities/projects/cyanobacteria/annotation/segmentation-editor.md"
   title: "蓝藻五级分割区域编辑器"
@@ -41,6 +41,6 @@ v1.5首次使用这套流程时，3级误报前五张#284、#275、#287、#265�
 
 延伸阅读　[v1.5 Fold0：3级误报诊断与两组400步对照](/episodic/2026/11/26/experiments/cyanobacteria-v15-class3-400.md) · [蓝藻标注工作台上线与分类复核历史（11月13—22日）](/episodic/2026/11/13/cyanobacteria-workspace-20261113-22.md) · [分割v1.6标注快照与固定双头权重重评分](/episodic/2026/11/27/investigations/cyanobacteria-segmentation-v16.md) · [蓝藻标注工作台：多人协作](/semantic/entities/projects/cyanobacteria/annotation/multiuser.md)
 
-[《蓝藻标注工作台》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/annotation/workspace.md)
+[《蓝藻标注工作台》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/annotation/workspace.md)
 
 [工作台上线与分类复核的经过](/episodic/2026/11/13/cyanobacteria-workspace-20261113-22.md)

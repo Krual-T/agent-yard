@@ -13,8 +13,10 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/26/investigations/cyanobacteria-segmentation-v15.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/26/investigations/cyanobacteria-segmentation-v15.md
   title: 五级分割v1.5的260张人标与跨账号任务核查（重写前全文）
+- resource: "conversation://codex/01a21320-3b7a-7d20-80c9-1be3d29ee888"
+  title: "要求整理新增分割标注为1.5，仔细核查本人是否标过杜的任务，并将漏掉任务转至tangshaokun"
 ---
 
 # 五级分割v1.5的260张人标与跨账号任务核查
@@ -35,4 +37,4 @@ v1.4最初冻结216张，随后新增41张，再从v1.2补回3张，共260张，
 
 延伸阅读　[五级分割v1.4的216张可信人标合并与发布](/episodic/2026/11/26/investigations/cyanobacteria-segmentation-annotations.md) · [蓝藻标注工作台：多人协作](/semantic/entities/projects/cyanobacteria/annotation/multiuser.md)
 
-[《五级分割v1.5的260张人标与跨账号任务核查》的完整记录与原始材料](/archive/records/episodic/2026/11/26/investigations/cyanobacteria-segmentation-v15.md)
+[《五级分割v1.5的260张人标与跨账号任务核查》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/26/investigations/cyanobacteria-segmentation-v15.md)

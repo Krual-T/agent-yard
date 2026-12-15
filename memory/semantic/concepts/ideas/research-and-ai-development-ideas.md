@@ -13,8 +13,10 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/concepts/ideas/research-and-ai-development-ideas.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/ideas/research-and-ai-development-ideas.md
   title: 科研与 AI 开发灵感（重写前全文）
+- resource: "conversation://codex/01a1b943-d358-7820-8d68-22e7ac0ae4a7"
+  title: "科研与 AI 开发灵感 · user-ideas-20261108"
 ---
 
 # 科研与 AI 开发灵感
@@ -25,4 +27,4 @@ sources:
 
 在 AI 开发中，少坤还希望我交付后主动介绍做出了什么功能、怎样才能体验到它，让他有机会从实际使用中给出产品反馈。
 
-[《科研与 AI 开发灵感》的完整记录和引用](/archive/records/semantic/concepts/ideas/research-and-ai-development-ideas.md)
+[《科研与 AI 开发灵感》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/ideas/research-and-ai-development-ideas.md)

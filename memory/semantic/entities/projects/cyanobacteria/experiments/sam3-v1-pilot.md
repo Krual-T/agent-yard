@@ -13,8 +13,14 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/cyanobacteria/experiments/sam3-v1-pilot.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/experiments/sam3-v1-pilot.md
   title: SAM 3 蓝藻重标注试验（重写前全文）
+- resource: "conversation://codex/01a1d551-18d5-71a2-acd9-46a99cf10720"
+  title: "质疑A01与B02标注口径后，要求下载SAM3权重并实际试效果"
+- resource: "https://github.com/facebookresearch/sam3"
+  title: "SAM3官方实现、图片文字与交互式提示接口"
+- resource: "https://modelscope.cn/models/facebook/sam3"
+  title: "本次实际下载SAM3检查点的公开镜像"
 ---
 
 # SAM 3 蓝藻重标注试验
@@ -48,4 +54,4 @@ B02 的旧标签覆盖8.09%。点选和点框分别覆盖4.90%和6.42%，都满�
 
 延伸阅读　[MBAUNet 的 V1 RGB 迁移实验](/semantic/entities/projects/cyanobacteria/experiments/mbaunet-v1.md)
 
-[《SAM 3 蓝藻重标注试验》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/experiments/sam3-v1-pilot.md)
+[《SAM 3 蓝藻重标注试验》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/experiments/sam3-v1-pilot.md)

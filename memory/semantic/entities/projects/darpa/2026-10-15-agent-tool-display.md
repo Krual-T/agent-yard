@@ -2,15 +2,21 @@
 type: Research Record
 title: DARPA Agent 对话与工具展示改造记录
 description: DARPA Agent 对话改造让用户能看懂工具处理了什么、打开相关文件或子会话，并分别控制工具组和整轮过程的折叠。少坤特别关注企业内部信息保护、非编程用户的阅读体验和长会话性能。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/2026-10-15-agent-tool-display.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/2026-10-15-agent-tool-display.md
   title: DARPA Agent 对话与工具展示改造记录（重写前全文）
 - resource: "/episodic/2026/10/16/darpa-startup.md"
   title: "DARPA 统一启动、停止与沙箱依赖"
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-10-15-agent-tool-display.md"
+  title: "DARPA Agent 对话与工具展示改造记录 · original-research-record"
+- resource: "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/rel#icon"
+  title: "DARPA Agent 对话与工具展示改造记录 · MDN"
+- resource: "https://react.dev/reference/react/lazy"
+  title: "DARPA Agent 对话与工具展示改造记录 · React lazy"
 ---
 
 # DARPA Agent 对话与工具展示改造记录
@@ -37,4 +43,4 @@ sources:
 
 延伸阅读　[DARPA Agent 角色、资源与平行对话](/semantic/entities/projects/darpa/agent/architecture.md) · [DARPA 异步子智能体与消息投递](/semantic/entities/projects/darpa/agent/async-messaging.md) · [DARPA 工具组摘要与新增工具适配](/semantic/entities/projects/darpa/2026-10-16-tool-group-summary-design.md) · [DARPA 应用／助手二级选择与 general 改名](/episodic/2026/10/17/investigations/darpa/2026-10-17-application-model-selector-audit.md)
 
-[《DARPA Agent 对话与工具展示改造记录》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/2026-10-15-agent-tool-display.md)
+[《DARPA Agent 对话与工具展示改造记录》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/2026-10-15-agent-tool-display.md)

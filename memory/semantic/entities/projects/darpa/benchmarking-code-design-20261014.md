@@ -2,13 +2,15 @@
 type: Research Record
 title: Benchmarking 代码结构与接口设计
 description: 对标镜鉴基本版把知识范围固定在会话中，通过搜索、关联展开和按行阅读原文支持有来源的项目比较。前后端代码已合入开发分支，真实模型两轮试验仍出现超出原文的判断，当时尚未部署或迁移历史会话。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/benchmarking-code-design-20261014.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/benchmarking-code-design-20261014.md
   title: Benchmarking 代码结构与接口设计（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/benchmarking-code-design-20261014.md"
+  title: "Benchmarking 代码结构与接口设计 · original-research-record"
 ---
 
 # Benchmarking 代码结构与接口设计
@@ -31,6 +33,6 @@ sources:
 
 V4 Pro 思考模型用四份英文原文摘录完成两轮调用，耗时 97.36 秒和 71.60 秒，13 个来源链接保持正确。它仍从交付要求推断成熟度，把聚焦推理写成排除训练，并补写原文未提的计算机制。分析质量未通过验收，正式全库召回、向量质量及非空关联资料也未覆盖。基本版随后改用普通 Pro，缺少该配置的质量验收结果。
 
-延伸阅读　[Benchmarking 基本版：模块与工具改动方案](/semantic/entities/projects/darpa/benchmarking-mvp-plan-20261014.md) · [Benchmarking：应用策略与知识库工具现状](/semantic/entities/projects/darpa/benchmarking-tool-interfaces-20261014.md) · [Benchmarking 检索工具：字段取舍与实现参照](/semantic/entities/projects/darpa/benchmarking-retrieval-design-20261014.md)
+延伸阅读　[Benchmarking 基本版：模块与工具改动方案](/semantic/entities/projects/darpa/benchmarking-mvp-plan-20261014.md) · [Benchmarking：应用策略与知识库工具现状](/semantic/entities/projects/darpa/benchmarking-retrieval-design-20261014.md) · [Benchmarking 检索工具：字段取舍与实现参照](/semantic/entities/projects/darpa/benchmarking-retrieval-design-20261014.md)
 
-[《Benchmarking 代码结构与接口设计》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/benchmarking-code-design-20261014.md)
+[《Benchmarking 代码结构与接口设计》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/benchmarking-code-design-20261014.md)

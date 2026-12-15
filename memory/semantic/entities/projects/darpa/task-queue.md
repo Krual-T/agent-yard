@@ -7,8 +7,12 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/task-queue.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/task-queue.md
   title: DARPA 后台任务与 Taskiq 切换（重写前全文）
+- resource: "git://lifekernel/263ccb9/wiki/projects/darpa-dev-environment.md"
+  title: "DARPA 后台任务与 Taskiq 切换"
+- resource: "git://lifekernel/263ccb9/wiki/projects/darpa-benchmark-retrieval-model.md"
+  title: "DARPA 后台任务与 Taskiq 切换"
 ---
 
 # DARPA 后台任务与 Taskiq 切换
@@ -23,4 +27,4 @@ sources:
 
 延伸阅读　[DARPA Taskiq 并行接入实验](/episodic/2026/10/12/investigations/darpa/2026-10-12-taskiq-peer-integration.md) · [DARPA 开发机前后端联调环境](/semantic/entities/projects/darpa-dev-environment.md) · [DARPA 解析、失败恢复与收尾](/semantic/entities/projects/darpa/knowledge/parsing-and-recovery.md)
 
-[《DARPA 后台任务与 Taskiq 切换》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/task-queue.md)
+[《DARPA 后台任务与 Taskiq 切换》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/task-queue.md)

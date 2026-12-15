@@ -7,11 +7,11 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa-dev-environment.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa-dev-environment.md
   title: DARPA 开发机前后端联调环境（重写前全文）
 - resource: "/episodic/2026/10/16/darpa-startup.md"
   title: "DARPA 统一启动、停止与沙箱依赖"
-- resource: "/archive/records/semantic/entities/projects/lifekernel/pre-question-judgments/2026-W43.md"
+- resource: "git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/pre-question-judgments/2026-W43.md"
   title: "提问前判断记录：2026-W43"
 - resource: "/semantic/entities/projects/development.md"
   title: "通用开发协作原则"
@@ -41,6 +41,28 @@ sources:
   title: "DARPA 测试与提交门禁"
 - resource: "/semantic/entities/projects/darpa/development-history.md"
   title: "DARPA 开发环境历史与提交映射"
+- resource: "conversation://codex/01a16830-bb8d-7dd0-82a6-88aaae63f351"
+  title: "DARPA 开发机前后端联调环境 · owner-independent-development-20261023"
+- resource: "conversation://codex/01a16204-3d21-7ab2-a7ca-897a35459f3e"
+  title: "DARPA 开发机前后端联调环境 · owner-branch-prefix-20261022"
+- resource: "conversation://lifekernel/2026-10-22-worktree-practices"
+  title: "DARPA 开发机前后端联调环境 · owner-parallel-pr-policy-20261022"
+- resource: "conversation://codex/01a1535e-1f30-7f60-9073-f6c1c544f204"
+  title: "DARPA 开发机前后端联调环境 · owner-worktree-lifecycle-20261019"
+- resource: "conversation://codex/01a13fd1-8351-7761-86e9-0bea7ccb5603"
+  title: "DARPA 开发机前后端联调环境 · owner-unified-startup-20261016"
+- resource: "conversation://codex/01a13ec8-6b21-7bd2-bfdf-f22c84935ce1"
+  title: "DARPA 开发机前后端联调环境 · owner-development-service-restart-20261015"
+- resource: "conversation://lifekernel/2026-10-15-worktree-integration-policy"
+  title: "DARPA 开发机前后端联调环境 · owner-worktree-integration-policy-20261015"
+- resource: "conversation://codex/01a13e13-0701-7523-84d9-051033eea512"
+  title: "DARPA 开发机前后端联调环境 · owner-development-location-policy-20261015"
+- resource: "git://lifekernel/263ccb9/wiki/projects/darpa-dev-environment.md"
+  title: "DARPA 开发机前后端联调环境"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/35"
+  title: "DARPA 开发机前后端联调环境 · fullstack PR #35"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/58"
+  title: "DARPA 开发机前后端联调环境 · backend PR #58"
 ---
 
 # DARPA 开发机前后端联调环境
@@ -63,4 +85,4 @@ sources:
 
 延伸阅读　[Git worktree 最佳实践与当前开发流程诊断](/semantic/concepts/engineering/git-worktrees.md) · [Worktree 回收盘点与开发规则执行链路](/episodic/2026/10/23/investigations/git-worktrees/2026-10-23-worktree-inventory.md) · [DARPA Agent 评测与 Langfuse 平台](/semantic/entities/projects/darpa/agent/evaluation.md) · [DARPA 并发开发冲突核查：规则版本、共享集成与 PR 入口](/episodic/2026/10/23/investigations/git-worktrees/2026-10-23-concurrent-development-audit.md)
 
-[《DARPA 开发机前后端联调环境》的完整记录和引用](/archive/records/semantic/entities/projects/darpa-dev-environment.md)
+[《DARPA 开发机前后端联调环境》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa-dev-environment.md)

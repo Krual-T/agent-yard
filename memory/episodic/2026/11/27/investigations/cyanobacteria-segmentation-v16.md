@@ -13,8 +13,10 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/27/investigations/cyanobacteria-segmentation-v16.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/27/investigations/cyanobacteria-segmentation-v16.md
   title: 分割v1.6标注快照与固定双头权重重评分（重写前全文）
+- resource: "conversation://codex/01a21320-3b7a-7d20-80c9-1be3d29ee888"
+  title: "要求导出最新重标为1.6，补充队列外也有修改，核对实际尺寸并用双头测试六类mIoU"
 ---
 
 # 分割v1.6标注快照与固定双头权重重评分
@@ -44,4 +46,4 @@ sources:
 
 延伸阅读　[v1.5 Fold0前景六分类与双头半监督对照](/episodic/2026/11/27/experiments/cyanobacteria-v15-foreground-ssl.md) · [双头分割的详细训练配置、Loss、源码与v1.6六类评测](/episodic/2026/11/27/experiments/cyanobacteria-dual-head-config-code.md) · [五级分割v1.5的260张人标与跨账号任务核查](/episodic/2026/11/26/investigations/cyanobacteria-segmentation-v15.md) · [蓝藻标注工作台](/semantic/entities/projects/cyanobacteria/annotation/workspace.md)
 
-[《分割v1.6标注快照与固定双头权重重评分》的完整记录与原始材料](/archive/records/episodic/2026/11/27/investigations/cyanobacteria-segmentation-v16.md)
+[《分割v1.6标注快照与固定双头权重重评分》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/27/investigations/cyanobacteria-segmentation-v16.md)

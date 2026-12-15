@@ -5,12 +5,12 @@ description: 少坤完成蓝藻分类v1.1.2的754张分歧图复核，其中400�
 tags:
 - daily-review
 - personal-reflection
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/21/days/review.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/21/days/review.md
   title: 2026-11-21 复盘准备：校准分级与实验比较，收拢开题主线（重写前全文）
 - resource: "/episodic/2026/11/17/days/review.md"
   title: "2026-11-17 复盘准备：用样例校准分级，沿实际操作检查交付"
@@ -42,6 +42,14 @@ sources:
   title: "蓝藻标注工作台上线与分类复核历史（11月13—22日）"
 - resource: "/semantic/entities/projects/cyanobacteria/experiments/classification-severity-v11.md"
   title: "蓝藻五级分类v1.1：日期划分、专家与路由"
+- resource: "conversation://codex/01a1feba-daab-7023-b735-20208d3c15a4"
+  title: "2026-11-21 复盘准备：校准分级与实验比较，收拢开题主线 · preparation-conversation"
+- resource: "git://lifekernel/3afbee60e7a5ab12cd4a6a5c2549bff6c457ac88/wiki/"
+  title: "2026-11-21 复盘准备：校准分级与实验比较，收拢开题主线 · notes-at-window-end"
+- resource: "git://lifekernel/8d361f5f87a98fbc2622728354f04247ed775989/wiki/"
+  title: "2026-11-21 复盘准备：校准分级与实验比较，收拢开题主线 · notes-before-window"
+- resource: "https://scikit-learn.org/stable/common_pitfalls.html#data-leakage"
+  title: "测试数据与模型选择分离的通用原则"
 ---
 
 # 2026-11-21 复盘准备：校准分级与实验比较，收拢开题主线
@@ -68,4 +76,4 @@ sources:
 
 延伸阅读　[蓝藻分类 v1.1.1：NIMA 三场景专家、pooled 与路由](/semantic/entities/projects/cyanobacteria/experiments/classification-v111-nima-experts.md) · [Yard 对话与文件的 Markdown 渲染回归](/semantic/entities/projects/codex-yard/markdown-rendering.md) · [蓝藻分类 v1.1.2：NIMA 原图重训](/semantic/entities/projects/cyanobacteria/experiments/classification-v112-nima.md) · [蓝藻分类 v1.1.1：八项有序损失与 CORAL 诊断](/semantic/entities/projects/cyanobacteria/experiments/classification-v111-losses.md)
 
-[《2026-11-21 复盘准备：校准分级与实验比较，收拢开题主线》的完整记录与原始材料](/archive/records/episodic/2026/11/21/days/review.md)
+[《2026-11-21 复盘准备：校准分级与实验比较，收拢开题主线》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/21/days/review.md)

@@ -11,8 +11,20 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/codex-yard/composer-commands.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/codex-yard/composer-commands.md
   title: Yard 输入区命令与加号菜单（重写前全文）
+- resource: "conversation://codex/01a20cd8-dfa6-71e1-a47c-87fb88738c1f"
+  title: "反馈输入区缺少斜杠命令与加号功能，要求开发完自动部署"
+- resource: "git://lifekernel/a05dd96efd6ae1e06a96b142cfd9cc8ea82ba506/projects/codex-yard/"
+  title: "共享命令菜单、原生技能参数、文件夹上传、首发Plan与加载时序修复"
+- resource: "git://lifekernel/3335d31cc1e729b49565c6af094abfe08cfbe784/projects/codex-yard/"
+  title: "按原版拆分Add与斜杠菜单，复用图标和样式变量并改用键盘验收草稿"
+- resource: "conversation://codex/01a2112d-fa73-7252-973c-ebcd5f55519a"
+  title: "反馈长内容使对话输入区异常增高，要求核对并对齐原版处理"
+- resource: "git://lifekernel/f4f7aa68/projects/codex-yard/src/workspace/workspace.css"
+  title: "恢复原版编辑区高度上限与内部滚动，移走消息容器的固定留白并保留紧凑输入布局"
+- resource: "git://lifekernel/bcc64a797f0adba4d7ee6da274ae81522215795d/projects/codex-yard/src/workspace/composer.tsx"
+  title: "按后续要求添加灰色双向斜箭头、向上展开与收起及剩余空间限制"
 ---
 
 # Yard 输入区命令与加号菜单
@@ -33,4 +45,4 @@ Plan 和 Chat 切换协作模式，Compact 调用后端压缩，Init 先填入�
 
 [仓库记录《恢复原版编辑区高度上限与内部滚动，移走消息容器的固定留白并保留紧凑输入布局》](git://lifekernel/f4f7aa68/projects/codex-yard/src/workspace/workspace.css) · [仓库记录《按后续要求添加灰色双向斜箭头、向上展开与收起及剩余空间限制》](git://lifekernel/bcc64a797f0adba4d7ee6da274ae81522215795d/projects/codex-yard/src/workspace/composer.tsx)
 
-[《Yard 输入区命令与加号菜单》的完整记录和引用](/archive/records/semantic/entities/projects/codex-yard/composer-commands.md)
+[《Yard 输入区命令与加号菜单》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/codex-yard/composer-commands.md)

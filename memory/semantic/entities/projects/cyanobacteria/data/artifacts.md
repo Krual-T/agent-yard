@@ -12,12 +12,34 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/cyanobacteria/data/artifacts.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/data/artifacts.md
   title: 蓝藻数据与实验产物位置（重写前全文）
 - resource: "/semantic/entities/projects/cyanobacteria/data/labels-and-versions.md"
   title: "蓝藻数据、标签与版本"
 - resource: "/semantic/entities/projects/cyanobacteria/experiments/catalog.md"
   title: "蓝藻实验总表"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/data_hub/annotations/sixclass_pseudo/v2/manifest.json"
+  title: "修正SORD逐类阈值与概率差过滤的2844张离线伪标，两档均通过水面类别占比熔断"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-v2-deeplab-upper-bound-20261130/cleanup-receipt.json"
+  title: "11月30日依授权仅删除78份已完成运行last.ckpt的实际回执"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/data_hub/annotations/sixclass_pseudo/v1/manifest.json"
+  title: "2844张离线伪标签的教师、排除日期、两档阈值及像素分布"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/curation-20261123/final-evidence-manifest.json?versionId=c0d5a39f-82cc-4031-b155-f1fd84c2eedb"
+  title: "旧同步进程停止后的最终证据版本；保留初次归档清单"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/curation-20261123/cleanup-receipt.json?versionId=d4a4397d-3fa7-429b-bff7-dcd888eacf59"
+  title: "88份本机副本清理回执、引用及程序占用核对"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/curation-20261123/inventory-manifest.json?versionId=48422f85-4021-4e9f-accb-29b4ad85f880"
+  title: "两机目录、正式报告摘要、逐轮CSV轮数与页面迁移对照"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/curation-20261123/evidence-manifest.json?versionId=6f7743f9-77e6-48eb-be39-c89d94324eb0"
+  title: "88份Wiki引用证据与复现材料，已按对象版本逐字节回读核验"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/archive.tar.zst?versionId=3189f980-1c81-4daf-b9aa-61929909ae95"
+  title: "scene-augmentation-202610 完整包"
+- resource: "s3://lifekernel/data/wiki/lifekernel-maintenance/2026-12-09-research-archive-manifest.json?versionId=50a885ba-1a77-4d23-ae83-0ccbd2a8a44d"
+  title: "全量迁移清单"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/`"
+  title: "蓝藻数据与实验产物位置"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/curation-20261123/evidence/`"
+  title: "蓝藻数据与实验产物位置"
 ---
 
 # 蓝藻数据与实验产物位置
@@ -42,4 +64,4 @@ v1的绝对概率阈值使跨日有效像素仅剩19.63%，其中背景占89.66%
 
 延伸阅读　[蓝藻五级分类v1.1：日期划分、专家与路由](/semantic/entities/projects/cyanobacteria/experiments/classification-severity-v11.md) · [2026-11-09 蓝藻原图样本导入与盘点](/episodic/2026/11/09/cyanobacteria-sample-inventory-20261109.md) · [蓝藻分割的 MAE：从二值方案到六类整图训练](/semantic/entities/projects/cyanobacteria/mae-v16-six-class-handoff.md) · [河海硕士学业与蓝藻项目规划](/semantic/entities/projects/hhu-masters-research-planning.md)
 
-[《蓝藻数据与实验产物位置》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/data/artifacts.md)
+[《蓝藻数据与实验产物位置》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/data/artifacts.md)

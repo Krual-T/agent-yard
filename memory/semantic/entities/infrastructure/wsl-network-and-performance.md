@@ -15,8 +15,20 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/infrastructure/wsl-network-and-performance.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/infrastructure/wsl-network-and-performance.md
   title: 小新与星曜 WSL 网络和性能排查（重写前全文）
+- resource: "https://learn.microsoft.com/en-us/windows/wsl/networking"
+  title: "小新与星曜 WSL 网络和性能排查"
+- resource: "https://learn.microsoft.com/en-us/windows/wsl/filesystems"
+  title: "小新与星曜 WSL 网络和性能排查"
+- resource: "https://learn.microsoft.com/en-us/windows/wsl/wsl-config"
+  title: "小新与星曜 WSL 网络和性能排查"
+- resource: "https://learn.microsoft.com/en-us/windows/wsl/troubleshooting"
+  title: "小新与星曜 WSL 网络和性能排查"
+- resource: "https://learn.chatgpt.com/docs/codex/cli"
+  title: "小新与星曜 WSL 网络和性能排查"
+- resource: "https://learn.chatgpt.com/docs/windows/wsl"
+  title: "小新与星曜 WSL 网络和性能排查"
 ---
 
 # 小新与星曜 WSL 网络和性能排查
@@ -36,4 +48,4 @@ sources:
 
 延伸阅读　[星曜 Yard 部署与兼容性排查](/semantic/entities/infrastructure/dcf-xingyao-yard.md) · [设备与访问](/semantic/entities/infrastructure/devices-and-access.md)
 
-[《小新与星曜 WSL 网络和性能排查》的完整记录和引用](/archive/records/semantic/entities/infrastructure/wsl-network-and-performance.md)
+[《小新与星曜 WSL 网络和性能排查》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/infrastructure/wsl-network-and-performance.md)

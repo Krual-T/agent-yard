@@ -12,8 +12,22 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/lifekernel/methodology-consolidation-proposal.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/methodology-consolidation-proposal.md
   title: LifeKernel 方法与工作流：问题分析与重构讨论（重写前全文）
+- resource: "conversation://codex/01a1b17b-8d7a-7f33-81dd-50e15f4f0ec6"
+  title: "复盘说明四步推进的起点是感觉Skill混乱、尚未知道具体问题"
+- resource: "conversation://codex/01a1b017-d180-7a72-bab1-b3e23dd10c90"
+  title: "追问最终保留的Skill、实际变化、问题成因与更好的方案"
+- resource: "https://developers.openai.com/plugins/build/plugins"
+  title: "LifeKernel 方法与工作流：问题分析与重构讨论 · official-plugin-packaging"
+- resource: "https://learn.chatgpt.com/docs/build-skills"
+  title: "LifeKernel 方法与工作流：问题分析与重构讨论 · official-skill-discovery"
+- resource: "https://agentskills.io/specification"
+  title: "LifeKernel 方法与工作流：问题分析与重构讨论 · agent-skills-specification"
+- resource: "https://diataxis.fr/compass/"
+  title: "LifeKernel 方法与工作流：问题分析与重构讨论 · diataxis-compass"
+- resource: "git://lifekernel/6ebf7279fe18c0cf689ccd5dd94a1489c9b20698/wiki/projects/lifekernel-skills-map.md"
+  title: "LifeKernel 方法与工作流：问题分析与重构讨论 · original-record"
 ---
 
 # LifeKernel 方法与工作流：问题分析与重构讨论
@@ -36,4 +50,4 @@ sources:
 
 延伸阅读　[LifeKernel 方法论与技能使用地图](/semantic/entities/projects/lifekernel/skills-map.md) · [LifeKernel 技能盘点与安装历史](/semantic/entities/projects/lifekernel/skills-history.md)
 
-[《LifeKernel 方法与工作流：问题分析与重构讨论》的完整记录和引用](/archive/records/semantic/entities/projects/lifekernel/methodology-consolidation-proposal.md)
+[《LifeKernel 方法与工作流：问题分析与重构讨论》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/methodology-consolidation-proposal.md)

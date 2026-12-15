@@ -12,8 +12,20 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/30/experiments/cyanobacteria-v16-convnext-swin-base.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/30/experiments/cyanobacteria-v16-convnext-swin-base.md
   title: v1.6固定过曝配方的ConvNeXt-Base与Swin-Base对照（重写前全文）
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-v16-convnext-swin-base-glint-20261130/pipeline.json"
+  title: "两架构串行训练与独立重载复评队列"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-v16-convnext-swin-base-glint-20261130/preflight/"
+  title: "配置等价、日期隔离、参数与10步GPU试跑"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-v16-convnext-swin-base-glint-20261130/complete-results.json"
+  title: "八份最佳权重独立复评、逐图矩阵与日期成绩"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-v16-convnext-swin-base-glint-20261130/completion-audit.json"
+  title: "CPU独立IoU复算、日期和曝光核验、代码集成与工作树回收"
+- resource: "https://huggingface.co/timm/convnext_base.fb_in1k"
+  title: "v1.6固定过曝配方的ConvNeXt-Base与Swin-Base对照 · convnext_base.fb_in1k"
+- resource: "https://huggingface.co/timm/swin_base_patch4_window7_224.ms_in1k"
+  title: "v1.6固定过曝配方的ConvNeXt-Base与Swin-Base对照 · swin_base_patch4_window7_224.ms_in1k"
 ---
 
 # v1.6固定过曝配方的ConvNeXt-Base与Swin-Base对照
@@ -35,4 +47,4 @@ Swin比ConvNeXt高8.73点，比此前YOLO26m-sem高2.33点，按未取整成绩�
 
 延伸阅读　[固定沿用的DINOv2过曝B组训练配方](/episodic/2026/11/27/experiments/cyanobacteria-v16-fold0-solar-glint.md) · [v1.6固定过曝配方的四架构纯监督对照](/episodic/2026/11/30/experiments/cyanobacteria-v16-architecture-glint.md)
 
-[《v1.6固定过曝配方的ConvNeXt-Base与Swin-Base对照》的完整记录与原始材料](/archive/records/episodic/2026/11/30/experiments/cyanobacteria-v16-convnext-swin-base.md)
+[《v1.6固定过曝配方的ConvNeXt-Base与Swin-Base对照》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/30/experiments/cyanobacteria-v16-convnext-swin-base.md)

@@ -12,8 +12,10 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/28/experiments/cyanobacteria-v16-dual-historical-matched.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/28/experiments/cyanobacteria-v16-dual-historical-matched.md
   title: v1.6 Fold 0 双头旧配方复跑：分开核对代码修复与标注更新（重写前全文）
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/segmentation-v16/2026-11-28/historical-matched-fold0.json?versionId=775dbd89-9edb-4d6b-bd69-c1944a72c3c0"
+  title: "两组配置核对、训练计数、逐步验证、混淆矩阵和权重交叉复评"
 ---
 
 # v1.6 Fold 0 双头旧配方复跑：分开核对代码修复与标注更新
@@ -36,4 +38,4 @@ sources:
 
 延伸阅读　[v1.6 Fold 0 水面太阳过曝模拟对照](/episodic/2026/11/27/experiments/cyanobacteria-v16-fold0-solar-glint.md) · [快照差异与固定旧权重的新旧标签复评](/episodic/2026/11/27/investigations/cyanobacteria-segmentation-v16.md) · [旧双头的训练、损失、评测与数据准备](/episodic/2026/11/27/experiments/cyanobacteria-dual-head-config-code.md)
 
-[《v1.6 Fold 0 双头旧配方复跑：分开核对代码修复与标注更新》的完整记录与原始材料](/archive/records/episodic/2026/11/28/experiments/cyanobacteria-v16-dual-historical-matched.md)
+[《v1.6 Fold 0 双头旧配方复跑：分开核对代码修复与标注更新》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/28/experiments/cyanobacteria-v16-dual-historical-matched.md)

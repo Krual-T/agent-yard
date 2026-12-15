@@ -27,7 +27,7 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/methods/decisions/lifekernel-data-placement.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/methods/decisions/lifekernel-data-placement.md
   title: LifeKernel 数据放置与 Git 策略（重写前全文）
 - resource: "/semantic/entities/projects/development.md"
   title: "通用开发协作原则"
@@ -39,6 +39,28 @@ sources:
   title: "LifeKernel 能力源与 LifeKit 公共发布"
 - resource: "/semantic/entities/projects/lifekernel-periodic-review-v2.md"
   title: "LifeKernel 周期复盘"
+- resource: "conversation://codex/01a20b4b-d578-7d71-a373-9554937ab924"
+  title: "LifeKernel 数据放置与 Git 策略 · wiki-layout-approval-20261124"
+- resource: "conversation://codex/01a1583c-5aef-74a3-b4f0-6324bd039ca4"
+  title: "LifeKernel 数据放置与 Git 策略 · workspace-closeout-20261020"
+- resource: "conversation://codex/01a1535e-1f30-7f60-9073-f6c1c544f204"
+  title: "LifeKernel 数据放置与 Git 策略 · owner-development-rules-location-20261019"
+- resource: "conversation://codex/01a152cf-812f-7530-a02c-e6d77ce2e485"
+  title: "LifeKernel 数据放置与 Git 策略 · object-storage-target-20261019"
+- resource: "conversation://codex/01a152f9-d962-7362-9c29-f3a212fa38a1"
+  title: "LifeKernel 数据放置与 Git 策略 · template-and-personal-wiki-intent"
+- resource: "conversation://codex/01a14fd6-b520-7453-8262-5c6738023d56"
+  title: "LifeKernel 数据放置与 Git 策略 · legacy-weekly-archive"
+- resource: "conversation://lifekernel/2026-10-19-git-data-policy-wiki"
+  title: "LifeKernel 数据放置与 Git 策略 · policy-wiki-migration"
+- resource: "git://lifekernel/4853a6fdd8eeeb4c6d838173b474ebc058153a3e/GIT_DATA_POLICY.md"
+  title: "LifeKernel 数据放置与 Git 策略 · migrated-policy"
+- resource: "conversation://lifekernel/2026-09-08-local-data-placement"
+  title: "LifeKernel 数据放置与 Git 策略 · data-placement-correction"
+- resource: "conversation://codex/01a14fc4-6d98-7320-a7aa-11f17af33207"
+  title: "LifeKernel 数据放置与 Git 策略 · official-feishu-suite"
+- resource: "s3://lifekernel/data/wiki/<主题"
+  title: "LifeKernel 数据放置与 Git 策略"
 ---
 
 # LifeKernel 数据放置与 Git 策略
@@ -59,6 +81,6 @@ sources:
 
 用 `git status --short --ignored` 检查分类，按明确路径暂存，检查暂存差异中的凭据和大文件。交互任务范围清楚、验证通过且少坤未要求免提交时，可主动本地提交。自动化还须事先获授权，开始时目标范围有修改就停止。禁止 `git add -A`，不夹带原有无关修改，不自动推送或改写历史。
 
-延伸阅读　[LifeKernel Wiki 的 sources、topics、journal 与 ingest 流程](/archive/records/semantic/entities/projects/lifekernel/wiki-organization-ingest.md) · [LifeKernel 对象存储与知识归档](/semantic/entities/projects/lifekernel/evidence-storage.md) · [LifeKernel 对象存储：技术选型与知识归档范围](/semantic/entities/projects/lifekernel/storage/2026-10-19/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md) · [LifeKernel Jarvis 个人助手演进](/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md)
+延伸阅读　[LifeKernel Wiki 的 sources、topics、journal 与 ingest 流程](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/wiki-organization-ingest.md) · [LifeKernel 对象存储与知识归档](/semantic/entities/projects/lifekernel/evidence-storage.md) · [LifeKernel 对象存储：技术选型与知识归档范围](/semantic/entities/projects/lifekernel/storage/2026-10-19/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md) · [LifeKernel Jarvis 个人助手演进](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md)
 
-[《LifeKernel 数据放置与 Git 策略》的完整记录和引用](/archive/records/semantic/methods/decisions/lifekernel-data-placement.md)
+[《LifeKernel 数据放置与 Git 策略》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/methods/decisions/lifekernel-data-placement.md)

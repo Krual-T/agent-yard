@@ -8,13 +8,17 @@ tags:
 - segmentation
 - evaluation
 - terra
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/cyanobacteria/annotation/history/terra-reassessment-20261104.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/terra-reassessment-20261104.md
   title: 蓝藻待重评：Terra 复核与反光两阶段试验（重写前全文）
+- resource: "conversation://codex/01a1a437-19b1-72b3-8ec5-bed0b551d488"
+  title: "蓝藻待重评：Terra 复核与反光两阶段试验 · owner-reassessment-request-20261104"
+- resource: "https://openaccess.thecvf.com/content/WACV2024/papers/Qin_Revolutionize_the_Oceanic_Drone_RGB_Imagery_With_Pioneering_Sun_Glint_WACV_2024_paper.pdf"
+  title: "Qin 等，WACV 2024"
 ---
 
 # 蓝藻待重评：Terra 复核与反光两阶段试验
@@ -33,4 +37,4 @@ sources:
 
 74 张均生成最长宽高不超过 1280×960 的四图对照，67 张检出反光候选。#260 的候选占旧前景约 10.3%。我和 Terra 分别查看后都发现，余下分组仍沿光照梯度分布。复核时应对照右上高光、中部过渡和左下弱反光处，高光遮挡下的藻体仍难辨认。蓝色候选未归入背景，试验未替换正式 A/B 包，也未导出训练标签。
 
-[《蓝藻待重评：Terra 复核与反光两阶段试验》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/terra-reassessment-20261104.md)
+[《蓝藻待重评：Terra 复核与反光两阶段试验》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/terra-reassessment-20261104.md)

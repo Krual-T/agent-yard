@@ -5,12 +5,12 @@ description: 少坤追问六类分割的完整系统成绩，又指出两种社�
 tags:
 - daily-review
 - personal-reflection
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/29/days/review.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/29/days/review.md
   title: 2026-11-29 复盘准备：追到系统结果，再用对照解释差距（重写前全文）
 - resource: "/episodic/2026/11/04/days/review.md"
   title: "2026-11-04 复盘：讲清交付流程，减少逐图用时"
@@ -28,6 +28,16 @@ sources:
   title: "Fayu 周报：2026-11-23 当周"
 - resource: "/semantic/methods/independent-judgment.md"
   title: "提问前判断记录"
+- resource: "conversation://codex/01a227ed-94fb-77f1-9615-9fac92d2aaf1"
+  title: "本次每日复盘准备与后续接续入口"
+- resource: "conversation://codex/01a21fa3-019a-7442-9a2b-359b0bd86d24"
+  title: "E0核对、混合集评测要求、21:55诊断任务及23:11三折修复版要求"
+- resource: "https://applink.feishu.cn/client/chat/open?openChatId=oc_3743f6aa8c6fe6bc563fec5dc2a5a850"
+  title: "本窗口与陈泽的44条私聊文字及图片占位，未读取四张截图"
+- resource: "conversation://codex/01a22792-231e-7093-b28d-20475dccb96e"
+  title: "周报提纲与本人22:17授权写入，含已确认的下周计划"
+- resource: "git://lifekernel/67b35e2cdfd27bc9ea3eba9aa4b9711da1339464/wiki/"
+  title: "本轮阅读定位快照，事件日期按正文及原始消息确定"
 ---
 
 # 2026-11-29 复盘准备：追到系统结果，再用对照解释差距
@@ -56,4 +66,4 @@ DeepLab暗光专家在主场领先基线3.23个百分点，路由却把129张暗
 
 延伸阅读　[六类 DeepLab MAE 失败归因与三折日期数据摸底](/episodic/2026/11/29/experiments/cyanobacteria-deeplab-mae-diagnostics.md) · [Codex Yard 11月交互与宿主修复](/semantic/entities/projects/codex-yard/interaction-fixes-2026-11.md) · [2026-11-28 复盘准备：专家收益、路由错选与界面独立](/episodic/2026/11/28/days/review.md) · [2026-W48 周复盘：判断依据更具体了，交付仍需要反复核对](/episodic/weeks/2026/2026-W48/review.md)
 
-[《2026-11-29 复盘准备：追到系统结果，再用对照解释差距》的完整记录与原始材料](/archive/records/episodic/2026/11/29/days/review.md)
+[《2026-11-29 复盘准备：追到系统结果，再用对照解释差距》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/29/days/review.md)

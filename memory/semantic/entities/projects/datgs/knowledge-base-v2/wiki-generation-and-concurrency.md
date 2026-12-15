@@ -8,12 +8,12 @@ tags:
 - wiki
 - concurrency
 - knowledge-base
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/knowledge-base-v2/wiki-generation-and-concurrency.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/knowledge-base-v2/wiki-generation-and-concurrency.md
   title: DATGS Wiki 的生成链路、并发与冲突（重写前全文）
 - resource: "/episodic/2026/11/17/reviews/datgs/2026-11-17-wiki-v090-review.md"
   title: "DATGS develop 与 WeKnora v0.9 的 Wiki 生命周期审阅"
@@ -31,6 +31,42 @@ sources:
   title: "DATGS 知识库 v2"
 - resource: "/semantic/entities/projects/datgs/ai4ss/2026-11-04-knowledge-schema/%E5%AE%9E%E7%8E%B0%E8%AE%BE%E8%AE%A1.md"
   title: "AI4SS知识库用例的API、Service与Repository设计"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/commit/4832b9716ed926b960f28f995bd378069c3a4992"
+  title: "9月21日Shaokun.Tang引入自部署与云端PaddleOCR-VL解析器"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/blob/d781efc620d68522cd66232fba3c1cc39bdb01f6/app/modules/agent/applications/ai4ss/knowledge/processing_service.py"
+  title: "11月6日知识库v2首次实现已复用本地附件解析并拒绝图像与VLM配置"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/blob/c61d4b1417ac19b7e80df054bc9e6145f56ab8b8/app/modules/agent/applications/ai4ss/knowledge/originals_parser.py"
+  title: "11月20日陈泽引入originals链时直接调用PdfLocalProvider"
+- resource: "conversation://codex/01a20c6d-60e8-7473-95df-2745b14b5f72"
+  title: "本人记得开发过OCR，追问是否被修改以及此前要求复用DARPA的执行情况"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/blob/5f89f260ba8cb98ebd407d7e66a07991c08177af/app/modules/agent/applications/ai4ss/knowledge/originals_service.py"
+  title: "11月24日固定develop只读核查；新原文入库、共享摘要与profile/Wiki独立构建"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/blob/5c6b87b451a25818415bafd39ac136101e8cd073/src/components/ai4ss/OriginalLibrary.tsx"
+  title: "原文列表使用originals入口；分块数、已发布卡片和文件状态与会议截图对应"
+- resource: "conversation://codex/01a1e2e1-ce4a-7e20-9c22-f8df4be6d34b"
+  title: "要求对齐WeKnora的实际内核机制并确认开始实现，排除同义入口及逐字段照搬"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1098"
+  title: "Wiki批次身份归一、证据驱动融合、目录、撤回和持久收尾"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1429"
+  title: "完整空间图谱、Wiki配置、显式重建与处理轮询"
+- resource: "conversation://codex/01a1b17b-8d7a-7f33-81dd-50e15f4f0ec6"
+  title: "11月6日跨日复盘中要求深入了解Wiki怎样生成"
+- resource: "conversation://codex/01a1b1d5-c83f-7b62-accd-2cf9977bb5ed"
+  title: "11月7日要求修正并直接以DARPA现成生成器为基线迁入"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1001"
+  title: "DARPA分层Wiki生成器直接迁入与验证"
+- resource: "https://developers.llamaindex.ai/python/framework-api-reference/response_synthesizers/tree_summarize/#treesummarize"
+  title: "DATGS Wiki 的生成链路、并发与冲突 · LlamaIndex TreeSummarize"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/blob/ce647143fd6f87e56606c384664e5d0f020f87b9/docs/architecture/AI4SS_KNOWLEDGE_WIKI.md"
+  title: "后端Wiki架构"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/blob/ce647143fd6f87e56606c384664e5d0f020f87b9/docs/experience/20261116_wiki_incremental_maintenance.md"
+  title: "维护经验"
+- resource: "https://obsidian.md/help/plugins/graph"
+  title: "Obsidian图谱"
+- resource: "https://obsidian.md/help/plugins/outgoing-links"
+  title: "未链接提及"
+- resource: "https://research.google/pubs/mapreduce-simplified-data-processing-on-large-clusters/"
+  title: "Map/Reduce方法"
 ---
 
 # DATGS Wiki 的生成链路、并发与冲突
@@ -58,4 +94,4 @@ PR1001 迁入了 DARPA 分层生成器，OCR 当时遗漏。上述原文版本�
 
 延伸阅读　[补齐检索投影后，真实PDF和DOCX的索引、导读及Wiki恢复](/episodic/2026/11/24/ai4ss-index.md) · [最新develop的存储、权限版本、并发、双层ingest、向量与Agent接口核查](/semantic/entities/projects/datgs/2026-11-19-wiki-storage-ingest-agent/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md) · [晚间开发机已启动DARPA解析实现，配套develop PR待评审合入](/semantic/entities/projects/datgs/knowledge-base-v2/darpa-parsing-migration-design.md) · [AI4SS与WeKnora在相同输入和事件下的Wiki内核机制对照](/semantic/entities/projects/datgs/ai4ss/2026-11-16-weknora-wiki-comparison/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md)
 
-[《DATGS Wiki 的生成链路、并发与冲突》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/knowledge-base-v2/wiki-generation-and-concurrency.md)
+[《DATGS Wiki 的生成链路、并发与冲突》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/knowledge-base-v2/wiki-generation-and-concurrency.md)

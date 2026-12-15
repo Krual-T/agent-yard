@@ -12,8 +12,10 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/26/investigations/cyanobacteria-segmentation-annotations.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/26/investigations/cyanobacteria-segmentation-annotations.md
   title: 五级分割v1.4的216张可信人标合并与发布（重写前全文）
+- resource: "conversation://codex/01a21320-3b7a-7d20-80c9-1be3d29ee888"
+  title: "要求排除杜来源并统计最新人标，随后确认合并后命名1.4"
 ---
 
 # 五级分割v1.4的216张可信人标合并与发布
@@ -32,4 +34,4 @@ v1.2有308份人工保存，按当时规则排除杜名下123份，余185份。v
 
 延伸阅读　[五级分割v1.5的260张人标与跨账号任务核查](/episodic/2026/11/26/investigations/cyanobacteria-segmentation-v15.md) · [185张五级分割的三组损失与日期留出验证](/episodic/2026/11/24/experiments/cyanobacteria-185-losses-validation.md) · [蓝藻标注版本的弃用标识与来源说明](/semantic/entities/projects/cyanobacteria/annotation/version-visibility.md)
 
-[《五级分割v1.4的216张可信人标合并与发布》的完整记录与原始材料](/archive/records/episodic/2026/11/26/investigations/cyanobacteria-segmentation-annotations.md)
+[《五级分割v1.4的216张可信人标合并与发布》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/26/investigations/cyanobacteria-segmentation-annotations.md)

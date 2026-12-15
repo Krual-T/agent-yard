@@ -13,8 +13,26 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/ai4ss-mailbox-event-driven-design.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/ai4ss-mailbox-event-driven-design.md
   title: AI4SS 消息盒子按轮次接续设计（重写前全文）
+- resource: "conversation://codex/01a1a0cf-92af-7443-af16-ac936193fb30"
+  title: "2026-11-03明确immediate与after_current两种消息，要求轮次结束接续；随后质疑独立补偿进程，要求直接参考Pi、DSH、Codex简化"
+- resource: "git://datgs-backend/f336d72d88bcda778cacf744faed5b577bfbaf3b"
+  title: "开发机origin/develop固定基线；本设计核查的Session、Mailbox、运行协调、仓储及测试"
+- resource: "git://datgs-backend/995ea6f45c5c970c1844bf6fba169dd318d4f526"
+  title: "2026-11-04事件驱动接续实现；关停准备清理、原子收尾及真实PG/Redis测试"
+- resource: "git://datgs-backend/adee1968d5dae4754b7696118ebf22cd32451659"
+  title: "2026-11-04显式取消允许重试部分收尾，保留权限和停止证据校验"
+- resource: "git://datgs-backend/8d211597846d27280ef7ab9bc12ac20c536dfa17"
+  title: "2026-11-04恢复回归等待完整收尾任务，193项非CLI通过"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/973"
+  title: "按消息和轮次事件接续消息盒子；PR973已合入develop@72e42226"
+- resource: "git://codex/966932124/codex-rs/tui/src/chatwidget/turn_runtime.rs"
+  title: "Codex CLI完成事件触发下一条排队输入"
+- resource: "https://github.com/earendil-works/pi/blob/b06c1f2cf1dea6af8748ddeee18c23587d2cb7c6/packages/agent/src/agent-loop.ts"
+  title: "Pi在任务准备结束时检查follow-up并继续外层循环"
+- resource: "https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/core/agent-loop/src/agent.ts"
+  title: "11月3日核查DSH轮次循环与inbox检查"
 ---
 
 # AI4SS 消息盒子按轮次接续设计
@@ -39,6 +57,6 @@ sources:
 
 [仓库记录《开发机origin/develop固定基线；本设计核查的Session、Mailbox、运行协调、仓储及测试》](git://datgs-backend/f336d72d88bcda778cacf744faed5b577bfbaf3b) · [仓库记录《2026-11-04事件驱动接续实现；关停准备清理、原子收尾及真实PG/Redis测试》](git://datgs-backend/995ea6f45c5c970c1844bf6fba169dd318d4f526)
 
-延伸阅读　[LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki](/archive/records/semantic/entities/projects/lifekernel/wiki-retrieval-runtime.md) · [AI4SS 前端页面与组件约定](/semantic/entities/projects/datgs/ai4ss-frontend-components.md)
+延伸阅读　[LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/wiki-retrieval-runtime.md) · [AI4SS 前端页面与组件约定](/semantic/entities/projects/datgs/ai4ss-frontend-components.md)
 
-[《AI4SS 消息盒子按轮次接续设计》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/ai4ss-mailbox-event-driven-design.md)
+[《AI4SS 消息盒子按轮次接续设计》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/ai4ss-mailbox-event-driven-design.md)

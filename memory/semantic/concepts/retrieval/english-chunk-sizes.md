@@ -2,13 +2,25 @@
 type: Research Record
 title: DARPA 英文材料的父子分段长度建议
 description: 少坤确认 DARPA 英文知识库采用父段 4096 字符、子段 1024 字符，重叠分别为 200 和 204 字符。开发机已实现配置并建库回读，正式材料尚未交付，实际检索效果仍待验证。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/concepts/retrieval/english-chunk-sizes.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/retrieval/english-chunk-sizes.md
   title: DARPA 英文材料的父子分段长度建议（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-10-08-chunk-size-research.md"
+  title: "DARPA 英文材料的父子分段长度建议 · original-research-record"
+- resource: "https://github.com/Tencent/WeKnora/blob/main/website-docs/03-features/04-chunking.md"
+  title: "WeKnora 官方分段说明"
+- resource: "https://www.trychroma.com/research/evaluating-chunking"
+  title: "Chroma 分段实验，2024-07-03"
+- resource: "https://developer.nvidia.com/blog/finding-the-best-chunking-strategy-for-accurate-ai-responses/"
+  title: "NVIDIA 分段实验"
+- resource: "https://developers.llamaindex.ai/python/framework/integrations/retrievers/auto_merging_retriever/"
+  title: "LlamaIndex Auto Merging Retriever 示例"
+- resource: "https://www.anthropic.com/engineering/contextual-retrieval"
+  title: "DARPA 英文材料的父子分段长度建议 · Anthropic Contextual Retrieval"
 ---
 
 # DARPA 英文材料的父子分段长度建议
@@ -21,4 +33,4 @@ DARPA 英文公告里的技术目标、定量指标和适用条件常分布在�
 
 `auto` 在父子两层分别识别结构，优先保留完整表格，递归路径的正文块可能达到 7500 字符。索引前附加的文档标题和章节路径另计。同父段和相邻内容会合并，`top_k` 与独立父段数可能不同。预览和正式分段已核对正文、位置与上下文。正式材料到位后，适合用短介绍、长公告、技术附件和表格分别检查编号、目标、指标与限制条件能否一起召回，同时看返回总量、重复内容和答案引用。
 
-[《DARPA 英文材料的父子分段长度建议》的完整记录和引用](/archive/records/semantic/concepts/retrieval/english-chunk-sizes.md)
+[《DARPA 英文材料的父子分段长度建议》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/retrieval/english-chunk-sizes.md)

@@ -7,8 +7,10 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/repositories/cyanobacteria-mae.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/repositories/cyanobacteria-mae.md
   title: 蓝藻研究仓库（重写前全文）
+- resource: "git://lifekernel/561c4d7e19e91e0e7b94beba57e9fec86de18166/AGENTS.md"
+  title: "蓝藻研究仓库"
 ---
 
 # 蓝藻研究仓库
@@ -17,4 +19,4 @@ sources:
 
 延伸阅读　[R740](/semantic/entities/devices/r740.md) · [跨项目开发位置核对](/episodic/2026/12/15/projects.md)
 
-[《蓝藻研究仓库》的完整记录和引用](/archive/records/semantic/entities/repositories/cyanobacteria-mae.md)
+[《蓝藻研究仓库》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/repositories/cyanobacteria-mae.md)

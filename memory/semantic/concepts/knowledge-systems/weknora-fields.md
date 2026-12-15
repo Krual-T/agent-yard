@@ -9,13 +9,15 @@ tags:
 - 知识库
 - Wiki
 - schema
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/concepts/knowledge-systems/weknora-fields.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/knowledge-systems/weknora-fields.md
   title: WeKnora 知识库数据库字段手册（重写前全文）
+- resource: "https://github.com/Tencent/WeKnora/tree/e3fb2335bf3f8cadd32142380c60b2677a27bf99"
+  title: "Tencent/WeKnora 固定源码提交 e3fb2335"
 ---
 
 # WeKnora 知识库数据库字段手册
@@ -40,4 +42,4 @@ CSV、Excel 原件留在文件存储。模型读取表结构和前 10 行样本�
 
 [Tencent/WeKnora 固定源码提交 e3fb2335](https://github.com/Tencent/WeKnora/tree/e3fb2335bf3f8cadd32142380c60b2677a27bf99)
 
-[《WeKnora 知识库数据库字段手册》的完整记录和引用](/archive/records/semantic/concepts/knowledge-systems/weknora-fields.md)
+[《WeKnora 知识库数据库字段手册》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/knowledge-systems/weknora-fields.md)

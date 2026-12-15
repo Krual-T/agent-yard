@@ -14,7 +14,7 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/27/experiments/cyanobacteria-dual-head-config-code.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/27/experiments/cyanobacteria-dual-head-config-code.md
   title: 双头分割的详细训练配置、Loss、源码与v1.6六类评测（重写前全文）
 ---
 
@@ -36,4 +36,4 @@ EMA Teacher以温度0.8生成五级软标签，在v1.2固定水面区域内按�
 
 延伸阅读　[v1.5 Fold0前景六分类与双头半监督对照](/episodic/2026/11/27/experiments/cyanobacteria-v15-foreground-ssl.md) · [分割v1.6标注快照与固定双头权重重评分](/episodic/2026/11/27/investigations/cyanobacteria-segmentation-v16.md)
 
-[《双头分割的详细训练配置、Loss、源码与v1.6六类评测》的完整记录与原始材料](/archive/records/episodic/2026/11/27/experiments/cyanobacteria-dual-head-config-code.md)
+[《双头分割的详细训练配置、Loss、源码与v1.6六类评测》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/27/experiments/cyanobacteria-dual-head-config-code.md)

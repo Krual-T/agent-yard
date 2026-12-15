@@ -2,13 +2,19 @@
 type: Research Record
 title: MAE路由失败分析与下一版方案
 description: 冻结 ResNet-18 的软监督路由在六个留出日期都输给混合模型，但三专家逐图最优选择的汇总前景 IoU 可达80.13%。少坤否决了默认回退混合模型的建议，项目继续解决三专家之间的性能排序与高代价错选。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/06/experiments/cyanobacteria/segmentation/ROUTER_DIAGNOSIS_20261006.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/06/experiments/cyanobacteria/segmentation/ROUTER_DIAGNOSIS_20261006.md
   title: MAE路由失败分析与下一版方案（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/cyanobacteria-scene-augmentation/ROUTER_DIAGNOSIS_20261006.md"
+  title: "MAE路由失败分析与下一版方案 · original-research-record"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/diagnose_rgb_router.py?versionId=748bc0a5-5849-4ac4-9c24-09e946e5b6c4"
+  title: "MAE路由失败分析与下一版方案 · diagnose_rgb_router.py"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-router-20261006/diagnosis.json?versionId=5ebba766-e5e3-4336-8bdf-f0c992f1ff70"
+  title: "MAE路由失败分析与下一版方案 · diagnosis.json"
 ---
 
 # MAE路由失败分析与下一版方案
@@ -31,4 +37,4 @@ sources:
 
 六折训练日期中也有三折落后于混合模型，留出日期全部落后。1674个视图只有186张源图、六个日期，图像缩至224²后局部纹理也可能损失。此次诊断保留原专家与部署权重，最终测试未打开。
 
-[《MAE路由失败分析与下一版方案》的完整记录与原始材料](/archive/records/episodic/2026/10/06/experiments/cyanobacteria/segmentation/ROUTER_DIAGNOSIS_20261006.md)
+[《MAE路由失败分析与下一版方案》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/06/experiments/cyanobacteria/segmentation/ROUTER_DIAGNOSIS_20261006.md)

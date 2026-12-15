@@ -5,12 +5,12 @@ description: 蓝藻分类的错例显示，三专家共同答错限制了路由�
 tags:
 - weekly-review
 - personal-reflection
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/weeks/2026/2026-W46/review.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/weeks/2026/2026-W46/review.md
   title: 2026-W46 周复盘：从模型结果追到标签，把协作要求落实到动手前（重写前全文）
 - resource: "/episodic/weeks/2026/2026-W45/review.md"
   title: "2026-W45 周复盘：明确问题与验收依据"
@@ -48,6 +48,12 @@ sources:
   title: "日常生活片段"
 - resource: "/semantic/concepts/ideas/ai-backend-design-explanation.md"
   title: "AI 如何讲清后端开发方案"
+- resource: "conversation://codex/01a1d7c8-bfb8-7f70-b806-34943d4a8770"
+  title: "2026-W46 周复盘：从模型结果追到标签，把协作要求落实到动手前 · preparation-conversation"
+- resource: "git://lifekernel/c15c22b6cce13dd483b85adbb871f868641cd851/wiki/projects/hhu-masters-research-planning.md"
+  title: "2026-W46 周复盘：从模型结果追到标签，把协作要求落实到动手前 · graduate-planning-at-week-end"
+- resource: "https://www.itl.nist.gov/div898/handbook/pri/section3/pri332.htm"
+  title: "2026-W46 周复盘：从模型结果追到标签，把协作要求落实到动手前 · controlled-comparison-reference"
 ---
 
 # 2026-W46 周复盘：从模型结果追到标签，把协作要求落实到动手前
@@ -74,4 +80,4 @@ v2 的1,152个错误里，804个是三专家全错，348个有正确专家却选
 
 延伸阅读　[蓝藻旧形态分类 MAE 首轮与监督探索](/semantic/entities/projects/cyanobacteria/history/classification-morphology-first-round.md) · [蓝藻旧形态分类 MAE v2：协议与历史结果](/semantic/entities/projects/cyanobacteria/history/classification-morphology-v2.md) · [person-reid 行人重识别项目](/semantic/entities/projects/person-reid.md) · [Langfuse 部署、DARPA 轨迹观察与数据保留](/semantic/entities/infrastructure/fayu-langfuse-performance.md)
 
-[《2026-W46 周复盘：从模型结果追到标签，把协作要求落实到动手前》的完整记录与原始材料](/archive/records/episodic/weeks/2026/2026-W46/review.md)
+[《2026-W46 周复盘：从模型结果追到标签，把协作要求落实到动手前》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/weeks/2026/2026-W46/review.md)

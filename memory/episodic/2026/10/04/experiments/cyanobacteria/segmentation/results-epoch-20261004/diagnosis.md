@@ -2,13 +2,17 @@
 type: Research Record
 title: 三场景专家差异、混合优势与下一步
 description: 旧版 V1 完整 epoch 实验中，混合模型覆盖更多外观变化，三位专家仍各有逐图贡献。低对比专家继续训练时拟合改善、验证表现停滞，优先值得检验的是收益路由和泛化问题。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/04/experiments/cyanobacteria/segmentation/results-epoch-20261004/diagnosis.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/04/experiments/cyanobacteria/segmentation/results-epoch-20261004/diagnosis.md
   title: 三场景专家差异、混合优势与下一步（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/cyanobacteria-scene-augmentation/results-epoch-20261004/diagnosis.md"
+  title: "三场景专家差异、混合优势与下一步 · original-research-record"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-epoch-20261004/pool_ablation.md?versionId=2b5808fe-c3c7-4435-bdb8-91cd56fb2955"
+  title: "候选池删除对照"
 ---
 
 # 三场景专家差异、混合优势与下一步
@@ -27,4 +31,4 @@ sources:
 
 我建议先学逐图错选代价，按源图和日期分组，比较实际路由、oracle 与混合基线。混合加反光两模型的 oracle 已达80.23%，可作简化对照。若要把互补归因于场景分工，还需同架构不同种子的普通模型池。这次只分析既有预测和训练历史，未重训或推理 test。
 
-[《三场景专家差异、混合优势与下一步》的完整记录与原始材料](/archive/records/episodic/2026/10/04/experiments/cyanobacteria/segmentation/results-epoch-20261004/diagnosis.md)
+[《三场景专家差异、混合优势与下一步》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/04/experiments/cyanobacteria/segmentation/results-epoch-20261004/diagnosis.md)

@@ -13,8 +13,12 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/26/experiments/cyanobacteria-v14-fold0-ssl.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/26/experiments/cyanobacteria-v14-fold0-ssl.md
   title: v1.4整图Fold0的SORD纯监督与在线半监督对照（重写前全文）
+- resource: "conversation://codex/01a21320-3b7a-7d20-80c9-1be3d29ee888"
+  title: "确认直接执行附件Fold0实验，将未标池更正为984张，要求不裁剪，最终选择3090并核查A100占用"
+- resource: "https://proceedings.neurips.cc/paper_files/paper/2017/hash/68053af2923e00204c3ca7c6a3150cf7-Abstract.html"
+  title: "Mean Teacher，权重指数滑动平均生成一致性目标"
 ---
 
 # v1.4整图Fold0的SORD纯监督与在线半监督对照
@@ -33,4 +37,4 @@ v1.4有216张可信人标。助手重新按整日期划五折，调整日期分�
 
 延伸阅读　[五级分割v1.4的216张可信人标合并与发布](/episodic/2026/11/26/investigations/cyanobacteria-segmentation-annotations.md) · [v1.4 Fold0快速纯监督：800步、增强、EMA与TTA](/episodic/2026/11/26/experiments/cyanobacteria-v14-fold0-fast800.md) · [156张五级分割的SORD与EMD加Dice损失对照](/episodic/2026/11/24/experiments/cyanobacteria-sord-emd-dice.md) · [185张五级分割的日期分组五折测试](/episodic/2026/11/24/experiments/cyanobacteria-185-fivefold.md)
 
-[《v1.4整图Fold0的SORD纯监督与在线半监督对照》的完整记录与原始材料](/archive/records/episodic/2026/11/26/experiments/cyanobacteria-v14-fold0-ssl.md)
+[《v1.4整图Fold0的SORD纯监督与在线半监督对照》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/26/experiments/cyanobacteria-v14-fold0-ssl.md)

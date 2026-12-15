@@ -8,13 +8,37 @@ tags:
 - knowledge-base
 - evaluation
 - ai4ss
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/concepts/knowledge-systems/benchmarks.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/knowledge-systems/benchmarks.md
   title: LLM Wiki 评测基准与知识库导入资料（重写前全文）
+- resource: "conversation://codex/01a1eec8-98c1-7cf1-a2bc-99f9802cd30e"
+  title: "Wiki供Agent使用，要求从整个生产流程分析问题与成因"
+- resource: "https://github.com/WeAgentAI/LLM-Wiki"
+  title: "LLM Wiki 评测基准与知识库导入资料 · llm-wiki-code"
+- resource: "https://arxiv.org/abs/2605.25480"
+  title: "LLM Wiki 评测基准与知识库导入资料 · llm-wiki-paper"
+- resource: "https://arxiv.org/abs/2605.07068"
+  title: "LLM Wiki 评测基准与知识库导入资料 · wicer"
+- resource: "https://github.com/WeAgentAI/AuthTrace/tree/70c7c92039df16cba48fcfbe83c024a9dde0b40e"
+  title: "LLM Wiki 评测基准与知识库导入资料 · authtrace"
+- resource: "https://huggingface.co/datasets/ServiceNow/repliqa/tree/bc880adc948fd3a70d5f8b2b3a1d1ee90d820dbd"
+  title: "LLM Wiki 评测基准与知识库导入资料 · repliqa"
+- resource: "http://182.92.185.42:5000/api/research-domains/3fad37d8-7f41-4025-97b1-c3fc414a75f8/knowledge"
+  title: "LLM Wiki 评测基准与知识库导入资料 · ai4ss-import"
+- resource: "https://www.w3.org/TR/skos-primer/"
+  title: "W3C SKOS对名称、别名、层级和关联关系的区分"
+- resource: "https://github.com/WeAgentAI/AuthTrace"
+  title: "LLM Wiki 评测基准与知识库导入资料 · AuthTrace"
+- resource: "https://huggingface.co/datasets/ServiceNow/repliqa"
+  title: "LLM Wiki 评测基准与知识库导入资料 · RepLiQA"
+- resource: "https://adorosario.github.io/llm-wiki/"
+  title: "16 文档的 OKF 生成器社区评测"
+- resource: "http://182.92.185.42:5000/ai4ss"
+  title: "AI4SS 开发入口"
 ---
 
 # LLM Wiki 评测基准与知识库导入资料
@@ -37,4 +61,4 @@ sources:
 
 延伸阅读　[Agent Wiki Memory 研究脉络与 LifeKernel 定位](/semantic/concepts/agents/wiki-memory.md) · [DATGS 开发分支与交付约定](/semantic/entities/projects/datgs/development-workflow.md)
 
-[《LLM Wiki 评测基准与知识库导入资料》的完整记录和引用](/archive/records/semantic/concepts/knowledge-systems/benchmarks.md)
+[《LLM Wiki 评测基准与知识库导入资料》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/knowledge-systems/benchmarks.md)

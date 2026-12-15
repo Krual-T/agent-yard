@@ -13,7 +13,7 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/27/experiments/cyanobacteria-v15-foreground-ssl.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/27/experiments/cyanobacteria-v15-foreground-ssl.md
   title: v1.5 Fold0前景六分类与双头半监督对照（重写前全文）
 ---
 
@@ -38,4 +38,4 @@ v1.5冻结划分为217张人标训练、43张验证，另有919张排除验证�
 
 延伸阅读　[v1.5冻结217／43张划分、共同DINOv2初值与最高已完成候选](/episodic/2026/11/26/experiments/cyanobacteria-v15-class3-400.md) · [原40轮Mean Teacher半监督配置与日期隔离](/episodic/2026/11/26/experiments/cyanobacteria-v14-fold0-ssl.md) · [双头分割的详细训练配置、Loss、源码与v1.6六类评测](/episodic/2026/11/27/experiments/cyanobacteria-dual-head-config-code.md)
 
-[《v1.5 Fold0前景六分类与双头半监督对照》的完整记录与原始材料](/archive/records/episodic/2026/11/27/experiments/cyanobacteria-v15-foreground-ssl.md)
+[《v1.5 Fold0前景六分类与双头半监督对照》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/27/experiments/cyanobacteria-v15-foreground-ssl.md)

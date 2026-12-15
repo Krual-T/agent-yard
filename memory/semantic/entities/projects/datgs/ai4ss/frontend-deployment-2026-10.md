@@ -4,12 +4,12 @@ title: AI4SS 10月前端部署与验收历史
 description: AI4SS 10 月前端交付确定了完整空间首页、连体文件页签和常驻研究对话的布局，接通了真实研究流程。最后一次部署移除了验收用示例，尚未接入业务的研究线索显示“暂未开放”。
 tags:
 - wiki-curation
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/ai4ss/frontend-deployment-2026-10.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/ai4ss/frontend-deployment-2026-10.md
   title: AI4SS 10月前端部署与验收历史（重写前全文）
 - resource: "/semantic/entities/projects/datgs/nanwang/worktree.md"
   title: "DATGS 南网独立开发环境"
@@ -19,6 +19,28 @@ sources:
   title: "AI4SS UI 问题入口"
 - resource: "/semantic/entities/projects/datgs/ai4ss/integration-2026-10-29-30.md"
   title: "AI4SS 10月29—30日集成记录"
+- resource: "git://lifekernel/cabc4621e8e9e089c6c5e082abdcc20068530891/wiki/projects/datgs/ai4ss-frontend-components.md"
+  title: "AI4SS 10月前端部署与验收历史 · original-record-1"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1318"
+  title: "AI4SS 10月前端部署与验收历史 · PR1318"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1317"
+  title: "AI4SS 10月前端部署与验收历史 · PR1317"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1316"
+  title: "AI4SS 10月前端部署与验收历史 · PR1316"
+- resource: "http://182.92.185.42:5000/ai4ss"
+  title: "5000页面"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1307"
+  title: "AI4SS 10月前端部署与验收历史 · PR#1307"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1308"
+  title: "AI4SS 10月前端部署与验收历史 · PR#1308"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1302"
+  title: "AI4SS 10月前端部署与验收历史 · PR#1302"
+- resource: "conversation://codex/01a186ae-6511-7d01-b392-a48ecdfeffcd"
+  title: "UI独立实施"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1297"
+  title: "AI4SS 10月前端部署与验收历史 · PR#1297"
+- resource: "conversation://codex/01a186d5-a4d1-78e3-bacf-0c8d695feb37"
+  title: "独立UI审阅"
 ---
 
 # AI4SS 10月前端部署与验收历史
@@ -39,4 +61,4 @@ FE4 与后端 E/D 临时集成时，已有登录的 Chrome 走通研究创建、
 
 延伸阅读　[AI4SS 产品逻辑与白色 UI 使用导览](/semantic/entities/projects/datgs/ai4ss/2026-10-27-product-logic/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md) · [AI4SS 前端页面与组件约定](/semantic/entities/projects/datgs/ai4ss-frontend-components.md) · [AI4SS 文件清理与预览问题](/semantic/entities/projects/datgs/ai4ss/ui/files-and-previews.md) · [AI4SS 10月31日集成与续验记录](/episodic/2026/10/31/ai4ss-acceptance-2026-10-31.md)
 
-[《AI4SS 10月前端部署与验收历史》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/ai4ss/frontend-deployment-2026-10.md)
+[《AI4SS 10月前端部署与验收历史》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/ai4ss/frontend-deployment-2026-10.md)

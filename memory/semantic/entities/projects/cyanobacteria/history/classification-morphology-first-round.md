@@ -12,8 +12,32 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/cyanobacteria/history/classification-morphology-first-round.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/history/classification-morphology-first-round.md
   title: 蓝藻旧形态分类 MAE 首轮与监督探索（重写前全文）
+- resource: "git://lifekernel/c55bd3eb8782cc65b6611d713d6645ecf6d5a6a5/wiki/projects/cyanobacteria/classification-mae-plan.md"
+  title: "蓝藻旧形态分类 MAE 首轮与监督探索 · original-record"
+- resource: "conversation://codex/01a1c09d-31c0-7da0-857c-86051e06d412"
+  title: "蓝藻旧形态分类 MAE 首轮与监督探索 · owner-request"
+- resource: "https://proceedings.mlr.press/v206/verma23a.html"
+  title: "Verma等，AISTATS 2023"
+- resource: "https://www.jmlr.org/papers/v2/crammer01a.html"
+  title: "Crammer与Singer"
+- resource: "https://proceedings.mlr.press/v70/guo17a.html"
+  title: "Guo等的校准研究"
+- resource: "https://proceedings.neurips.cc/paper/2019/hash/757f843a169cc678064d9530d12a1881-Abstract.html"
+  title: "Corbière等，ConfidNet，NeurIPS 2019"
+- resource: "https://proceedings.neurips.cc/paper/2019/hash/8558cb408c1d76621371888657d2eb1d-Abstract.html"
+  title: "Ovadia等，NeurIPS 2019"
+- resource: "https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.StackingClassifier.html"
+  title: "方法参考"
+- resource: "https://deslib.readthedocs.io/en/latest/modules/static/oracle.html"
+  title: "Oracle 定义"
+- resource: "https://docs.nvidia.com/deploy/nvidia-smi/index.html"
+  title: "NVIDIA 文档"
+- resource: "https://github.com/Lightning-AI/pytorch-lightning/blob/2.5.6/docs/source-pytorch/common/checkpointing_basic.rst"
+  title: "Lightning 2.5.6 说明"
+- resource: "https://scikit-learn.org/stable/modules/neural_networks_supervised.html#tips-on-practical-use"
+  title: "scikit-learn 官方文档"
 ---
 
 # 蓝藻旧形态分类 MAE 首轮与监督探索
@@ -36,4 +60,4 @@ seed 42 的三个专家和 pooled 均从官方 ConvNeXtV2 Base 权重初始化�
 
 延伸阅读　[蓝藻旧形态分类 MAE v2：协议与历史结果](/semantic/entities/projects/cyanobacteria/history/classification-morphology-v2.md) · [蓝藻分类源码恢复与数据盘点](/semantic/entities/projects/cyanobacteria/history/classification-recovery.md) · [蓝藻项目背景与阶段记录（2026年8—11月）](/semantic/entities/projects/cyanobacteria/history/project-context-202608-202611.md)
 
-[《蓝藻旧形态分类 MAE 首轮与监督探索》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/history/classification-morphology-first-round.md)
+[《蓝藻旧形态分类 MAE 首轮与监督探索》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/history/classification-morphology-first-round.md)

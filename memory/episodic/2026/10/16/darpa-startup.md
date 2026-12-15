@@ -2,13 +2,15 @@
 type: Research Record
 title: DARPA 统一启动、停止与沙箱依赖
 description: DARPA 曾因共享沙箱网络和代理缺失而无法执行命令，普通文件读写仍然正常。统一启动改造把 Docker、沙箱依赖、API、两类 worker 和调度器纳入同一套就绪检查与进程管理。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/2026-10-16-unified-startup.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/2026-10-16-unified-startup.md
   title: DARPA 统一启动、停止与沙箱依赖（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-10-16-unified-startup.md"
+  title: "DARPA 统一启动、停止与沙箱依赖 · original-research-record"
 ---
 
 # DARPA 统一启动、停止与沙箱依赖
@@ -29,4 +31,4 @@ fullstack `73962e1b` 和后端 `67ae6f33` 已合入开发机 `develop`。该次�
 
 延伸阅读　[DARPA Agent 对话与工具展示改造记录](/semantic/entities/projects/darpa/2026-10-15-agent-tool-display.md)
 
-[《DARPA 统一启动、停止与沙箱依赖》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/2026-10-16-unified-startup.md)
+[《DARPA 统一启动、停止与沙箱依赖》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/2026-10-16-unified-startup.md)

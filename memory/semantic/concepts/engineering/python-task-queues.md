@@ -2,13 +2,47 @@
 type: Research Record
 title: Python 异步任务队列与 FastAPI 新项目选型
 description: 面向原生异步的 FastAPI 新项目，我倾向先用 Taskiq 评估普通后台任务。若失败后需要从已完成的步骤继续，Hatchet、DBOS 和 Temporal 更值得优先比较。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/concepts/engineering/python-task-queues.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/engineering/python-task-queues.md
   title: Python 异步任务队列与 FastAPI 新项目选型（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-10-12-async-task-queue-evaluation.md"
+  title: "Python 异步任务队列与 FastAPI 新项目选型 · original-research-record"
+- resource: "https://benavlabs.github.io/FastAPI-boilerplate/user-guide/background-tasks/"
+  title: "Python 异步任务队列与 FastAPI 新项目选型 · Fastro / FastAPI Boilerplate"
+- resource: "https://docs.fullstack.litestar.dev/latest/"
+  title: "Python 异步任务队列与 FastAPI 新项目选型 · Litestar Fullstack"
+- resource: "https://pydantic.dev/docs/ai/capabilities/durable_execution/overview/"
+  title: "Python 异步任务队列与 FastAPI 新项目选型 · Pydantic AI"
+- resource: "https://fastapi.tiangolo.com/tutorial/background-tasks/"
+  title: "FastAPI 官方后台任务文档"
+- resource: "https://taskiq-python.github.io/framework_integrations/taskiq-with-fastapi.html"
+  title: "Taskiq 集成"
+- resource: "https://github.com/tobymao/saq"
+  title: "Python 异步任务队列与 FastAPI 新项目选型 · SAQ"
+- resource: "https://docs.hatchet.run/v1"
+  title: "Python 异步任务队列与 FastAPI 新项目选型 · Hatchet"
+- resource: "https://docs.dbos.dev/python/tutorials/workflow-tutorial"
+  title: "DBOS 异步工作流"
+- resource: "https://github.com/temporalio/sdk-python"
+  title: "Python 异步任务队列与 FastAPI 新项目选型 · Temporal Python SDK"
+- resource: "https://procrastinate.readthedocs.io/en/stable/discussions.html"
+  title: "Python 异步任务队列与 FastAPI 新项目选型 · Procrastinate"
+- resource: "https://github.com/python-arq/arq"
+  title: "Python 异步任务队列与 FastAPI 新项目选型 · ARQ"
+- resource: "https://taskiq-python.github.io/guide/cli.html"
+  title: "Python 异步任务队列与 FastAPI 新项目选型 · Taskiq CLI"
+- resource: "https://taskiq-python.github.io/guide/state-and-deps.html"
+  title: "状态与依赖"
+- resource: "https://raw.githubusercontent.com/taskiq-python/taskiq-redis/1.2.4/taskiq_redis/redis_broker.py"
+  title: "taskiq-redis 1.2.4 源码"
+- resource: "https://docs.hatchet.run/v1/architecture-and-guarantees"
+  title: "Hatchet 保证"
+- resource: "https://docs.dbos.dev/python/programming-guide"
+  title: "DBOS 编程指南"
 ---
 
 # Python 异步任务队列与 FastAPI 新项目选型
@@ -27,4 +61,4 @@ sources:
 
 现有 `TaskDispatcher`、数据库待办和进度机制可以复用。迁移仍涉及附件、沙箱、索引、Wiki 等消费者，以及调度、超时、监控和直接投递调用。那次只做了源码和资料比较，未跑故障或性能对照，少坤也未决定迁移。
 
-[《Python 异步任务队列与 FastAPI 新项目选型》的完整记录和引用](/archive/records/semantic/concepts/engineering/python-task-queues.md)
+[《Python 异步任务队列与 FastAPI 新项目选型》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/engineering/python-task-queues.md)

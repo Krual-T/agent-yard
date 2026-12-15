@@ -8,13 +8,27 @@ tags:
 - ai4ss
 - product
 - information-architecture
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/ai4ss/2026-10-31-product-modules.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/ai4ss/2026-10-31-product-modules.md
   title: AI4SS 围绕研究工作的功能模块建议（重写前全文）
+- resource: "conversation://codex/01a18ccd-d974-7992-92dc-613b14f19444"
+  title: "2026-10-31 要求用第一性原理分析功能模块，随后明确每个任务计划采用独特交互，不局限于对话"
+- resource: "https://lawftech.feishu.cn/docx/C8rVdVggLo6A4YxVGIRcc7rRngg"
+  title: "AI4SS MVP revision 693，第4.5节确认信息与材料版本，第4.6节项目共享文件空间"
+- resource: "https://lawftech.feishu.cn/docx/Y070dfZuWoTpisxvOJIcnM5bnYf"
+  title: "AI4SS 页面字段 revision 1154，知识回流V1/V2为备选探索，收藏保留文件来源关系"
+- resource: "https://www.nngroup.com/articles/mental-models/"
+  title: "NN/g Mental Models，界面帮助用户预测系统行为"
+- resource: "https://www.zotero.org/support/collections_and_tags"
+  title: "Zotero Collections and Tags，同一条目可属于多个集合并保持单一条目"
+- resource: "https://www.omg.org/cmmn/index.htm"
+  title: "OMG CMMN，围绕持续更新的信息开展可灵活安排的知识工作"
+- resource: "https://www.cs.umd.edu/~ben/papers/Shneiderman1997Direct.pdf"
+  title: "Ben Shneiderman，直接操作以可见对象、动作及及时反馈组织交互"
 ---
 
 # AI4SS 围绕研究工作的功能模块建议
@@ -42,6 +56,6 @@ sources:
 
 [AI4SS MVP revision 693，第4.5节确认信息与材料版本，第4.6节项目共享文件空间](https://lawftech.feishu.cn/docx/C8rVdVggLo6A4YxVGIRcc7rRngg) · [Ben Shneiderman，直接操作以可见对象、动作及及时反馈组织交互](https://www.cs.umd.edu/~ben/papers/Shneiderman1997Direct.pdf)
 
-延伸阅读　[已核对的研究空间、项目、非串行研究与共享 Sandbox 会议依据；10月30日补查收藏及知识回流](/semantic/entities/projects/datgs/ai4ss/2026-10-27-product-logic/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md) · [AI4SS 开发进展与历史入口](/semantic/entities/projects/datgs/ai4ss-development-plan.md) · [AI4SS 前端页面与组件约定](/semantic/entities/projects/datgs/ai4ss-frontend-components.md)
+延伸阅读　[已核对的研究空间、项目、非串行研究与共享 Sandbox 会议依据；10月30日补查收藏及知识回流](/semantic/entities/projects/datgs/ai4ss/2026-10-27-product-logic/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md) · [AI4SS 开发进展与历史入口](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/semantic/entities/projects/datgs/ai4ss-development-plan.md) · [AI4SS 前端页面与组件约定](/semantic/entities/projects/datgs/ai4ss-frontend-components.md)
 
-[《AI4SS 围绕研究工作的功能模块建议》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/ai4ss/2026-10-31-product-modules.md)
+[《AI4SS 围绕研究工作的功能模块建议》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/ai4ss/2026-10-31-product-modules.md)

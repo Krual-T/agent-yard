@@ -4,13 +4,37 @@ title: Codex Yard 已停止的 React 迁移
 description: '2026 年 10 月的 Yard 全量 React + TypeScript 重建通过了独立运行和 1,822 项测试，但部署后少坤认为操作体验与原版快照差距太大。按他的要求，PR #6 已关闭，迁移工作树已回收，正式服务恢复原版快照。'
 tags:
 - wiki-curation
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/codex-yard/react-migration-2026-10.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/codex-yard/react-migration-2026-10.md
   title: Codex Yard 已停止的 React 迁移（重写前全文）
+- resource: "git://lifekernel/cabc4621e8e9e089c6c5e082abdcc20068530891/wiki/projects/agent-task-workbench.md"
+  title: "Codex Yard 已停止的 React 迁移 · original-record-1"
+- resource: "https://github.com/Krual-T/codex-yard/pull/6"
+  title: "Codex Yard 已停止的 React 迁移 · PR #6"
+- resource: "conversation://codex/01a17fef-5850-7900-a2d8-6e7d3dd2179a"
+  title: "本轮实际结果及实施裁决"
+- resource: "conversation://codex/01a1804b-2386-7f30-8b3f-34f2948d3da1"
+  title: "Codex Yard 已停止的 React 迁移 · Manager"
+- resource: "conversation://codex/01a181ab-80d7-7ea2-b5ab-588c6b58a84b"
+  title: "基线审计"
+- resource: "conversation://codex/01a1806c-e011-7900-84e2-12f9d7f7e355"
+  title: "独立裁决来源"
+- resource: "conversation://codex/01a18113-eb06-76a1-bee9-11ef5d713459"
+  title: "自有 MCP 适配器开发会话 E"
+- resource: "conversation://codex/01a18050-069e-75c2-a28b-cba881ac993e"
+  title: "输入来源"
+- resource: "conversation://codex/01a18179-b153-77e2-a3c3-98645ade9aee"
+  title: "Mini 来源"
+- resource: "conversation://codex/01a1828a-946f-7292-afea-313762997307"
+  title: "调度复审"
+- resource: "conversation://codex/01a18050-069c-7b53-9ed6-bda8520e31ea"
+  title: "消息组件开发对话"
+- resource: "conversation://codex/01a180d0-e281-74f1-855a-495e05f446d1"
+  title: "设置开发对话"
 ---
 
 # Codex Yard 已停止的 React 迁移
@@ -31,4 +55,4 @@ sources:
 
 延伸阅读　[Agent Yard](/semantic/entities/projects/agent-yard.md)
 
-[《Codex Yard 已停止的 React 迁移》的完整记录和引用](/archive/records/semantic/entities/projects/codex-yard/react-migration-2026-10.md)
+[《Codex Yard 已停止的 React 迁移》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/codex-yard/react-migration-2026-10.md)

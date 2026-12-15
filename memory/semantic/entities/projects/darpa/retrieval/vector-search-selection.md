@@ -11,8 +11,18 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/retrieval/vector-search-selection.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/retrieval/vector-search-selection.md
   title: DARPA Agentic RAG 向量检索技术选型（重写前全文）
+- resource: "https://lawftech.feishu.cn/docx/RWrddfjtwoAj0MxrzqfcC8AQnfe"
+  title: "DARPA Agentic RAG 向量检索技术选型 · vector-search-research-doc"
+- resource: "s3://lifekernel/data/daily_log/2026/09/23/runs/20260924T080629%2B0800/raw/raw_doc_contents.json"
+  title: "DARPA Agentic RAG 向量检索技术选型 · research-doc-snapshot"
+- resource: "s3://lifekernel/data/daily_log/2026/09/23/runs/20260924T080629%2B0800/drafts/p2p_%E9%99%88%E6%B3%BD.md"
+  title: "DARPA Agentic RAG 向量检索技术选型 · decision-chenze"
+- resource: "s3://lifekernel/data/daily_log/2026/09/23/runs/20260924T080629%2B0800/drafts/p2p_%E6%8F%AD%E7%86%94%E9%98%B3.md"
+  title: "DARPA Agentic RAG 向量检索技术选型 · index-organization-jierongyang"
+- resource: "s3://lifekernel/data/daily_log/2026/09/20/runs/20260921T080650%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md"
+  title: "DARPA Agentic RAG 向量检索技术选型 · pg-candidate-liuyang"
 ---
 
 # DARPA Agentic RAG 向量检索技术选型
@@ -27,4 +37,4 @@ PG 配合 pgvector 和 BM25 扩展也能做混合排序与权限过滤，还能�
 
 延伸阅读　[PostgreSQL 与阿里云托管 Elasticsearch 的 RAG 工程取舍](/semantic/concepts/retrieval/pgvector-elasticsearch.md) · [DARPA Elasticsearch 容量与迁移](/semantic/entities/projects/darpa/knowledge/storage-capacity.md)
 
-[《DARPA Agentic RAG 向量检索技术选型》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/retrieval/vector-search-selection.md)
+[《DARPA Agentic RAG 向量检索技术选型》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/retrieval/vector-search-selection.md)

@@ -4,13 +4,23 @@ title: Codex Yard 独立定时任务
 description: Yard 的定时任务由常驻 Node 服务独立调度，浏览器和 Codex App 都关闭时仍可执行。新版前端曾漏掉 Scheduled 入口，项目 ID 迁移又使四次复盘启动失败，修复后四项任务和 19 条历史完整保留。
 tags:
 - wiki-curation
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/codex-yard/independent-scheduling.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/codex-yard/independent-scheduling.md
   title: Codex Yard 独立定时任务（重写前全文）
+- resource: "file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/scheduled-tasks-repair-20261121/deployment/live-verification.json"
+  title: "正式版本、四项项目引用迁移、原时间表和19条历史保留的线上验收"
+- resource: "git://lifekernel/b2ecf4e1/projects/codex-yard/src/native/automations.ts"
+  title: "恢复Scheduled入口、旧项目引用与供应商模型路由"
+- resource: "file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/scheduled-tasks-repair-20261121/validation.json"
+  title: "合并后436项测试、新版页面及无App的实际CLI调度验收"
+- resource: "file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/scheduled-tasks-repair-20261121/diagnosis.json"
+  title: "正式任务数据库与后端项目旧ID映射的只读核查"
+- resource: "git://lifekernel/cabc4621e8e9e089c6c5e082abdcc20068530891/wiki/projects/agent-task-workbench.md"
+  title: "Codex Yard 独立定时任务 · original-record-1"
 ---
 
 # Codex Yard 独立定时任务
@@ -33,4 +43,4 @@ Scheduled 支持本机、SSH 和无项目会话。服务恢复时，同一任务
 
 延伸阅读　[Codex Yard 11月交互与宿主修复](/semantic/entities/projects/codex-yard/interaction-fixes-2026-11.md) · [Agent Yard](/semantic/entities/projects/agent-yard.md) · [周期复盘体验与分析反馈](/semantic/methods/review.md)
 
-[《Codex Yard 独立定时任务》的完整记录和引用](/archive/records/semantic/entities/projects/codex-yard/independent-scheduling.md)
+[《Codex Yard 独立定时任务》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/codex-yard/independent-scheduling.md)

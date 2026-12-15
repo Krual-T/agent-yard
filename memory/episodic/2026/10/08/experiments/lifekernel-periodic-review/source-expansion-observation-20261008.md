@@ -7,13 +7,19 @@ tags:
 - periodic-review
 - evidence
 - source-expansion
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/08/experiments/lifekernel-periodic-review/source-expansion-observation-20261008.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/08/experiments/lifekernel-periodic-review/source-expansion-observation-20261008.md
   title: 日报新增信源影子观察（2026-09-08 至 10-08）（重写前全文）
+- resource: "conversation://codex/01a11a35-c982-7cd1-9f15-ba38024a2d35"
+  title: "日报新增信源影子观察（2026-09-08 至 10-08） · source-rollout-request-20261008"
+- resource: "conversation://codex/01a152cf-812f-7530-a02c-e6d77ce2e485"
+  title: "日报新增信源影子观察（2026-09-08 至 10-08） · storage-cleanup-20261019"
+- resource: "conversation://codex/01a11a35-c982-7cd1-9f15-ba38024a2d35`"
+  title: "日报新增信源影子观察（2026-09-08 至 10-08）"
 ---
 
 # 日报新增信源影子观察（2026-09-08 至 10-08）
@@ -36,4 +42,4 @@ sources:
 
 延伸阅读　[LifeKernel 周期复盘](/semantic/entities/projects/lifekernel-periodic-review-v2.md)
 
-[《日报新增信源影子观察（2026-09-08 至 10-08）》的完整记录与原始材料](/archive/records/episodic/2026/10/08/experiments/lifekernel-periodic-review/source-expansion-observation-20261008.md)
+[《日报新增信源影子观察（2026-09-08 至 10-08）》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/08/experiments/lifekernel-periodic-review/source-expansion-observation-20261008.md)

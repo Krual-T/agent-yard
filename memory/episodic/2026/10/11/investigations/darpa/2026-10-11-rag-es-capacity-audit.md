@@ -2,13 +2,15 @@
 type: Research Record
 title: RAG 共享 ES 向量容量排查
 description: 共享 ES 中的 RAG 有 2,681,133 条向量，主要占用来自数百个知识库的业务数据。排查发现 PDF 分段长度被覆盖、已删除对象仍留有 23,508 条向量，另有 48 条向量留在当前目标索引之外。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/11/investigations/darpa/2026-10-11-rag-es-capacity-audit.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/11/investigations/darpa/2026-10-11-rag-es-capacity-audit.md
   title: RAG 共享 ES 向量容量排查（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-10-11-rag-es-capacity-audit.md"
+  title: "RAG 共享 ES 向量容量排查 · original-research-record"
 ---
 
 # RAG 共享 ES 向量容量排查
@@ -31,4 +33,4 @@ DARPA 因共享 ES 满额暂停后，我按少坤要求检查了 RAG。一个物
 
 解析别名后，只有 3 个库共 48 条向量留在当前目标之外。许多沿用旧名称的索引仍承载共享数据，部分图谱记录也按设计停用。此次只做排查，未删数据或调整配额。
 
-[《RAG 共享 ES 向量容量排查》的完整记录与原始材料](/archive/records/episodic/2026/10/11/investigations/darpa/2026-10-11-rag-es-capacity-audit.md)
+[《RAG 共享 ES 向量容量排查》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/11/investigations/darpa/2026-10-11-rag-es-capacity-audit.md)

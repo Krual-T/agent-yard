@@ -14,8 +14,30 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/concepts/ideas/ar-spatial-workspace.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/ideas/ar-spatial-workspace.md
   title: AR 空间工作台构想（重写前全文）
+- resource: "conversation://codex/01a1b8c6-3031-7ac2-985e-58cf24c4728a"
+  title: "AR 空间工作台构想 · user-confirmation-20261108"
+- resource: "https://chat.deepseek.com/share/mu6sc7ulzltmvht5w2"
+  title: "本人分享的空中成像与AR交互讨论"
+- resource: "https://support.apple.com/en-us/118515"
+  title: "AR 空间工作台构想 · Arrange your space in Apple Vision Pro"
+- resource: "https://developer.apple.com/videos/play/wwdc2025/318/"
+  title: "AR 空间工作台构想 · Share visionOS experiences with nearby people"
+- resource: "https://github.com/oculus-samples/Unity-FirstHand"
+  title: "Meta First Hand 官方交互示例"
+- resource: "https://github.com/oculus-samples/Unity-SharedSpatialAnchors"
+  title: "Meta Shared Spatial Anchors 官方示例"
+- resource: "https://support.apple.com/en-al/118521"
+  title: "AR 空间工作台构想 · Use your Mac with Apple Vision Pro"
+- resource: "https://sites.uef.fi/openar/openar20/"
+  title: "东芬兰大学 OpenAR 2.0 光学原理、元件与装配资料"
+- resource: "https://oshwhub.com/wwwwyt/yi-zhong-di-gong-hao-bian-yuan-j"
+  title: "OSAR 作者发布的开源AR眼镜项目"
+- resource: "https://docs.opencv.org/4.12.0/d5/dae/tutorial_aruco_detection.html"
+  title: "OpenCV ArUco 标记检测与位姿估计"
+- resource: "https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker"
+  title: "AR 空间工作台构想 · MediaPipe Hand Landmarker"
 ---
 
 # AR 空间工作台构想
@@ -33,4 +55,4 @@ sources:
 
 [MediaPipe Hand Landmarker](https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker) · [OpenCV ArUco 标记检测与位姿估计](https://docs.opencv.org/4.12.0/d5/dae/tutorial_aruco_detection.html)
 
-[《AR 空间工作台构想》的完整记录和引用](/archive/records/semantic/concepts/ideas/ar-spatial-workspace.md)
+[《AR 空间工作台构想》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/ideas/ar-spatial-workspace.md)

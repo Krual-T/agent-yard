@@ -12,8 +12,26 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/28/experiments/cyanobacteria-v16-mae-router.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/28/experiments/cyanobacteria-v16-mae-router.md
   title: 六类 MAE 路由：逐图真值矩阵与分场景验证（重写前全文）
+- resource: "conversation://codex/01a21fa3-019a-7442-9a2b-359b0bd86d24"
+  title: "建立真值矩阵，训练MAE路由；逐场景与基线比较"
+- resource: "ssh://hhu-lab-3090-tsk/home/tsk/projects/cyanobacteria_mae/experiments/router-ties-20261007/router/protocol.json"
+  title: "六类 MAE 路由：逐图真值矩阵与分场景验证"
+- resource: "git://cyanobacteria_mae/317ceca/src/cyanobacteria_mae/data/scene_router_matrix.py"
+  title: "六类 MAE 路由：逐图真值矩阵与分场景验证"
+- resource: "git://cyanobacteria_mae/68231a1/src/cyanobacteria_mae/models/scene_router.py"
+  title: "六类 MAE 路由：逐图真值矩阵与分场景验证"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/segmentation-v16/2026-11-28/mae-router-matrix-and-evaluation.tar.gz?versionId=17986d66-0da8-4f60-a84f-4140463545fe"
+  title: "六类 MAE 路由：逐图真值矩阵与分场景验证"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-v16-mae-router-20261128/router/protocol.json"
+  title: "六类 MAE 路由：逐图真值矩阵与分场景验证"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-v16-router-input-probe-rf2cldls/result.json"
+  title: "六类 MAE 路由：逐图真值矩阵与分场景验证"
+- resource: "git://cyanobacteria_mae/0763d13/src/cyanobacteria_mae/models/scene_router.py"
+  title: "六类 MAE 路由：逐图真值矩阵与分场景验证"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/segmentation-v16/2026-11-28/mae-router-native1024-evaluation.tar.gz?versionId=b17045ee-3734-48c6-87f3-f7d352dd3906"
+  title: "六类 MAE 路由：逐图真值矩阵与分场景验证"
 ---
 
 # 六类 MAE 路由：逐图真值矩阵与分场景验证
@@ -38,4 +56,4 @@ sources:
 
 延伸阅读　[六类 MAE：三个场景专家与混合基线的半监督训练](/episodic/2026/11/28/experiments/cyanobacteria-v16-mae-scene-ssl.md) · [前景IoU并列时使用背景IoU的最小对照](/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_TIES_20261007.md) · [V1 成像机制增强与专家训练](/episodic/2026/10/04/experiments/cyanobacteria/segmentation/MECHANISM_SCENES_V1.md) · [蓝藻 MAE：样本构造、监督与课程演变](/semantic/entities/projects/cyanobacteria/mae-method.md)
 
-[《六类 MAE 路由：逐图真值矩阵与分场景验证》的完整记录与原始材料](/archive/records/episodic/2026/11/28/experiments/cyanobacteria-v16-mae-router.md)
+[《六类 MAE 路由：逐图真值矩阵与分场景验证》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/28/experiments/cyanobacteria-v16-mae-router.md)

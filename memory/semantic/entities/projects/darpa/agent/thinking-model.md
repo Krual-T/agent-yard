@@ -7,8 +7,30 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/agent/thinking-model.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/agent/thinking-model.md
   title: DARPA Agent 模型配置与思考展示（重写前全文）
+- resource: "conversation://codex/01a15884-9023-7c52-8b81-81ba768260cd"
+  title: "DARPA Agent 模型配置与思考展示 · owner-proposed-model-routing-20261020"
+- resource: "https://api-docs.deepseek.com/zh-cn/guides/thinking_mode/"
+  title: "DARPA Agent 模型配置与思考展示 · deepseek-thinking-parameters-20261020"
+- resource: "https://api-docs.deepseek.com/zh-cn/guides/vision/"
+  title: "DARPA Agent 模型配置与思考展示 · deepseek-vision-parameters-20261020"
+- resource: "https://api-docs.deepseek.com/api/create-chat-completion/"
+  title: "DARPA Agent 模型配置与思考展示 · deepseek-multimodal-tool-messages-20261020"
+- resource: "git://darpa_backend/9d01f7ae"
+  title: "DARPA Agent 模型配置与思考展示 · agent-model-routing-implementation-20261020"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/37"
+  title: "DARPA Agent 模型配置与思考展示 · agent-model-routing-pr-37"
+- resource: "conversation://codex/01a15d6e-1c0f-73c2-83fc-146806fdaa73"
+  title: "DARPA Agent 模型配置与思考展示 · owner-pr-workflow-clarification-20261021"
+- resource: "https://huggingface.co/zai-org/GLM-5.3-Flash/blob/main/README.md"
+  title: "DARPA Agent 模型配置与思考展示 · glm-flash-reasoning-parameters-20261020"
+- resource: "git://darpa_backend/2a5611f9/app/core/model_configs/agent_models.yaml"
+  title: "DARPA Agent 模型配置与思考展示 · agent-model-catalog-20261020"
+- resource: "git://darpa_backend/291eaa63/app/modules/agent/harness/assistants/builtin/diagram_designer/definition.py"
+  title: "DARPA Agent 模型配置与思考展示 · diagram-model-change-20261013"
+- resource: "git://lifekernel/263ccb9/wiki/projects/darpa-dev-environment.md"
+  title: "DARPA Agent 模型配置与思考展示"
 ---
 
 # DARPA Agent 模型配置与思考展示
@@ -38,4 +60,4 @@ sources:
 
 延伸阅读　[DARPA PR 补齐 develop 与分支规范化](/episodic/2026/10/21/investigations/darpa/2026-10-21-pr-develop-integration.md) · [DARPA 开发机前后端联调环境](/semantic/entities/projects/darpa-dev-environment.md) · [DARPA 前后端 PR 冲突、依赖与提交流程核查](/episodic/2026/10/21/investigations/darpa/2026-10-21-pr-merge-audit.md)
 
-[《DARPA Agent 模型配置与思考展示》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/agent/thinking-model.md)
+[《DARPA Agent 模型配置与思考展示》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/agent/thinking-model.md)

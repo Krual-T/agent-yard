@@ -5,12 +5,12 @@ description: 少坤对分割退步、训练步数和标注来源的追问，改�
 tags:
 - daily-review
 - personal-reflection
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/26/days/review.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/26/days/review.md
   title: 2026-11-26 复盘准备：实验比较、区域判级与协作边界（重写前全文）
 - resource: "/episodic/2026/11/25/days/review.md"
   title: "2026-11-25 复盘准备：五折结果、交付理解与内存故障"
@@ -30,6 +30,10 @@ sources:
   title: "Yard 侧边对话与 Summary"
 - resource: "/semantic/entities/infrastructure/dcf-xingyao-yard.md"
   title: "星曜 Yard 部署与兼容性排查"
+- resource: "conversation://codex/01a2187a-a8a3-70f0-bbd9-f2682df9984f"
+  title: "2026-11-26 复盘准备：实验比较、区域判级与协作边界 · preparation-conversation"
+- resource: "git://lifekernel/870b1965a13f5dee7bcd082f9ec9900e343f5e4e/wiki/"
+  title: "2026-11-26 复盘准备：实验比较、区域判级与协作边界 · notes-location-snapshot"
 ---
 
 # 2026-11-26 复盘准备：实验比较、区域判级与协作边界
@@ -56,4 +60,4 @@ sources:
 
 延伸阅读　[v1.5 Fold0冲分：DINOv2与区域KL合并训练](/episodic/2026/11/26/experiments/cyanobacteria-v15-dinov2-regional.md) · [v1.4 Fold0快速纯监督：800步、增强、EMA与TTA](/episodic/2026/11/26/experiments/cyanobacteria-v14-fold0-fast800.md) · [v1.4整图Fold0的SORD纯监督与在线半监督对照](/episodic/2026/11/26/experiments/cyanobacteria-v14-fold0-ssl.md) · [v1.5 Fold0：3级误报诊断与两组400步对照](/episodic/2026/11/26/experiments/cyanobacteria-v15-class3-400.md)
 
-[《2026-11-26 复盘准备：实验比较、区域判级与协作边界》的完整记录与原始材料](/archive/records/episodic/2026/11/26/days/review.md)
+[《2026-11-26 复盘准备：实验比较、区域判级与协作边界》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/26/days/review.md)

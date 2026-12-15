@@ -13,8 +13,14 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/fayu/weekly-2026-11-23.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/fayu/weekly-2026-11-23.md
   title: Fayu 周报：2026-11-23 当周（重写前全文）
+- resource: "https://lawftech.feishu.cn/wiki/DxI2wjCNcif6QHkYAU4cHuzYnee#doxcnmmW5Tk5SLBB1NqTPFaV0lf"
+  title: "公司周报《1123–1127》汤少坤一行，正文与计划的权威入口"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1127"
+  title: "AI4SS资料解析及Wiki失败恢复，11月25日合入develop"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1463"
+  title: "多格式资料预览及知识素材入口调整，11月25日合入develop"
 ---
 
 # Fayu 周报：2026-11-23 当周
@@ -33,4 +39,4 @@ AI4SS 迁入共享解析能力后，恢复了两份真实文件的入库，并�
 
 延伸阅读　[AI4SS社科知识构建交接与解析迁入记录](/semantic/entities/projects/datgs/knowledge-base-v2.md)
 
-[《Fayu 周报：2026-11-23 当周》的完整记录和引用](/archive/records/semantic/entities/projects/fayu/weekly-2026-11-23.md)
+[《Fayu 周报：2026-11-23 当周》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/fayu/weekly-2026-11-23.md)

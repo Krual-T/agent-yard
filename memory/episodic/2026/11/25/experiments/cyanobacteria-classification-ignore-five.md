@@ -7,8 +7,16 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/25/experiments/cyanobacteria-classification-ignore-five.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/25/experiments/cyanobacteria-classification-ignore-five.md
   title: 忽略五张图后的NIMA分类与场景探针路由重评分（重写前全文）
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/classification-v113-nima-review-20261122/analyses/ignore-five-20261125T200045/metrics.json"
+  title: "当前v1.1.3快照、五张图的固定划分、完整混淆矩阵、逐类指标及原报告复现"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/classification-v113-nima-review-20261122/analyses/ignore-five-20261125T200045/report.md"
+  title: "同目录保存analyze.py、score_g3.py、SQLite时间快照、探针逐图预测与A100原G3选择"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/classification-v113-nima-review-20261122/analyses/ignore-five-20261125T200045/large-errors-after-five.json"
+  title: "随后补查剩余32张跨两级错判；同名CSV保存编号、标签、预测、置信度、划分及文件名"
+- resource: "ssh://hhu-lab-a100-zhoujunyu/data/tsk-nima-v111-oof-b24-20261122-jmkHqdpC/results.json"
+  title: "G3末轮教师、原内层阈值0.8、种子42与43与44的原结果；最佳轮教师单列"
 ---
 
 # 忽略五张图后的NIMA分类与场景探针路由重评分
@@ -29,4 +37,4 @@ sources:
 
 延伸阅读　[固定的v1.1.2原图NIMA第19轮EMA与原710张验证报告](/semantic/entities/projects/cyanobacteria/experiments/classification-v112-nima.md) · [场景探针到同名专家的原实验与三位正式专家](/semantic/entities/projects/cyanobacteria/experiments/nima-scene-direct.md) · [蓝藻单次日期折外路由对照：A100 与 batch 24](/semantic/entities/projects/cyanobacteria/experiments/nima-date-oof-a10024.md) · [蓝藻 MAE：样本构造、监督与课程演变](/semantic/entities/projects/cyanobacteria/mae-method.md)
 
-[《忽略五张图后的NIMA分类与场景探针路由重评分》的完整记录与原始材料](/archive/records/episodic/2026/11/25/experiments/cyanobacteria-classification-ignore-five.md)
+[《忽略五张图后的NIMA分类与场景探针路由重评分》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/25/experiments/cyanobacteria-classification-ignore-five.md)

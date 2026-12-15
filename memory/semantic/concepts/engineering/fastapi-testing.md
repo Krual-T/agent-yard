@@ -7,8 +7,40 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/concepts/engineering/fastapi-testing.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/engineering/fastapi-testing.md
   title: FastAPI 测试源码实例与一次实际运行（重写前全文）
+- resource: "conversation://codex/01a169a9-dc19-7b21-a571-917e30311114"
+  title: "FastAPI 测试源码实例与一次实际运行"
+- resource: "https://github.com/fastapi/full-stack-fastapi-template/tree/b1125d8839482cb7bbae603ddc6d0081bf87532e/backend/tests"
+  title: "FastAPI 测试源码实例与一次实际运行"
+- resource: "https://github.com/polarsource/polar/tree/bb1bac7333eed44a6759e3f5582714b2d434d482/server/tests"
+  title: "FastAPI 测试源码实例与一次实际运行"
+- resource: "https://github.com/fastapi/sqlmodel/tree/462b59d9cd1cc3d9072735435330ef9ab6d15cbf/docs_src/tutorial/fastapi/app_testing/tutorial001_py310"
+  title: "FastAPI 测试源码实例与一次实际运行"
+- resource: "https://github.com/fastapi/sqlmodel/blob/462b59d9cd1cc3d9072735435330ef9ab6d15cbf/docs_src/tutorial/fastapi/app_testing/tutorial001_py310/test_main.py"
+  title: "完整测试文件"
+- resource: "https://github.com/fastapi/full-stack-fastapi-template/blob/b1125d8839482cb7bbae603ddc6d0081bf87532e/backend/tests/conftest.py"
+  title: "FastAPI 测试源码实例与一次实际运行 · fixture"
+- resource: "https://github.com/fastapi/full-stack-fastapi-template/blob/b1125d8839482cb7bbae603ddc6d0081bf87532e/backend/tests/api/routes/test_items.py"
+  title: "资源 API"
+- resource: "https://github.com/fastapi/full-stack-fastapi-template/blob/b1125d8839482cb7bbae603ddc6d0081bf87532e/backend/tests/crud/test_user.py"
+  title: "用户 CRUD"
+- resource: "https://github.com/polarsource/polar/blob/bb1bac7333eed44a6759e3f5582714b2d434d482/server/tests/customer/test_endpoints.py"
+  title: "HTTP 接口"
+- resource: "https://github.com/polarsource/polar/blob/bb1bac7333eed44a6759e3f5582714b2d434d482/server/tests/customer/test_service.py"
+  title: "FastAPI 测试源码实例与一次实际运行 · Service"
+- resource: "https://github.com/polarsource/polar/blob/bb1bac7333eed44a6759e3f5582714b2d434d482/server/tests/customer/test_repository.py"
+  title: "FastAPI 测试源码实例与一次实际运行 · Repository"
+- resource: "https://github.com/fastapi/full-stack-fastapi-template/blob/b1125d8839482cb7bbae603ddc6d0081bf87532e/backend/tests/utils/user.py"
+  title: "用户测试辅助函数"
+- resource: "https://github.com/polarsource/polar/blob/bb1bac7333eed44a6759e3f5582714b2d434d482/server/tests/fixtures/base.py"
+  title: "FastAPI 测试源码实例与一次实际运行 · HTTP fixture"
+- resource: "https://github.com/polarsource/polar/blob/bb1bac7333eed44a6759e3f5582714b2d434d482/server/tests/fixtures/database.py"
+  title: "数据库 fixture"
+- resource: "https://github.com/fastapi/full-stack-fastapi-template/blob/b1125d8839482cb7bbae603ddc6d0081bf87532e/.github/workflows/test-backend.yml"
+  title: "FastAPI 测试源码实例与一次实际运行 · CI"
+- resource: "https://github.com/fastapi/full-stack-fastapi-template/blob/b1125d8839482cb7bbae603ddc6d0081bf87532e/backend/scripts/test.sh"
+  title: "测试脚本"
 ---
 
 # FastAPI 测试源码实例与一次实际运行
@@ -29,4 +61,4 @@ DATGS和DARPA当时的测试规范已要求场景设计、副作用断言和缺�
 
 SQLite适合演示依赖覆盖，涉及PostgreSQL查询、锁和事务时要用对应数据库。Polar模拟任务投递的做法还需考虑DARPA当时禁止替身的项目约定。
 
-[《FastAPI 测试源码实例与一次实际运行》的完整记录和引用](/archive/records/semantic/concepts/engineering/fastapi-testing.md)
+[《FastAPI 测试源码实例与一次实际运行》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/engineering/fastapi-testing.md)

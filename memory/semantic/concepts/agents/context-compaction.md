@@ -2,13 +2,57 @@
 type: Research Record
 title: 上下文整理：Pi、DSH、Claude Code、Z Code、Codex 与 DARPA
 description: 上下文整理要分别决定何时触发、哪些旧内容参加摘要、保留多少近期原文。DARPA 曾采用256,000 token 预算和90%整理点，后来改选80%，早期调研还发现摘要可能只读到旧段末尾约4K token。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/concepts/agents/context-compaction.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/agents/context-compaction.md
   title: 上下文整理：Pi、DSH、Claude Code、Z Code、Codex 与 DARPA（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/context-compaction-harness-research-20261015.md"
+  title: "上下文整理：Pi、DSH、Claude Code、Z Code、Codex 与 DARPA · original-research-record"
+- resource: "https://pi.dev/docs/latest/compaction"
+  title: "官方整理文档"
+- resource: "https://github.com/earendil-works/pi/blob/b06c1f2cf1dea6af8748ddeee18c23587d2cb7c6/packages/coding-agent/src/core/compaction/compaction.ts"
+  title: "固定版本 compaction.ts"
+- resource: "https://github.com/earendil-works/pi/blob/b06c1f2cf1dea6af8748ddeee18c23587d2cb7c6/packages/coding-agent/src/core/agent-session.ts"
+  title: "上下文整理：Pi、DSH、Claude Code、Z Code、Codex 与 DARPA · agent-session.ts"
+- resource: "https://github.com/earendil-works/pi/blob/b06c1f2cf1dea6af8748ddeee18c23587d2cb7c6/packages/coding-agent/src/modes/interactive/components/footer.ts"
+  title: "上下文整理：Pi、DSH、Claude Code、Z Code、Codex 与 DARPA · footer.ts"
+- resource: "https://github.com/deepseek-ai/deepseek-harness/blob/571902028a75c64c1d767f4ae5fd099485f0ddf0/packages/compaction/compaction-basic/src/config.ts"
+  title: "配置源码"
+- resource: "https://github.com/deepseek-ai/deepseek-harness/blob/571902028a75c64c1d767f4ae5fd099485f0ddf0/packages/compaction/compaction-basic/README.md"
+  title: "官方包说明"
+- resource: "https://github.com/deepseek-ai/deepseek-harness/blob/571902028a75c64c1d767f4ae5fd099485f0ddf0/packages/compaction/compaction-basic/src/summarizer.ts"
+  title: "上下文整理：Pi、DSH、Claude Code、Z Code、Codex 与 DARPA · summarizer.ts"
+- resource: "https://github.com/deepseek-ai/deepseek-harness/blob/571902028a75c64c1d767f4ae5fd099485f0ddf0/packages/compaction/compaction-basic/src/region.ts"
+  title: "上下文整理：Pi、DSH、Claude Code、Z Code、Codex 与 DARPA · region.ts"
+- resource: "https://github.com/deepseek-ai/deepseek-harness/blob/571902028a75c64c1d767f4ae5fd099485f0ddf0/packages/client/ui-conversation/src/client/skeleton/ContextMeter.tsx"
+  title: "上下文整理：Pi、DSH、Claude Code、Z Code、Codex 与 DARPA · ContextMeter.tsx"
+- resource: "https://github.com/deepseek-ai/deepseek-harness/blob/571902028a75c64c1d767f4ae5fd099485f0ddf0/packages/llm/token-meter/src/usage-projection.ts"
+  title: "上下文整理：Pi、DSH、Claude Code、Z Code、Codex 与 DARPA · usage-projection.ts"
+- resource: "https://code.claude.com/docs/en/model-config#default-auto-compact-thresholds"
+  title: "模型与整理窗口"
+- resource: "https://code.claude.com/docs/en/env-vars"
+  title: "环境变量"
+- resource: "https://code.claude.com/docs/en/how-claude-code-works#when-context-fills-up"
+  title: "工作机制"
+- resource: "https://code.claude.com/docs/en/context-window#what-survives-compaction"
+  title: "整理后保留与重载内容"
+- resource: "https://code.claude.com/docs/en/statusline#context-window-fields"
+  title: "状态栏字段"
+- resource: "https://zcode.z.ai/en/docs/configuration#per-model-advanced-settings"
+  title: "模型设置"
+- resource: "https://zcode.z.ai/en/docs/commands"
+  title: "命令说明"
+- resource: "https://learn.chatgpt.com/docs/config-file/config-reference"
+  title: "配置参考"
+- resource: "https://developers.openai.com/api/docs/guides/compaction"
+  title: "Compaction 官方说明"
+- resource: "https://learn.chatgpt.com/docs/developer-commands"
+  title: "命令说明"
+- resource: "https://learn.chatgpt.com/docs/app-server"
+  title: "上下文整理：Pi、DSH、Claude Code、Z Code、Codex 与 DARPA · App Server"
 ---
 
 # 上下文整理：Pi、DSH、Claude Code、Z Code、Codex 与 DARPA
@@ -33,4 +77,4 @@ Claude Code 当时原生1M模型约在967K整理，可独立设置整理窗口�
 
 延伸阅读　[DARPA 对话容量与上下文整理](/semantic/entities/projects/darpa/agent/context-memory.md) · [Agent Harness 的输出上限与压缩预算](/semantic/concepts/agents/token-budgets.md)
 
-[《上下文整理：Pi、DSH、Claude Code、Z Code、Codex 与 DARPA》的完整记录和引用](/archive/records/semantic/concepts/agents/context-compaction.md)
+[《上下文整理：Pi、DSH、Claude Code、Z Code、Codex 与 DARPA》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/agents/context-compaction.md)

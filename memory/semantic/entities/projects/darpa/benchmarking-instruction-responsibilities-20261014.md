@@ -2,13 +2,15 @@
 type: Research Record
 title: Benchmarking 主 Prompt、Skill 与应用上下文职责
 description: Benchmarking 的主 Prompt 规定业务责任和答复要求，应用专属 Skill 教助手怎样发现项目、核实证据和比较，应用上下文介绍 DARPA 知识库及资料关系。少坤选定了静态知识库说明和按任务组合研究方法的方案，整体会话效果还未验证。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/benchmarking-instruction-responsibilities-20261014.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/benchmarking-instruction-responsibilities-20261014.md
   title: Benchmarking 主 Prompt、Skill 与应用上下文职责（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/benchmarking-instruction-responsibilities-20261014.md"
+  title: "Benchmarking 主 Prompt、Skill 与应用上下文职责 · original-research-record"
 ---
 
 # Benchmarking 主 Prompt、Skill 与应用上下文职责
@@ -29,4 +31,4 @@ Harness 负责 Skill 的发现与读取、环境和通用交付规则。正式�
 
 延伸阅读　[Benchmarking 内容组织与表达评审](/semantic/concepts/writing/research-presentation-rubric.md) · [三段真实对话的内容组织与表达审阅](/episodic/2026/10/14/reviews/darpa/benchmarking-eval/presentation-review-20261014.md) · [S01 评审样板：未知项目下的低功耗AI路线调研](/semantic/entities/projects/darpa/benchmarking-eval/s01/review-pack.md)
 
-[《Benchmarking 主 Prompt、Skill 与应用上下文职责》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/benchmarking-instruction-responsibilities-20261014.md)
+[《Benchmarking 主 Prompt、Skill 与应用上下文职责》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/benchmarking-instruction-responsibilities-20261014.md)

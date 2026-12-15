@@ -2,13 +2,19 @@
 type: Research Record
 title: prod ES 容量与 DARPA 配置切换核对
 description: 开发机 DARPA 已从共享的 `algorag-22m` 切换到 `algorag-prod-6ys`，通过实际建索引和临时记录读写验证。切换时正式库与测试库均为空，新应用总配额尚未取得。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/11/investigations/darpa/2026-10-11-prod-es-capacity.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/11/investigations/darpa/2026-10-11-prod-es-capacity.md
   title: prod ES 容量与 DARPA 配置切换核对（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-10-11-prod-es-capacity.md"
+  title: "prod ES 容量与 DARPA 配置切换核对 · original-research-record"
+- resource: "https://help.aliyun.com/zh/es/user-guide/view-monitoring-center-of-search-enhanced-applications"
+  title: "阿里云监控说明"
+- resource: "https://help.aliyun.com/zh/es/user-guide/adjust-service-quota"
+  title: "配额说明"
 ---
 
 # prod ES 容量与 DARPA 配置切换核对
@@ -29,4 +35,4 @@ ES 估算主分片向量内存约 0.246 GB，含副本约 0.491 GB。磁盘存�
 
 延伸阅读　[DARPA 历史解析问题盘点](/episodic/2026/10/11/investigations/darpa/2026-10-11-parsing-issues-inventory.md)
 
-[《prod ES 容量与 DARPA 配置切换核对》的完整记录与原始材料](/archive/records/episodic/2026/10/11/investigations/darpa/2026-10-11-prod-es-capacity.md)
+[《prod ES 容量与 DARPA 配置切换核对》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/11/investigations/darpa/2026-10-11-prod-es-capacity.md)

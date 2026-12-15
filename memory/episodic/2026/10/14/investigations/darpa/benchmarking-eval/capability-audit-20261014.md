@@ -2,13 +2,17 @@
 type: Research Record
 title: Benchmarking 能力核查与真实材料走查
 description: DARPA 知识库已能从模糊中文需求找到多条英文技术路线。Benchmarking 开发的主要缺口在项目与公告关系、命中原文定位、聊天引用和应用授权接入，现有材料支持先用专属 Skill 处理对标判断。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/14/investigations/darpa/benchmarking-eval/capability-audit-20261014.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/14/investigations/darpa/benchmarking-eval/capability-audit-20261014.md
   title: Benchmarking 能力核查与真实材料走查（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/benchmarking-eval/capability-audit-20261014.md"
+  title: "Benchmarking 能力核查与真实材料走查 · original-research-record"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/discovery-scenarios.json?versionId=cab524be-cb41-4a2d-9751-8a891fe74218"
+  title: "场景候选"
 ---
 
 # Benchmarking 能力核查与真实材料走查
@@ -29,4 +33,4 @@ OPTIMA（`3493`）目录有 15 份文档、3 个公告。同一查询直接按�
 
 延伸阅读　[Benchmarking 端到端评测](/semantic/entities/projects/darpa/benchmarking-eval/README.md)
 
-[《Benchmarking 能力核查与真实材料走查》的完整记录与原始材料](/archive/records/episodic/2026/10/14/investigations/darpa/benchmarking-eval/capability-audit-20261014.md)
+[《Benchmarking 能力核查与真实材料走查》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/14/investigations/darpa/benchmarking-eval/capability-audit-20261014.md)

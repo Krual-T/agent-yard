@@ -7,13 +7,17 @@ tags:
 - datgs
 - production
 - agent-runtime
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/incidents/short-answer-stop.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/incidents/short-answer-stop.md
   title: DATGS 生产问答残句被标为完成（重写前全文）
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/824"
+  title: "DATGS 生产问答残句被标为完成 · PR #824"
+- resource: "https://api-docs.deepseek.com/api/create-chat-completion/"
+  title: "DeepSeek 官方接口文档"
 ---
 
 # DATGS 生产问答残句被标为完成
@@ -32,4 +36,4 @@ sources:
 
 修正提交 `0adfd722` 已推送到目标为 `develop` 的 PR。单 worker 推送门禁通过 1812 项，按原策略排除 209 项。四 worker 曾在内存占用约 28/30 GB 时反复异常退出，资源紧张时宜用 `--workers 1`。测试核实了百炼客户端发送关闭输入、输出检查的请求头，未实测供应商行为或生成质量。
 
-[《DATGS 生产问答残句被标为完成》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/incidents/short-answer-stop.md)
+[《DATGS 生产问答残句被标为完成》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/incidents/short-answer-stop.md)

@@ -7,13 +7,35 @@ tags:
 - segmentation
 - annotation
 - interaction
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/concepts/computer-vision/interactive-segmentation.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/computer-vision/interactive-segmentation.md
   title: 蓝藻分割人工修订：跨领域交互实践与工作台建议（重写前全文）
+- resource: "conversation://codex/01a1f82f-fd22-7842-93ae-cb3cb09ac251"
+  title: "本人询问怎样局部调整分割结果、能否按图层保护其他分区，并要求多参考其他领域"
+- resource: "https://slicer.readthedocs.io/en/latest/user_guide/modules/segmenteditor.html"
+  title: "3D Slicer Segment Editor：Editable area、覆盖规则、画笔及撤销"
+- resource: "https://www.ilastik.org/documentation/pixelclassification/pixelclassification"
+  title: "ilastik Pixel Classification：涂鸦、随机森林、实时预测及不确定性引导"
+- resource: "https://qupath.readthedocs.io/en/stable/docs/tutorials/pixel_classification.html"
+  title: "QuPath Pixel classification：小而多样的训练样例与预测覆盖层"
+- resource: "https://docs.qgis.org/3.44/en/docs/user_manual/working_with_vector/editing_geometry_attributes.html"
+  title: "QGIS 3.44：共享边界拓扑编辑、吸附和避免重叠"
+- resource: "https://docs.gimp.org/3.0/en/gimp-dialogs-structure.html"
+  title: "GIMP 3.0：可见性、像素锁及透明通道锁"
+- resource: "https://docs.cvat.ai/docs/annotation/annotation-editor/objects-sidebar/"
+  title: "CVAT：独立控制对象和类别的锁定与显隐"
+- resource: "git://cyanobacteria_mae/2e65da7da011c6b22bdd9337f0637108fca15fbe/tools/annotation_workspace/"
+  title: "02时22分调研时的v1.2.1源码及隔离浏览器验收，后续实施见区域编辑器记录"
+- resource: "https://slicer.readthedocs.io/en/latest/user_guide/modules/segmenteditor.html#masking-options"
+  title: "蓝藻分割人工修订：跨领域交互实践与工作台建议 · 3D Slicer"
+- resource: "https://docs.qgis.org/3.44/en/docs/user_manual/working_with_vector/editing_geometry_attributes.html#topological-editing"
+  title: "蓝藻分割人工修订：跨领域交互实践与工作台建议 · QGIS"
+- resource: "https://qupath.readthedocs.io/en/stable/docs/tutorials/pixel_classification.html#annotating-effectively"
+  title: "QuPath官方说明"
 ---
 
 # 蓝藻分割人工修订：跨领域交互实践与工作台建议
@@ -30,4 +52,4 @@ sources:
 
 延伸阅读　[DeepLab水面五级有序分割与v1.2.1](/semantic/entities/projects/cyanobacteria/experiments/deeplab-v121.md) · [蓝藻五级分割编辑器开发与上线历史（11月14—21日）](/episodic/2026/11/14/cyanobacteria-segmentation-editor-20261114-21.md)
 
-[《蓝藻分割人工修订：跨领域交互实践与工作台建议》的完整记录和引用](/archive/records/semantic/concepts/computer-vision/interactive-segmentation.md)
+[《蓝藻分割人工修订：跨领域交互实践与工作台建议》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/computer-vision/interactive-segmentation.md)

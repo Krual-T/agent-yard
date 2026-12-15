@@ -7,8 +7,20 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/test-deployment-preflight.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/test-deployment-preflight.md
   title: DARPA 测试机发布记录（重写前全文）
+- resource: "git://lifekernel/cabc4621e8e9e089c6c5e082abdcc20068530891/wiki/projects/darpa/test-deployment-preflight.md"
+  title: "拆分前原文及完整来源"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/37"
+  title: "DARPA 测试机发布记录 · #37"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/38"
+  title: "DARPA 测试机发布记录 · #38"
+- resource: "http://123.56.234.128:6006/openapi.json"
+  title: "DARPA 测试机发布记录 · OpenAPI"
+- resource: "http://123.56.234.128:5000/simulator/parallel/dialogue"
+  title: "平行对话"
+- resource: "http://123.56.234.128:51888/simulator/parallel/dialogue"
+  title: "平行对话"
 ---
 
 # DARPA 测试机发布记录
@@ -23,4 +35,4 @@ sources:
 
 延伸阅读　[DARPA 10月测试机发布历史](/semantic/entities/projects/darpa/deployment/release-history-2026-10.md) · [DARPA 开发机前后端联调环境](/semantic/entities/projects/darpa-dev-environment.md) · [DARPA 10月19日发布前检查快照](/episodic/2026/10/19/darpa-preflight.md) · [DARPA 平行对话：愿景、人物包与开发现状](/semantic/entities/projects/darpa/agent/persona.md)
 
-[《DARPA 测试机发布记录》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/test-deployment-preflight.md)
+[《DARPA 测试机发布记录》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/test-deployment-preflight.md)

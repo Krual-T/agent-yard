@@ -2,13 +2,15 @@
 type: Research Record
 title: DARPA 文档失败重试的覆盖语义核查
 description: DARPA 重试后能否避免重复产物，取决于各类结果如何覆盖以及完成标记是否仍对应当前版本。核查修复了启停正文后问题索引失效却被跳过的缺陷，也发现解析资源可能留下无人引用的文件。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/13/investigations/darpa/2026-10-13-retry-write-audit.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/13/investigations/darpa/2026-10-13-retry-write-audit.md
   title: DARPA 文档失败重试的覆盖语义核查（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-10-13-retry-write-audit.md"
+  title: "DARPA 文档失败重试的覆盖语义核查 · original-research-record"
 ---
 
 # DARPA 文档失败重试的覆盖语义核查
@@ -27,4 +29,4 @@ sources:
 
 解析先上传图片、附件和 Markdown，再登记绑定。中途失败会留下随机路径的新文件。旧资源又在物理删除前就标为 `deleted`，删除中断后下次替换找不到它们。可行的修法是先查清提交结果再清理未绑定对象，旧资源经历 `deleting` 到 `deleted`，重试时继续扫尾。要覆盖 worker 硬退出，还需在上传前持久化路径清单。这次未实施资源清理修复。
 
-[《DARPA 文档失败重试的覆盖语义核查》的完整记录与原始材料](/archive/records/episodic/2026/10/13/investigations/darpa/2026-10-13-retry-write-audit.md)
+[《DARPA 文档失败重试的覆盖语义核查》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/13/investigations/darpa/2026-10-13-retry-write-audit.md)

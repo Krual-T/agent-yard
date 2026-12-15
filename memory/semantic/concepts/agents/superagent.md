@@ -8,13 +8,79 @@ tags:
 - deepseek
 - orchestration
 - research
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/concepts/agents/superagent.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/agents/superagent.md
   title: DeepSeek Super-agent 设计与开源实现：Yard 的下一步（重写前全文）
+- resource: "conversation://codex/01a1ea87-5f33-7480-aa60-52925fafe77b"
+  title: "本会话含lark-cli 1.0.98的任务事件与任务详情schema核验，未启动consume"
+- resource: "https://x.com/DeepSeekHarness/status/2116857257245987236"
+  title: "Exploring Super-agent Design — 官方英文设计长文，2026-11-01发布"
+- resource: "https://github.com/deepseek-ai/dsh-superagent-prototype/tree/8c32a9dc5d72c033816c6a8110b37f40cf94fba4"
+  title: "2026-10-31发布的研究原型，0.1.0，MIT"
+- resource: "git://lifekernel/7968b9a4c1a7e570bb12ae642554f3892a934abe/projects/codex-yard"
+  title: "本轮对照的Yard源码基线"
+- resource: "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/README.md"
+  title: "DeepSeek Super-agent 设计与开源实现：Yard 的下一步 · README"
+- resource: "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/docs/004-prompts.md"
+  title: "角色与提示词"
+- resource: "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/docs/001-domain.md"
+  title: "领域模型"
+- resource: "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/core/intake.ts"
+  title: "接收代码"
+- resource: "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/core/tickets.ts"
+  title: "任务生命周期代码"
+- resource: "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/app/effects.ts"
+  title: "DeepSeek Super-agent 设计与开源实现：Yard 的下一步 · Effects"
+- resource: "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/app/outbox.ts"
+  title: "DeepSeek Super-agent 设计与开源实现：Yard 的下一步 · Outbox"
+- resource: "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/app/resources.ts"
+  title: "资源读取接口"
+- resource: "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/executor/dsh.ts#L171"
+  title: "执行器"
+- resource: "https://docs.temporal.io/encyclopedia/event-history"
+  title: "DeepSeek Super-agent 设计与开源实现：Yard 的下一步 · Temporal Event History"
+- resource: "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/docs/002-authorization.md"
+  title: "授权说明"
+- resource: "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/core/engine.ts"
+  title: "DeepSeek Super-agent 设计与开源实现：Yard 的下一步 · Engine"
+- resource: "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/policy.ts"
+  title: "DeepSeek Super-agent 设计与开源实现：Yard 的下一步 · Policy"
+- resource: "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/core/assignments.ts"
+  title: "DeepSeek Super-agent 设计与开源实现：Yard 的下一步 · Assignments"
+- resource: "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/docs/003-execution.md"
+  title: "执行说明"
+- resource: "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/app/runtime.ts"
+  title: "DeepSeek Super-agent 设计与开源实现：Yard 的下一步 · Runtime"
+- resource: "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/cordis.patch.yml"
+  title: "DeepSeek Super-agent 设计与开源实现：Yard 的下一步 · preset"
+- resource: "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/docs/007-architecture.md"
+  title: "架构与持久化说明"
+- resource: "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/docs/006-deployment.md"
+  title: "部署说明"
+- resource: "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/core/index.ts"
+  title: "核心入口"
+- resource: "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/core/ports.ts"
+  title: "端口定义"
+- resource: "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/index.ts"
+  title: "插件入口"
+- resource: "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/src/executor/dsh.ts"
+  title: "DSH 执行器"
+- resource: "https://learn.microsoft.com/en-us/azure/architecture/patterns/publisher-subscriber"
+  title: "发布/订阅模式"
+- resource: "https://open.feishu.cn/document/task-v2/task/get.md"
+  title: "任务详情规范"
+- resource: "https://open.feishu.cn/document/server-docs/event-subscription-guide/overview.md"
+  title: "官方事件订阅说明"
+- resource: "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/8c32a9dc5d72c033816c6a8110b37f40cf94fba4/docs/005-panel.md"
+  title: "面板原则"
+- resource: "https://github.com/vicfei/dsh-super-agent"
+  title: "DeepSeek Super-agent 设计与开源实现：Yard 的下一步 · vicfei/dsh-super-agent"
+- resource: "https://github.com/yingpengma/cc-super-agent"
+  title: "DeepSeek Super-agent 设计与开源实现：Yard 的下一步 · yingpengma/cc-super-agent"
 ---
 
 # DeepSeek Super-agent 设计与开源实现：Yard 的下一步
@@ -41,4 +107,4 @@ Engine 先提交状态，再由 Effects 执行动作，Outbox 保存投递回执
 
 延伸阅读　[Yard 的 DS Super-agent 适配架构](/semantic/entities/projects/codex-yard/superagent-architecture.md) · [Agent Yard](/semantic/entities/projects/agent-yard.md)
 
-[《DeepSeek Super-agent 设计与开源实现：Yard 的下一步》的完整记录和引用](/archive/records/semantic/concepts/agents/superagent.md)
+[《DeepSeek Super-agent 设计与开源实现：Yard 的下一步》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/agents/superagent.md)

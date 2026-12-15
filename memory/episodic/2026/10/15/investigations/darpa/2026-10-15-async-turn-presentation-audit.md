@@ -2,13 +2,15 @@
 type: Research Record
 title: DARPA 异步输入、Turn 生命周期与展示核查
 description: DARPA 真实会话中，子任务只交付一次成果，却又发出 51 条空完成通知。排查定位到父子执行上下文串用和未确认输入被重复领取，修复后隔离真实模型协作通过，前后端已合入开发机并重启。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/15/investigations/darpa/2026-10-15-async-turn-presentation-audit.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/15/investigations/darpa/2026-10-15-async-turn-presentation-audit.md
   title: DARPA 异步输入、Turn 生命周期与展示核查（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-10-15-async-turn-presentation-audit.md"
+  title: "DARPA 异步输入、Turn 生命周期与展示核查 · original-research-record"
 ---
 
 # DARPA 异步输入、Turn 生命周期与展示核查
@@ -29,4 +31,4 @@ sources:
 
 整合后隔离真实模型协作 7 组检查全部通过，用时 59.32 秒，覆盖主子投递、持续 SSE、闲置唤醒、取消和资源释放。门禁通过治理测试 44 项、受影响测试 544 项，排除 5 项 external。前端 `7165d00e`、后端 `3ed569e8` 合入开发机 `develop`，20:15 完成构建重启，登录页和后端文档均返回 200。未推送中央远程，原异常会话保留。模型验收未接业务库或 Langfuse，独立轨迹展示仍待检验。
 
-[《DARPA 异步输入、Turn 生命周期与展示核查》的完整记录与原始材料](/archive/records/episodic/2026/10/15/investigations/darpa/2026-10-15-async-turn-presentation-audit.md)
+[《DARPA 异步输入、Turn 生命周期与展示核查》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/15/investigations/darpa/2026-10-15-async-turn-presentation-audit.md)

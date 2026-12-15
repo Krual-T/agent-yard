@@ -3,5 +3,5 @@
 ## 文档
 
 * [2026-10-16 日复盘：并行推进中的体验校准与判断求证](/episodic/2026/10/16.md) - 回看多任务协作方式、对话界面的产品取舍、评测范围变化与独立验证构想
-* [2026-10-16 日事实记录](/archive/records/episodic/2026/10/16/days/facts.md) - DARPA 对话交互与评测推进、并行协作体验、判断依据求证及本人补聊
+* [2026-10-16 日事实记录](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/16/days/facts.md) - DARPA 对话交互与评测推进、并行协作体验、判断依据求证及本人补聊
 * [2026-10-16 本人复盘补充](/episodic/2026/10/16/days/reflection.md) - 本人对这一天的回述、纠正、感受与收尾来源，保留实际陈述时间

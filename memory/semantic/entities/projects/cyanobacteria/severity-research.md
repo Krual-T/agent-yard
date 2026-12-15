@@ -7,8 +7,16 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/cyanobacteria/severity-research.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/severity-research.md
   title: 蓝藻水华严重程度的研究问题（重写前全文）
+- resource: "conversation://lifekernel/2026-09-15-cyanobacteria-field-severity-observation"
+  title: "蓝藻水华严重程度的研究问题 · cyanobacteria-field-severity-observation"
+- resource: "conversation://lifekernel/2026-09-15-cyanobacteria-severity-conceptual-only-correction"
+  title: "蓝藻水华严重程度的研究问题 · cyanobacteria-severity-conceptual-only-correction"
+- resource: "git://lifekernel/263ccb9/wiki/projects/hhu-masters-research-planning.md"
+  title: "蓝藻水华严重程度的研究问题"
+- resource: "conversation://lifekernel/2026-08-31-non-domain-scene-review"
+  title: "少坤讨论非目标场景样本的对话"
 ---
 
 # 蓝藻水华严重程度的研究问题
@@ -19,4 +27,4 @@ sources:
 
 少坤能复核普通成像条件和模型错误位置，蓝藻类别与生态状态需要领域人员判断。对 V1 的186张验证图，适合由我按错误、日期、拍摄段和视觉相似性分组，叠加已有掩膜与预测，挑出代表图和歧义图给他看。重点观察误检、漏检是否集中在岸线、植被、设施、反光、波纹、阴影或模糊处，难判的保留为 `unknown`。
 
-[《蓝藻水华严重程度的研究问题》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/severity-research.md)
+[《蓝藻水华严重程度的研究问题》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/severity-research.md)

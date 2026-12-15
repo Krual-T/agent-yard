@@ -10,7 +10,7 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/06/days/review.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/06/days/review.md
   title: 2026-11-06 复盘：规范化目标、Skill协作与交付前提（重写前全文）
 - resource: "/episodic/2026/11/05/days/review.md"
   title: "2026-11-05 复盘：问题导向选题与交付验收"
@@ -34,6 +34,18 @@ sources:
   title: "Agent Yard"
 - resource: "/semantic/methods/independent-judgment.md"
   title: "提问前判断记录"
+- resource: "conversation://codex/01a1b17b-8d7a-7f33-81dd-50e15f4f0ec6"
+  title: "2026年11月7日本人明确表示收尾吧"
+- resource: "https://journals.aom.org/doi/abs/10.5465/ambpp.2015.12709abstract"
+  title: "Learning by Thinking：综合、抽象和表达经验中的教训"
+- resource: "https://www.designcouncil.org.uk/resources/the-double-diamond/"
+  title: "双钻模型的探索与问题界定过程"
+- resource: "https://www.elastic.co/docs/troubleshoot/elasticsearch/red-yellow-cluster-status"
+  title: "2026-11-06 复盘：规范化目标、Skill协作与交付前提 · elastic-allocation-explanation"
+- resource: "https://github.com/deepseek-ai/dsh-superagent-prototype"
+  title: "2026-11-06 复盘：规范化目标、Skill协作与交付前提 · superagent-reference"
+- resource: "https://github.com/deepseek-ai/dsh-superagent-prototype/blob/main/docs/000-philosophy.md"
+  title: "设计原则"
 ---
 
 # 2026-11-06 复盘：规范化目标、Skill协作与交付前提
@@ -62,4 +74,4 @@ sources:
 
 延伸阅读　[DATGS 知识库 v2：11月6日交付与后续部署故障](/episodic/2026/11/06/datgs-delivery.md) · [DATGS 知识库 v2：11月设计讨论与判断依据](/semantic/entities/projects/datgs/knowledge-base-v2/design-discussions-2026-11.md) · [DATGS 知识库 v2](/semantic/entities/projects/datgs/knowledge-base-v2.md) · [DATGS 知识库 v2：早期提案与外部参考](/semantic/entities/projects/datgs/knowledge-base-v2/early-proposals-and-references.md)
 
-[《2026-11-06 复盘：规范化目标、Skill协作与交付前提》的完整记录与原始材料](/archive/records/episodic/2026/11/06/days/review.md)
+[《2026-11-06 复盘：规范化目标、Skill协作与交付前提》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/06/days/review.md)

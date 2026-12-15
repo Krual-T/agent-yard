@@ -2,12 +2,12 @@
 type: Research Record
 title: 蓝藻项目分割阶段工作整理
 description: 蓝藻分割阶段完成了三类成像条件下的专家模型库和 MAE 单专家选择流程。在1,737张增强测试图上，最终路由的前景 IoU 为75.73078%，比混合模型高2.65585个百分点，验证集则低约0.38个百分点。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/09/experiments/cyanobacteria/segmentation/SEGMENTATION_WORK_SUMMARY_20261009.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/09/experiments/cyanobacteria/segmentation/SEGMENTATION_WORK_SUMMARY_20261009.md
   title: 蓝藻项目分割阶段工作整理（重写前全文）
 - resource: "/episodic/2026/10/09/experiments/cyanobacteria/segmentation/SEGMENTATION_EXPLORATION_PROCESS_20261009.md"
   title: "蓝藻分割与专家路由：尝试过程复盘"
@@ -25,6 +25,12 @@ sources:
   title: "路由像素收益监督对照"
 - resource: "/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_FAILURE_ANALYSIS_20261007.md"
   title: "路由失败分析：监督目标、场景捷径与专家能力边界"
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/cyanobacteria-scene-augmentation/SEGMENTATION_WORK_SUMMARY_20261009.md"
+  title: "蓝藻项目分割阶段工作整理 · original-research-record"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-mechanism-20261005/report.md?versionId=00dfd406-1b44-44a6-83c7-8399d1f61c49"
+  title: "四模型结果"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-mechanism-20261005/complementarity.md?versionId=730049eb-fc91-4f3b-a955-a06379b38038"
+  title: "互补性分析"
 ---
 
 # 蓝藻项目分割阶段工作整理
@@ -49,4 +55,4 @@ V1 的1,200张来源图按日期隔离，训练、验证、测试分别有821、
 
 延伸阅读　[SigLIP 2与领域MiT-B3部分解冻路由](/episodic/2026/10/06/experiments/cyanobacteria/segmentation/ROUTER_ADAPTED_BACKBONES_20261006.md) · [官方 SigLIP 初始化的课程与代价对照](/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_COST_CURRICULUM_RUN_20261007.md) · [前景IoU并列时使用背景IoU的最小对照](/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_TIES_20261007.md) · [SigLIP路由解冻对照](/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_DIAGNOSTIC_TRAINING_20261007.md)
 
-[《蓝藻项目分割阶段工作整理》的完整记录与原始材料](/archive/records/episodic/2026/10/09/experiments/cyanobacteria/segmentation/SEGMENTATION_WORK_SUMMARY_20261009.md)
+[《蓝藻项目分割阶段工作整理》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/09/experiments/cyanobacteria/segmentation/SEGMENTATION_WORK_SUMMARY_20261009.md)

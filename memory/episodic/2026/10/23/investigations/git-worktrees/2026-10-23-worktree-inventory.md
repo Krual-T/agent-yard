@@ -16,8 +16,18 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/23/investigations/git-worktrees/2026-10-23-worktree-inventory.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/23/investigations/git-worktrees/2026-10-23-worktree-inventory.md
   title: Worktree 回收盘点与开发规则执行链路（重写前全文）
+- resource: "conversation://codex/01a16830-bb8d-7dd0-82a6-88aaae63f351"
+  title: "Worktree 回收盘点与开发规则执行链路 · local-branch-cleanup-20261023"
+- resource: "conversation://lifekernel/2026-10-23-workspace-image-zoom-retired"
+  title: "Worktree 回收盘点与开发规则执行链路 · workspace-image-zoom-retirement"
+- resource: "conversation://lifekernel/2026-10-23-worktree-inventory"
+  title: "Worktree 回收盘点与开发规则执行链路 · request"
+- resource: "https://learn.chatgpt.com/docs/agent-configuration/agents-md"
+  title: "Worktree 回收盘点与开发规则执行链路 · agents-discovery"
+- resource: "https://learn.chatgpt.com/docs/build-skills"
+  title: "Worktree 回收盘点与开发规则执行链路 · skills-discovery"
 ---
 
 # Worktree 回收盘点与开发规则执行链路
@@ -40,4 +50,4 @@ DARPA 前后端是两个独立仓库，旧人物任务又曾把成果整理到 c
 
 延伸阅读　[Fayu 开发机磁盘占用与 DATGS 工作树回收](/episodic/2026/10/23/investigations/git-worktrees/2026-10-23-development-disk-audit.md) · [DARPA 开发流程改造方案：依赖复用与独立 PR](/semantic/entities/projects/lifekernel/development/development-workflow-design.md)
 
-[《Worktree 回收盘点与开发规则执行链路》的完整记录与原始材料](/archive/records/episodic/2026/10/23/investigations/git-worktrees/2026-10-23-worktree-inventory.md)
+[《Worktree 回收盘点与开发规则执行链路》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/23/investigations/git-worktrees/2026-10-23-worktree-inventory.md)

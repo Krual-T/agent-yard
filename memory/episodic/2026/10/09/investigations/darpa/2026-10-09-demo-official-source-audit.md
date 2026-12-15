@@ -2,13 +2,33 @@
 type: Research Record
 title: DARPA demo 官方来源核对
 description: DARPA demo 的四份项目介绍、四份公告正文和八份附件都与核对时的官方材料相符。影响实际问答的缺口在于项目状态、公告状态和响应期限没有入库，每个项目也只抽取了两份附件。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/09/investigations/darpa/2026-10-09-demo-official-source-audit.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/09/investigations/darpa/2026-10-09-demo-official-source-audit.md
   title: DARPA demo 官方来源核对（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-10-09-demo-official-source-audit.md"
+  title: "DARPA demo 官方来源核对 · original-research-record"
+- resource: "https://www.darpa.mil/research/programs/autonomy-standards-and-ideals-with-military-operational-values"
+  title: "项目页"
+- resource: "https://www.darpa.mil/research/programs/optimum-processing-technology-inside-memory-arrays"
+  title: "项目页"
+- resource: "https://www.darpa.mil/research/programs/speed-runway-independent-technologies"
+  title: "项目页"
+- resource: "https://www.darpa.mil/research/programs/assert-alternative-sources"
+  title: "项目页"
+- resource: "https://sam.gov/opp/908cbf15b903492f967e67cc80cdbb82/view"
+  title: "DARPA demo 官方来源核对 · HR001124S0011"
+- resource: "https://sam.gov/opp/7e6468fd24d14febb209c34e80bf7705/view"
+  title: "DARPA demo 官方来源核对 · HR001123S0026"
+- resource: "https://sam.gov/opp/353150d1462840ffb0e0f016ad5e0f02/view"
+  title: "DARPA demo 官方来源核对 · HR001123S0031"
+- resource: "https://sam.gov/opp/196ded92a2d2431685f893249f5922e3/view"
+  title: "DARPA demo 官方来源核对 · HR001123S0047"
+- resource: "https://www.darpa.mil/sites/default/files/attachment/2024-12/program-asimov-presentation.pptx"
+  title: "DARPA demo 官方来源核对 · Proposers Day Slides"
 ---
 
 # DARPA demo 官方来源核对
@@ -25,4 +45,4 @@ ASIMOV 官网当时已标明项目完成、页面停止维护，demo 只导出�
 
 这批材料可以继续测试解析、检索和界面。正式准备材料时，应把状态、响应期限和核验日期一起写入可检索正文，并在界面标清历史公告和抽样范围。这次核对没有改动材料包或知识库。
 
-[《DARPA demo 官方来源核对》的完整记录与原始材料](/archive/records/episodic/2026/10/09/investigations/darpa/2026-10-09-demo-official-source-audit.md)
+[《DARPA demo 官方来源核对》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/09/investigations/darpa/2026-10-09-demo-official-source-audit.md)

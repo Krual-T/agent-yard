@@ -4,15 +4,55 @@ title: AI4SS 对话、搜索与运行问题
 description: AI4SS 的对话按线程独立运行，消息按即时引导和下一轮投递处理，联网搜索同时受空间授权和任务选择控制。几次看似相同的运行失败，分别涉及空间互斥、跨实例调度和存档连接失效。
 tags:
 - wiki-curation
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/ai4ss/ui/conversation-and-search.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/ai4ss/ui/conversation-and-search.md
   title: AI4SS 对话、搜索与运行问题（重写前全文）
 - resource: "/semantic/entities/projects/datgs/ai4ss-mailbox-event-driven-design.md"
   title: "AI4SS 消息盒子按轮次接续设计"
+- resource: "ssh://fayu-dev-tsk/home/tsk/projects/datgs/.dev/ai4ss-redeploy-20261111.YOGoe6/verified-result.json"
+  title: "AI4SS客户构建、5000切换与公网及代理验证"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1409"
+  title: "即时投递、下一轮排队与乐观显示修复"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1038"
+  title: "对话独立并发、共享写入身份校验及归档删除竞争修复"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1401"
+  title: "AI4SS 对话、搜索与运行问题 · answer-bookmark-footer-pr1401"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1030"
+  title: "AI4SS 对话、搜索与运行问题 · checkpointer-pool-health-pr1030"
+- resource: "git://lifekernel/cabc4621e8e9e089c6c5e082abdcc20068530891/wiki/projects/datgs/ai4ss-ui-issues.md"
+  title: "AI4SS 对话、搜索与运行问题 · original-record-1"
+- resource: "http://182.92.185.42:5000/ai4ss"
+  title: "AI4SS入口"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1318"
+  title: "AI4SS 对话、搜索与运行问题 · PR1318"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1319"
+  title: "AI4SS 对话、搜索与运行问题 · PR1319"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/973"
+  title: "后端PR973"
+- resource: "https://react.dev/reference/react/useOptimistic"
+  title: "React官方说明的乐观更新方式"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1326"
+  title: "AI4SS 对话、搜索与运行问题 · PR1326"
+- resource: "https://www.psycopg.org/psycopg3/docs/advanced/pool.html#connection-quality"
+  title: "Psycopg官方连接质量方案"
+- resource: "https://docs.sqlalchemy.org/en/20/core/pooling.html#disconnect-handling-pessimistic"
+  title: "SQLAlchemy断连文档"
+- resource: "https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/"
+  title: "AWS重试实践"
+- resource: "https://www.postgresql.org/docs/current/libpq-connect.html#LIBPQ-PARAMKEYWORDS"
+  title: "PostgreSQL连接参数"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1031"
+  title: "AI4SS 对话、搜索与运行问题 · PR1031"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1032"
+  title: "AI4SS 对话、搜索与运行问题 · PR1032"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1402"
+  title: "AI4SS 对话、搜索与运行问题 · PR1402"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1403"
+  title: "AI4SS 对话、搜索与运行问题 · PR1403"
 ---
 
 # AI4SS 对话、搜索与运行问题
@@ -39,4 +79,4 @@ PR1409让首页首发、空闲发送和引导使用 `immediate`，运行中普�
 
 延伸阅读　[AI4SS UI 问题入口](/semantic/entities/projects/datgs/ai4ss-ui-issues.md) · [AI4SS 10月31日集成与续验记录](/episodic/2026/10/31/ai4ss-acceptance-2026-10-31.md) · [AI4SS 10月前端部署与验收历史](/semantic/entities/projects/datgs/ai4ss/frontend-deployment-2026-10.md) · [AI4SS 前端页面与组件约定](/semantic/entities/projects/datgs/ai4ss-frontend-components.md)
 
-[《AI4SS 对话、搜索与运行问题》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/ai4ss/ui/conversation-and-search.md)
+[《AI4SS 对话、搜索与运行问题》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/ai4ss/ui/conversation-and-search.md)

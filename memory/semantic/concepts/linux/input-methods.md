@@ -10,13 +10,49 @@ tags:
 - rime
 - speech
 - community-trends
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/concepts/linux/input-methods.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/linux/input-methods.md
   title: 2026 年近半年 Linux 中文输入法社区选择与趋势（重写前全文）
+- resource: "conversation://codex/01a154e1-ba8d-7820-8a83-a393bbcb55c0"
+  title: "2026 年近半年 Linux 中文输入法社区选择与趋势 · request"
+- resource: "https://linux.do/t/topic/2617879"
+  title: "2026 年近半年 Linux 中文输入法社区选择与趋势 · rime-community-july"
+- resource: "https://pengs.top/wanxiang-fcitx5-on-archlinux/"
+  title: "2026 年近半年 Linux 中文输入法社区选择与趋势 · arch-switch-april"
+- resource: "https://blog.qiaoyangvy.cn/posts/ubuntu-fcitx5-rime.html"
+  title: "2026 年近半年 Linux 中文输入法社区选择与趋势 · ubuntu-rime-august"
+- resource: "https://www.reddit.com/r/debian/comments/1vprupg/cant_get_the_mandarin_pinyin_method_to_work/"
+  title: "2026 年近半年 Linux 中文输入法社区选择与趋势 · ibus-community-august"
+- resource: "https://lists.ubuntu.com/archives/stonking-changes/2026-August/006895.html"
+  title: "2026 年近半年 Linux 中文输入法社区选择与趋势 · ibus-maintenance-august"
+- resource: "https://linux.do/t/topic/2091957"
+  title: "2026 年近半年 Linux 中文输入法社区选择与趋势 · sogou-community-may"
+- resource: "https://linux.do/t/topic/1943202"
+  title: "2026 年近半年 Linux 中文输入法社区选择与趋势 · vinput-community"
+- resource: "https://v2ex.com/t/1244377"
+  title: "2026 年近半年 Linux 中文输入法社区选择与趋势 · wetype-community-september"
+- resource: "https://github.com/yu1745/wetype-ime-linux"
+  title: "2026 年近半年 Linux 中文输入法社区选择与趋势 · wetype-project"
+- resource: "https://v2ex.com/t/1223515"
+  title: "2026 年近半年 Linux 中文输入法社区选择与趋势 · voice-plugin-june"
+- resource: "https://v2ex.com/t/1245129"
+  title: "2026 年近半年 Linux 中文输入法社区选择与趋势 · doubao-say-september"
+- resource: "https://linux.do/t/topic/2091957/17"
+  title: "5 月 1 日搜狗评价"
+- resource: "https://linux.do/t/topic/2617879?page=2"
+  title: "后续回复"
+- resource: "https://v2ex.com/t/1176592"
+  title: "LazyTyper Linux 发布"
+- resource: "https://github.com/yu1745/wetype-ime-linux/releases/tag/v0.1.8"
+  title: "2026 年近半年 Linux 中文输入法社区选择与趋势 · v0.1.8"
+- resource: "https://linux.do/t/topic/2074496"
+  title: "4 月 28 日位置问题"
+- resource: "https://v2ex.com/t/1220011"
+  title: "6 月微信缩放问题"
 ---
 
 # 2026 年近半年 Linux 中文输入法社区选择与趋势
@@ -31,4 +67,4 @@ Fcitx5 和 IBus 是框架，Rime 是两者都能接入的引擎，雾凇和万�
 
 延伸阅读　[Linux 输入法增强：免费社区方案与豆包适配](/semantic/concepts/linux/doubao-input.md) · [微信输入法社区版：ThinkPad 安装与试用](/episodic/2026/10/20/experiments/linux-input-method-trends/%E5%BE%AE%E4%BF%A1%E8%BE%93%E5%85%A5%E6%B3%95%E8%AF%95%E7%94%A8.md)
 
-[《2026 年近半年 Linux 中文输入法社区选择与趋势》的完整记录和引用](/archive/records/semantic/concepts/linux/input-methods.md)
+[《2026 年近半年 Linux 中文输入法社区选择与趋势》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/linux/input-methods.md)

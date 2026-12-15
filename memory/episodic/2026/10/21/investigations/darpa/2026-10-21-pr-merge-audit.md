@@ -7,8 +7,32 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/21/investigations/darpa/2026-10-21-pr-merge-audit.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/21/investigations/darpa/2026-10-21-pr-merge-audit.md
   title: DARPA 前后端 PR 冲突、依赖与提交流程核查（重写前全文）
+- resource: "conversation://codex/01a15d58-4d5d-77c0-b8f8-5a9d04c92539"
+  title: "DARPA 前后端 PR 冲突、依赖与提交流程核查"
+- resource: "conversation://codex/01a15d6e-1c0f-73c2-83fc-146806fdaa73"
+  title: "DARPA 前后端 PR 冲突、依赖与提交流程核查"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/19"
+  title: "DARPA 前后端 PR 冲突、依赖与提交流程核查"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/40"
+  title: "DARPA 前后端 PR 冲突、依赖与提交流程核查"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/20"
+  title: "前端 #20"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/21"
+  title: "前端 #21"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/42"
+  title: "后端 #42"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/16"
+  title: "前端 #16"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/17"
+  title: "前端 #17"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/18"
+  title: "前端 #18"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/39"
+  title: "后端 #39"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/41"
+  title: "后端 #41"
 ---
 
 # DARPA 前后端 PR 冲突、依赖与提交流程核查
@@ -35,4 +59,4 @@ sources:
 
 延伸阅读　[DARPA 测试机发布记录](/semantic/entities/projects/darpa/test-deployment-preflight.md)
 
-[《DARPA 前后端 PR 冲突、依赖与提交流程核查》的完整记录与原始材料](/archive/records/episodic/2026/10/21/investigations/darpa/2026-10-21-pr-merge-audit.md)
+[《DARPA 前后端 PR 冲突、依赖与提交流程核查》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/21/investigations/darpa/2026-10-21-pr-merge-audit.md)

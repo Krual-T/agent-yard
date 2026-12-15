@@ -2,13 +2,15 @@
 type: Research Record
 title: DARPA 前后端同步远程 main
 description: DARPA 前后端分别合入远程 main，开发分支推进到 `b7b1cd7` 和 `d23d46d`，保留了少坤原有的本地修改。前端构建成功，后端分段回归去重后 1,237 项通过、28 项跳过。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/13/investigations/darpa/2026-10-13-main-merge.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/13/investigations/darpa/2026-10-13-main-merge.md
   title: DARPA 前后端同步远程 main（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-10-13-main-merge.md"
+  title: "DARPA 前后端同步远程 main · original-research-record"
 ---
 
 # DARPA 前后端同步远程 main
@@ -23,4 +25,4 @@ sources:
 
 此次未推送、迁移业务数据库或重启。后续部署需核对 `2026-10-11_add_eri_baa_profile.sql` 涉及的 PDF 和 profile 两张表及数据。新版 `dev.sh` 默认后端端口改为 6016，当时环境启动需指定 `prod` 和 `BACKEND_PORT=7006 FRONTEND_PORT=7000`。
 
-[《DARPA 前后端同步远程 main》的完整记录与原始材料](/archive/records/episodic/2026/10/13/investigations/darpa/2026-10-13-main-merge.md)
+[《DARPA 前后端同步远程 main》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/13/investigations/darpa/2026-10-13-main-merge.md)

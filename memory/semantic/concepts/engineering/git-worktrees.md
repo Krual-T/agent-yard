@@ -9,13 +9,69 @@ tags:
 - codex
 - development
 - skills
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/concepts/engineering/git-worktrees.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/engineering/git-worktrees.md
   title: Git worktree 最佳实践与当前开发流程诊断（重写前全文）
+- resource: "conversation://lifekernel/2026-10-22-worktree-practices"
+  title: "Git worktree 最佳实践与当前开发流程诊断 · owner-request"
+- resource: "git://lifekernel/be48e26e6e905d2317c4d4f7e5f8f56a3059ab36/.agents/development.md"
+  title: "Git worktree 最佳实践与当前开发流程诊断 · current-development-rules"
+- resource: "https://git-scm.com/docs/git-worktree"
+  title: "Git worktree 最佳实践与当前开发流程诊断 · git-worktree"
+- resource: "https://git-scm.com/docs/gitworkflows"
+  title: "Git worktree 最佳实践与当前开发流程诊断 · git-workflows"
+- resource: "https://learn.chatgpt.com/docs/environments/git-worktrees"
+  title: "Git worktree 最佳实践与当前开发流程诊断 · codex-worktrees"
+- resource: "https://learn.chatgpt.com/docs/environments/local-environment"
+  title: "Git worktree 最佳实践与当前开发流程诊断 · codex-environments"
+- resource: "https://github.com/obra/superpowers/blob/main/skills/using-git-worktrees/SKILL.md"
+  title: "Git worktree 最佳实践与当前开发流程诊断 · superpowers-worktrees"
+- resource: "https://github.com/obra/superpowers/blob/main/skills/finishing-a-development-branch/SKILL.md"
+  title: "Git worktree 最佳实践与当前开发流程诊断 · superpowers-finishing"
+- resource: "https://worktrunk.dev/"
+  title: "Git worktree 最佳实践与当前开发流程诊断 · worktrunk"
+- resource: "https://github.com/max-sixty/worktrunk/blob/main/skills/worktrunk/SKILL.md"
+  title: "Git worktree 最佳实践与当前开发流程诊断 · worktrunk-skill"
+- resource: "https://docs.docker.com/build/cache/optimize/"
+  title: "Git worktree 最佳实践与当前开发流程诊断 · docker-cache"
+- resource: "https://docs.docker.com/get-started/docker-concepts/building-images/understanding-image-layers/"
+  title: "Git worktree 最佳实践与当前开发流程诊断 · docker-layers"
+- resource: "https://docs.docker.com/compose/how-tos/file-watch/"
+  title: "Git worktree 最佳实践与当前开发流程诊断 · docker-watch"
+- resource: "https://docs.docker.com/compose/how-tos/project-name/"
+  title: "Git worktree 最佳实践与当前开发流程诊断 · docker-project-name"
+- resource: "https://docs.docker.com/reference/compose-file/volumes/"
+  title: "Git worktree 最佳实践与当前开发流程诊断 · docker-volumes"
+- resource: "https://docs.astral.sh/uv/guides/integration/docker/"
+  title: "Git worktree 最佳实践与当前开发流程诊断 · uv-docker"
+- resource: "https://git-scm.com/docs/git-merge"
+  title: "Git worktree 最佳实践与当前开发流程诊断 · git-merge"
+- resource: "https://git-scm.com/docs/git-diff"
+  title: "Git worktree 最佳实践与当前开发流程诊断 · git-diff"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/48"
+  title: "Git worktree 最佳实践与当前开发流程诊断 · backend-pr48"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/49"
+  title: "Git worktree 最佳实践与当前开发流程诊断 · backend-pr49"
+- resource: "https://docs.astral.sh/uv/guides/integration/docker/#intermediate-layers"
+  title: "uv Docker 指南"
+- resource: "https://git-scm.com/docs/git-merge#_true_merge"
+  title: "Git worktree 最佳实践与当前开发流程诊断 · Git merge"
+- resource: "https://github.com/Sylearn/wtflow/blob/main/SKILL.md"
+  title: "Git worktree 最佳实践与当前开发流程诊断 · wtflow：worktrunk-workflows"
+- resource: "https://github.com/obra/superpowers/issues/2397"
+  title: "Git worktree 最佳实践与当前开发流程诊断 · Issue #2397"
+- resource: "https://worktrunk.dev/merge/"
+  title: "官方 merge 说明"
+- resource: "https://worktrunk.dev/remove/"
+  title: "remove 说明"
+- resource: "https://worktrunk.dev/hook/"
+  title: "官方 hook 说明"
+- resource: "https://worktrunk.dev/step/#wt-step-copy-ignored"
+  title: "copy-ignored 说明"
 ---
 
 # Git worktree 最佳实践与当前开发流程诊断
@@ -36,4 +92,4 @@ DARPA 旧流程要求从 `develop` 创建主题并持续吸收它的更新，后
 
 延伸阅读　[DARPA 开发流程改造方案：依赖复用与独立 PR](/semantic/entities/projects/lifekernel/development/development-workflow-design.md) · [DARPA 开发机前后端联调环境](/semantic/entities/projects/darpa-dev-environment.md) · [DARPA 并发 PR 范围整理与回退后重提](/episodic/2026/10/22/darpa-pr-scope.md) · [Fayu 开发机磁盘容量排查与清理](/semantic/entities/infrastructure/fayu-storage-capacity.md)
 
-[《Git worktree 最佳实践与当前开发流程诊断》的完整记录和引用](/archive/records/semantic/concepts/engineering/git-worktrees.md)
+[《Git worktree 最佳实践与当前开发流程诊断》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/engineering/git-worktrees.md)

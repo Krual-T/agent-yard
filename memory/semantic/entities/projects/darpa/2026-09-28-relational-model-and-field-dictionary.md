@@ -2,13 +2,53 @@
 type: Research Record
 title: DARPA 全域关系模型、表结构与字段来源
 description: DARPA 全域模型围绕项目、来源记录和具体版本的资料组织关系，项目归属、适用范围和资助关系各自保留证据。方案复用了现有业务表和知识库，完成了字段与关系设计及独立复审，尚未实施数据库和索引改造。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/2026-09-28-relational-model-and-field-dictionary.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/2026-09-28-relational-model-and-field-dictionary.md
   title: DARPA 全域关系模型、表结构与字段来源（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-09-28-relational-model-and-field-dictionary.md"
+  title: "DARPA 全域关系模型、表结构与字段来源 · original-research-record"
+- resource: "https://www.darpa.mil/research/programs"
+  title: "DARPA 全域关系模型、表结构与字段来源 · DARPA Programs"
+- resource: "https://sam.gov/"
+  title: "DARPA 全域关系模型、表结构与字段来源 · SAM.gov"
+- resource: "https://open.gsa.gov/api/get-opportunities-public-api/"
+  title: "DARPA 全域关系模型、表结构与字段来源 · GSA Opportunities API"
+- resource: "https://www.grants.gov/"
+  title: "DARPA 全域关系模型、表结构与字段来源 · Grants.gov"
+- resource: "https://www.darpa.mil/about/budgets-testimony"
+  title: "DARPA 全域关系模型、表结构与字段来源 · DARPA Budgets and Testimony"
+- resource: "https://www.usaspending.gov/"
+  title: "DARPA 全域关系模型、表结构与字段来源 · USAspending"
+- resource: "https://api.usaspending.gov/docs/endpoints"
+  title: "API 文档"
+- resource: "https://open.gsa.gov/api/acquisition-subaward-reporting-api/"
+  title: "DARPA 全域关系模型、表结构与字段来源 · SAM Subaward API"
+- resource: "https://discover.dtic.mil/"
+  title: "DARPA 全域关系模型、表结构与字段来源 · DTIC"
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-09-28-parsing-materials-and-ids.md"
+  title: "DARPA 全域关系模型、表结构与字段来源 · original-research-record"
+- resource: "https://www.darpa.mil/research/programs/smart-rbc"
+  title: "DARPA 全域关系模型、表结构与字段来源 · Smart-RBC"
+- resource: "https://sam.gov/opp/a0160217c997497c897c3320db9dcb7f/view"
+  title: "DARPA 全域关系模型、表结构与字段来源 · PS-26-02"
+- resource: "https://sam.gov/opp/81a3df4c381b43c58b2e9b83f56b747d/view"
+  title: "DARPA 全域关系模型、表结构与字段来源 · SN-25-108"
+- resource: "https://www.darpa.mil/sites/default/files/attachment/2025-11/darpa-program-smart-rbc-faq.pdf"
+  title: "官方 FAQ PDF"
+- resource: "https://www.darpa.mil/sites/default/files/attachment/2025-10/smart-rbc-program-overview.pdf"
+  title: "官方介绍 PDF"
+- resource: "https://everglade.com/wp-content/uploads/DARPA-PS-26-02.pdf"
+  title: "第三方镜像"
+- resource: "https://www.darpa.mil/news/2016/xs1-program-access-space-phase-2"
+  title: "XS-1 二期官方公告说明"
+- resource: "https://www.darpa.mil/research/opportunities/disruptioneering"
+  title: "DARPA 全域关系模型、表结构与字段来源 · Disruptioneering"
+- resource: "https://www.darpa.mil/research/programs/shine"
+  title: "DARPA 全域关系模型、表结构与字段来源 · SHINE"
 ---
 
 # DARPA 全域关系模型、表结构与字段来源
@@ -29,4 +69,6 @@ USAspending 授予按来源表和完整原生键连接。运行库两类交易�
 
 论文与专利可扩展 `project_outputs` 支持多项目归属。技术报告已有 466 条记录、608 条项目映射及独立查询入口，继续沿用专表。旧查询中按分数或短号归并的路径仍需改造。此次设计未执行迁移、重爬、解析或索引更新。
 
-[《DARPA 全域关系模型、表结构与字段来源》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/2026-09-28-relational-model-and-field-dictionary.md)
+[《DARPA 全域关系模型、表结构与字段来源》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/2026-09-28-relational-model-and-field-dictionary.md)
+
+9月28日核读Smart-RBC官网直链FAQ时，首页所列DARPA-PS-26-02是对应征集，第1问提及的HR001126S0003是替代征集，第16问明确RBC-Factory是独立项目，SAM动态页当时未能提供完整附件清单和版本历史。 [DARPA 原始材料解析清单与关联 ID（合并前）](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memorygit://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memorygit://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/semantic/entities/projects/darpa/2026-09-28-parsing-materials-and-ids.md)

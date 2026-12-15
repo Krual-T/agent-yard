@@ -6,12 +6,12 @@ tags:
 - datgs
 - knowledge-base
 - wiki-curation
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/knowledge-base-v2/design-discussions-2026-11.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/knowledge-base-v2/design-discussions-2026-11.md
   title: DATGS 知识库 v2：11月设计讨论与判断依据（重写前全文）
 - resource: "/episodic/2026/11/23/fayu-weekly.md"
   title: "Fayu 周报：2026-11-23 当周"
@@ -25,6 +25,32 @@ sources:
   title: "AI4SS 知识库用例分析与可视化"
 - resource: "/semantic/entities/projects/datgs/ai4ss/2026-11-04-knowledge-schema/%E5%AE%9E%E7%8E%B0%E8%AE%BE%E8%AE%A1.md"
   title: "AI4SS知识库用例的API、Service与Repository设计"
+- resource: "https://applink.feishu.cn/client/chat/open?openChatId=oc_3743f6aa8c6fe6bc563fec5dc2a5a850"
+  title: "11月29日17:42—18:42汤少坤与陈泽的构建样例讨论，正文保留消息ID"
+- resource: "git://lifekernel/aaf5d82758f4107231015e9a6c40104963a0b322/wiki/projects/datgs/knowledge-base-v2.md"
+  title: "DATGS 知识库 v2：11月设计讨论与判断依据 · original-knowledge-v2-record"
+- resource: "conversation://codex/01a1b1d5-c83f-7b62-accd-2cf9977bb5ed"
+  title: "2026年11月7日要求连续展示整个流程并用同一示例解释逐步数据结构"
+- resource: "conversation://codex/01a19c45-7ec3-7ad0-b9c8-23598e4826ec"
+  title: "本人说明"
+- resource: "conversation://codex/01a19c54-b967-7403-8e47-6bcd0d781d58"
+  title: "本轮说明"
+- resource: "conversation://codex/01a1a432-a0c8-7d21-83cb-1cd77ffbccc0"
+  title: "本人说明"
+- resource: "https://lawftech.feishu.cn/docx/Rtxide0AOoK11SxAfd0crnKhn7f#doxcn5pGotEKCaohkRUhWCNHSUd"
+  title: "知识按来源和内容形态组织"
+- resource: "https://lawftech.feishu.cn/minutes/obcnxek55yf278zqabe1w198"
+  title: "9月9日文献综述"
+- resource: "https://lawftech.feishu.cn/minutes/obcncsq3yjpxq7eui5694165"
+  title: "9月30日研究报告"
+- resource: "https://lawftech.feishu.cn/docx/RBGpdgBPeob8KVxrdd0c9YMKnBe"
+  title: "10月26日空间共享"
+- resource: "conversation://codex/01a1aad2-8653-7e33-8dfa-4926f70ead4a"
+  title: "本人补充"
+- resource: "https://lawftech.feishu.cn/docx/Rtxide0AOoK11SxAfd0crnKhn7f"
+  title: "DATGS 知识库 v2：数据与 Celery 基础设计"
+- resource: "https://lawftech.feishu.cn/docx/Rtxide0AOoK11SxAfd0crnKhn7f#doxcn6w4usNH3ZKLUSBHIXkws4v"
+  title: "统一知识库与 Wiki 维护章节"
 ---
 
 # DATGS 知识库 v2：11月设计讨论与判断依据
@@ -49,4 +75,4 @@ sources:
 
 延伸阅读　[AI4SS 知识库数据库设计与 DARPA、WeKnora 对照](/semantic/entities/projects/datgs/ai4ss/2026-11-04-knowledge-schema/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md) · [DARPA 知识库数据库字段手册](/semantic/entities/projects/datgs/ai4ss/2026-11-04-knowledge-schema/darpa%E5%AD%97%E6%AE%B5%E6%89%8B%E5%86%8C.md) · [DATGS Wiki 的生成链路、并发与冲突](/semantic/entities/projects/datgs/knowledge-base-v2/wiki-generation-and-concurrency.md) · [DATGS 知识库 v2](/semantic/entities/projects/datgs/knowledge-base-v2.md)
 
-[《DATGS 知识库 v2：11月设计讨论与判断依据》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/knowledge-base-v2/design-discussions-2026-11.md)
+[《DATGS 知识库 v2：11月设计讨论与判断依据》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/knowledge-base-v2/design-discussions-2026-11.md)

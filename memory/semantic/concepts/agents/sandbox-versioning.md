@@ -13,13 +13,57 @@ tags:
 - file-history
 - checkpoint
 - snapshot
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/concepts/agents/sandbox-versioning.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/agents/sandbox-versioning.md
   title: Agent 沙箱工作区的文件版本管理与检查点（重写前全文）
+- resource: "conversation://codex/01a1b1b0-c53c-7e43-9b56-2bf2d079f1bd"
+  title: "2026-11-07 澄清用户查看文件树、Agent 通过 Docker shell 操作文件"
+- resource: "https://docs.replit.com/features/version-control/file-history"
+  title: "Agent 沙箱工作区的文件版本管理与检查点 · Replit File History"
+- resource: "https://docs.replit.com/welcome"
+  title: "Agent 沙箱工作区的文件版本管理与检查点 · Welcome to Replit"
+- resource: "https://docs.replit.com/features/version-control/checkpoints-and-rollbacks"
+  title: "Agent 沙箱工作区的文件版本管理与检查点 · Replit Checkpoints and Rollbacks"
+- resource: "https://cursor.com/docs/agent/overview#checkpoints"
+  title: "Agent 沙箱工作区的文件版本管理与检查点 · Cursor Agent Checkpoints"
+- resource: "https://code.claude.com/docs/en/checkpointing"
+  title: "Agent 沙箱工作区的文件版本管理与检查点 · Claude Code Checkpointing"
+- resource: "https://git-scm.com/book/en/v2/Getting-Started-What-is-Git%3F"
+  title: "Agent 沙箱工作区的文件版本管理与检查点 · Pro Git - What is Git"
+- resource: "https://git-scm.com/book/en/v2/Git-Internals-Git-Objects"
+  title: "Agent 沙箱工作区的文件版本管理与检查点 · Pro Git - Git Objects"
+- resource: "https://git-scm.com/book/en/v2/Git-Internals-Packfiles"
+  title: "Agent 沙箱工作区的文件版本管理与检查点 · Pro Git - Packfiles"
+- resource: "https://www.dulwich.io/"
+  title: "Agent 沙箱工作区的文件版本管理与检查点 · Dulwich - Python implementation of Git"
+- resource: "https://www.pygit2.org/"
+  title: "Agent 沙箱工作区的文件版本管理与检查点 · pygit2 - Python bindings for libgit2"
+- resource: "https://gitpython.readthedocs.io/en/stable/intro.html"
+  title: "Agent 沙箱工作区的文件版本管理与检查点 · GitPython Tutorial"
+- resource: "https://git-scm.com/docs/gitignore"
+  title: "Agent 沙箱工作区的文件版本管理与检查点 · Git gitignore"
+- resource: "https://btrfs.readthedocs.io/en/latest/btrfs-subvolume.html"
+  title: "Agent 沙箱工作区的文件版本管理与检查点 · Btrfs subvolume and snapshots"
+- resource: "https://restic.readthedocs.io/en/stable/040_backup.html"
+  title: "Agent 沙箱工作区的文件版本管理与检查点 · Restic Backing up"
+- resource: "https://restic.readthedocs.io/en/stable/100_references.html"
+  title: "Agent 沙箱工作区的文件版本管理与检查点 · Restic References - Design and Deduplication"
+- resource: "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html#ConsistencyModel"
+  title: "Agent 沙箱工作区的文件版本管理与检查点 · Amazon S3 data consistency model"
+- resource: "https://man7.org/linux/man-pages/man7/inotify.7.html"
+  title: "Agent 沙箱工作区的文件版本管理与检查点 · Linux inotify manual"
+- resource: "https://docs.docker.com/engine/storage/volumes/"
+  title: "Agent 沙箱工作区的文件版本管理与检查点 · Docker Volumes"
+- resource: "https://docs.docker.com/reference/cli/docker/container/commit/"
+  title: "Agent 沙箱工作区的文件版本管理与检查点 · Docker container commit"
+- resource: "https://code.claude.com/docs/en/checkpointing#limitations"
+  title: "Claude Code 的 Bash 覆盖范围"
+- resource: "https://docs.replit.com/features/version-control/file-history#restoring-a-previous-version-of-a-file"
+  title: "Replit 文件恢复"
 ---
 
 # Agent 沙箱工作区的文件版本管理与检查点
@@ -44,4 +88,4 @@ sources:
 
 [对话《2026-11-07 澄清用户查看文件树、Agent 通过 Docker shell 操作文件》](conversation://codex/01a1b1b0-c53c-7e43-9b56-2bf2d079f1bd) · [pygit2 - Python bindings for libgit2](https://www.pygit2.org/)
 
-[《Agent 沙箱工作区的文件版本管理与检查点》的完整记录和引用](/archive/records/semantic/concepts/agents/sandbox-versioning.md)
+[《Agent 沙箱工作区的文件版本管理与检查点》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/agents/sandbox-versioning.md)

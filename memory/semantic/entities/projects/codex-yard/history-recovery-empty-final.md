@@ -6,13 +6,37 @@ tags:
 - codex-yard
 - history
 - hooks
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/codex-yard/history-recovery-empty-final.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/codex-yard/history-recovery-empty-final.md
   title: Yard 收尾空回复导致重开正文缺失（重写前全文）
+- resource: "conversation://codex/01a1f190-bea7-7d83-aa42-cae60aa2a0bc"
+  title: "要求本机插件先升级，并明确信任启用新版三个钩子"
+- resource: "https://github.com/Krual-T/codex-yard/commit/11b3563488f48b2ea6c6bd6af55820396b06dfde"
+  title: "实际测试的独立仓库main提交"
+- resource: "file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/publication-20261119/standalone-live/history-restoration-diagnostic.json"
+  title: "同一测试轮的summary、full、thread/read及rollout记录对照"
+- resource: "file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/publication-20261119/standalone-live/live-ui-result.json"
+  title: "真实网页发送和首次刷新成功，完成收尾后重新进入缺少正文"
+- resource: "file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/publication-20261119/standalone-live/history-recovery-result.json"
+  title: "全新页面再次复现，并确认展开Work恢复原文与390px无横向溢出"
+- resource: "file:///home/Shaokun.Tang/.codex/plugins/cache/codex-task-title-organizer/codex-task-title-organizer/0.5.8+local.20261020/scripts/title_turn_trigger.py"
+  title: "安装版本的_handle_stop在标题未确认时返回block和标题整理提示"
+- resource: "file:///home/Shaokun.Tang/.codex/plugins/cache/codex-task-title-organizer/codex-task-title-organizer/0.5.8+local.20261020/skills/organize-codex-task-titles/SKILL.md"
+  title: "Stop恢复要求写标题后结束，不另发标题维护说明"
+- resource: "https://github.com/openai/codex/blob/rust-v0.169.1/codex-rs/core/src/session/turn.rs#L773-L810"
+  title: "CLI0.169.1在Stop阻止结束时注入钩子提示并继续同一轮"
+- resource: "https://github.com/znbsf/codex-task-title-organizer/pull/2"
+  title: "已有答复时允许结束，延后本检查点的标题恢复，避免空白续跑"
+- resource: "https://github.com/znbsf/codex-task-title-organizer/actions/runs/44452744185"
+  title: "修复PR的Linux与Windows、Python3.10与3.13四组检查全部通过"
+- resource: "file:///home/Shaokun.Tang/.local/share/codex-marketplaces/codex-task-title-organizer/CHANGELOG.md"
+  title: "本机0.5.9发行合入PR1与PR2，保留中文恢复提示与真实app-server刷新指引"
+- resource: "https://github.com/openai/codex/blob/cf881a627/docs/contributing.md"
+  title: "OpenAI最新贡献说明仅接受Issue，不接受外部代码PR"
 ---
 
 # Yard 收尾空回复导致重开正文缺失
@@ -35,4 +59,4 @@ sources:
 
 延伸阅读　[Agent Yard](/semantic/entities/projects/agent-yard.md)
 
-[《Yard 收尾空回复导致重开正文缺失》的完整记录和引用](/archive/records/semantic/entities/projects/codex-yard/history-recovery-empty-final.md)
+[《Yard 收尾空回复导致重开正文缺失》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/codex-yard/history-recovery-empty-final.md)

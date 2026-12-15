@@ -13,8 +13,16 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/doc-attachments-and-writer-model.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/doc-attachments-and-writer-model.md
   title: DATGS DOC 附件支持与默认写作模型调整（重写前全文）
+- resource: "conversation://lifekernel/2026-09-28-datgs-doc-attachments"
+  title: "DATGS DOC 附件支持与默认写作模型调整 · owner-doc-and-writer-request"
+- resource: "ssh://fayu-dev-tsk/home/tsk/projects/datgs-backend?ref=user/tangshaokun/20260928_feat_doc_attachments_writer_model"
+  title: "DATGS DOC 附件支持与默认写作模型调整 · implementation"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/826"
+  title: "DATGS DOC 附件支持与默认写作模型调整 · codeup-pr-826"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/827"
+  title: "PR #827「【Feat】发布 DOC 附件、百炼模型路由与审验报告改进」"
 ---
 
 # DATGS DOC 附件支持与默认写作模型调整
@@ -33,4 +41,4 @@ PR 826 合入 `develop@386a37cf`。单独摘取 Writer 会与旧版路由测试�
 
 真实 Word 97 DOC 等回归通过 18 项，共享附件相关 30 项，模型装配 74 项，未调用外部模型。推送门禁通过治理 67、快速组 1517、API 191、集成 46 项。少坤指出同一提交无需重复验证，宜让推送钩子承担首次检查，已有未变更的通过结果时按授权复用。
 
-[《DATGS DOC 附件支持与默认写作模型调整》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/doc-attachments-and-writer-model.md)
+[《DATGS DOC 附件支持与默认写作模型调整》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/doc-attachments-and-writer-model.md)

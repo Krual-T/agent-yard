@@ -12,8 +12,26 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/zhenyan-agent-evaluation.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/zhenyan-agent-evaluation.md
   title: 箴研智能体评测培训（重写前全文）
+- resource: "https://applink.feishu.cn/client/chat/open?openChatId=oc_41807918f466da9fb1969f0f54bd2019&position=12184"
+  title: "2026-11-10 11:34 箴研与知识库开发小组的任务安排"
+- resource: "https://applink.feishu.cn/client/chat/open?openChatId=oc_3743f6aa8c6fe6bc563fec5dc2a5a850&position=7801"
+  title: "2026-11-10 13:48 私聊补充的评测维度"
+- resource: "https://applink.feishu.cn/client/chat/open?openChatId=oc_3743f6aa8c6fe6bc563fec5dc2a5a850&position=7802"
+  title: "智谋与部分外部产品报告质量对比截图"
+- resource: "https://www.anthropic.com/research/demystifying-evals-for-ai-agents"
+  title: "箴研智能体评测培训 · Demystifying evals for AI agents"
+- resource: "https://applink.feishu.cn/client/chat/open?openChatId=oc_3743f6aa8c6fe6bc563fec5dc2a5a850&position=7805"
+  title: "追问入口"
+- resource: "https://applink.feishu.cn/client/chat/open?openChatId=oc_3743f6aa8c6fe6bc563fec5dc2a5a850&position=7807"
+  title: "陈泽确认Markdown"
+- resource: "https://applink.feishu.cn/client/chat/open?openChatId=oc_3743f6aa8c6fe6bc563fec5dc2a5a850"
+  title: "与陈泽的私聊"
+- resource: "https://applink.feishu.cn/client/chat/open?openChatId=oc_3743f6aa8c6fe6bc563fec5dc2a5a850&position=7811"
+  title: "审验和搜索追问"
+- resource: "https://applink.feishu.cn/client/chat/open?openChatId=oc_3743f6aa8c6fe6bc563fec5dc2a5a850&position=7813"
+  title: "分产品分角色要求"
 ---
 
 # 箴研智能体评测培训
@@ -32,4 +50,4 @@ sources:
 
 延伸阅读　[箴研与智谋智能体评测设计与培训讲稿](/semantic/entities/projects/datgs/training/zhenyan-agent-evaluation.md)
 
-[《箴研智能体评测培训》的完整记录和引用](/archive/records/semantic/entities/projects/zhenyan-agent-evaluation.md)
+[《箴研智能体评测培训》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/zhenyan-agent-evaluation.md)

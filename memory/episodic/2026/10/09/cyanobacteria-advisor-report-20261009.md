@@ -2,13 +2,35 @@
 type: Research Record
 title: 蓝藻分割项目进度汇报
 description: 少坤的蓝藻分割阶段汇报比较了混合训练、按已知场景选专家和 MAE 逐图选专家。三场景增强测试集上，MAE 的 mIoU 达到80.26%，比 Baseline 高2.44个百分点，但验证集未领先。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/cyanobacteria/delivery/advisor-report-20261009.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/delivery/advisor-report-20261009.md
   title: 蓝藻分割项目进度汇报（重写前全文）
+- resource: "git://lifekernel/c7a80f9/research/cyanobacteria-scene-augmentation/advisor-report-20261009/report.md"
+  title: "迁移前已保存的完整工作区文稿"
+- resource: "conversation://codex/01a152cf-812f-7530-a02c-e6d77ce2e485"
+  title: "蓝藻分割项目进度汇报"
+- resource: "https://doi.org/10.1016/j.asoc.2023.110315"
+  title: "藻斑合成研究"
+- resource: "https://doi.org/10.1016/j.eswa.2025.128169"
+  title: "SDXL 蓝藻生成研究"
+- resource: "https://arxiv.org/abs/2205.03346"
+  title: "MAET 论文"
+- resource: "https://github.com/cuiziteng/ICCV_MAET"
+  title: "作者代码"
+- resource: "https://arxiv.org/abs/2105.02359"
+  title: "MODS 论文"
+- resource: "https://openaccess.thecvf.com/content_CVPR_2020/html/Yang_FDA_Fourier_Domain_Adaptation_for_Semantic_Segmentation_CVPR_2020_paper.html"
+  title: "FDA 论文"
+- resource: "https://openaccess.thecvf.com/content/WACV2024/papers/Qin_Revolutionize_the_Oceanic_Drone_RGB_Imagery_With_Pioneering_Sun_Glint_WACV_2024_paper.pdf"
+  title: "无人机太阳耀斑研究"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/advisor-report-20261009/export/%E8%93%9D%E8%97%BB%E9%A1%B9%E7%9B%AE%E8%BF%9B%E5%BA%A6%E6%B1%87%E6%8A%A5-20261009.pdf?versionId=b94c3dfe-d370-4c43-88f3-01208b976d5d"
+  title: "导出 PDF"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/archive.tar.zst?versionId=3189f980-1c81-4daf-b9aa-61929909ae95"
+  title: "实验完整包"
 ---
 
 # 蓝藻分割项目进度汇报
@@ -33,4 +55,4 @@ Baseline 和三个专家均从同一 DeepLabV3+ + MiT-B3 基础模型初始化�
 
 该轮分割研发收尾后，汇报建议先查清分类样本4,241张与4,161张的差异和标签冲突，再恢复 ConvNeXtV2 五分类及存在性判断，统一评测。面积复现与接口准备可并行开展。
 
-[《蓝藻分割项目进度汇报》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/delivery/advisor-report-20261009.md)
+[《蓝藻分割项目进度汇报》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/delivery/advisor-report-20261009.md)

@@ -5,12 +5,12 @@ description: ReID 首轮组合蒸馏提高了 3.19 个百分点，少坤追问�
 tags:
 - daily-review
 - personal-reflection
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/09/days/review.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/09/days/review.md
   title: 2026-11-09 复盘准备：追查结果的依据与实际使用条件（重写前全文）
 - resource: "/episodic/2026/11/08/days/review.md"
   title: "2026-11-08 复盘准备：让设想接受实验与使用反馈"
@@ -46,6 +46,10 @@ sources:
   title: "周期复盘体验与分析反馈"
 - resource: "/semantic/methods/independent-judgment.md"
   title: "提问前判断记录"
+- resource: "conversation://codex/01a1c0ee-a46b-7cb2-9b09-7244c576158a"
+  title: "本人续聊审核工具使用情况、ReID认识及下一步文献需求"
+- resource: "https://www.itl.nist.gov/div898/handbook/pri/section3/pri332.htm"
+  title: "2026-11-09 复盘准备：追查结果的依据与实际使用条件 · NIST/SEMATECH e-Handbook，Randomized block designs"
 ---
 
 # 2026-11-09 复盘准备：追查结果的依据与实际使用条件
@@ -72,4 +76,4 @@ DATGS 5006 晚间更新到含 PR1001 的版本。搜索、生成引用和跨页�
 
 延伸阅读　[person-reid 研究 ideas：CLIP／SigLIP 教师指导 Mamba 学生](/semantic/entities/projects/person-reid/ideas.md) · [CLIP→Mamba ReID：模型、训练与基线讨论整理](/semantic/entities/projects/person-reid/model-and-training-discussion-20261109.md) · [Langfuse 部署、DARPA 轨迹观察与数据保留](/semantic/entities/infrastructure/fayu-langfuse-performance.md) · [视觉知识蒸馏与CLIP→Mamba：方法地图和直接相关工作](/semantic/concepts/computer-vision/knowledge-distillation.md)
 
-[《2026-11-09 复盘准备：追查结果的依据与实际使用条件》的完整记录与原始材料](/archive/records/episodic/2026/11/09/days/review.md)
+[《2026-11-09 复盘准备：追查结果的依据与实际使用条件》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/09/days/review.md)

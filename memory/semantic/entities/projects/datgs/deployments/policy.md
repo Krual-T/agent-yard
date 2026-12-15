@@ -7,7 +7,7 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/deployments/policy.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/deployments/policy.md
   title: 南网研究写作测试服务 4536（重写前全文）
 ---
 
@@ -19,4 +19,4 @@ sources:
 
 延伸阅读　[望舒](/semantic/entities/devices/wangshu.md) · [DATGS 开发与部署核对记录](/episodic/2026/12/15/datgs.md)
 
-[《南网研究写作测试服务 4536》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/deployments/policy.md)
+[《南网研究写作测试服务 4536》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/deployments/policy.md)

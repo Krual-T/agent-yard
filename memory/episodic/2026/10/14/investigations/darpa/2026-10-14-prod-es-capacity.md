@@ -2,13 +2,27 @@
 type: Research Record
 title: prod ES 容量与资源计量核查
 description: prod 的 DARPA 索引当时已用约 0.693 GB 向量内存，独立上限为 1 GB，整个应用的额度仍待核实。RAG 向量更少却占用更多磁盘，主要差异在向量索引文件之外，精简字段前要检查检索、重排和迁移依赖。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/14/investigations/darpa/2026-10-14-prod-es-capacity.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/14/investigations/darpa/2026-10-14-prod-es-capacity.md
   title: prod ES 容量与资源计量核查（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-10-14-prod-es-capacity.md"
+  title: "prod ES 容量与资源计量核查 · original-research-record"
+- resource: "https://www.elastic.co/guide/en/elasticsearch/reference/8.17/tune-knn-search.html"
+  title: "Elastic 8.17 kNN 内存说明"
+- resource: "https://help.aliyun.com/zh/es/user-guide/retrieve-enhanced-application-cu-selection-reference"
+  title: "阿里云 CU 选配说明"
+- resource: "https://help.aliyun.com/zh/es/user-guide/billing-description"
+  title: "当前官方计费说明"
+- resource: "https://help.aliyun.com/zh/es/user-guide/adjust-service-quota"
+  title: "调整配额"
+- resource: "https://www.alibabacloud.com/help/en/es/use-cases/vector-engine-best-practices"
+  title: "阿里云向量引擎最佳实践"
+- resource: "https://www.elastic.co/guide/en/elasticsearch/reference/8.17/mapping-source-field.html"
+  title: "prod ES 容量与资源计量核查 · Elastic 8.17 `_source`"
 ---
 
 # prod ES 容量与资源计量核查
@@ -37,4 +51,4 @@ DARPA 从 `_source` 排除了 `embedding`，我用 `docvalue_fields` 成功取�
 
 延伸阅读　[RAG 共享 ES 向量容量排查](/episodic/2026/10/11/investigations/darpa/2026-10-11-rag-es-capacity-audit.md)
 
-[《prod ES 容量与资源计量核查》的完整记录与原始材料](/archive/records/episodic/2026/10/14/investigations/darpa/2026-10-14-prod-es-capacity.md)
+[《prod ES 容量与资源计量核查》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/14/investigations/darpa/2026-10-14-prod-es-capacity.md)

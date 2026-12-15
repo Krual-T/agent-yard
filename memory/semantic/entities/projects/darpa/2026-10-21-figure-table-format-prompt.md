@@ -7,8 +7,34 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/2026-10-21-figure-table-format-prompt.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/2026-10-21-figure-table-format-prompt.md
   title: DARPA 图表与文件输出规范及实现（重写前全文）
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/53"
+  title: "DARPA 图表与文件输出规范及实现 · workspace-download-backend-post-review-20261022"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/31"
+  title: "DARPA 图表与文件输出规范及实现 · workspace-download-frontend-post-review-20261022"
+- resource: "git://darpa_backend/63ffe396393b0585579815b0fa1a7ff85ca097f7"
+  title: "DARPA 图表与文件输出规范及实现 · workspace-download-backend-release-20261022"
+- resource: "git://darpa_fullstack/092546cbab464f10866ed8eed4573c47ee8883fd"
+  title: "DARPA 图表与文件输出规范及实现 · workspace-download-frontend-release-20261022"
+- resource: "git://darpa_backend/07b71c5cede364dbbd93a41e6aeb714b98c45a2b"
+  title: "DARPA 图表与文件输出规范及实现 · workspace-download-implementation-20261022"
+- resource: "conversation://codex/01a16204-3d21-7ab2-a7ca-897a35459f3e"
+  title: "DARPA 图表与文件输出规范及实现 · owner-workspace-download-20261022"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/20"
+  title: "DARPA 图表与文件输出规范及实现 · frontend-figure-table-pr-20261021"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/42"
+  title: "DARPA 图表与文件输出规范及实现 · backend-figure-table-pr-20261021"
+- resource: "git://darpa_backend/558f6c78/app/modules/agent/harness/prompts/shared/zh/output_format.md"
+  title: "DARPA 图表与文件输出规范及实现 · implemented-output-format-20261021"
+- resource: "git://darpa_fullstack/de4168c6/frontend/components/ui/markdown.tsx"
+  title: "DARPA 图表与文件输出规范及实现 · implemented-inline-markdown-20261021"
+- resource: "conversation://codex/01a15cc6-7af1-7953-a3a5-081ee00838c5"
+  title: "DARPA 图表与文件输出规范及实现 · owner-absolute-paths-and-examples-20261021"
+- resource: "git://darpa_backend/7429a68c/app/modules/agent/harness/prompts/shared/zh/working_with_user.md"
+  title: "DARPA 图表与文件输出规范及实现 · prompt-consumers-inspection-20261021"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/48"
+  title: "后端 PR #48"
 ---
 
 # DARPA 图表与文件输出规范及实现
@@ -33,4 +59,4 @@ MD 直接交付单个文件，图片地址替换为 OSS 地址。`file_id` 标�
 
 延伸阅读　[DARPA Agent 角色、资源与平行对话](/semantic/entities/projects/darpa/agent/architecture.md)
 
-[《DARPA 图表与文件输出规范及实现》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/2026-10-21-figure-table-format-prompt.md)
+[《DARPA 图表与文件输出规范及实现》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/2026-10-21-figure-table-format-prompt.md)

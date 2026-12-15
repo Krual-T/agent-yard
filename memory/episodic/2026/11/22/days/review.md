@@ -5,12 +5,12 @@ description: 少坤要求把专家退化追到可干预的训练环节，组件�
 tags:
 - daily-review
 - personal-reflection
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/22/days/review.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/22/days/review.md
   title: 2026-11-22 复盘准备：追查专家退化机制，明确开题表达层次（重写前全文）
 - resource: "/episodic/2026/11/21/days/review.md"
   title: "2026-11-21 复盘准备：校准分级与实验比较，收拢开题主线"
@@ -40,10 +40,18 @@ sources:
   title: "蓝藻分割操作与判级参照设计"
 - resource: "/semantic/entities/projects/cyanobacteria/annotation/multiuser.md"
   title: "蓝藻标注工作台：多人协作"
-- resource: "/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md"
+- resource: "git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md"
   title: "LifeKernel Jarvis 个人助手演进"
 - resource: "/episodic/2026/11/13/cyanobacteria-workspace-20261113-22.md"
   title: "蓝藻标注工作台上线与分类复核历史（11月13—22日）"
+- resource: "conversation://codex/01a203e1-57ca-7fd0-bbd7-2fffd59b8307"
+  title: "2026-11-22 复盘准备：追查专家退化机制，明确开题表达层次 · preparation-conversation"
+- resource: "git://lifekernel/5615c63c102da4d19f2d900e39b672270ba9a148/wiki/"
+  title: "2026-11-22 复盘准备：追查专家退化机制，明确开题表达层次 · notes-snapshot"
+- resource: "https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.StackingClassifier.html"
+  title: "使用交叉验证预测训练上层模型的通用做法"
+- resource: "https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.GroupKFold.html"
+  title: "按组隔离交叉验证的通用做法"
 ---
 
 # 2026-11-22 复盘准备：追查专家退化机制，明确开题表达层次
@@ -70,4 +78,4 @@ v1.1.2原图重训第25轮早停，最佳F1为第19轮88.6787%，同标签下旧
 
 延伸阅读　[蓝藻单次日期折外路由对照：A100 与 batch 24](/semantic/entities/projects/cyanobacteria/experiments/nima-date-oof-a10024.md) · [蓝藻分类 v1.1.2：NIMA 原图重训](/semantic/entities/projects/cyanobacteria/experiments/classification-v112-nima.md) · [Yard 对话与文件的 Markdown 渲染回归](/semantic/entities/projects/codex-yard/markdown-rendering.md) · [Codex Yard 11月交互与宿主修复](/semantic/entities/projects/codex-yard/interaction-fixes-2026-11.md)
 
-[《2026-11-22 复盘准备：追查专家退化机制，明确开题表达层次》的完整记录与原始材料](/archive/records/episodic/2026/11/22/days/review.md)
+[《2026-11-22 复盘准备：追查专家退化机制，明确开题表达层次》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/22/days/review.md)

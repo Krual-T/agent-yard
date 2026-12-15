@@ -2,13 +2,31 @@
 type: Research Record
 title: DARPA 原始数据重建审查：非 ERI 覆盖、可补资料与公开边界
 description: 绕开 ERI 专项加工后，716 个非 ERI 项目中仍有 501 个能关联到通用 PDF，足以从原始资料重建技术检索。项目专属附件、预算归属、合同关系和成果全文的缺口决定了哪些问题能答到什么程度。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/09/28/investigations/darpa/2026-09-28-raw-data-rebuild-audit.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/09/28/investigations/darpa/2026-09-28-raw-data-rebuild-audit.md
   title: DARPA 原始数据重建审查：非 ERI 覆盖、可补资料与公开边界（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-09-28-raw-data-rebuild-audit.md"
+  title: "DARPA 原始数据重建审查：非 ERI 覆盖、可补资料与公开边界 · original-research-record"
+- resource: "https://www.darpa.mil/research/programs/shine"
+  title: "SHINE 官网"
+- resource: "https://www.darpa.mil/sites/default/files/attachment/2026-08/shine-program-overview.pdf"
+  title: "20 页项目介绍"
+- resource: "https://www.darpa.mil/sites/default/files/attachment/2026-09/darpa-program-shine-faqs.pdf"
+  title: "9 页 FAQ"
+- resource: "https://www.darpa.mil/research/programs/smart-rbc"
+  title: "官网"
+- resource: "https://www.darpa.mil/sites/default/files/attachment/2025-11/darpa-program-smart-rbc-faq.pdf"
+  title: "DARPA 原始数据重建审查：非 ERI 覆盖、可补资料与公开边界 · FAQ"
+- resource: "https://www.darpa.mil/sites/default/files/attachment/2025-10/smart-rbc-program-overview.pdf"
+  title: "项目介绍"
+- resource: "https://www.darpa.mil/research/programs/intrinsic-market-resilience-imr"
+  title: "IMR 官网"
+- resource: "https://open.gsa.gov/api/get-opportunities-public-api/"
+  title: "Get Opportunities API 文档"
 ---
 
 # DARPA 原始数据重建审查：非 ERI 覆盖、可补资料与公开边界
@@ -33,4 +51,4 @@ sources:
 
 延伸阅读　[DARPA 对标镜鉴：实体、标识与检索建模审阅](/episodic/2026/09/28/investigations/darpa/2026-09-28-entity-and-retrieval-review.md) · [DARPA 对标镜鉴：现有数据能否支撑关联检索](/episodic/2026/09/28/investigations/darpa/2026-09-28-data-readiness-audit.md)
 
-[《DARPA 原始数据重建审查：非 ERI 覆盖、可补资料与公开边界》的完整记录与原始材料](/archive/records/episodic/2026/09/28/investigations/darpa/2026-09-28-raw-data-rebuild-audit.md)
+[《DARPA 原始数据重建审查：非 ERI 覆盖、可补资料与公开边界》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/09/28/investigations/darpa/2026-09-28-raw-data-rebuild-audit.md)

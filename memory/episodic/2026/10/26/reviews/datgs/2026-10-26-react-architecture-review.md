@@ -8,13 +8,31 @@ tags:
 - react
 - architecture
 - review
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/26/reviews/datgs/2026-10-26-react-architecture-review.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/26/reviews/datgs/2026-10-26-react-architecture-review.md
   title: DATGS 前端 React 最佳实践审阅（重写前全文）
+- resource: "git://datgs-frontend/b8c97f35fc977e257de057d5cff84df4f7ad5b06"
+  title: "审阅时核实的远端 develop 提交"
+- resource: "https://react.dev/learn/thinking-in-react"
+  title: "React 官方组件职责与最小状态原则"
+- resource: "https://react.dev/learn/choosing-the-state-structure"
+  title: "React 官方状态组织原则"
+- resource: "https://react.dev/learn/reusing-logic-with-custom-hooks"
+  title: "React 官方自定义 Hook 与逻辑复用"
+- resource: "https://react.dev/reference/rules/rules-of-hooks"
+  title: "React 官方 Hooks 调用规则"
+- resource: "https://react.dev/reference/react/useContext"
+  title: "React 官方 Context 更新与订阅传播语义"
+- resource: "https://react.dev/reference/react/useEffect"
+  title: "React 官方 Effect 依赖与清理约定"
+- resource: "https://tanstack.com/query/latest/docs/eslint/stable-query-client"
+  title: "TanStack Query 官方 QueryClient 生命周期约定"
+- resource: "https://nextjs.org/docs/pages/guides/lazy-loading"
+  title: "Next.js Pages Router 按需加载说明"
 ---
 
 # DATGS 前端 React 最佳实践审阅
@@ -39,4 +57,4 @@ sources:
 
 延伸阅读　[DATGS 前端架构、版本组织与 DARPA 复用边界](/semantic/entities/projects/datgs/frontend-architecture-and-variants.md)
 
-[《DATGS 前端 React 最佳实践审阅》的完整记录与原始材料](/archive/records/episodic/2026/10/26/reviews/datgs/2026-10-26-react-architecture-review.md)
+[《DATGS 前端 React 最佳实践审阅》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/26/reviews/datgs/2026-10-26-react-architecture-review.md)

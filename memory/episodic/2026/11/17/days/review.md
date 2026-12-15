@@ -5,12 +5,12 @@ description: 少坤给出了蓝藻整图判级的两张典型参照，局部重�
 tags:
 - daily-review
 - personal-reflection
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/17/days/review.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/17/days/review.md
   title: 2026-11-17 复盘准备：用样例校准分级，沿实际操作检查交付（重写前全文）
 - resource: "/episodic/2026/11/16/days/review.md"
   title: "2026-11-16 复盘准备：图片难定级后的探索与交付核对"
@@ -38,6 +38,12 @@ sources:
   title: "Yard 左侧对话列表启动耗时"
 - resource: "/semantic/entities/projects/cyanobacteria/data/labels-and-versions.md"
   title: "蓝藻数据、标签与版本"
+- resource: "conversation://codex/01a1ea21-45de-7450-aae7-8252a43f0be7"
+  title: "2026-11-17 复盘准备：用样例校准分级，沿实际操作检查交付 · preparation-conversation"
+- resource: "git://lifekernel/9f5e09e690f6b02d3c90265e199b796d8520eb8c/wiki/research/codex/2026-11-17-deepseek-provider.md"
+  title: "2026-11-17 复盘准备：用样例校准分级，沿实际操作检查交付 · deepseek-research-at-window-end"
+- resource: "git://lifekernel/9f5e09e690f6b02d3c90265e199b796d8520eb8c/wiki/"
+  title: "2026-11-17 复盘准备：用样例校准分级，沿实际操作检查交付 · notes-at-window-end"
 ---
 
 # 2026-11-17 复盘准备：用样例校准分级，沿实际操作检查交付
@@ -64,4 +70,4 @@ Pad6校园网旧任务自11月7日起卡住，改为独立KernelSU服务后，�
 
 延伸阅读　[DATGS develop 与 WeKnora v0.9 的 Wiki 生命周期审阅](/episodic/2026/11/17/reviews/datgs/2026-11-17-wiki-v090-review.md) · [DATGS 后端 PR1098：Wiki 内核对齐意图复审](/episodic/2026/11/16/reviews/ai4ss/2026-11-16-weknora-wiki-comparison/pr1098-review.md) · [Pad 6 校园网自动登录迁移](/semantic/entities/infrastructure/pad6-hhu-autologin.md) · [Codex Yard 11月交互与宿主修复](/semantic/entities/projects/codex-yard/interaction-fixes-2026-11.md)
 
-[《2026-11-17 复盘准备：用样例校准分级，沿实际操作检查交付》的完整记录与原始材料](/archive/records/episodic/2026/11/17/days/review.md)
+[《2026-11-17 复盘准备：用样例校准分级，沿实际操作检查交付》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/17/days/review.md)

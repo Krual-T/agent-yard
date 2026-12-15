@@ -2,13 +2,21 @@
 type: Research Record
 title: V1 ResNet-18 路由试运行
 description: 少坤选择用冻结的 ResNet-18 加小型分类头试跑蓝藻三专家路由。六日期开发前景 IoU 为75.11%，每个日期都低于混合模型，单图推理已能从 RGB 选择并只执行一位专家。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/06/experiments/cyanobacteria/segmentation/ROUTER_RESNET18_20261006.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/06/experiments/cyanobacteria/segmentation/ROUTER_RESNET18_20261006.md
   title: V1 ResNet-18 路由试运行（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/cyanobacteria-scene-augmentation/ROUTER_RESNET18_20261006.md"
+  title: "V1 ResNet-18 路由试运行 · original-research-record"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/train_rgb_router.py?versionId=3b0e63b3-5a7d-4133-aa08-4826108c7455"
+  title: "V1 ResNet-18 路由试运行 · train_rgb_router.py"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-router-20261006/report.md?versionId=a63745a7-f319-4df3-bb6c-2aec146b3a4d"
+  title: "评估报告"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-router-20261006/summary.json?versionId=5260a0af-b76b-40c8-b919-478f0269cf82"
+  title: "逐日期与训练历史"
 ---
 
 # V1 ResNet-18 路由试运行
@@ -27,4 +35,4 @@ sources:
 
 `router.pt` 单图试跑选中暗光专家，裁剪和混淆计数与原评测脚本 batch 1 一致。历史 batch 2 混合精度结果有少量边缘像素差异，开发成绩统一沿用原矩阵。本轮先暴露了这套冻结特征加软监督的不足，骨干、监督和日期变化各自的影响还需分开查。
 
-[《V1 ResNet-18 路由试运行》的完整记录与原始材料](/archive/records/episodic/2026/10/06/experiments/cyanobacteria/segmentation/ROUTER_RESNET18_20261006.md)
+[《V1 ResNet-18 路由试运行》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/06/experiments/cyanobacteria/segmentation/ROUTER_RESNET18_20261006.md)

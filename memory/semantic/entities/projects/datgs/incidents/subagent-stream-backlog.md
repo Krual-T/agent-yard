@@ -14,8 +14,56 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/incidents/subagent-stream-backlog.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/incidents/subagent-stream-backlog.md
   title: AI4SS、箴研子智能体流式积压与三种 Harness 的处理方式（重写前全文）
+- resource: "https://github.com/badlogic/pi-mono/tree/7f3e4fa79fa9bfd1432c0b98b0d6d87e2330c4b9"
+  title: "AI4SS、箴研子智能体流式积压与三种 Harness 的处理方式"
+- resource: "https://github.com/deepseek-ai/deepseek-harness/tree/da0d9842537f4ce472691d53ad9467eaa5a0b0a8"
+  title: "AI4SS、箴研子智能体流式积压与三种 Harness 的处理方式"
+- resource: "https://github.com/openai/codex/tree/0f2f1d2c848b00d98373915bbeed986f4df56438"
+  title: "AI4SS、箴研子智能体流式积压与三种 Harness 的处理方式"
+- resource: "https://github.com/badlogic/pi-mono/blob/7f3e4fa79fa9bfd1432c0b98b0d6d87e2330c4b9/packages/coding-agent/examples/extensions/subagent/index.ts#L386-L476"
+  title: "启动参数和父端过滤"
+- resource: "https://github.com/badlogic/pi-mono/blob/7f3e4fa79fa9bfd1432c0b98b0d6d87e2330c4b9/packages/coding-agent/examples/extensions/subagent/index.ts#L498-L537"
+  title: "管道收尾"
+- resource: "https://github.com/badlogic/pi-mono/blob/7f3e4fa79fa9bfd1432c0b98b0d6d87e2330c4b9/packages/coding-agent/examples/extensions/subagent/index.ts#L797-L834"
+  title: "并行 join"
+- resource: "https://github.com/badlogic/pi-mono/blob/7f3e4fa79fa9bfd1432c0b98b0d6d87e2330c4b9/packages/coding-agent/src/modes/print-mode.ts#L80-L95"
+  title: "子进程逐条输出与背压"
+- resource: "https://github.com/badlogic/pi-mono/blob/7f3e4fa79fa9bfd1432c0b98b0d6d87e2330c4b9/packages/coding-agent/src/core/agent-session.ts#L1232-L1256"
+  title: "标准会话的 message_end 持久化"
+- resource: "https://github.com/badlogic/pi-mono/blob/7f3e4fa79fa9bfd1432c0b98b0d6d87e2330c4b9/apps/p2/plugins/subagents/tools.ts#L147-L213"
+  title: "按 submission 结算后给父发消息"
+- resource: "https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/packages/core/agent-loop/src/agent.ts#L461-L565"
+  title: "模型流和消息落库"
+- resource: "https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/packages/llm/llm/src/assistant-stream.ts#L98-L126"
+  title: "紧凑编码"
+- resource: "https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/packages/session/session-persistence-jsonl/src/storage.ts#L271-L318"
+  title: "默认 JSONL 批写"
+- resource: "https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/packages/subagent/tool-subagent/src/index.ts#L350-L358"
+  title: "spawn 回执"
+- resource: "https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/packages/subagent/subagent/src/manager.ts#L1173-L1358"
+  title: "终结与父通知"
+- resource: "https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/packages/api/session-controller/src/web/controller.ts#L32-L76"
+  title: "Web 按会话订阅"
+- resource: "https://github.com/deepseek-ai/deepseek-harness/blob/da0d9842537f4ce472691d53ad9467eaa5a0b0a8/packages/api/session-controller/src/history/listener.ts#L229-L275"
+  title: "连接队列"
+- resource: "https://github.com/openai/codex/blob/0f2f1d2c848b00d98373915bbeed986f4df56438/codex-rs/core/src/agent/control/spawn.rs#L945-L956"
+  title: "独立子线程"
+- resource: "https://github.com/openai/codex/blob/0f2f1d2c848b00d98373915bbeed986f4df56438/codex-rs/rollout/src/policy.rs#L234-L243"
+  title: "持久策略排除 delta"
+- resource: "https://github.com/openai/codex/blob/0f2f1d2c848b00d98373915bbeed986f4df56438/codex-rs/thread-store/src/local/live_writer.rs#L538-L554"
+  title: "每线程过滤与入队"
+- resource: "https://github.com/openai/codex/blob/0f2f1d2c848b00d98373915bbeed986f4df56438/codex-rs/rollout/src/recorder.rs#L1008-L1016"
+  title: "256 项后台写队列"
+- resource: "https://github.com/openai/codex/blob/0f2f1d2c848b00d98373915bbeed986f4df56438/codex-rs/app-server/src/bespoke_event_handling.rs#L1007-L1018"
+  title: "客户端实时通知"
+- resource: "https://github.com/openai/codex/blob/0f2f1d2c848b00d98373915bbeed986f4df56438/codex-rs/core/src/session/mod.rs#L832-L833"
+  title: "独立事件队列"
+- resource: "https://github.com/openai/codex/blob/0f2f1d2c848b00d98373915bbeed986f4df56438/codex-rs/core/src/tools/handlers/multi_agents_v2/wait.rs#L51-L105"
+  title: "等待"
+- resource: "https://github.com/openai/codex/blob/0f2f1d2c848b00d98373915bbeed986f4df56438/codex-rs/core/src/agent/control/completion.rs#L95-L130"
+  title: "父通知的版本区分"
 ---
 
 # AI4SS、箴研子智能体流式积压与三种 Harness 的处理方式
@@ -38,4 +86,4 @@ Pi 示例等子进程退出后汇总，DeepSeek Harness 用子会话完成通知
 
 先分段量出模型结束、发布、终态提交到父模型重启的耗时，再试按 run 缓存文本，核对跨 Cell 顺序、取消和版本切换。若必须保持全局顺序，可在有界批次内复用根锁并顺序追加。用交错流、慢客户端、重连及 Redis 恢复对照事务数、队列峰值、父任务等待的 p50/p95 和最终正文。此次尚未做业务压测或部署修复。
 
-[《AI4SS、箴研子智能体流式积压与三种 Harness 的处理方式》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/incidents/subagent-stream-backlog.md)
+[《AI4SS、箴研子智能体流式积压与三种 Harness 的处理方式》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/incidents/subagent-stream-backlog.md)

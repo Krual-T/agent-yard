@@ -13,8 +13,12 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/pishu-academic-search-design.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/pishu-academic-search-design.md
   title: DATGS 皮书学术检索与统一搜索账本设计（重写前全文）
+- resource: "conversation://lifekernel/2026-09-08-pishu-academic-search-design"
+  title: "DATGS 皮书学术检索与统一搜索账本设计 · pishu-academic-search-design-conversation"
+- resource: "ssh://fayu-dev-tsk/home/tsk/projects/datgs-backend?ref=develop@3549a41dca25f2534272f905ef86c9952d4e9cd7"
+  title: "DATGS 皮书学术检索与统一搜索账本设计 · datgs-backend-design-baseline"
 ---
 
 # DATGS 皮书学术检索与统一搜索账本设计
@@ -35,4 +39,4 @@ sources:
 
 `evidence-research` 只交付《证据综合报告.md》或 `evidence_synthesis_report.md`，合并结论、交叉校验、分析和图表建议。搜索来源直接引用，用户文件标明路径与位置。实施顺序先建账本和引用补全，再移除旧引用池、`SRC-*` 和 `workspace/materials/` 专用规则，保留历史文件。
 
-[《DATGS 皮书学术检索与统一搜索账本设计》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/pishu-academic-search-design.md)
+[《DATGS 皮书学术检索与统一搜索账本设计》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/pishu-academic-search-design.md)

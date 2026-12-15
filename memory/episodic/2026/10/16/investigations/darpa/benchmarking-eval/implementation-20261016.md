@@ -2,13 +2,17 @@
 type: Research Record
 title: Benchmarking 评测系统实施记录
 description: DARPA 首版评测系统把题集管理、外部 Agent 主持、真实会话收卷和独立复评分开，五张表迁移后原有数据完整保留。首轮管理系统内的 S01 开发试跑完成收卷，路线建议完整，事实待核，引用质量为 0。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/16/investigations/darpa/benchmarking-eval/implementation-20261016.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/16/investigations/darpa/benchmarking-eval/implementation-20261016.md
   title: Benchmarking 评测系统实施记录（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/benchmarking-eval/implementation-20261016.md"
+  title: "Benchmarking 评测系统实施记录 · original-research-record"
+- resource: "http://100.92.227.64:15016/agent/evaluation"
+  title: "Agent 评测"
 ---
 
 # Benchmarking 评测系统实施记录
@@ -27,4 +31,4 @@ sources:
 
 延伸阅读　[Benchmarking 正式题集发布与验收](/episodic/2026/10/16/investigations/darpa/benchmarking-eval/release-20261016.md) · [S01 真实会话开发试评](/episodic/2026/10/16/investigations/darpa/benchmarking-eval/s01/run-report-20261016.md)
 
-[《Benchmarking 评测系统实施记录》的完整记录与原始材料](/archive/records/episodic/2026/10/16/investigations/darpa/benchmarking-eval/implementation-20261016.md)
+[《Benchmarking 评测系统实施记录》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/16/investigations/darpa/benchmarking-eval/implementation-20261016.md)

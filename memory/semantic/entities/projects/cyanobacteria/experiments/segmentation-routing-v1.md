@@ -7,12 +7,14 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/cyanobacteria/experiments/segmentation-routing-v1.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/experiments/segmentation-routing-v1.md
   title: 蓝藻二值分割 V1：路由目标与泛化结论（重写前全文）
 - resource: "/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_UTILITY_20261007.md"
   title: "路由像素收益监督对照"
 - resource: "/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_FAILURE_ANALYSIS_20261007.md"
   title: "路由失败分析：监督目标、场景捷径与专家能力边界"
+- resource: "git://lifekernel/263ccb9/wiki/projects/hhu-masters-research-planning.md"
+  title: "蓝藻二值分割 V1：路由目标与泛化结论"
 ---
 
 # 蓝藻二值分割 V1：路由目标与泛化结论
@@ -37,6 +39,6 @@ V1 路由要从三个冻结专家中为每张 RGB 图选一个，pooled 单独�
 
 延伸阅读　[官方 SigLIP 初始化的课程与代价对照](/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_COST_CURRICULUM_RUN_20261007.md) · [前景IoU并列时使用背景IoU的最小对照](/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_TIES_20261007.md) · [SigLIP路由解冻对照](/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_DIAGNOSTIC_TRAINING_20261007.md) · [蓝藻水华视觉识别项目总览](/semantic/entities/projects/cyanobacteria-water-bloom-vision.md)
 
-[《蓝藻二值分割 V1：路由目标与泛化结论》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/experiments/segmentation-routing-v1.md)
+[《蓝藻二值分割 V1：路由目标与泛化结论》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/experiments/segmentation-routing-v1.md)
 
 [怎样判断下一轮该改专家还是改路由](/semantic/methods/expert-routing-evaluation.md)

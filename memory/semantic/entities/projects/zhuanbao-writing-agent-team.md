@@ -13,8 +13,38 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/zhuanbao-writing-agent-team.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/zhuanbao-writing-agent-team.md
   title: 专报系列撰写智能体 Team（重写前全文）
+- resource: "conversation://codex/01a1d2dd-873e-7402-9c00-87edceb524a2"
+  title: "本人认为四个专报类别划分可能有问题，要求参照周湘智论文重新划分"
+- resource: "conversation://codex/01a1cea3-cab1-7d33-a91a-0ec1e87dc55b"
+  title: "本人逐项更正四体裁描述，并要求更新Write对应描述及调研专报分类规范"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1073"
+  title: "四条产品描述更新，来源提交4a14f93d，目标develop，已提PR待合并"
+- resource: "conversation://codex/01a1c499-93cd-7290-973a-29e385dff364"
+  title: "专报系列撰写智能体 Team · prompt-extraction-20261110"
+- resource: "conversation://codex/01a1c4aa-c569-7930-b295-4388a1668aed"
+  title: "原始YAML与12份旧prompt复核，区分四类专属模板适配和通用节点复用，迁移建议待本人审阅"
+- resource: "ssh://fayu-dev-tsk/home/tsk/projects/datgs/.dev/zhuanbao-redeploy-20261111/verified-result.json"
+  title: "开发机部署版本、正式构建、页面和API代理检查，Celery关闭状态"
+- resource: "git://datgs-frontend/bc3f43f08e2a1a635cefefd91d137e71a21aa752"
+  title: "四体裁类型、默认值及创建和恢复的组件行为回归"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1411"
+  title: "智能撰写支持四个专报体裁，已合入develop"
+- resource: "git://datgs-frontend/60a8d1b746fed49a331e7550ae90628c2d6fc710"
+  title: "前端PR1411的普通合并提交，已核实远端develop包含来源"
+- resource: "git://datgs-backend/537b623c1e887a231bd15702c3fb80a8f4de0a3a"
+  title: "实施前的四体裁无专业Skill接入方案与完整角色Prompt路径、回退规则"
+- resource: "git://datgs-backend/dc8ae4605dfcc7d80f62dd09a51b758eb0e6d685"
+  title: "四体裁注册、十二份专业Prompt、现有Team装配与确定性回归"
+- resource: "git://datgs-backend/4f8b3c8be7373c6f0c40b188a737bcd09472f8e4"
+  title: "同步develop后的最终来源与验收记录，比较分析语义仍未通过"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1045"
+  title: "新增四个专报体裁的完整撰写Team，已合入develop"
+- resource: "git://datgs-backend/e4cc02370f929b875b21ecde308b3576c8b381fa"
+  title: "后端PR1045的普通合并提交，已核实远端develop包含来源"
+- resource: "git://datgs-backend/0bfbadee97df108ae7307ad0cda6f0177d188328"
+  title: "开发机当前写作角色定义、皮书专属prompt及阶段策略的只读核查"
 ---
 
 # 专报系列撰写智能体 Team
@@ -43,4 +73,4 @@ sources:
 
 延伸阅读　[专报分类、皮书差异与写作资料调研](/semantic/concepts/writing/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md) · [六类专报的写作要求与维度路由](/semantic/concepts/writing/%E5%85%AD%E7%B1%BB%E4%B8%93%E6%8A%A5%E5%86%99%E4%BD%9C%E4%B8%8E%E7%BB%B4%E5%BA%A6%E8%B7%AF%E7%94%B1.md) · [DATGS 开发分支与交付约定](/semantic/entities/projects/datgs/development-workflow.md)
 
-[《专报系列撰写智能体 Team》的完整记录和引用](/archive/records/semantic/entities/projects/zhuanbao-writing-agent-team.md)
+[《专报系列撰写智能体 Team》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/zhuanbao-writing-agent-team.md)

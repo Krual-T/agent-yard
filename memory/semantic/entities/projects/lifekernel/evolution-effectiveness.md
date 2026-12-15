@@ -7,13 +7,27 @@ tags:
 - skill
 - evolution
 - evaluation
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/lifekernel/evolution-effectiveness.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/evolution-effectiveness.md
   title: LifeKernel 演进 Skill 效果评估与退役（重写前全文）
+- resource: "conversation://codex/01a0369a-9458-7321-913b-178dd8056583"
+  title: "LifeKernel 演进 Skill 效果评估与退役 · original-intent"
+- resource: "conversation://codex/01a14fca-0e9c-78d0-8a5e-2d54e61cb50e"
+  title: "LifeKernel 演进 Skill 效果评估与退役 · assessment-request"
+- resource: "s3://lifekernel/data/wiki/lifekernel-evolution/evolve-skill-assessment-20261019/aggregates.json?versionId=f0dabdde-17c3-47a7-b445-839c42f69680"
+  title: "LifeKernel 演进 Skill 效果评估与退役 · audit-aggregates"
+- resource: "conversation://codex/01a152cf-812f-7530-a02c-e6d77ce2e485"
+  title: "LifeKernel 演进 Skill 效果评估与退役 · evidence-cleanup-request"
+- resource: "s3://lifekernel/data/wiki/lifekernel-evolution/evolve-skill-assessment-20261019/audit.py?versionId=86e43cd6-50fb-452f-9aa4-bda128a5d50e"
+  title: "审计脚本"
+- resource: "s3://lifekernel/data/wiki/lifekernel-evolution/defensive-writing-history/metrics.json?versionId=89279ad9-96d4-4a0c-bbd3-6d686bb8543b"
+  title: "08-01—08-25 写作基线"
+- resource: "s3://lifekernel/data/wiki/lifekernel-evolution/defensive-writing-2d-2026-08-26-27-final/metrics.json?versionId=0ba76155-97b5-4e27-b3c0-8cda8c9764db"
+  title: "08-26—08-27 最终答复统计"
 ---
 
 # LifeKernel 演进 Skill 效果评估与退役
@@ -28,6 +42,6 @@ sources:
 
 我起初建议补全流程。少坤说“没感受到有什么作用”，结合长期缺失的复测，我改判继续维护的收益不足。Skill、自动建项、续算、旧项目和快照均已撤下，已发布的功能与规则由各模块继续维护。更有用的检验是回到同类真实任务，按实际发生的机会观察问题是否重现。
 
-延伸阅读　[LifeKernel](/semantic/entities/projects/lifekernel.md) · [LifeKernel Jarvis 个人助手演进](/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md) · [LifeKernel 对象存储与知识归档](/semantic/entities/projects/lifekernel/evidence-storage.md)
+延伸阅读　[LifeKernel](/semantic/entities/projects/lifekernel.md) · [LifeKernel Jarvis 个人助手演进](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md) · [LifeKernel 对象存储与知识归档](/semantic/entities/projects/lifekernel/evidence-storage.md)
 
-[《LifeKernel 演进 Skill 效果评估与退役》的完整记录和引用](/archive/records/semantic/entities/projects/lifekernel/evolution-effectiveness.md)
+[《LifeKernel 演进 Skill 效果评估与退役》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/evolution-effectiveness.md)

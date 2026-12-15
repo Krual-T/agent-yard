@@ -12,8 +12,22 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/cyanobacteria/annotation/multiuser.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/annotation/multiuser.md
   title: 蓝藻标注工作台：多人协作（重写前全文）
+- resource: "conversation://codex/01a20221-b5a4-70b3-a031-767fe52c46c0"
+  title: "本人要求管理员可以修改其他成员负责的标注，并授权更新网站"
+- resource: "conversation://codex/01a1f240-18d0-7e11-9ecc-5bad16b4fd24"
+  title: "本人要求查看成员任务视图、按模型预测和标注类别筛选，明确复选框与分区按钮共同选择，并授权发布"
+- resource: "conversation://codex/01a1ea38-a735-7063-b4d3-28871691bcb2"
+  title: "本人要求修复管理员个人任务入口，明确我的任务文案，并授权修改后部署"
+- resource: "conversation://codex/01a1e8bf-e80f-7213-a1c4-99cbb36d18a4"
+  title: "本人反馈多人标注UI和分配逻辑太细，查看简化布局后明确要求修改并部署"
+- resource: "https://www.sqlite.org/lang_transaction.html"
+  title: "SQLite事务"
+- resource: "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/If-Match"
+  title: "蓝藻标注工作台：多人协作 · MDN If-Match"
+- resource: "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html"
+  title: "蓝藻标注工作台：多人协作 · OWASP Authorization Cheat Sheet"
 ---
 
 # 蓝藻标注工作台：多人协作
@@ -40,4 +54,4 @@ sources:
 
 延伸阅读　[工作台的数据集、标注版本与恢复入口](/semantic/entities/projects/cyanobacteria/annotation/workspace.md) · [蓝藻五级分割编辑器开发与上线历史（11月14—21日）](/episodic/2026/11/14/cyanobacteria-segmentation-editor-20261114-21.md) · [185张五级分割的三组损失与日期留出验证](/episodic/2026/11/24/experiments/cyanobacteria-185-losses-validation.md) · [提问前判断记录](/semantic/methods/independent-judgment.md)
 
-[《蓝藻标注工作台：多人协作》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/annotation/multiuser.md)
+[《蓝藻标注工作台：多人协作》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/annotation/multiuser.md)

@@ -2,13 +2,45 @@
 type: Research Record
 title: DARPA 对标镜鉴：实体、标识与检索建模审阅
 description: DARPA 检索建模审阅建议分开管理业务对象、来源记录、资料版本和检索片段，复用现有关系库与知识库。项目和条目范围需要贯穿召回、上下文扩展与引用，完整列举、单点问答和预算统计分别处理。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/09/28/investigations/darpa/2026-09-28-entity-and-retrieval-review.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/09/28/investigations/darpa/2026-09-28-entity-and-retrieval-review.md
   title: DARPA 对标镜鉴：实体、标识与检索建模审阅（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-09-28-entity-and-retrieval-review.md"
+  title: "DARPA 对标镜鉴：实体、标识与检索建模审阅 · original-research-record"
+- resource: "https://lawftech.feishu.cn/wiki/KrtbwAq9liQmzPkfE3Dc6yuZn4e"
+  title: "数据全景"
+- resource: "https://lawftech.feishu.cn/wiki/DU16wSeOBios7CkV1ZlcZfUCn6e"
+  title: "场景与问题清单"
+- resource: "https://www.darpa.mil/about"
+  title: "DARPA 组织与资助方式"
+- resource: "https://www.darpa.mil/about/offices/contracts-management"
+  title: "CMO 的授予工具"
+- resource: "https://www.usaspending.gov/data/Federal-Spending-Guide.pdf"
+  title: "DARPA 对标镜鉴：实体、标识与检索建模审阅 · USAspending Federal Spending Guide"
+- resource: "https://www.gsa.gov/about-gsa/newsroom/news-releases/gsa-systems-switch-to-unique-entity-id-sam-on-april-4-2022-03162022"
+  title: "GSA 说明"
+- resource: "https://www.darpa.mil/research/opportunities/baa"
+  title: "官方 BAA 说明"
+- resource: "https://comptroller.war.gov/Portals/45/Documents/defbudget/FY2027/budget_justification/pdfs/03_RDT_and_E/RDTE_Vol1_DARPA_MasterJustificationBook_PB_2027.pdf"
+  title: "PB2027，PDF 第 149–150 页"
+- resource: "https://github.com/fedspendingtransparency/usaspending-website/wiki"
+  title: "USAspending 数据发布说明"
+- resource: "https://open.gsa.gov/api/acquisition-subaward-reporting-api/"
+  title: "DARPA 对标镜鉴：实体、标识与检索建模审阅 · GSA Subaward API"
+- resource: "https://open.gsa.gov/api/get-opportunities-public-api/"
+  title: "DARPA 对标镜鉴：实体、标识与检索建模审阅 · GSA Opportunities API"
+- resource: "https://sam.gov/fpds"
+  title: "SAM 官方迁移说明"
+- resource: "https://www.darpa.mil/research/programs/perrseus"
+  title: "Perrseus 项目页"
+- resource: "https://www.darpa.mil/sites/default/files/attachment/2026-09/faqs-darpa-program-perrseus.pdf"
+  title: "DARPA 对标镜鉴：实体、标识与检索建模审阅 · FAQ Version 10"
+- resource: "https://www.darpa.mil/sites/default/files/attachment/2026-08/perrseus-faqs.pdf"
+  title: "DARPA 对标镜鉴：实体、标识与检索建模审阅 · FAQ Version 5"
 ---
 
 # DARPA 对标镜鉴：实体、标识与检索建模审阅
@@ -31,4 +63,4 @@ sources:
 
 独立技术复核通过了逻辑模型与复用建议。运行库约束、代码改造、向量重建和端到端验收仍待完成。
 
-[《DARPA 对标镜鉴：实体、标识与检索建模审阅》的完整记录与原始材料](/archive/records/episodic/2026/09/28/investigations/darpa/2026-09-28-entity-and-retrieval-review.md)
+[《DARPA 对标镜鉴：实体、标识与检索建模审阅》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/09/28/investigations/darpa/2026-09-28-entity-and-retrieval-review.md)

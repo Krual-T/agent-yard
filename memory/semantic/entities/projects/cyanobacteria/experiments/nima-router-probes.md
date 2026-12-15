@@ -7,8 +7,18 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/cyanobacteria/experiments/nima-router-probes.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/experiments/nima-router-probes.md
   title: NIMA水华路由：期望遗憾、采样和软融合的配对实验（重写前全文）
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/nima-router-regret-diagnostic-20261122-7VXOxG/audit.json"
+  title: "NumPy独立重放18个选中头，核对正式评分，补充v1.1.3、反光专家独有正确和重度来源差异"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/nima-router-regret-diagnostic-20261122-7VXOxG/fusion.json"
+  title: "两个正式checkpoint的软融合、等权、场景内置乱与硬选择"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/nima-router-regret-diagnostic-20261122-7VXOxG/diagnostics.json"
+  title: "骨干合成场景线性探针、固定状态逐样本logit梯度与采样权重"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/nima-router-regret-diagnostic-20261122-7VXOxG/geometry.json"
+  title: "90个不同训练来源镜像与旋转后的冻结专家概率、排序与路由代价"
+- resource: "https://arxiv.org/abs/2502.14786"
+  title: "SigLIP 2原论文的预训练配方及迁移范围"
 ---
 
 # NIMA水华路由：期望遗憾、采样和软融合的配对实验
@@ -31,4 +41,4 @@ v1.1.1 的19,152个训练变体中，13,037个的专家分差小于0.01，506个
 
 延伸阅读　[NIMA水华路由：按退化场景直连专家](/semantic/entities/projects/cyanobacteria/experiments/nima-scene-direct.md) · [正式NIMA路由数据分割、权重、监督、专家分差与开发验证基线](/episodic/2026/11/22/experiments/cyanobacteria/classification/routing/nima-final-validation-audit.md)
 
-[《NIMA水华路由：期望遗憾、采样和软融合的配对实验》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/experiments/nima-router-probes.md)
+[《NIMA水华路由：期望遗憾、采样和软融合的配对实验》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/experiments/nima-router-probes.md)

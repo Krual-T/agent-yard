@@ -7,8 +7,20 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/2026-10-22-benchmarking-execution-failure.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/2026-10-22-benchmarking-execution-failure.md
   title: DARPA 对标会话执行失败：步数预算与检查点快照类型（重写前全文）
+- resource: "http://123.56.234.128:51888/simulator/blueteam/benchmarking?thread=91c1373f-4cae-4bd4-b257-9d6fde0e57df"
+  title: "DARPA 对标会话执行失败：步数预算与检查点快照类型 · user-session"
+- resource: "conversation://codex/01a161dc-4acf-77f1-b772-913d94f639ba"
+  title: "DARPA 对标会话执行失败：步数预算与检查点快照类型 · diagnosis-conversation"
+- resource: "https://docs.langchain.com/oss/python/langgraph/errors/GRAPH_RECURSION_LIMIT"
+  title: "DARPA 对标会话执行失败：步数预算与检查点快照类型 · graph-limit"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/47"
+  title: "后端 PR #47"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/27"
+  title: "前端 PR #27"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/48"
+  title: "后端 PR #48"
 ---
 
 # DARPA 对标会话执行失败：步数预算与检查点快照类型
@@ -31,4 +43,4 @@ sources:
 
 延伸阅读　[DARPA 并发 PR 范围整理与回退后重提](/episodic/2026/10/22/darpa-pr-scope.md) · [DARPA 测试机发布记录](/semantic/entities/projects/darpa/test-deployment-preflight.md)
 
-[《DARPA 对标会话执行失败：步数预算与检查点快照类型》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/2026-10-22-benchmarking-execution-failure.md)
+[《DARPA 对标会话执行失败：步数预算与检查点快照类型》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/2026-10-22-benchmarking-execution-failure.md)

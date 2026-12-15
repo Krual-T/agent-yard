@@ -2,15 +2,25 @@
 type: Research Record
 title: DARPA PR 功能与设计覆盖复核
 description: 少坤要求复核已发布的 DARPA PR 是否讲清功能与设计。两份正文的一级主题齐全，主要遗漏是知识任务操作，以及组件扩展、调研分工、评测主持和业务判分背后的规则。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/17/delivery/darpa/pr-20261017/published-description-audit.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/17/delivery/darpa/pr-20261017/published-description-audit.md
   title: DARPA PR 功能与设计覆盖复核（重写前全文）
 - resource: "/semantic/entities/projects/darpa/knowledge/import-status.md"
   title: "DARPA 交付材料导入与验收"
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/pr-20261017/published-description-audit.md"
+  title: "DARPA PR 功能与设计覆盖复核 · original-research-record"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/11"
+  title: "DARPA PR 功能与设计覆盖复核 · darpa_fullstack #11"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/32"
+  title: "DARPA PR 功能与设计覆盖复核 · darpa_backend #32"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/pr-20261017/fullstack.md?versionId=26262a79-66e3-4dc7-b0d6-bb13bee644a8"
+  title: "DARPA PR 功能与设计覆盖复核 · fullstack.md"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/pr-20261017/backend.md?versionId=bae0dc1c-5285-4a45-b998-cd16aa4bb8a2"
+  title: "DARPA PR 功能与设计覆盖复核 · backend.md"
 ---
 
 # DARPA PR 功能与设计覆盖复核
@@ -33,4 +43,4 @@ sources:
 
 延伸阅读　[DARPA Agent 评测与 Langfuse 平台](/semantic/entities/projects/darpa/agent/evaluation.md) · [DARPA 后台任务与 Taskiq 切换](/semantic/entities/projects/darpa/task-queue.md) · [DARPA 调研与写作协作](/semantic/entities/projects/darpa/agent/research-and-writing.md) · [DARPA 全域实体与字段来源](/semantic/entities/projects/darpa/entity-model.md)
 
-[《DARPA PR 功能与设计覆盖复核》的完整记录与原始材料](/archive/records/episodic/2026/10/17/delivery/darpa/pr-20261017/published-description-audit.md)
+[《DARPA PR 功能与设计覆盖复核》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/17/delivery/darpa/pr-20261017/published-description-audit.md)

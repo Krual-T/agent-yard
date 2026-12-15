@@ -2,13 +2,15 @@
 type: Research Record
 title: 主 Prompt 首轮删减记录
 description: 少坤要求逐模块删减 DARPA 主 Prompt，最终从 19,648 字符减到 1,142 字符，并将文件交付改为工作区相对路径。交付机制通过了实际容器和权限测试，模型对沟通规则的遵循仍有波动。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/13/experiments/system-prompts/darpa-harness-comparison/pruning-results.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/13/experiments/system-prompts/darpa-harness-comparison/pruning-results.md
   title: 主 Prompt 首轮删减记录（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/system-prompts/darpa-harness-comparison/pruning-results.md"
+  title: "主 Prompt 首轮删减记录 · original-research-record"
 ---
 
 # 主 Prompt 首轮删减记录
@@ -29,4 +31,4 @@ sources:
 
 前端提交 `a947f42`。后端主 Prompt 和 CHANGELOG 原有未提交修改，成果留在工作区。少坤提醒还有解析任务运行，这次没有重启、部署或推送，也未做浏览器视觉验收。
 
-[《主 Prompt 首轮删减记录》的完整记录与原始材料](/archive/records/episodic/2026/10/13/experiments/system-prompts/darpa-harness-comparison/pruning-results.md)
+[《主 Prompt 首轮删减记录》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/13/experiments/system-prompts/darpa-harness-comparison/pruning-results.md)

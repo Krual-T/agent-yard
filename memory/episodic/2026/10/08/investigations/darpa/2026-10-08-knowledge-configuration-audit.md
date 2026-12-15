@@ -2,13 +2,15 @@
 type: Research Record
 title: DARPA 知识库解析配置核查
 description: 对 DARPA 接入分支 `6ed7d37` 的核查发现，交付 CLI 与上传服务共用文档处理逻辑，但调度和重试不同。隔离实验还复现了父子分段预览失真、零重叠失效和部分解析器无法调用。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/08/investigations/darpa/2026-10-08-knowledge-configuration-audit.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/08/investigations/darpa/2026-10-08-knowledge-configuration-audit.md
   title: DARPA 知识库解析配置核查（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-10-08-knowledge-configuration-audit.md"
+  title: "DARPA 知识库解析配置核查 · original-research-record"
 ---
 
 # DARPA 知识库解析配置核查
@@ -29,4 +31,4 @@ sources:
 
 此次只做核查。正式英文正文、表格和长附件的切分质量仍需拿真实检索样例检验。
 
-[《DARPA 知识库解析配置核查》的完整记录与原始材料](/archive/records/episodic/2026/10/08/investigations/darpa/2026-10-08-knowledge-configuration-audit.md)
+[《DARPA 知识库解析配置核查》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/08/investigations/darpa/2026-10-08-knowledge-configuration-audit.md)

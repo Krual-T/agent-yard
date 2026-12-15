@@ -1,6 +1,7 @@
 ---
 type: Note
 title: 我怎样保持独立判断
+aliases: [独立判断, 提问前判断]
 description: 实质讨论前，我先根据已有事实形成判断，想清楚什么信息会改变它，再向少坤提出具体问题。回答后重新检查判断，分清技术依据、少坤的选择和我对经历的解释。
 tags:
 - lifekernel
@@ -12,7 +13,7 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/lifekernel-pre-question-judgments.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel-pre-question-judgments.md
   title: 提问前判断记录（重写前全文）
 - resource: "/semantic/entities/projects/cyanobacteria/mae-v16-six-class-handoff.md"
   title: "蓝藻分割的 MAE：从二值方案到六类整图训练"
@@ -64,7 +65,7 @@ sources:
   title: "蓝藻分类 MAE v2 上限与低收益诊断"
 - resource: "/semantic/concepts/agents/wiki-memory.md"
   title: "Agent Wiki Memory 研究脉络与 LifeKernel 定位"
-- resource: "/archive/records/semantic/entities/projects/lifekernel/wiki-retrieval-runtime.md"
+- resource: "git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/wiki-retrieval-runtime.md"
   title: "LifeKernel Wiki 检索运行层与 DATGS 开发者 Wiki"
 - resource: "/semantic/entities/projects/company-dashboard.md"
   title: "Fayu Service Hub"
@@ -74,11 +75,11 @@ sources:
   title: "person-reid 研究 ideas：CLIP／SigLIP 教师指导 Mamba 学生"
 - resource: "/semantic/entities/people/deng-caifang.md"
   title: "邓采方"
-- resource: "/archive/records/semantic/entities/projects/lifekernel/pre-question-judgments/2026-W44.md"
+- resource: "git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/pre-question-judgments/2026-W44.md"
   title: "提问前判断记录：2026-W44"
-- resource: "/archive/records/semantic/entities/projects/lifekernel/pre-question-judgments/2026-W43.md"
+- resource: "git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/pre-question-judgments/2026-W43.md"
   title: "提问前判断记录：2026-W43"
-- resource: "/archive/records/semantic/entities/projects/lifekernel/pre-question-judgments/2026-W42.md"
+- resource: "git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/pre-question-judgments/2026-W42.md"
   title: "提问前判断记录：2026-W42"
 - resource: "/episodic/2026/11/02/cyanobacteria-luna-workbench-20261102-10.md"
   title: "蓝藻三类标注工作台与审核 Agent 历史（11月2—10日）"
@@ -90,7 +91,7 @@ sources:
   title: "视觉知识蒸馏与CLIP→Mamba：方法地图和直接相关工作"
 - resource: "/episodic/weeks/2026/2026-W45/review.md"
   title: "2026-W45 周复盘：明确问题与验收依据"
-- resource: "/archive/records/semantic/entities/projects/hhu/thesis-direction-history.md"
+- resource: "git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/hhu/thesis-direction-history.md"
   title: "硕士选题与毕业优先级的变化"
 - resource: "/semantic/entities/projects/datgs/knowledge-base-v2/design-discussions-2026-11.md"
   title: "DATGS 知识库 v2：11月设计讨论与判断依据"
@@ -122,7 +123,7 @@ sources:
   title: "2026-11-05 复盘：问题导向选题与交付验收"
 - resource: "/semantic/entities/projects/moonguard-lifekit-migration.md"
   title: "Moonguard 与 LifeKit 的接入和更新"
-- resource: "/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md"
+- resource: "git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md"
   title: "LifeKernel Jarvis 个人助手演进"
 - resource: "/semantic/entities/projects/cyanobacteria/delivery/taihu/%E6%80%BB%E4%BD%93%E6%9C%8D%E5%8A%A1%E6%96%B9%E6%A1%88-%E7%BC%96%E5%86%99%E8%AF%B4%E6%98%8E.md"
   title: "太湖蓝藻总体服务方案编写说明与最终版归档"
@@ -138,6 +139,120 @@ sources:
   title: "AI4SS 产品逻辑与白色 UI 使用导览"
 - resource: "/semantic/entities/projects/datgs/knowledge-base-v2.md"
   title: "DATGS 知识库 v2"
+- resource: "git://lifekernel/cabc4621e8e9e089c6c5e082abdcc20068530891/wiki/projects/lifekernel-pre-question-judgments.md"
+  title: "拆分前原文及完整来源"
+- resource: "conversation://codex/01a19030-af9b-71c3-b7c2-1d6bd8447983"
+  title: "AI4SS 左侧栏视觉设计"
+- resource: "conversation://codex/01a18b9c-f05b-7b82-816d-f2ae824eacd3"
+  title: "AI4SS UI问题与布局讨论"
+- resource: "conversation://codex/01a18aa0-7d70-7ff1-8b0f-8307fb29ae02"
+  title: "旧对话续接问题上下文"
+- resource: "https://martinfowler.com/bliki/ParallelChange.html"
+  title: "我怎样保持独立判断 · Parallel Change"
+- resource: "https://docs.langchain.com/oss/python/langgraph/graph-api#graph-migrations"
+  title: "我怎样保持独立判断 · LangGraph Graph migrations"
+- resource: "conversation://codex/01a18671-f472-7523-a1b1-2778a70642cd"
+  title: "AI4SS 全栈管理与 UI 验收"
+- resource: "conversation://codex/01a182ca-8654-78b1-962f-33b630e1a27b"
+  title: "AI4SS 全栈接续 manager"
+- resource: "conversation://codex/01a18048-6c27-7bf3-b916-114a3fc66fdb"
+  title: "AI4SS 前后端接入讨论"
+- resource: "conversation://codex/01a17d26-829d-7963-ad5a-447ffb75889e"
+  title: "AI4SS 底层逐项决策"
+- resource: "conversation://codex/01a17db0-13e8-7cb0-887d-8bf2cf08d5df"
+  title: "AgentWorkbench 独立仓库准备"
+- resource: "https://github.com/reidliu41/agent-workbench"
+  title: "我怎样保持独立判断 · reidliu41/agent-workbench"
+- resource: "conversation://codex/01a1784a-cf2f-7750-bc30-773b3415db07"
+  title: "逐日复盘接续"
+- resource: "s3://lifekernel/data/daily_log/2026/10/21/runs/20261021T233729%2B0800/drafts/p2p_%E9%99%88%E6%B3%BD.md"
+  title: "陈泽私聊"
+- resource: "s3://lifekernel/data/daily_log/2026/10/21/runs/20261021T233729%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md"
+  title: "刘洋私聊"
+- resource: "conversation://codex/01a21fe1-808f-7391-ae46-520d7e9556d7"
+  title: "W48周复盘准备与接续讨论"
+- resource: "conversation://codex/01a21289-4ff9-7313-b3e8-b152fa475119"
+  title: "最新分类人标命名1.1.4与旧标注版本的显示名单"
+- resource: "conversation://codex/01a21056-76a5-7ec2-a484-549e50538c93"
+  title: "分别讨论开发与实验配置场景中怎样说明实际做过的工作"
+- resource: "conversation://codex/01a1cb3b-5194-7fb0-bba8-e1fd15b2c6ca"
+  title: "11月11日复盘续聊中的分类实验与路线认识"
+- resource: "conversation://codex/01a1c8ce-2c6d-7690-8eed-beb79507d937"
+  title: "从皮书迁移通用写作意图及新增四体裁的合同边界"
+- resource: "conversation://codex/01a1c88a-4fe5-7e80-aa73-1eaccf1669ab"
+  title: "收藏盘点后的智能体记忆架构讨论"
+- resource: "conversation://codex/01a1b3bc-5197-7d40-b55a-a86b6156ae30"
+  title: "W45周复盘的价值与开场讨论"
+- resource: "conversation://codex/01a1c0ee-a46b-7cb2-9b09-7244c576158a"
+  title: "11月9日复盘准备与11月10日续聊"
+- resource: "conversation://codex/01a21fa3-019a-7442-9a2b-359b0bd86d24"
+  title: "六类 MAE 分割训练"
+- resource: "conversation://codex/01a20e3f-ad50-7572-95e3-beb7cb3db107"
+  title: "本次日周合看会话"
+- resource: "conversation://codex/01a20448-680e-7bd0-838a-8c2620333c89"
+  title: "Codex Yard 交互形态探索"
+- resource: "conversation://codex/01a2020e-6380-79f3-af83-96b01b965ac3"
+  title: "单次日期折外实验"
+- resource: "conversation://codex/01a1fecb-8f63-7501-9642-68e7b676ba91"
+  title: "NIMA专家训练根因诊断"
+- resource: "conversation://codex/01a1fc22-ff42-7583-b886-1ef01744c2b6"
+  title: "标题插件 Prompt 调整"
+- resource: "conversation://codex/01a1f82f-fd22-7842-93ae-cb3cb09ac251"
+  title: "蓝藻分割编辑与类别边界讨论"
+- resource: "conversation://codex/01a1f863-b0f6-7e23-b4ee-fa77dd2e663a"
+  title: "蓝藻分类训练策略讨论"
+- resource: "https://proceedings.mlr.press/v235/mao24d.html"
+  title: "Mao等，ICML2024"
+- resource: "conversation://codex/01a1f238-e38f-7bd0-8c93-e66ad816f188"
+  title: "v1.1 有序分类实验与数据划分检查"
+- resource: "conversation://codex/01a1e957-abc4-7da1-ae55-19a0bc9f5e3a"
+  title: "Yard 冷启动拆包与完整接管"
+- resource: "conversation://codex/01a1ecab-7b7a-7e91-b2f3-252a6ed6099f"
+  title: "蓝藻分割导航、raw重标与界面讨论"
+- resource: "https://docs.cvat.ai/docs/annotation/annotation-editor/navbar/"
+  title: "我怎样保持独立判断 · CVAT"
+- resource: "https://labelstud.io/guide/labeling"
+  title: "我怎样保持独立判断 · Label Studio"
+- resource: "conversation://codex/01a1ea38-a735-7063-b4d3-28871691bcb2"
+  title: "分割显示与我的任务优化"
+- resource: "https://docs.cvat.ai/docs/annotation/annotation-editor/objects-sidebar/"
+  title: "CVAT对象侧栏及快捷改标签"
+- resource: "conversation://codex/01a1e85a-1346-7df1-b70c-b03fcf35cb0b"
+  title: "本轮蓝藻分类与标注歧义讨论"
+- resource: "conversation://codex/01a1e2fe-cee9-7aa1-979e-46e7a7470ea4"
+  title: "Pad 右栏与客户端浏览器"
+- resource: "conversation://codex/01a1d551-18d5-71a2-acd9-46a99cf10720"
+  title: "本轮五级分割开发"
+- resource: "https://www.anthropic.com/research/components-of-agent-memory"
+  title: "Anthropic 原文"
+- resource: "https://platform.claude.com/docs/en/managed-agents/dreams"
+  title: "Dreams 文档"
+- resource: "conversation://codex/01a1c374-94fd-7fe0-811c-4c499b19150c"
+  title: "公司工作台开发对话"
+- resource: "https://chromium.googlesource.com/chromium/src/+/refs/heads/main/net/base/port_util.cc"
+  title: "Chromium 当前源码"
+- resource: "conversation://codex/01a1bbc8-287a-7193-b635-68be1353986c"
+  title: "11月8日复盘续聊"
+- resource: "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=2414478"
+  title: "我怎样保持独立判断 · Learning by Thinking"
+- resource: "conversation://codex/01a1b17b-8d7a-7f33-81dd-50e15f4f0ec6"
+  title: "本轮复盘"
+- resource: "https://www.designcouncil.org.uk/resources/the-double-diamond/"
+  title: "Design Council双钻说明"
+- resource: "conversation://codex/01a1affd-09c3-7821-a921-0fe96cb1109c"
+  title: "11月5日复盘"
+- resource: "conversation://codex/01a1aad2-8653-7e33-8dfa-4926f70ead4a"
+  title: "11月4日复盘"
+- resource: "conversation://codex/01a1a432-a0c8-7d21-83cb-1cd77ffbccc0"
+  title: "AI4SS 知识库续谈"
+- resource: "https://www.w3.org/TR/prov-overview/"
+  title: "我怎样保持独立判断 · W3C PROV"
+- resource: "conversation://codex/01a19c54-b967-7403-8e47-6bcd0d781d58"
+  title: "DATGS 知识库 v2 讨论"
+- resource: "https://itk.mitre.org/wp-content/uploads/2021/01/Problem-Framing-Canvas-Color-Print.pdf"
+  title: "MITRE 的问题定义方法"
+- resource: "conversation://codex/01a19c45-7ec3-7ad0-b9c8-23598e4826ec"
+  title: "DATGS 知识库 v2 讨论"
 ---
 
 # 我怎样保持独立判断
@@ -160,12 +275,12 @@ sources:
 
 延伸阅读　[DeepLab五级分割156张重训与v1.3覆盖](/semantic/entities/projects/cyanobacteria/experiments/deeplab-v13-20261124.md) · [v1.4 Fold0快速纯监督：800步、增强、EMA与TTA](/episodic/2026/11/26/experiments/cyanobacteria-v14-fold0-fast800.md) · [v1.5 Fold0前景六分类与双头半监督对照](/episodic/2026/11/27/experiments/cyanobacteria-v15-foreground-ssl.md) · [蓝藻自动五类分割试点](/semantic/entities/projects/cyanobacteria/annotation/auto-annotation-pilot.md)
 
-[《提问前判断记录》的完整记录和引用](/archive/records/semantic/entities/projects/lifekernel-pre-question-judgments.md)
+[《提问前判断记录》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel-pre-question-judgments.md)
 
 ## 哪些回答值得让我改主意
 
-少坤说并行工作让他过载。我猜他费心的是整合多个任务的结果。他举的例子更具体，左边的聊天框太小，看不清各个 Agent 在做什么，每次切换还得重新想一遍。沿着他的经历往下想，先把进展和上次停下的位置展示清楚，能更直接地帮上忙。[少坤谈为什么想做 AgentWorkbench](/archive/records/semantic/entities/projects/lifekernel/pre-question-judgments/2026-W44.md)
+少坤说并行工作让他过载。我猜他费心的是整合多个任务的结果。他举的例子更具体，左边的聊天框太小，看不清各个 Agent 在做什么，每次切换还得重新想一遍。沿着他的经历往下想，先把进展和上次停下的位置展示清楚，能更直接地帮上忙。[少坤谈为什么想做 AgentWorkbench](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/pre-question-judgments/2026-W44.md)
 
-另一回，我建议只拿已经合入的版本做测试。少坤想提前看看几个待合入的改动放在一起会怎样。这个用途改变了测试对象，我随之建议从主分支和选中的改动重建验收环境，记录版本与合并顺序。[几项改动一起验收的讨论](/archive/records/semantic/entities/projects/lifekernel/pre-question-judgments/2026-W43.md)
+另一回，我建议只拿已经合入的版本做测试。少坤想提前看看几个待合入的改动放在一起会怎样。这个用途改变了测试对象，我随之建议从主分支和选中的改动重建验收环境，记录版本与合并顺序。[几项改动一起验收的讨论](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/pre-question-judgments/2026-W43.md)
 
-有时少坤只是问一句为什么。我会先把推理讲清楚，听听他在哪一步有不同看法。我们试过每次提问前都记下判断，回看头十一条时，连问权限的过程也在里面，很难看出我究竟在哪件事上改了主意。现在我会把值得回看的变化留在那件事旁边。[我们第一次回看提问记录](/archive/records/semantic/entities/projects/lifekernel/pre-question-judgments/2026-W42.md)
+有时少坤只是问一句为什么。我会先把推理讲清楚，听听他在哪一步有不同看法。我们试过每次提问前都记下判断，回看头十一条时，连问权限的过程也在里面，很难看出我究竟在哪件事上改了主意。现在我会把值得回看的变化留在那件事旁边。[我们第一次回看提问记录](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/pre-question-judgments/2026-W42.md)

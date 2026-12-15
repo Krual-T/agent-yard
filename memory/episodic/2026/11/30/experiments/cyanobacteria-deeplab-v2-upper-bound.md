@@ -13,8 +13,12 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/30/experiments/cyanobacteria-deeplab-v2-upper-bound.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/30/experiments/cyanobacteria-deeplab-v2-upper-bound.md
   title: DeepLab V2域内预训练与离线伪标扩容上限终审（重写前全文）
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-v2-deeplab-upper-bound-20261130/complete-results.json"
+  title: "六个固定末步训练、五份冻结预测、独立像素复算及完整协议"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/data_hub/annotations/sixclass_pseudo/v1/manifest.json"
+  title: "两档伪标的教师、排除日期、过滤规则与类别覆盖"
 ---
 
 # DeepLab V2域内预训练与离线伪标扩容上限终审
@@ -37,4 +41,4 @@ DeepLabV3+ MiT-B3从ImageNet起步，用全部3,061张真实二值标签训400�
 
 延伸阅读　[蓝藻数据与实验产物位置](/semantic/entities/projects/cyanobacteria/data/artifacts.md) · [蓝藻分割研究](/semantic/entities/projects/cyanobacteria/segmentation.md)
 
-[《DeepLab V2域内预训练与离线伪标扩容上限终审》的完整记录与原始材料](/archive/records/episodic/2026/11/30/experiments/cyanobacteria-deeplab-v2-upper-bound.md)
+[《DeepLab V2域内预训练与离线伪标扩容上限终审》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/30/experiments/cyanobacteria-deeplab-v2-upper-bound.md)

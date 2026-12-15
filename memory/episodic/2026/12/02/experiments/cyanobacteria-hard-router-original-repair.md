@@ -13,8 +13,20 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/12/02/experiments/cyanobacteria-hard-router-original-repair.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/12/02/experiments/cyanobacteria-hard-router-original-repair.md
   title: 补齐原图OOF的四域均衡Hard异构质量路由（重写前全文）
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-heterogeneous-hard-original-20261202/preflight.json"
+  title: "旧九模型与冻结输入、日期隔离及零分割训练约束"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-heterogeneous-hard-original-20261202/oof-summary.json"
+  title: "新增原图赢家、四域均衡与课程样本统计"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-heterogeneous-hard-original-20261202/code-validation.json"
+  title: "CPU回归364项通过及运行环境"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-heterogeneous-hard-original-20261202/complete-results.json"
+  title: "五个系统的全局成绩与430张选择结果"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-heterogeneous-hard-original-20261202/cpu-verification.json"
+  title: "25组全局成绩、430张选择及12个旧输入文件复核"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-heterogeneous-hard-original-20261202/source-handover.json"
+  title: "源码集成、既有19项工作保留与任务工作树回收"
 ---
 
 # 补齐原图OOF的四域均衡Hard异构质量路由
@@ -39,4 +51,4 @@ sources:
 
 延伸阅读　[DINO／Mask2Former／YOLO三折日期OOF质量路由](/episodic/2026/12/01/experiments/cyanobacteria-heterogeneous-oof-routing.md) · [蓝藻分割研究](/semantic/entities/projects/cyanobacteria/segmentation.md)
 
-[《补齐原图OOF的四域均衡Hard异构质量路由》的完整记录与原始材料](/archive/records/episodic/2026/12/02/experiments/cyanobacteria-hard-router-original-repair.md)
+[《补齐原图OOF的四域均衡Hard异构质量路由》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/12/02/experiments/cyanobacteria-hard-router-original-repair.md)

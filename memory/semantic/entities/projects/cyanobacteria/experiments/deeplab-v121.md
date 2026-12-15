@@ -13,8 +13,10 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/cyanobacteria/experiments/deeplab-v121.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/experiments/deeplab-v121.md
   title: DeepLab水面五级有序分割与v1.2.1（重写前全文）
+- resource: "conversation://codex/01a1f82f-fd22-7842-93ae-cb3cb09ac251"
+  title: "人工标注全量训练DeepLab并覆盖v1.2.1；11月21日明确模型预标只按污染等级归组，同级不相连区域也合为一组"
 ---
 
 # DeepLab水面五级有序分割与v1.2.1
@@ -37,4 +39,4 @@ v1.2.1 取 v1.2 已保存的88张人标，qirz 32张、孔星宇56张，覆盖10
 
 延伸阅读　[蓝藻自动五类分割试点](/semantic/entities/projects/cyanobacteria/annotation/auto-annotation-pilot.md) · [类别不平衡的蓝藻有序分割评价指标](/semantic/concepts/computer-vision/ordinal-segmentation-metrics.md)
 
-[《DeepLab水面五级有序分割与v1.2.1》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/experiments/deeplab-v121.md)
+[《DeepLab水面五级有序分割与v1.2.1》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/experiments/deeplab-v121.md)

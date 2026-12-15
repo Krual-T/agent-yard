@@ -15,10 +15,14 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/23/investigations/git-worktrees/2026-10-23-development-disk-audit.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/23/investigations/git-worktrees/2026-10-23-development-disk-audit.md
   title: Fayu 开发机磁盘占用与 DATGS 工作树回收（重写前全文）
 - resource: "/episodic/2026/10/23/investigations/git-worktrees/2026-10-23-worktree-inventory.md"
   title: "Worktree 回收盘点与开发规则执行链路"
+- resource: "conversation://codex/01a168ef-32c0-7e21-b240-e39a178c99db"
+  title: "Fayu 开发机磁盘占用与 DATGS 工作树回收 · empty-directory-cleanup-request"
+- resource: "conversation://codex/01a16375-6c58-7563-ac44-f7b5e501c994"
+  title: "Fayu 开发机磁盘占用与 DATGS 工作树回收 · request"
 ---
 
 # Fayu 开发机磁盘占用与 DATGS 工作树回收
@@ -35,4 +39,4 @@ Docker 的 564 个未引用卷合计只有约 95 MiB，共享依赖缓存和按�
 
 延伸阅读　[Codex 子智能体交互与 DARPA 异步改造调研](/semantic/concepts/agents/async-subagents.md) · [DARPA 并发等待重试与剩余失败诊断](/episodic/2026/10/13/investigations/darpa/2026-10-13-concurrency-retry-and-failure-diagnosis.md) · [范浩良 DARPA 交付包检查](/episodic/2026/10/10/investigations/darpa/2026-10-10-delivery-package-audit.md) · [DATGS 自动化测试与团队门禁治理](/semantic/entities/projects/datgs/test-governance.md)
 
-[《Fayu 开发机磁盘占用与 DATGS 工作树回收》的完整记录与原始材料](/archive/records/episodic/2026/10/23/investigations/git-worktrees/2026-10-23-development-disk-audit.md)
+[《Fayu 开发机磁盘占用与 DATGS 工作树回收》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/23/investigations/git-worktrees/2026-10-23-development-disk-audit.md)

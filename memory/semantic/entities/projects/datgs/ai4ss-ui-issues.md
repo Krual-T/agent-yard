@@ -8,19 +8,21 @@ tags:
 - ai4ss
 - frontend
 - ui
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/ai4ss-ui-issues.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/ai4ss-ui-issues.md
   title: AI4SS UI 问题入口（重写前全文）
 - resource: "/semantic/entities/projects/datgs/ai4ss/ui/navigation-refinements.md"
   title: "AI4SS 导航与面板细化"
 - resource: "/episodic/2026/10/31/ai4ss-acceptance-2026-10-31.md"
   title: "AI4SS 10月31日集成与续验记录"
-- resource: "/semantic/entities/projects/datgs/ai4ss/ui/visual-evidence.md"
+- resource: "/semantic/entities/projects/datgs/ai4ss/ui/workspace-layout.md"
   title: "AI4SS UI 截图依据"
+- resource: "git://lifekernel/cabc4621e8e9e089c6c5e082abdcc20068530891/wiki/projects/datgs/ai4ss-ui-issues.md"
+  title: "拆分前原文及完整来源"
 ---
 
 # AI4SS UI 问题入口
@@ -39,4 +41,4 @@ sources:
 
 延伸阅读　[AI4SS 工作区布局与首轮修订](/semantic/entities/projects/datgs/ai4ss/ui/workspace-layout.md) · [AI4SS 文件清理与预览问题](/semantic/entities/projects/datgs/ai4ss/ui/files-and-previews.md) · [AI4SS 前端页面与组件约定](/semantic/entities/projects/datgs/ai4ss-frontend-components.md) · [AI4SS 对话、搜索与运行问题](/semantic/entities/projects/datgs/ai4ss/ui/conversation-and-search.md)
 
-[《AI4SS UI 问题入口》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/ai4ss-ui-issues.md)
+[《AI4SS UI 问题入口》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/ai4ss-ui-issues.md)

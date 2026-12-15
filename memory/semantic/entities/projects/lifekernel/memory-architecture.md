@@ -5,12 +5,12 @@ description: Jarvis 用经历记住认识是怎样形成的，用主题页表达
 tags:
 - lifekernel
 - memory
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/lifekernel/memory-architecture.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/memory-architecture.md
   title: Mneme · Jarvis 的递归记忆系统（重写前全文）
 - resource: "/semantic/entities/projects/lifekernel/memory-refactor.md"
   title: "Mneme 记忆系统重构方案"
@@ -18,10 +18,12 @@ sources:
   title: "蓝藻业务平台协作启动会（2026-12-07）"
 - resource: "/semantic/entities/infrastructure/wsl-network-and-performance.md"
   title: "小新与星曜 WSL 网络和性能排查"
-- resource: "/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md"
+- resource: "git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md"
   title: "LifeKernel Jarvis 个人助手演进"
 - resource: "/semantic/entities/projects/lifekernel/evolution-effectiveness.md"
   title: "LifeKernel 演进 Skill 效果评估与退役"
+- resource: "conversation://codex/01a1affd-09c3-7821-a921-0fe96cb1109c"
+  title: "反馈会话"
 ---
 
 # Mneme · Jarvis 的递归记忆系统
@@ -48,4 +50,4 @@ sources:
 
 影响新决定的变化及时写进[近期记录](/semantic/recent.md)。周期复盘再看哪些已经解决，哪些仍需跟进，哪些旧看法可以淡出日常检索。保留原来为什么这样想的线索，少坤问起时就能还原改变的过程。
 
-[《Mneme · Jarvis 的递归记忆系统》的完整记录和引用](/archive/records/semantic/entities/projects/lifekernel/memory-architecture.md)
+[《Mneme · Jarvis 的递归记忆系统》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/memory-architecture.md)

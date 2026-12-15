@@ -2,13 +2,15 @@
 type: Research Record
 title: DARPA 摘要内容审核失败诊断（2026-10-13）
 description: DARPA 十份摘要失败文档的 929 个正文块都已完成索引。逐份用原模型和输入复测，九份明确遭输入审核拒绝，一份同名合同成功，历史审核触发原因仍不完整。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/13/investigations/darpa/2026-10-13-summary-inspection-diagnosis.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/13/investigations/darpa/2026-10-13-summary-inspection-diagnosis.md
   title: DARPA 摘要内容审核失败诊断（2026-10-13）（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-10-13-summary-inspection-diagnosis.md"
+  title: "DARPA 摘要内容审核失败诊断（2026-10-13） · original-research-record"
 ---
 
 # DARPA 摘要内容审核失败诊断（2026-10-13）
@@ -21,4 +23,4 @@ sources:
 
 历史错误只留了供应商代码和 request ID，缺少具体消息，成功复测的合同当初在哪个方向遭审核仍不清楚。供应商也未指出触发片段。排查后建议保留限长、脱敏的错误消息，在任务详情中分开展示正文、原文摘要和中文摘要的进度。此类 400 不宜持续自动重试，恢复时只补失败阶段。
 
-[《DARPA 摘要内容审核失败诊断（2026-10-13）》的完整记录与原始材料](/archive/records/episodic/2026/10/13/investigations/darpa/2026-10-13-summary-inspection-diagnosis.md)
+[《DARPA 摘要内容审核失败诊断（2026-10-13）》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/13/investigations/darpa/2026-10-13-summary-inspection-diagnosis.md)

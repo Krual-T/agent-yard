@@ -8,10 +8,12 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/cyanobacteria.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria.md
   title: 蓝藻水华（重写前全文）
 - resource: "/episodic/2026/12/15/projects.md"
   title: "跨项目开发位置核对"
+- resource: "git://lifekernel/561c4d7e19e91e0e7b94beba57e9fec86de18166/AGENTS.md"
+  title: "蓝藻水华"
 ---
 
 # 蓝藻水华
@@ -24,4 +26,4 @@ sources:
 
 两个仓库都在 [R740](/semantic/entities/devices/r740.md)，交付目标都是 main。开始修改前分别核对当前分支和未提交的改动。
 
-[《蓝藻水华》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria.md)
+[《蓝藻水华》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria.md)

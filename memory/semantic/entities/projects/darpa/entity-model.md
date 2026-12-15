@@ -7,10 +7,12 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/entity-model.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/entity-model.md
   title: DARPA 全域实体与字段来源（重写前全文）
 - resource: "/episodic/2026/09/28/investigations/darpa/2026-09-28-entity-and-retrieval-review.md"
   title: "DARPA 对标镜鉴：实体、标识与检索建模审阅"
+- resource: "git://lifekernel/263ccb9/wiki/projects/darpa-benchmark-retrieval-model.md"
+  title: "DARPA 全域实体与字段来源"
 ---
 
 # DARPA 全域实体与字段来源
@@ -33,4 +35,4 @@ SAM 与 USAspending 分数混用 0–1 和 0–100，按 90 一刀切会漏掉�
 
 延伸阅读　[DARPA 原始数据重建审查：非 ERI 覆盖、可补资料与公开边界](/episodic/2026/09/28/investigations/darpa/2026-09-28-raw-data-rebuild-audit.md) · [DARPA 对标镜鉴：现有数据能否支撑关联检索](/episodic/2026/09/28/investigations/darpa/2026-09-28-data-readiness-audit.md) · [DARPA 全域关系模型、表结构与字段来源](/semantic/entities/projects/darpa/2026-09-28-relational-model-and-field-dictionary.md) · [DARPA 对标镜鉴实体与检索建模](/semantic/entities/projects/darpa-benchmark-retrieval-model.md)
 
-[《DARPA 全域实体与字段来源》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/entity-model.md)
+[《DARPA 全域实体与字段来源》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/entity-model.md)

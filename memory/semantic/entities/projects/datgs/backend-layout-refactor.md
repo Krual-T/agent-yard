@@ -12,8 +12,24 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/backend-layout-refactor.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/backend-layout-refactor.md
   title: DATGS 后端目录重构与 develop 融合（重写前全文）
+- resource: "ssh://fayu-dev-tsk/home/tsk/projects/worktrees/datgs/backend-layout?ref=c4d682ebb6919f963d8d8d5cad04021669bb1d29"
+  title: "DATGS 后端融合工作树、Git 提交与测试日志"
+- resource: "ssh://fayu-dev-tsk/home/tsk/projects/worktrees/datgs/backend-layout?ref=e4ffa336f82910bd974a098dbd0ac6572cd7fd3a"
+  title: "审验 API 测试合同修订与门禁日志"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/916"
+  title: "后端目录重构 PR 916"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1285"
+  title: "前端后端代理覆盖 PR 1285"
+- resource: "git://datgs-backend/17ecc5e66716cd468dabeeea8f411d7410626dd5"
+  title: "后端重构 PR 916 合入 develop 后的版本"
+- resource: "git://darpa_backend/2c2317f8de51fdaba4fa0a47a47a90ed885dd4d6"
+  title: "2026-10-26 架构比较使用的 DARPA main"
+- resource: "conversation://codex/01a177ca-dc7d-7270-99cb-eb640b49fc6c"
+  title: "2026-10-26 要求收拢 DATGS 前后端目录，随后关闭预览服务并回收两个工作树"
+- resource: "http://182.92.185.42:5000/login"
+  title: "DATGS 登录页"
 ---
 
 # DATGS 后端目录重构与 develop 融合
@@ -40,4 +56,4 @@ sources:
 
 延伸阅读　[DARPA 近期改动迁移到 DATGS 的评估](/semantic/entities/projects/darpa/2026-10-22-datgs-migration/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md)
 
-[《DATGS 后端目录重构与 develop 融合》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/backend-layout-refactor.md)
+[《DATGS 后端目录重构与 develop 融合》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/backend-layout-refactor.md)

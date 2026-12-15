@@ -2,13 +2,19 @@
 type: Research Record
 title: 路线建议评分规则 v2
 description: 少坤确认的 `route-advice-v2.0` 先判断回答能否支持用户选择优先调研方向，再分别评事实质量与证据可核查性。条件化建议可以完成任务，确认误导核心推荐的事实错误必须判失败。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/benchmarking-eval/route-advice-metrics-draft-20261016.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/benchmarking-eval/route-advice-metrics-draft-20261016.md
   title: 路线建议评分规则 v2（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/benchmarking-eval/route-advice-metrics-draft-20261016.md"
+  title: "路线建议评分规则 v2 · original-research-record"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/s01/review-v2-20261016.json?versionId=fc7d9e2d-5b0c-426c-aca6-d33b413a9d02"
+  title: "S01 新版评审记录"
+- resource: "conversation://codex/01a1427e-484f-72d2-b1f5-8377ee18391e`。本页是新版评分含义与汇总方法的权威定义；数据保存和操作规则见"
+  title: "路线建议评分规则 v2"
 ---
 
 # 路线建议评分规则 v2
@@ -36,4 +42,4 @@ sources:
 
 延伸阅读　[DARPA Agent 评测与 Langfuse 平台](/semantic/entities/projects/darpa/agent/evaluation.md) · [Benchmarking 专项评测：数据、执行、判分与页面设计](/semantic/entities/projects/darpa/benchmarking-eval/system-design.md)
 
-[《路线建议评分规则 v2》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/benchmarking-eval/route-advice-metrics-draft-20261016.md)
+[《路线建议评分规则 v2》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/benchmarking-eval/route-advice-metrics-draft-20261016.md)

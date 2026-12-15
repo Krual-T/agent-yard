@@ -7,8 +7,12 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/24/maintenance/wiki-layout-ingest.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/24/maintenance/wiki-layout-ingest.md
   title: 2026年11月24日 Wiki 目录迁移与 ingest 验收（重写前全文）
+- resource: "git://lifekernel/32ac1ec8d92aa26c1920be5eda7b0c2e21ee7204/scripts/wiki-layout-20261124.json"
+  title: "2026年11月24日 Wiki 目录迁移与 ingest 验收 · file-map"
+- resource: "conversation://codex/01a20b4b-d578-7d71-a373-9554937ab924"
+  title: "2026年11月24日 Wiki 目录迁移与 ingest 验收 · owner-approval"
 ---
 
 # 2026年11月24日 Wiki 目录迁移与 ingest 验收
@@ -21,6 +25,6 @@ sources:
 
 当时约定周六整理新资料、主题和项目过程，每月1日依据结项事实归档项目专属内容，来源、主题与日记留在原处。这套安排属于旧Wiki时期，现行记忆由Mneme维护。
 
-延伸阅读　[LifeKernel Wiki 的 sources、topics、journal 与 ingest 流程](/archive/records/semantic/entities/projects/lifekernel/wiki-organization-ingest.md) · [Hinton 等（2015）：Distilling the Knowledge in a Neural Network](/semantic/entities/sources/papers/hinton-2015-distilling.md)
+延伸阅读　[LifeKernel Wiki 的 sources、topics、journal 与 ingest 流程](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/wiki-organization-ingest.md) · [Hinton 等（2015）：Distilling the Knowledge in a Neural Network](/semantic/entities/sources/papers/hinton-2015-distilling.md)
 
-[《2026年11月24日 Wiki 目录迁移与 ingest 验收》的完整记录与原始材料](/archive/records/episodic/2026/11/24/maintenance/wiki-layout-ingest.md)
+[《2026年11月24日 Wiki 目录迁移与 ingest 验收》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/24/maintenance/wiki-layout-ingest.md)

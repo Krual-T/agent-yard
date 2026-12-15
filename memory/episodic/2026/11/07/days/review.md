@@ -5,12 +5,12 @@ description: 少坤追问 Wiki 生成时每一步传递什么数据，发现我�
 tags:
 - daily-review
 - personal-reflection
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/07/days/review.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/07/days/review.md
   title: 2026-11-07 复盘准备：把解释、实现与实际运行对齐（重写前全文）
 - resource: "/episodic/2026/11/06/days/review.md"
   title: "2026-11-06 复盘：规范化目标、Skill协作与交付前提"
@@ -26,6 +26,10 @@ sources:
   title: "日常生活片段"
 - resource: "/semantic/methods/review.md"
   title: "周期复盘体验与分析反馈"
+- resource: "conversation://codex/01a1b6a1-c565-7342-8b31-faf1523dbbff"
+  title: "2026-11-07 复盘准备：把解释、实现与实际运行对齐 · preparation-conversation"
+- resource: "https://web.mit.edu/saltzer/www/publications/endtoend/endtoend.pdf"
+  title: "Saltzer、Reed与Clark，End-to-End Arguments in System Design，1984"
 ---
 
 # 2026-11-07 复盘准备：把解释、实现与实际运行对齐
@@ -52,4 +56,4 @@ Moonguard 则沿共同 Git 历史合并 LifeKit 公共版本，适配实例路�
 
 延伸阅读　[Moonguard 与 LifeKit 的接入和更新](/semantic/entities/projects/moonguard-lifekit-migration.md) · [DATGS Wiki 的生成链路、并发与冲突](/semantic/entities/projects/datgs/knowledge-base-v2/wiki-generation-and-concurrency.md) · [DATGS 知识库 v2：11月设计讨论与判断依据](/semantic/entities/projects/datgs/knowledge-base-v2/design-discussions-2026-11.md) · [DATGS 知识库 v2：11月6日交付与后续部署故障](/episodic/2026/11/06/datgs-delivery.md)
 
-[《2026-11-07 复盘准备：把解释、实现与实际运行对齐》的完整记录与原始材料](/archive/records/episodic/2026/11/07/days/review.md)
+[《2026-11-07 复盘准备：把解释、实现与实际运行对齐》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/07/days/review.md)

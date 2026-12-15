@@ -35,12 +35,16 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/lifekernel/skills-map.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/skills-map.md
   title: LifeKernel 方法论与技能使用地图（重写前全文）
 - resource: "/semantic/entities/projects/darpa/learning-and-reflection.md"
   title: "DARPA 实践中的个人收获"
 - resource: "/semantic/entities/projects/development.md"
   title: "通用开发协作原则"
+- resource: "conversation://codex/01a1b017-d180-7a72-bab1-b3e23dd10c90"
+  title: "按盘点、确定问题、重新定位、重构四步推进，当前只做第一步"
+- resource: "conversation://codex/01a16171-2293-7a00-ac74-4a7d01a8b97e"
+  title: "LifeKernel 方法论与技能使用地图 · methodology-consolidation-request-20261022"
 ---
 
 # LifeKernel 方法论与技能使用地图
@@ -67,4 +71,4 @@ sources:
 
 延伸阅读　[LifeKernel 方法与工作流：问题分析与重构讨论](/semantic/entities/projects/lifekernel/methodology-consolidation-proposal.md) · [PyTorch 训练工程：社区实践与 Skill 选型](/semantic/concepts/ml/pytorch-engineering.md) · [LifeKernel 技能盘点与安装历史](/semantic/entities/projects/lifekernel/skills-history.md) · [解题 Prompt 学习记录](/semantic/entities/life/problem-solving-prompts.md)
 
-[《LifeKernel 方法论与技能使用地图》的完整记录和引用](/archive/records/semantic/entities/projects/lifekernel/skills-map.md)
+[《LifeKernel 方法论与技能使用地图》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/skills-map.md)

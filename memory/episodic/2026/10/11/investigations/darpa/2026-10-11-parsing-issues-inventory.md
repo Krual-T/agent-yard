@@ -2,13 +2,15 @@
 type: Research Record
 title: DARPA 历史解析问题盘点
 description: DARPA 首轮导入最主要的故障是共享 ES 满额后批次仍继续处理，另有模型调用、并发等待和文件解析问题。清空旧库后，历史失败数用于判断重建风险，小图已修复，旧 DOC 转换和全局故障暂停等仍待处理。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/11/investigations/darpa/2026-10-11-parsing-issues-inventory.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/11/investigations/darpa/2026-10-11-parsing-issues-inventory.md
   title: DARPA 历史解析问题盘点（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-10-11-parsing-issues-inventory.md"
+  title: "DARPA 历史解析问题盘点 · original-research-record"
 ---
 
 # DARPA 历史解析问题盘点
@@ -29,4 +31,4 @@ sources:
 
 延伸阅读　[prod ES 容量与 DARPA 配置切换核对](/episodic/2026/10/11/investigations/darpa/2026-10-11-prod-es-capacity.md) · [范浩良 DARPA 交付包检查](/episodic/2026/10/10/investigations/darpa/2026-10-10-delivery-package-audit.md) · [DARPA 小图修复与 ZIP 数据准备](/episodic/2026/10/11/investigations/darpa/2026-10-11-image-padding-and-zip-preparation.md)
 
-[《DARPA 历史解析问题盘点》的完整记录与原始材料](/archive/records/episodic/2026/10/11/investigations/darpa/2026-10-11-parsing-issues-inventory.md)
+[《DARPA 历史解析问题盘点》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/11/investigations/darpa/2026-10-11-parsing-issues-inventory.md)

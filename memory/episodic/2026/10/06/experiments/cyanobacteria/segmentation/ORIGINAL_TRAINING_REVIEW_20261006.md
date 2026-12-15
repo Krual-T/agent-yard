@@ -2,13 +2,15 @@
 type: Research Record
 title: 原MAE训练方案与ResNet-18试运行对照
 description: 少坤指出原 MAE 方案有更细的训练策略后，我对照架构图和实施方案，发现 ResNet-18 试运行遗漏了课程学习、收益差加权和按实际路由效果选模。75.11%是简化配置的开发前景 IoU。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/06/experiments/cyanobacteria/segmentation/ORIGINAL_TRAINING_REVIEW_20261006.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/06/experiments/cyanobacteria/segmentation/ORIGINAL_TRAINING_REVIEW_20261006.md
   title: 原MAE训练方案与ResNet-18试运行对照（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/cyanobacteria-scene-augmentation/ORIGINAL_TRAINING_REVIEW_20261006.md"
+  title: "原MAE训练方案与ResNet-18试运行对照 · original-research-record"
 ---
 
 # 原MAE训练方案与ResNet-18试运行对照
@@ -21,4 +23,4 @@ sources:
 
 少坤要求保留三专家选择，混合模型只作对照。下一版沿用 V1 数据、专家权重和日期隔离，只在当折训练日期内筛样本、算权重，内部验证按实际路由汇总前景 IoU 选模。架构图用 mIoU 举例，简单样本算法、比例、骨干、解冻范围、轮次和 beta 都留给实现决定。另一本教师汇报版讲的是水葫芦历史实验。核对结束时，两阶段训练尚未启动。
 
-[《原MAE训练方案与ResNet-18试运行对照》的完整记录与原始材料](/archive/records/episodic/2026/10/06/experiments/cyanobacteria/segmentation/ORIGINAL_TRAINING_REVIEW_20261006.md)
+[《原MAE训练方案与ResNet-18试运行对照》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/06/experiments/cyanobacteria/segmentation/ORIGINAL_TRAINING_REVIEW_20261006.md)

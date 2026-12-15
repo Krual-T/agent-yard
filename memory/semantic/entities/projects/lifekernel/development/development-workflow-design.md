@@ -13,8 +13,10 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/lifekernel/development/development-workflow-design.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/development/development-workflow-design.md
   title: DARPA 开发流程改造方案：依赖复用与独立 PR（重写前全文）
+- resource: "conversation://lifekernel/2026-10-22-worktree-practices"
+  title: "DARPA 开发流程改造方案：依赖复用与独立 PR · request"
 ---
 
 # DARPA 开发流程改造方案：依赖复用与独立 PR
@@ -37,4 +39,4 @@ sources:
 
 延伸阅读　[Git worktree 最佳实践与当前开发流程诊断](/semantic/concepts/engineering/git-worktrees.md) · [Worktree 回收盘点与开发规则执行链路](/episodic/2026/10/23/investigations/git-worktrees/2026-10-23-worktree-inventory.md)
 
-[《DARPA 开发流程改造方案：依赖复用与独立 PR》的完整记录和引用](/archive/records/semantic/entities/projects/lifekernel/development/development-workflow-design.md)
+[《DARPA 开发流程改造方案：依赖复用与独立 PR》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/development/development-workflow-design.md)

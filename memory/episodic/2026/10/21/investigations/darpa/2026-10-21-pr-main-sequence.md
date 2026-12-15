@@ -7,8 +7,36 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/21/investigations/darpa/2026-10-21-pr-main-sequence.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/21/investigations/darpa/2026-10-21-pr-main-sequence.md
   title: DARPA 本批 PR 顺序交付与 develop 一致性验证（重写前全文）
+- resource: "conversation://codex/01a15d6e-1c0f-73c2-83fc-146806fdaa73"
+  title: "DARPA 本批 PR 顺序交付与 develop 一致性验证"
+- resource: "git://darpa_fullstack/f232547966616507091df65304d94601e2e0067a"
+  title: "DARPA 本批 PR 顺序交付与 develop 一致性验证"
+- resource: "git://darpa_backend/e4e89838a9400152e13078fe548c8aa7b40675ed"
+  title: "DARPA 本批 PR 顺序交付与 develop 一致性验证"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/22"
+  title: "DARPA 本批 PR 顺序交付与 develop 一致性验证 · #22"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/17"
+  title: "DARPA 本批 PR 顺序交付与 develop 一致性验证 · #17"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/18"
+  title: "DARPA 本批 PR 顺序交付与 develop 一致性验证 · #18"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/19"
+  title: "DARPA 本批 PR 顺序交付与 develop 一致性验证 · #19"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/20"
+  title: "DARPA 本批 PR 顺序交付与 develop 一致性验证 · #20"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/21"
+  title: "DARPA 本批 PR 顺序交付与 develop 一致性验证 · #21"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/44"
+  title: "DARPA 本批 PR 顺序交付与 develop 一致性验证 · #44"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/45"
+  title: "DARPA 本批 PR 顺序交付与 develop 一致性验证 · #45"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/41"
+  title: "DARPA 本批 PR 顺序交付与 develop 一致性验证 · #41"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/42"
+  title: "DARPA 本批 PR 顺序交付与 develop 一致性验证 · #42"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/43"
+  title: "DARPA 本批 PR 顺序交付与 develop 一致性验证 · #43"
 ---
 
 # DARPA 本批 PR 顺序交付与 develop 一致性验证
@@ -40,4 +68,4 @@ sources:
 
 延伸阅读　[DARPA PR 补齐 develop 与分支规范化](/episodic/2026/10/21/investigations/darpa/2026-10-21-pr-develop-integration.md) · [DARPA 前后端 PR 冲突、依赖与提交流程核查](/episodic/2026/10/21/investigations/darpa/2026-10-21-pr-merge-audit.md)
 
-[《DARPA 本批 PR 顺序交付与 develop 一致性验证》的完整记录与原始材料](/archive/records/episodic/2026/10/21/investigations/darpa/2026-10-21-pr-main-sequence.md)
+[《DARPA 本批 PR 顺序交付与 develop 一致性验证》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/21/investigations/darpa/2026-10-21-pr-main-sequence.md)

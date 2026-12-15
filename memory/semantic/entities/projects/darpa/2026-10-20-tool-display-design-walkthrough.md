@@ -2,13 +2,27 @@
 type: Research Record
 title: DARPA 工具展示公共字段设计推演
 description: DARPA 后续将工具展示扩展到全部 37 个注册工具。后端负责业务识别、授权和公开结果，前端按工具登记渲染方式，共享对象引用，同时保留每种工具独有的结果含义。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/2026-10-20-tool-display-design-walkthrough.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/2026-10-20-tool-display-design-walkthrough.md
   title: DARPA 工具展示公共字段设计推演（重写前全文）
+- resource: "conversation://codex/01a15815-a4d2-7da3-a53b-5c41e5c78511"
+  title: "DARPA 37 个工具的公开协议逐项对照"
+- resource: "https://ai-sdk.dev/docs/ai-sdk-ui/generative-user-interfaces"
+  title: "DARPA 工具展示公共字段设计推演 · Vercel AI SDK：Generative User Interfaces"
+- resource: "https://www.assistant-ui.com/docs/tools/tool-ui"
+  title: "DARPA 工具展示公共字段设计推演 · assistant-ui：Tool UI"
+- resource: "https://www.assistant-ui.com/docs/tools"
+  title: "工具总览"
+- resource: "https://modelcontextprotocol.io/specification/2025-11-25/server/tools"
+  title: "MCP 工具协议（2025-11-25）"
+- resource: "https://a2ui.org/concepts/catalogs/"
+  title: "DARPA 工具展示公共字段设计推演 · A2UI：Catalogs"
+- resource: "https://a2ui.org/reference/renderers/"
+  title: "DARPA 工具展示公共字段设计推演 · Renderers"
 ---
 
 # DARPA 工具展示公共字段设计推演
@@ -31,6 +45,8 @@ sources:
 
 该轮前端已覆盖 34 个 Harness 工具和 3 个 benchmarking 工具，包括 `get_search_results` 与 10 个 `wiki_*` 工具。角色运行时各取子集。新增工具需声明后端公开结果并登记前端适配，同类展示可复用，新的内容入口需补授权读取和打开方式，新的交互需专用 View。设计复审通过，逐项真实运行和界面尺寸验收未在这次推演中完成。
 
-延伸阅读　[DARPA 37 个工具的公开协议逐项对照](/semantic/entities/projects/darpa/2026-10-20-tool-protocol-diff.md) · [DARPA 改后全部工具协议与展示示例](/semantic/entities/projects/darpa/2026-10-21-tool-protocol-examples.md)
+延伸阅读　[DARPA 37 个工具的公开协议逐项对照](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memorygit://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/semantic/entities/projects/darpa/2026-10-20-tool-protocol-diff.md) · [DARPA 改后全部工具协议与展示示例](/semantic/entities/projects/darpa/2026-10-21-tool-protocol-examples.md)
 
-[《DARPA 工具展示公共字段设计推演》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/2026-10-20-tool-display-design-walkthrough.md)
+[《DARPA 工具展示公共字段设计推演》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/2026-10-20-tool-display-design-walkthrough.md)
+
+据后端 develop@738bf369 的源码审阅，知识文档应按知识库和文档 ID 去重，chunk_id 仅用于定位片段，当时检索可混合项目、公告和文档，后续49092423的示例已改为只统计文档。 [DARPA 37 个工具的公开协议逐项对照（合并前）](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memorygit://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memorygit://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/semantic/entities/projects/darpa/2026-10-20-tool-protocol-diff.md)

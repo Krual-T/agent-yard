@@ -4,13 +4,49 @@ title: Codex Yard 10月部署与迁移历史
 description: Codex Yard 从 LifeKernel 中的 AgentWorkbench 独立发布，采用固定的官方编译界面、TypeScript 网页宿主和共享 Codex daemon。10 月的交付实现了仅安装 CLI 即可部署，并在迁移版回退时保住了真实会话、工具和个人数据。
 tags:
 - wiki-curation
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/codex-yard/deployment-history-2026-10.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/codex-yard/deployment-history-2026-10.md
   title: Codex Yard 10月部署与迁移历史（重写前全文）
+- resource: "git://lifekernel/cabc4621e8e9e089c6c5e082abdcc20068530891/wiki/projects/agent-task-workbench.md"
+  title: "Codex Yard 10月部署与迁移历史 · original-record-1"
+- resource: "https://github.com/Krual-T/codex-yard/pull/6"
+  title: "Codex Yard 10月部署与迁移历史 · PR #6"
+- resource: "conversation://codex/01a17fe5-99fa-71c0-a890-9b869366290e"
+  title: "本次反馈"
+- resource: "https://github.com/Krual-T/codex-yard/pull/3"
+  title: "Codex Yard 10月部署与迁移历史 · PR #3"
+- resource: "https://github.com/Krual-T/codex-yard/actions/runs/40616291772"
+  title: "Codex Yard 10月部署与迁移历史 · main CI"
+- resource: "conversation://codex/01a17e1c-9a26-7421-b21f-c5bcad85f40d"
+  title: "本次反馈与排查"
+- resource: "https://github.com/Krual-T/codex-yard/pull/2"
+  title: "Codex Yard 10月部署与迁移历史 · PR #2"
+- resource: "https://github.com/Krual-T/codex-yard/actions/runs/40584954818"
+  title: "Codex Yard 10月部署与迁移历史 · main CI"
+- resource: "conversation://codex/01a17db0-13e8-7cb0-887d-8bf2cf08d5df"
+  title: "本人澄清"
+- resource: "https://github.com/Krual-T/codex-yard/pull/1"
+  title: "Codex Yard 10月部署与迁移历史 · PR #1"
+- resource: "https://github.com/Krual-T/codex-yard/actions/runs/40589202826"
+  title: "Codex Yard 10月部署与迁移历史 · PR CI"
+- resource: "https://github.com/Krual-T/codex-yard/actions/runs/40589186671"
+  title: "Codex Yard 10月部署与迁移历史 · push CI"
+- resource: "https://github.com/Krual-T/codex-yard/actions/runs/40590163158"
+  title: "Codex Yard 10月部署与迁移历史 · main CI"
+- resource: "https://github.com/Krual-T/codex-yard"
+  title: "Codex Yard 10月部署与迁移历史 · Krual-T/codex-yard"
+- resource: "https://github.com/Krual-T/codex-yard/actions/runs/40531764346"
+  title: "Codex Yard 10月部署与迁移历史 · CI"
+- resource: "http://127.0.0.1:8765/"
+  title: "本机8765"
+- resource: "https://shaokun.taildeb999.ts.net:8765/"
+  title: "Codex Yard 10月部署与迁移历史 · Tailscale HTTPS8765"
+- resource: "https://github.com/Krual-T/codex-yard/blob/bf1ac09183c29f3521dd5d7c23d20f36f38f3f1c/README.zh-CN.md"
+  title: "当前部署来源的 README"
 ---
 
 # Codex Yard 10月部署与迁移历史
@@ -33,4 +69,4 @@ PR #6 关闭后，正式服务从迁移版 b9 恢复到 `bf1ac091`，沿用 `pro
 
 延伸阅读　[Codex 基本对话体验拆解与 AGENTS 实施顺序](/semantic/entities/projects/codex-yard/design/2026-10-23-codex-chat.md) · [Agent Yard](/semantic/entities/projects/agent-yard.md)
 
-[《Codex Yard 10月部署与迁移历史》的完整记录和引用](/archive/records/semantic/entities/projects/codex-yard/deployment-history-2026-10.md)
+[《Codex Yard 10月部署与迁移历史》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/codex-yard/deployment-history-2026-10.md)

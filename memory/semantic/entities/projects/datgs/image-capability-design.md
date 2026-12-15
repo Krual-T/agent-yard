@@ -14,8 +14,16 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/image-capability-design.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/image-capability-design.md
   title: DATGS 图像理解能力设计（重写前全文）
+- resource: "conversation://lifekernel/2026-09-04-datgs-image-capability"
+  title: "DATGS 图像理解能力设计 · datgs-image-design-request"
+- resource: "ssh://fayu-dev-tsk/home/tsk/projects/datgs-backend?worktree=2026-09-07&head=99ddffce332937a6f2127b842377cdec654a41ac&origin=7a74dae523048c3745d825b802f7e7fec895d164"
+  title: "DATGS 图像理解能力设计 · datgs-image-implementation-review"
+- resource: "ssh://fayu-dev-tsk/home/tsk/projects/datgs-frontend?ref=9f79bcf854292680a205b77729e55c6f409f4133"
+  title: "DATGS 图像理解能力设计 · datgs-image-frontend-review"
+- resource: "https://lawftech.feishu.cn/docx/MfJndTZFgoaALBx341FcDKBknyf"
+  title: "DATGS 图像理解能力设计 · datgs-image-design-cloud-doc"
 ---
 
 # DATGS 图像理解能力设计
@@ -34,4 +42,4 @@ Agent 获得完整观察、MIME 和字节数，公开 Tool Cell 只应显示业�
 
 按缓存输入、非缓存输入、输出计，每百万 Token 人民币价格约定为 GLM `0.115/0.4/1.4`、DeepSeek `0.1/3/9`。工作树 GLM 配置高了一倍。后端 `99ddffce` 落后远端 23 个提交，还涉及 registrant 改名。前端 `9f79bcf8` 缺图片白名单、文案和测试，两种模型均只做过模拟测试。
 
-[《DATGS 图像理解能力设计》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/image-capability-design.md)
+[《DATGS 图像理解能力设计》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/image-capability-design.md)

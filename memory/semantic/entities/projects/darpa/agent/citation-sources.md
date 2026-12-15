@@ -2,13 +2,37 @@
 type: Note
 title: DARPA 引用自动补全与审阅
 description: DARPA 在 write/edit 保存 Markdown 时自动检查并补全引用，引用出错仍保留正文，原作者能收到行列和原文片段。正式审阅还要对照原始证据检查数字、条件及漏引。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/agent/citation-sources.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/agent/citation-sources.md
   title: DARPA 引用自动补全与审阅（重写前全文）
+- resource: "git://darpa_fullstack/ffa36c22/frontend/components/agent-chat/tool-presenter.ts"
+  title: "DARPA 引用自动补全与审阅"
+- resource: "conversation://codex/01a15d2c-2c43-7803-801c-baefa0cd19ec"
+  title: "DARPA 引用自动补全与审阅"
+- resource: "git://darpa_fullstack/e344c84c/frontend/components/agent-chat/workspace-markdown.tsx"
+  title: "DARPA 引用自动补全与审阅"
+- resource: "conversation://codex/01a15ca3-0ea6-7c61-bce2-da91d0b09013"
+  title: "DARPA 引用自动补全与审阅"
+- resource: "conversation://codex/01a1582e-fb5d-7c01-971f-f1e5c80dda24"
+  title: "DARPA 引用自动补全与审阅"
+- resource: "git://darpa_backend/132701f8/app/modules/agent/"
+  title: "DARPA 引用自动补全与审阅"
+- resource: "git://darpa_backend/2435dafa/app/modules/agent/"
+  title: "DARPA 引用自动补全与审阅"
+- resource: "git://darpa_fullstack/ef6647fe/frontend/"
+  title: "DARPA 引用自动补全与审阅"
+- resource: "git://darpa_fullstack/5419b281/frontend/"
+  title: "DARPA 引用自动补全与审阅"
+- resource: "git://datgs-backend/38ebda93/server/agent_runtime/"
+  title: "DARPA 引用自动补全与审阅"
+- resource: "git://datgs-backend/38ebda93/server/write/"
+  title: "DARPA 引用自动补全与审阅"
+- resource: "git://datgs-backend/49702cc8/server/agent_runtime/prompts/write/zh/sub_agent/research_specialist.md"
+  title: "DARPA 引用自动补全与审阅"
 ---
 
 # DARPA 引用自动补全与审阅
@@ -33,4 +57,4 @@ sources:
 
 延伸阅读　[DARPA 对标镜鉴应用与查询契约](/semantic/entities/projects/darpa/agent/benchmarking.md)
 
-[《DARPA 引用自动补全与审阅》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/agent/citation-sources.md)
+[《DARPA 引用自动补全与审阅》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/agent/citation-sources.md)

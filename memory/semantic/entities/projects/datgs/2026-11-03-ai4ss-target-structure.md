@@ -13,8 +13,22 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/2026-11-03-ai4ss-target-structure.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/2026-11-03-ai4ss-target-structure.md
   title: AI4SS 与共享对话能力的目标目录及迁移清单（重写前全文）
+- resource: "conversation://codex/01a19c40-083d-78b3-a1d2-2e9eaf1f76fe"
+  title: "11月3日要求解释agent-conversation为何仍在，提供前后目录树、既有开发习惯及AI4SS和底层能力的具体改动清单"
+- resource: "git://datgs-frontend/77aec74536bd3a6bf8bc8d2bdea6d3ebe9120618"
+  title: "AI4SS开始前的源码、工程组织及TypeScript 4.4.4声明"
+- resource: "git://datgs-frontend/f611aa8fa2682f4efab0ef51c3e9a60925056cd6"
+  title: "PR1339第一阶段；当时仍保留顶层agent-conversation及两条运行路径"
+- resource: "git://datgs-frontend/8dbd958d1cfba16a49ce81c209a906b45c48317d"
+  title: "最终运行结构及复核修正；补齐跨客户端澄清恢复、普通Chat身份生命周期、晚到操作和原错误恢复"
+- resource: "git://datgs-frontend/2eb56827073a98202cad8f6ab558ba0058dbb042"
+  title: "PR1339最终交付来源；更新最终验证及旧测试断言"
+- resource: "git://datgs-frontend/0c27bc41dad92995091eea283ccf68f1a4326837"
+  title: "11月3日按本人授权普通merge合入develop，并用于5000最新AI4SS构建和部署"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1339"
+  title: "AI4SS与共享对话能力按既有Page及组件模式收敛的交付PR"
 ---
 
 # AI4SS 与共享对话能力的目标目录及迁移清单
@@ -35,4 +49,4 @@ PR1339 最终来源 `2eb56827` 合入 `develop@0c27bc41`，当轮重建并重启
 
 延伸阅读　[协议与业务差异、PR1339实施和验证结果](/semantic/entities/projects/datgs/2026-11-02-ai4ss-client-architecture.md) · [AI4SS 前端页面与组件约定](/semantic/entities/projects/datgs/ai4ss-frontend-components.md) · [少坤明确的Page、组件组合、客户端UI定制、版本和复用约束](/semantic/entities/projects/datgs/frontend-architecture-and-variants.md)
 
-[《AI4SS 与共享对话能力的目标目录及迁移清单》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/2026-11-03-ai4ss-target-structure.md)
+[《AI4SS 与共享对话能力的目标目录及迁移清单》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/2026-11-03-ai4ss-target-structure.md)

@@ -19,7 +19,7 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/people/liu-yang.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/people/liu-yang.md
   title: 刘洋（重写前全文）
 ---
 
@@ -31,6 +31,6 @@ sources:
 
 他还在开发群同步过 Codex/API 分发站、额度、备用中转、维护窗口、连接稳定性和风控限制。DARPA 测试服务器的连接信息也曾由他通过飞书私聊发给少坤。
 
-延伸阅读　[刘洋通过飞书私聊提供 DARPA 测试服务器连接信息](/semantic/entities/infrastructure/devices-and-access.md) · [2026-W24 周报事实与飞书联系人画像归档（2026-06）](/archive/records/episodic/weeks/2026/2026-W24/facts.md)
+延伸阅读　[刘洋通过飞书私聊提供 DARPA 测试服务器连接信息](/semantic/entities/infrastructure/devices-and-access.md) · [2026-W24 周报事实与飞书联系人画像归档（2026-06）](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/weeks/2026/2026-W24/facts.md)
 
-[《刘洋》的完整记录和引用](/archive/records/semantic/entities/people/liu-yang.md)
+[《刘洋》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/people/liu-yang.md)

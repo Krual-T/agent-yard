@@ -10,7 +10,7 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/05/days/review.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/05/days/review.md
   title: 2026-11-05 复盘：问题导向选题与交付验收（重写前全文）
 - resource: "/episodic/2026/10/21/investigations/codex-usage.md"
   title: "2026-10-21 Codex 使用变化：并发增加的表现与原因"
@@ -32,6 +32,36 @@ sources:
   title: "周期复盘体验与分析反馈"
 - resource: "/semantic/methods/independent-judgment.md"
   title: "提问前判断记录"
+- resource: "conversation://codex/01a1affd-09c3-7821-a921-0fe96cb1109c"
+  title: "2026-11-05 复盘：问题导向选题与交付验收 · persistent-deployment-narrative-feedback-20261106"
+- resource: "https://www.microsoft.com/en-us/research/publication/the-impact-of-generative-ai-on-critical-thinking-self-reported-reductions-in-cognitive-effort-and-confidence-effects-from-a-survey-of-knowledge-workers/"
+  title: "CHI 2025知识工作者调查"
+- resource: "conversation://codex/01a21056-76a5-7ec2-a484-549e50538c93"
+  title: "反馈造词指代、操作细节遗漏与执行保守，分别讨论开发和实验说明"
+- resource: "conversation://codex/01a2010d-eb9e-7e53-9d28-936c0b04fe4f"
+  title: "批准将因果追查与验证标准写入任务推进"
+- resource: "conversation://codex/01a1fecb-8f63-7501-9642-68e7b676ba91"
+  title: "诊断应继续追查造成现象的具体机制与实现原因"
+- resource: "conversation://codex/01a1aa6c-c0e8-7a00-982a-7d2129576805"
+  title: "2026-11-05 复盘：问题导向选题与交付验收 · jarvis-v25-approval-20261105"
+- resource: "conversation://codex/01a169a9-dc19-7b21-a571-917e30311114"
+  title: "2026-11-05 复盘：问题导向选题与交付验收 · testing-methods-preference-20261024"
+- resource: "conversation://codex/01a142c2-e9be-7cc3-908a-00684e8b63e2"
+  title: "2026-11-05 复盘：问题导向选题与交付验收 · pre-question-record-approval-20261016"
+- resource: "conversation://codex/01a14acb-5b3b-7fc1-aff4-c4ada780b235"
+  title: "2026-11-05 复盘：问题导向选题与交付验收 · judgment-record-revision-20261018"
+- resource: "conversation://codex/01a124fc-433b-7302-8635-259344b28243"
+  title: "2026-11-05 复盘：问题导向选题与交付验收 · first-principles-feedback-20261010"
+- resource: "git://lifekernel/32ac1ec8d92aa26c1920be5eda7b0c2e21ee7204/.codex/model-instructions/Jarvis.md"
+  title: "2026-11-05 复盘：问题导向选题与交付验收 · jarvis-current-prompt"
+- resource: "git://lifekernel/32ac1ec8d92aa26c1920be5eda7b0c2e21ee7204/.codex/model-instructions/CHANGELOG.md"
+  title: "2026-11-05 复盘：问题导向选题与交付验收 · jarvis-prompt-changelog"
+- resource: "git://lifekernel/32ac1ec8d92aa26c1920be5eda7b0c2e21ee7204/.agents/skills/writing-pack/ai-writing-rules/SKILL.md"
+  title: "2026-11-05 复盘：问题导向选题与交付验收 · ai-writing-rules-skill"
+- resource: "https://developers.google.com/style/timeless-documentation"
+  title: "Google长期文档指南"
+- resource: "https://lawftech.feishu.cn/docx/AabXdQqnboJIoCxc6pXcWrdxnmg"
+  title: "完整中文译文合辑"
 ---
 
 # 2026-11-05 复盘：问题导向选题与交付验收
@@ -56,6 +86,6 @@ Moonguard 六项能力迁入 LifeKit 后，少坤要求核对旧会话接续、�
 
 少坤要求复用当时已有的 Wiki，减少取材消耗，分析他自身的变化。我在6日交流中仍多次停在复述和承诺，他评价“没有 感觉没分析出来什么”。上面对接手负担的区分是我随后补做的分析，少坤没有进一步评价，实际验收耗时也缺少可比数据。现行长期记忆由 Mneme 维护。
 
-延伸阅读　[Moonguard 与 LifeKit 的接入和更新](/semantic/entities/projects/moonguard-lifekit-migration.md) · [LifeKernel Jarvis 个人助手演进](/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md) · [LifeKernel 周期复盘](/semantic/entities/projects/lifekernel-periodic-review-v2.md) · [太湖蓝藻总体服务方案编写说明与最终版归档](/semantic/entities/projects/cyanobacteria/delivery/taihu/%E6%80%BB%E4%BD%93%E6%9C%8D%E5%8A%A1%E6%96%B9%E6%A1%88-%E7%BC%96%E5%86%99%E8%AF%B4%E6%98%8E.md)
+延伸阅读　[Moonguard 与 LifeKit 的接入和更新](/semantic/entities/projects/moonguard-lifekit-migration.md) · [LifeKernel Jarvis 个人助手演进](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md) · [LifeKernel 周期复盘](/semantic/entities/projects/lifekernel-periodic-review-v2.md) · [太湖蓝藻总体服务方案编写说明与最终版归档](/semantic/entities/projects/cyanobacteria/delivery/taihu/%E6%80%BB%E4%BD%93%E6%9C%8D%E5%8A%A1%E6%96%B9%E6%A1%88-%E7%BC%96%E5%86%99%E8%AF%B4%E6%98%8E.md)
 
-[《2026-11-05 复盘：问题导向选题与交付验收》的完整记录与原始材料](/archive/records/episodic/2026/11/05/days/review.md)
+[《2026-11-05 复盘：问题导向选题与交付验收》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/05/days/review.md)

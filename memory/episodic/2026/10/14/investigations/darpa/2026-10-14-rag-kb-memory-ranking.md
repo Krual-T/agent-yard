@@ -2,13 +2,15 @@
 type: Research Record
 title: algorag-22m 知识库文档数与向量内存排名
 description: 2026 年 10 月 14 日，algorag-22m 全应用有 17,638 份未删除登记文档，ES 中可查询的 2,683,228 条向量估算需要 2.932 GB 主分片内存。文档数与内存排名差异很大，评估容量时要看各库实际留存的向量数、维度和图谱占比。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/14/investigations/darpa/2026-10-14-rag-kb-memory-ranking.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/14/investigations/darpa/2026-10-14-rag-kb-memory-ranking.md
   title: algorag-22m 知识库文档数与向量内存排名（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-10-14-rag-kb-memory-ranking.md"
+  title: "algorag-22m 知识库文档数与向量内存排名 · original-research-record"
 ---
 
 # algorag-22m 知识库文档数与向量内存排名
@@ -31,4 +33,4 @@ ES `_stats` 的 452 个分片全部查询成功，估算为 3.052407 GB。它还
 
 延伸阅读　[DATGS 与 algorag-22m 文档、分段对账](/episodic/2026/10/14/investigations/darpa/2026-10-14-datgs-rag-count-reconciliation.md)
 
-[《algorag-22m 知识库文档数与向量内存排名》的完整记录与原始材料](/archive/records/episodic/2026/10/14/investigations/darpa/2026-10-14-rag-kb-memory-ranking.md)
+[《algorag-22m 知识库文档数与向量内存排名》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/14/investigations/darpa/2026-10-14-rag-kb-memory-ranking.md)

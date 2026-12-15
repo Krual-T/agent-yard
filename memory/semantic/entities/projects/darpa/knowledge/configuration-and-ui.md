@@ -7,7 +7,7 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/knowledge/configuration-and-ui.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/knowledge/configuration-and-ui.md
   title: DARPA 知识库配置、归属与材料界面（重写前全文）
 - resource: "/semantic/entities/projects/darpa/2026-10-09-knowledge-inspection-ui.md"
   title: "DARPA 知识库材料检查界面"
@@ -15,6 +15,10 @@ sources:
   title: "DARPA 交付包接入知识库：开发记录"
 - resource: "/semantic/entities/infrastructure/devices-and-access.md"
   title: "设备与访问"
+- resource: "conversation://codex/01a14ad9-eb3d-7081-b9af-fc25d8a1e719"
+  title: "DARPA 知识库配置、归属与材料界面 · shared-knowledge-dependencies-20261018"
+- resource: "git://lifekernel/263ccb9/wiki/projects/darpa-benchmark-retrieval-model.md"
+  title: "DARPA 知识库配置、归属与材料界面"
 ---
 
 # DARPA 知识库配置、归属与材料界面
@@ -39,4 +43,4 @@ DARPA 专用库隔离普通上传，项目和公告目录从 SQL 文档 metadata
 
 延伸阅读　[DARPA 知识库配置说明与决定记录](/semantic/entities/projects/darpa/2026-10-08-knowledge-base-config-decisions.md) · [DARPA 后台任务与 Taskiq 切换](/semantic/entities/projects/darpa/task-queue.md) · [DARPA 本地接收、附件来源和处理进度讨论稿](/semantic/entities/projects/darpa/2026-10-11-local-ingestion-and-progress-proposal.md) · [DARPA 摘要内容质量核查](/semantic/entities/projects/darpa/knowledge/summary-quality.md)
 
-[《DARPA 知识库配置、归属与材料界面》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/knowledge/configuration-and-ui.md)
+[《DARPA 知识库配置、归属与材料界面》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/knowledge/configuration-and-ui.md)

@@ -12,8 +12,10 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/12/01/experiments/cyanobacteria-four-model-complementarity.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/12/01/experiments/cyanobacteria-four-model-complementarity.md
   title: 四强异构分割模型的三场景互补体检（重写前全文）
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-four-model-complementarity-20261201/complete-results.json"
+  title: "R740冻结推理的完整结果与运行清单"
 ---
 
 # 四强异构分割模型的三场景互补体检
@@ -39,4 +41,4 @@ Oracle借助真值逐图选模型，再合并像素矩阵。四模型混合／�
 
 延伸阅读　[DINOv2-B与YOLO26m-sem的三场景异构互补推理](/episodic/2026/11/30/experiments/cyanobacteria-dino-yolo-complementarity.md) · [蓝藻分割研究](/semantic/entities/projects/cyanobacteria/segmentation.md)
 
-[《四强异构分割模型的三场景互补体检》的完整记录与原始材料](/archive/records/episodic/2026/12/01/experiments/cyanobacteria-four-model-complementarity.md)
+[《四强异构分割模型的三场景互补体检》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/12/01/experiments/cyanobacteria-four-model-complementarity.md)

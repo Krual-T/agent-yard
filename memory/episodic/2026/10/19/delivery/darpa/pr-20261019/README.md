@@ -2,13 +2,23 @@
 type: Research Record
 title: DARPA develop 新增改动 PR（2026-10-19）
 description: 'DARPA 测试发布前，少坤要求把 develop 中尚未发布的改动拆成前端 #12 和后端 #33。两个 PR 完成回归后保留历史合入 main，发布工作树随即更新并重新构建 test 制品。'
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/19/delivery/darpa/pr-20261019/README.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/19/delivery/darpa/pr-20261019/README.md
   title: DARPA develop 新增改动 PR（2026-10-19）（重写前全文）
+- resource: "conversation://codex/01a152a5-11e4-7d83-8e69-53782e083115"
+  title: "DARPA develop 新增改动 PR（2026-10-19） · owner-create-pr-20261019"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/12"
+  title: "DARPA develop 新增改动 PR（2026-10-19） · fullstack-pr-12"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/33"
+  title: "DARPA develop 新增改动 PR（2026-10-19） · backend-pr-33"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/pr-20261019/fullstack.md?versionId=6c1df436-057b-4ee6-8889-075b11eb4702"
+  title: "DARPA develop 新增改动 PR（2026-10-19） · fullstack.md"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/pr-20261019/backend.md?versionId=5397c8fe-b446-4f5c-8327-1f6353506cfe"
+  title: "DARPA develop 新增改动 PR（2026-10-19） · backend.md"
 ---
 
 # DARPA develop 新增改动 PR（2026-10-19）
@@ -23,4 +33,4 @@ sources:
 
 延伸阅读　[DARPA 测试机发布记录](/semantic/entities/projects/darpa/test-deployment-preflight.md)
 
-[《DARPA develop 新增改动 PR（2026-10-19）》的完整记录与原始材料](/archive/records/episodic/2026/10/19/delivery/darpa/pr-20261019/README.md)
+[《DARPA develop 新增改动 PR（2026-10-19）》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/19/delivery/darpa/pr-20261019/README.md)

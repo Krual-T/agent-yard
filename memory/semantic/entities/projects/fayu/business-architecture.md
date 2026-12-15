@@ -12,8 +12,14 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/fayu/business-architecture.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/fayu/business-architecture.md
   title: Fayu 业务与系统架构整理（重写前全文）
+- resource: "conversation://lifekernel/2026-09-26-fayu-business-architecture"
+  title: "Fayu 业务与系统架构整理 · architecture-user-direction"
+- resource: "https://lawftech.feishu.cn/docx/B90UdenHqoz5drxogNgc9NYonTf"
+  title: "Fayu 业务与系统架构整理 · architecture-document"
+- resource: "https://lawftech.feishu.cn/docx/B90UdenHqoz5drxogNgc9NYonTf?blockId=doxcnzJSgn5jmpHBgFRL6ydVQHf"
+  title: "主画板"
 ---
 
 # Fayu 业务与系统架构整理
@@ -34,4 +40,4 @@ Sandbox 独立提供存储、会话文件空间和 Docker 执行隔离。用户�
 
 少坤手调的 74 个节点经 Runtime 局部展开后形成 114 个可编辑节点。保留 Context 指向执行循环、背景外右侧的 RAGService 及其依赖线。六条交叉连线使用飞书原生跳线，普通 JSON 回读缺少该设置。继续编辑前先读取云端现图，局部修改后核对实际导出图片，旧生成脚本会覆盖手调布局。图中关系来自源码与业务讨论，生产启用及流量情况尚未核实。
 
-[《Fayu 业务与系统架构整理》的完整记录和引用](/archive/records/semantic/entities/projects/fayu/business-architecture.md)
+[《Fayu 业务与系统架构整理》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/fayu/business-architecture.md)

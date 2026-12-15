@@ -2,13 +2,15 @@
 type: Research Record
 title: Office 转换超时与收尾修复方案
 description: DARPA 的 Office 转换修复为每份文档建立独占进程组，超时或取消后先收回后代进程，再清理临时目录。部署后整批13,922份最终完成13,921份，唯一失败是尚无解析器支持的 IFM。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/2026-10-13-conversion-cleanup-design.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/2026-10-13-conversion-cleanup-design.md
   title: Office 转换超时与收尾修复方案（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-10-13-conversion-cleanup-design.md"
+  title: "Office 转换超时与收尾修复方案 · original-research-record"
 ---
 
 # Office 转换超时与收尾修复方案
@@ -27,6 +29,6 @@ sources:
 
 修复 `21c55ab` 与另一项 Prompt 改动合并为 `d61836e`。暂停后4份在途任务自然完成，原13,392份完成记录保持一致，重启后恢复原队列。原六份、后来四份同类转换失败及一份供应商 `InternalError` 经正式接口重提后均完成。整批结束时无等待和运行任务，唯一失败文件为 `DARPAForm601.ifm`，错误为 `no parser supports this document type`。
 
-延伸阅读　[DARPA 导入进度与失败分类](/episodic/2026/10/13/darpa-import.md) · [范浩良 DARPA 交付包检查](/episodic/2026/10/10/investigations/darpa/2026-10-10-delivery-package-audit.md)
+延伸阅读　[DARPA 导入进度与失败分类](/episodic/2026/10/13/investigations/darpa/2026-10-13-concurrency-retry-and-failure-diagnosis.md) · [范浩良 DARPA 交付包检查](/episodic/2026/10/10/investigations/darpa/2026-10-10-delivery-package-audit.md)
 
-[《Office 转换超时与收尾修复方案》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/2026-10-13-conversion-cleanup-design.md)
+[《Office 转换超时与收尾修复方案》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/2026-10-13-conversion-cleanup-design.md)

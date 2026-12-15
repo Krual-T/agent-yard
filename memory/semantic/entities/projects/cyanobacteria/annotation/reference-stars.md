@@ -7,13 +7,35 @@ tags:
 - segmentation
 - annotation
 - reference-examples
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/cyanobacteria/annotation/reference-stars.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/annotation/reference-stars.md
   title: 蓝藻分割操作与判级参照设计（重写前全文）
+- resource: "git://cyanobacteria_mae/43eccb68d699c778d8e02afbe966fc80168f65c5/tools/annotation_workspace/"
+  title: "参照选区复用分割配色和透明度，卡片、表单及大图共用绘制组件，孔洞逐像素核对；17:38正式上线"
+- resource: "git://cyanobacteria_mae/dcc359ae98da41a6b70d10e0b0d7398e806ea7f9/tools/annotation_workspace/"
+  title: "全部判级类别纵向展示，典型与临界独立翻页放大；五版、添加移出及手机布局通过，17:27静态资源上线"
+- resource: "git://cyanobacteria_mae/5d937bad45507e85535c4798edc35fceb9d43eb8/tools/annotation_workspace/"
+  title: "悬停放大镜、点击大图及单条1像素参照边界；五版本、键盘、嵌套表单与触屏通过，17:05静态资源上线"
+- resource: "git://cyanobacteria_mae/438f6cc586fb757c7ab761d8fc4a79a395ca5f8e/tools/annotation_workspace/"
+  title: "参照边界收细并支持隐藏；真实密集轮廓、小区域、五版本及窄屏通过，正式静态资源已核对"
+- resource: "conversation://codex/01a20221-b5a4-70b3-a031-767fe52c46c0"
+  title: "本人要求1像素边界、放大镜、五类向下排列，去掉完整原图角标；随后要求选区半透明覆盖并复用分割的颜色与组件"
+- resource: "git://cyanobacteria_mae/69331fb76bdccf859474870286cd406f685b010b/tools/annotation_workspace/"
+  title: "当前选区直接作为判级参照；已有分区沿用原生像素边界，孔洞与不相连部分保留，正式五版及手机验收通过"
+- resource: "git://cyanobacteria_mae/aaa1e9529a46ed83934adc174b75a84e5adeffcc/tools/annotation_workspace/"
+  title: "判级参照应用到全部分割版本；同五级版本共享，旧两类和三类各自保存，正式逐版验收通过"
+- resource: "conversation://codex/01a1f82f-fd22-7842-93ae-cb3cb09ac251"
+  title: "本人要求在分割界面明显对照典型与临界区域，连同原图展示，边界圈出且内部保留纹理；名称应表达用途"
+- resource: "git://cyanobacteria_mae/a216b2c1fd341ddd40e88a9ee817304c6e670587/tools/annotation_workspace/"
+  title: "R740本地main的区域选择、坐标、保存、账号权限和原子文件写入实现"
+- resource: "https://qupath.readthedocs.io/en/stable/docs/tutorials/pixel_classification.html"
+  title: "QuPath使用小而多样、可追溯原图位置的局部样例"
+- resource: "https://www.ncbi.nlm.nih.gov/projects/gap/cgi-bin/document.cgi?phd=4533&study_id=phs000280.v5.p1"
+  title: "ARIC原始视网膜分级协议使用标准照片比照程度"
 ---
 
 # 蓝藻分割操作与判级参照设计
@@ -40,4 +62,4 @@ v1.2、v1.2.1、v1.3共用`annotations/v1.2.1/region-stars.json`，旧二类v1.0
 
 延伸阅读　[蓝藻五级分割区域编辑器](/semantic/entities/projects/cyanobacteria/annotation/segmentation-editor.md)
 
-[《蓝藻分割操作与判级参照设计》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/annotation/reference-stars.md)
+[《蓝藻分割操作与判级参照设计》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/annotation/reference-stars.md)

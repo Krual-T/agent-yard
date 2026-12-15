@@ -17,7 +17,7 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/cyanobacteria-water-bloom-vision.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria-water-bloom-vision.md
   title: 蓝藻水华视觉识别项目总览（重写前全文）
 - resource: "/semantic/entities/projects/cyanobacteria/classification/overview.md"
   title: "蓝藻分类研究"
@@ -61,4 +61,4 @@ v1.1.2 的 NIMA 原图训练已完成，在 710 张验证原图上的最佳 Macr
 
 延伸阅读　[蓝藻单次日期折外路由对照：A100 与 batch 24](/semantic/entities/projects/cyanobacteria/experiments/nima-date-oof-a10024.md) · [原项目职责、交付范围和阶段记录](/semantic/entities/projects/cyanobacteria/history/project-context-202608-202611.md) · [二值与五级分割的当前状态](/semantic/entities/projects/cyanobacteria/segmentation.md) · [蓝藻五级分割区域编辑器](/semantic/entities/projects/cyanobacteria/annotation/segmentation-editor.md)
 
-[《蓝藻水华视觉识别项目总览》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria-water-bloom-vision.md)
+[《蓝藻水华视觉识别项目总览》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria-water-bloom-vision.md)

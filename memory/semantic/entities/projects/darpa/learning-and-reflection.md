@@ -13,7 +13,7 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/learning-and-reflection.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/learning-and-reflection.md
   title: DARPA 实践中的个人收获（重写前全文）
 - resource: "/semantic/entities/projects/darpa-dev-environment.md"
   title: "DARPA 开发机前后端联调环境"
@@ -23,18 +23,22 @@ sources:
   title: "DARPA 摘要内容质量核查"
 - resource: "/semantic/entities/projects/darpa/development-history.md"
   title: "DARPA 开发环境历史与提交映射"
-- resource: "/archive/records/episodic/2026/10/12/days/facts.md"
+- resource: "git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/12/days/facts.md"
   title: "2026-10-12 日事实记录"
-- resource: "/archive/records/episodic/2026/10/13/days/facts.md"
+- resource: "git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/13/days/facts.md"
   title: "2026-10-13 日事实记录"
-- resource: "/archive/records/episodic/2026/10/14/days/facts.md"
+- resource: "git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/14/days/facts.md"
   title: "2026-10-14 日事实记录"
-- resource: "/archive/records/episodic/2026/10/15/days/facts.md"
+- resource: "git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/15/days/facts.md"
   title: "2026-10-15 日事实记录"
-- resource: "/archive/records/episodic/2026/10/16/days/facts.md"
+- resource: "git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/16/days/facts.md"
   title: "2026-10-16 日事实记录"
-- resource: "/archive/records/episodic/2026/10/17/days/facts.md"
+- resource: "git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/17/days/facts.md"
   title: "2026-10-17 日事实记录"
+- resource: "conversation://codex/01a15df2-0f9c-7423-854d-04130f4733c9"
+  title: "DARPA 实践中的个人收获 · change-summary-audience-20261021"
+- resource: "conversation://codex/01a14d21-e76f-7303-b40c-58462a8718ab"
+  title: "DARPA 实践中的个人收获 · owner-weekly-learning-20261018"
 ---
 
 # DARPA 实践中的个人收获
@@ -55,4 +59,4 @@ sources:
 
 延伸阅读　[DARPA Agent 角色、资源与平行对话](/semantic/entities/projects/darpa/agent/architecture.md) · [DARPA Agent 评测与 Langfuse 平台](/semantic/entities/projects/darpa/agent/evaluation.md) · [产品经理 Skills 的单入口安装](/semantic/entities/projects/product-management-skills.md) · [DARPA 异步子智能体与消息投递](/semantic/entities/projects/darpa/agent/async-messaging.md)
 
-[《DARPA 实践中的个人收获》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/learning-and-reflection.md)
+[《DARPA 实践中的个人收获》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/learning-and-reflection.md)

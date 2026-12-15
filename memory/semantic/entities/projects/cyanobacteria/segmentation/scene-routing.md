@@ -2,13 +2,15 @@
 type: Research Record
 title: 蓝藻场景增强原型
 description: 蓝藻场景增强原型用同图不同强度预览暗光、低对比和高光，并尝试移植真实水华斑块。少坤希望把合成伪影留作实验变量，直接用真实验证图检验专家收益，随后将小试换成三场景全量训练。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/cyanobacteria/segmentation/scene-routing.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/segmentation/scene-routing.md
   title: 蓝藻场景增强原型（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/cyanobacteria-scene-augmentation/README.md"
+  title: "蓝藻场景增强原型 · original-research-record"
 ---
 
 # 蓝藻场景增强原型
@@ -23,4 +25,4 @@ sources:
 
 延伸阅读　[V1 成像机制增强与专家训练](/episodic/2026/10/04/experiments/cyanobacteria/segmentation/MECHANISM_SCENES_V1.md) · [蓝藻场景增强：按论文证据重新选方法](/episodic/2026/10/04/experiments/cyanobacteria/segmentation/EVIDENCE_REVIEW_20261004.md) · [三场景完整训练数据集与专家训练](/episodic/2026/10/02/experiments/cyanobacteria/segmentation/THREE_SCENES_V1.md) · [蓝藻视觉识别论文库与研究脉络](/semantic/concepts/computer-vision/bloom-vision-literature.md)
 
-[《蓝藻场景增强原型》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/segmentation/scene-routing.md)
+[《蓝藻场景增强原型》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/segmentation/scene-routing.md)

@@ -2,13 +2,17 @@
 type: Research Record
 title: Benchmarking 专项评测：数据、执行、判分与页面设计
 description: DARPA 自建专项评测采用 Codex Skill 主持、真实 Sessions 执行、独立上下文评审的分工，重点解决多轮事实披露、结果恢复和历史重评。首版模块、工具和页面已部署，后来通用管理迁至 Langfuse，真实应用执行与业务裁决逻辑继续沿用。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/benchmarking-eval/system-design.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/benchmarking-eval/system-design.md
   title: Benchmarking 专项评测：数据、执行、判分与页面设计（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/benchmarking-eval/system-design.md"
+  title: "Benchmarking 专项评测：数据、执行、判分与页面设计 · original-research-record"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/case-format.example.json?versionId=dedd8351-5393-4e4b-95c8-528e10c8df49"
+  title: "Benchmarking 专项评测：数据、执行、判分与页面设计 · case-format.example.json"
 ---
 
 # Benchmarking 专项评测：数据、执行、判分与页面设计
@@ -31,4 +35,4 @@ sources:
 
 延伸阅读　[Benchmarking 评测系统实施记录](/episodic/2026/10/16/investigations/darpa/benchmarking-eval/implementation-20261016.md) · [S01 评审包 v2：低功耗 AI 路线建议](/semantic/entities/projects/darpa/benchmarking-eval/s01/review-pack-v2.md) · [路线建议评分规则 v2](/semantic/entities/projects/darpa/benchmarking-eval/route-advice-metrics-draft-20261016.md)
 
-[《Benchmarking 专项评测：数据、执行、判分与页面设计》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/benchmarking-eval/system-design.md)
+[《Benchmarking 专项评测：数据、执行、判分与页面设计》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/benchmarking-eval/system-design.md)

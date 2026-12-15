@@ -7,8 +7,18 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/2026-10-21-tool-protocol-examples.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/2026-10-21-tool-protocol-examples.md
   title: DARPA 改后全部工具协议与展示示例（重写前全文）
+- resource: "conversation://codex/01a15815-a4d2-7da3-a53b-5c41e5c78511"
+  title: "DARPA 改后全部工具协议与展示示例"
+- resource: "git://darpa_backend/16d820d2/app/modules/agent/harness/presentation/tool_details.py"
+  title: "DARPA 改后全部工具协议与展示示例"
+- resource: "git://darpa_fullstack/054c31e7/frontend/components/agent-chat/tool-presentation.ts"
+  title: "DARPA 改后全部工具协议与展示示例"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/21"
+  title: "PR #21「统一工具对象展示与内容入口」"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/43"
+  title: "PR #43「统一工具公开对象与内容定位」"
 ---
 
 # DARPA 改后全部工具协议与展示示例
@@ -29,6 +39,6 @@ sources:
 
 45 段 JSON 通过解析，后端整合测试 891 项通过、35 项跳过、12 项排除。开发机最终核验的前端 `b010ca25`、后端 `d22ffd6d` 已运行，前端 #21、后端 #43 创建时待审。浏览器交互和行内引用的视觉效果尚未验收。
 
-延伸阅读　[DARPA 工具展示公共字段设计推演](/semantic/entities/projects/darpa/2026-10-20-tool-display-design-walkthrough.md) · [DARPA 37 个工具的公开协议逐项对照](/semantic/entities/projects/darpa/2026-10-20-tool-protocol-diff.md)
+延伸阅读　[DARPA 工具展示公共字段设计推演](/semantic/entities/projects/darpa/2026-10-20-tool-display-design-walkthrough.md) · [DARPA 37 个工具的公开协议逐项对照](/semantic/entities/projects/darpa/2026-10-20-tool-display-design-walkthrough.md)
 
-[《DARPA 改后全部工具协议与展示示例》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/2026-10-21-tool-protocol-examples.md)
+[《DARPA 改后全部工具协议与展示示例》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/2026-10-21-tool-protocol-examples.md)

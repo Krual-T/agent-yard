@@ -8,13 +8,39 @@ tags:
 - segmentation
 - annotation
 - standards
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/concepts/computer-vision/bloom-definition-and-labeling.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/computer-vision/bloom-definition-and-labeling.md
   title: 蓝藻水华、均匀绿水与分割标注口径（重写前全文）
+- resource: "conversation://codex/01a1d753-1d04-76d0-9499-c792a3dd7123"
+  title: "本人提出分割标注口径不一致，要求调研蓝藻认定标准及很绿的水如何判断"
+- resource: "https://www.mee.gov.cn/ywgz/fgbz/bz/bzwb/other/qt/202002/W020200213479102762551.pdf"
+  title: "HJ 1098—2020 水华遥感与地面监测评价技术规范（试行）发布稿全文"
+- resource: "https://std.samr.gov.cn/hb/search/stdHBDetailed?id=BBE9606ECAE9B39DE05397BE0A0ABBF3"
+  title: "HJ 1098—2020官方现行状态"
+- resource: "https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=CCFC218DD4370554730DEC1BE7E0DC5B"
+  title: "GB/T 45424—2025卫星遥感监测技术导则 蓝藻水华的官方信息"
+- resource: "https://hcb-2.itrcweb.org/appendix-a/"
+  title: "ITRC蓝藻水华现场外观与显微鉴定图谱，含非蓝藻混淆对象"
+- resource: "https://www.oregon.gov/oha/ph/healthyenvironments/recreation/harmfulalgaeblooms/pages/faqs.aspx"
+  title: "俄勒冈州卫生局对无明显浮沫的鲜绿水体、底栖蓝藻及外观局限的说明"
+- resource: "https://www.epa.gov/national-aquatic-resource-surveys/indicators-chlorophyll"
+  title: "EPA叶绿素a指标说明"
+- resource: "https://stacks.cdc.gov/view/cdc/117538/cdc_117538_DS1.pdf"
+  title: "APHL公共卫生实验室蓝藻毒素检测指南中的色素筛查与显微鉴定方法"
+- resource: "https://doi.org/10.1080/20442041.2019.1637681"
+  title: "弱湍流促进Microcystis表层浮膜形成、强湍流将其打散，说明弥散与聚集是可变状态"
+- resource: "https://doi.org/10.1016/j.marpolbul.2015.07.057"
+  title: "Curonian Lagoon浮渣与普通水华样品的藻毒素浓度比较，浮渣高约30—300倍"
+- resource: "https://doi.org/10.4319/lo.2004.49.6.2179"
+  title: "蓝藻垂直和水平分布不均导致船测与卫星低估叶绿素/生物量"
+- resource: "https://doi.org/10.1038/s41579-018-0040-1"
+  title: "蓝藻水华形成、毒性、缺氧及管理综述"
+- resource: "https://mywaterquality.ca.gov/habs/docs/identify-habs-visual-guide.pdf"
+  title: "加州官方外观对照图"
 ---
 
 # 蓝藻水华、均匀绿水与分割标注口径
@@ -39,4 +65,4 @@ HJ 1098—2020《水华遥感与地面监测评价技术规范（试行）》将
 
 延伸阅读　[A01与B02标注范围疑点及原始多边形核对](/semantic/entities/projects/cyanobacteria/experiments/mbaunet-v1.md) · [当前五级分类标签及分割重标需求](/semantic/entities/projects/cyanobacteria/annotation/workspace.md)
 
-[《蓝藻水华、均匀绿水与分割标注口径》的完整记录和引用](/archive/records/semantic/concepts/computer-vision/bloom-definition-and-labeling.md)
+[《蓝藻水华、均匀绿水与分割标注口径》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/computer-vision/bloom-definition-and-labeling.md)

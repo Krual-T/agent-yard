@@ -12,7 +12,7 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/fayu/weekly-2026-11-02.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/fayu/weekly-2026-11-02.md
   title: Fayu 周报：2026-11-02 当周（重写前全文）
 - resource: "/semantic/entities/projects/datgs/knowledge-base-v2.md"
   title: "DATGS 知识库 v2"
@@ -24,6 +24,36 @@ sources:
   title: "DATGS 知识库 v2：11月6日交付与后续部署故障"
 - resource: "/semantic/entities/projects/datgs/knowledge-base-v2/wiki-generation-and-concurrency.md"
   title: "DATGS Wiki 的生成链路、并发与冲突"
+- resource: "https://lawftech.feishu.cn/wiki/GYtKwtNFViHI9hkv5JTc6q93n7c"
+  title: "本周公司周报1102🏷️1106，已按本人授权写入汤少坤一行，revision33核对正文、计划及PR链接"
+- resource: "https://applink.feishu.cn/client/chat/open?openChatId=oc_41807918f466da9fb1969f0f54bd2019"
+  title: "11月2日至8日箴研与知识库开发小组记录，读取117条且分页完整"
+- resource: "https://lawftech.feishu.cn/wiki/GYtKwtNFViHI9hkv5JTc6q93n7c#doxcng2uL9fIicMkawV20K6OiLb"
+  title: "Fayu 周报：2026-11-02 当周 · 《1102🏷️1106》"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/992"
+  title: "feat(ai4ss): 实现空间知识库 v2 与可追溯分析"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1366"
+  title: "feat(ai4ss): 接入空间资料、知识素材与 Wiki 工作台"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1001"
+  title: "fix(ai4ss): 直接迁入 DARPA 分层 Wiki 生成器"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1330"
+  title: "【Opt】精简AI4SS文件预览工具栏并统一下载菜单"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1327"
+  title: "修复 AI4SS 右侧任务列表滚动并固定知识素材"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1328"
+  title: "修复 AI4SS 页签过渡并补齐对话管理和创建表单"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1329"
+  title: "修复 AI4SS 页签滑动时背景遮挡图标"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1342"
+  title: "fix(ai4ss): 修复页签滑动时右侧圆角露白"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1344"
+  title: "fix(ai4ss): 统一页签悬停轮廓与选中叠层"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1339"
+  title: "refactor(ai4ss): 按既有 Page 组件模式统一对话能力"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/973"
+  title: "refactor(agent): 按消息和轮次事件接续消息盒子"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/998"
+  title: "fix(ai4ss): 支持 Elasticsearch 用户名密码认证"
 ---
 
 # Fayu 周报：2026-11-02 当周
@@ -46,4 +76,4 @@ AI4SS 与旧客户端共用会话状态、事件和历史恢复，保留各自�
 
 延伸阅读　[本周对话管理、创建表单、面板滚动和页签修复](/semantic/entities/projects/datgs/ai4ss/ui/navigation-refinements.md) · [AI4SS与旧客户端的共享会话、组件和请求服务重构](/semantic/entities/projects/datgs/frontend-architecture-and-variants.md) · [消息到达和轮次结束定向接续的实现与部署](/semantic/entities/projects/datgs/ai4ss-mailbox-event-driven-design.md) · [Redis对齐、调度排查和空闲发送展示的待修项](/semantic/entities/projects/datgs/ai4ss/ui/conversation-and-search.md)
 
-[《Fayu 周报：2026-11-02 当周》的完整记录和引用](/archive/records/semantic/entities/projects/fayu/weekly-2026-11-02.md)
+[《Fayu 周报：2026-11-02 当周》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/fayu/weekly-2026-11-02.md)

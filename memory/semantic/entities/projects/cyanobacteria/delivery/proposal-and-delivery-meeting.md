@@ -9,15 +9,23 @@ tags:
 - meeting
 - delivery
 - api
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/cyanobacteria/delivery/proposal-and-delivery-meeting.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/delivery/proposal-and-delivery-meeting.md
   title: 汤少坤与导师的开题及蓝藻项目交付沟通（重写前全文）
 - resource: "/semantic/entities/projects/hhu-masters-research-planning.md"
   title: "河海硕士学业与蓝藻项目规划"
+- resource: "conversation://codex/01a235f7-d165-7083-96f6-e66ebf85b948"
+  title: "2026年12月3日本人确认录音是自己和老师的对话，并接续ingest"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/recording-20261202/original.m4a?versionId=af4faa14-9fe5-49ed-ad48-e95d0a5657f2"
+  title: "2026年12月2日本人与导师的对话录音，New Recording 2.m4a，68分13秒"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/recording-20261202/transcript-reviewed.txt?versionId=be9ce79c-e1f0-4942-93ca-d1e6b99ffe7d"
+  title: "Qwen3-ASR时间戳转写及少量校订，仍有姓名与缩写歧义"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/recording-20261202/asr-evidence.tar.gz?versionId=f1779389-1484-4f8d-889f-29b8157e6792"
+  title: "原始识别输出、两模型抽查、校订记录、参数与校验资料"
 ---
 
 # 汤少坤与导师的开题及蓝藻项目交付沟通
@@ -46,4 +54,4 @@ sources:
 
 延伸阅读　[蓝藻数据、标签与版本](/semantic/entities/projects/cyanobacteria/data/labels-and-versions.md) · [蓝藻分类研究](/semantic/entities/projects/cyanobacteria/classification/overview.md) · [蓝藻分割研究](/semantic/entities/projects/cyanobacteria/segmentation.md) · [蓝藻项目交付与导师汇报](/semantic/entities/projects/cyanobacteria/delivery-and-report.md)
 
-[《汤少坤与导师的开题及蓝藻项目交付沟通》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/delivery/proposal-and-delivery-meeting.md)
+[《汤少坤与导师的开题及蓝藻项目交付沟通》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/delivery/proposal-and-delivery-meeting.md)

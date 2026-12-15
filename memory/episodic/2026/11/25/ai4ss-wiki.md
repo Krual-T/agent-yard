@@ -8,13 +8,21 @@ tags:
 - wiki
 - incident
 - retry
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/knowledge-base-v2/wiki-map-retry-20261125.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/knowledge-base-v2/wiki-map-retry-20261125.md
   title: AI4SS 蓝藻开题报告的 Wiki 批次失败与重试恢复（重写前全文）
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/commit/6fb249d2a32c563d107199c645ab6926897e2115"
+  title: "开发机运行工作树固定版本；核查抽取校验、检查点与任务领取机制"
+- resource: "https://www.alibabacloud.com/help/en/model-studio/qwen-structured-output"
+  title: "阿里云官方文档区分JSON Object与JSON Schema的结构约束及模型支持范围"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/commit/cd140604a6be56d31416f50d01b75ecfcd79d711"
+  title: "rebase后的PR1127来源版本，与运行版对比确认抽取、反馈和原文构建状态逻辑相同"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1127"
+  title: "严格结构输出、具体诊断反馈、有限续跑及最新develop兼容修复"
 ---
 
 # AI4SS 蓝藻开题报告的 Wiki 批次失败与重试恢复
@@ -37,4 +45,4 @@ sources:
 
 延伸阅读　[DARPA 解析流程迁入 DATGS 的技术设计](/semantic/entities/projects/datgs/knowledge-base-v2/darpa-parsing-migration-design.md) · [AI4SS 原文入库缺少检索投影的恢复记录](/episodic/2026/11/24/ai4ss-index.md)
 
-[《AI4SS 蓝藻开题报告的 Wiki 批次失败与重试恢复》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/knowledge-base-v2/wiki-map-retry-20261125.md)
+[《AI4SS 蓝藻开题报告的 Wiki 批次失败与重试恢复》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/knowledge-base-v2/wiki-map-retry-20261125.md)

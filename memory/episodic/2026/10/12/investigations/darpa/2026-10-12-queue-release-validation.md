@@ -2,13 +2,15 @@
 type: Research Record
 title: DARPA 文档队列验证与导入
 description: DARPA 正式接收 13,922 份文档后，模型超时引发整库暂停，另有 ES 写入超限。修复后采用独立 Celery 文档任务，实测一份结束约 0.15～0.5 秒就能补下一份。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/12/investigations/darpa/2026-10-12-queue-release-validation.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/12/investigations/darpa/2026-10-12-queue-release-validation.md
   title: DARPA 文档队列验证与导入（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-10-12-queue-release-validation.md"
+  title: "DARPA 文档队列验证与导入 · original-research-record"
 ---
 
 # DARPA 文档队列验证与导入
@@ -33,4 +35,4 @@ sources:
 
 等在途文档自然完成后，服务改用一个五进程 prefork worker，兼顾短任务。22:07 已完成 320、执行 5、等待 13,597，失败和重试均为 0。日志显示约 0.15～0.5 秒补位。恢复初期 CPU 空闲 71.5%，可用内存约 16.4 GiB，尚缺大文档峰值和全量完成结果。
 
-[《DARPA 文档队列验证与导入》的完整记录与原始材料](/archive/records/episodic/2026/10/12/investigations/darpa/2026-10-12-queue-release-validation.md)
+[《DARPA 文档队列验证与导入》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/12/investigations/darpa/2026-10-12-queue-release-validation.md)

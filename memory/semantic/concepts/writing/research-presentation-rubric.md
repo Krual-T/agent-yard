@@ -2,13 +2,17 @@
 type: Research Record
 title: Benchmarking 内容组织与表达评审
 description: Benchmarking 评审需要独立判断事实质量和表达质量。少坤尤其关注标题的专业程度、结构是否服务当前问题，以及改写有没有真正落实反馈。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/concepts/writing/research-presentation-rubric.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/writing/research-presentation-rubric.md
   title: Benchmarking 内容组织与表达评审（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/benchmarking-eval/presentation-rubric.md"
+  title: "Benchmarking 内容组织与表达评审 · original-research-record"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/presentation-cases.json?versionId=99ec8819-e37e-4ede-9757-23f442c10d7c"
+  title: "Benchmarking 内容组织与表达评审 · presentation-cases.json"
 ---
 
 # Benchmarking 内容组织与表达评审
@@ -24,4 +28,4 @@ sources:
 
 四份答复由我试评，P03、P04 属于同一对话。这批公开开发样本未做独立评审一致性校准。复评应移除 `review` 字段，保留完整上下文。草案尚未接入应用，效果仍需用真实会话及同事实、不同表达的对照样本检验。
 
-[《Benchmarking 内容组织与表达评审》的完整记录和引用](/archive/records/semantic/concepts/writing/research-presentation-rubric.md)
+[《Benchmarking 内容组织与表达评审》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/writing/research-presentation-rubric.md)

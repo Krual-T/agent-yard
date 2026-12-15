@@ -2,13 +2,17 @@
 type: Research Record
 title: DARPA 交付包接入知识库：开发记录
 description: DARPA 开发机实现了完整材料包的一次性导入、失败恢复和按项目及公告检索，并建好“DARPA 项目与公告知识库”。次日又统一了整库处理配置，正式包兼容性与召回质量仍待验证。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/08/investigations/darpa/2026-10-08-knowledge-ingestion-implementation.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/08/investigations/darpa/2026-10-08-knowledge-ingestion-implementation.md
   title: DARPA 交付包接入知识库：开发记录（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-10-08-knowledge-ingestion-implementation.md"
+  title: "DARPA 交付包接入知识库：开发记录 · original-research-record"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/delivery-contract-v1/template/README.md?versionId=9d4e7089-c74e-4026-b81c-d651e3df34aa"
+  title: "准备模板 README"
 ---
 
 # DARPA 交付包接入知识库：开发记录
@@ -33,4 +37,4 @@ sources:
 
 延伸阅读　[DARPA 知识库配置说明与决定记录](/semantic/entities/projects/darpa/2026-10-08-knowledge-base-config-decisions.md) · [DARPA 资料交付约定与后端接入](/semantic/entities/projects/darpa/2026-09-30-delivery-spec.md)
 
-[《DARPA 交付包接入知识库：开发记录》的完整记录与原始材料](/archive/records/episodic/2026/10/08/investigations/darpa/2026-10-08-knowledge-ingestion-implementation.md)
+[《DARPA 交付包接入知识库：开发记录》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/08/investigations/darpa/2026-10-08-knowledge-ingestion-implementation.md)

@@ -8,13 +8,79 @@ tags:
 - CLIP
 - Mamba
 - literature-review
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/concepts/computer-vision/knowledge-distillation.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/computer-vision/knowledge-distillation.md
   title: 视觉知识蒸馏与CLIP→Mamba：方法地图和直接相关工作（重写前全文）
+- resource: "conversation://codex/01a1c0ee-a46b-7cb2-9b09-7244c576158a"
+  title: "本人要求了解视觉蒸馏方式及CLIP到Mamba的相关研究"
+- resource: "https://arxiv.org/abs/1503.02531"
+  title: "视觉知识蒸馏与CLIP→Mamba：方法地图和直接相关工作 · kd"
+- resource: "https://arxiv.org/abs/1412.6550"
+  title: "视觉知识蒸馏与CLIP→Mamba：方法地图和直接相关工作 · fitnets"
+- resource: "https://arxiv.org/abs/1612.03928"
+  title: "视觉知识蒸馏与CLIP→Mamba：方法地图和直接相关工作 · attention-transfer"
+- resource: "https://arxiv.org/abs/1904.05068"
+  title: "视觉知识蒸馏与CLIP→Mamba：方法地图和直接相关工作 · rkd"
+- resource: "https://arxiv.org/abs/1910.10699"
+  title: "视觉知识蒸馏与CLIP→Mamba：方法地图和直接相关工作 · crd"
+- resource: "https://arxiv.org/abs/2203.08679"
+  title: "视觉知识蒸馏与CLIP→Mamba：方法地图和直接相关工作 · dkd"
+- resource: "https://arxiv.org/abs/2205.01529"
+  title: "视觉知识蒸馏与CLIP→Mamba：方法地图和直接相关工作 · mgd"
+- resource: "https://arxiv.org/abs/2309.12314"
+  title: "视觉知识蒸馏与CLIP→Mamba：方法地图和直接相关工作 · tinyclip"
+- resource: "https://arxiv.org/abs/2307.12732"
+  title: "视觉知识蒸馏与CLIP→Mamba：方法地图和直接相关工作 · clip-kd"
+- resource: "https://arxiv.org/html/2504.00037v2"
+  title: "视觉知识蒸馏与CLIP→Mamba：方法地图和直接相关工作 · vit-linearizer"
+- resource: "https://openaccess.thecvf.com/content/ICCV2025W/ECLR/html/Haruna_Tiny-vGamba_Distilling_Large_Vision-Language_Knowledge_from_CLIP_into_a_Lightweight_ICCVW_2025_paper.html"
+  title: "视觉知识蒸馏与CLIP→Mamba：方法地图和直接相关工作 · tiny-vgamba"
+- resource: "https://github.com/newralab-ai/tiny_vGamba/blob/main/model.py"
+  title: "视觉知识蒸馏与CLIP→Mamba：方法地图和直接相关工作 · tiny-vgamba-code"
+- resource: "https://www.dbpia.co.kr/journal/articleDetail?nodeId=NODE12036330"
+  title: "视觉知识蒸馏与CLIP→Mamba：方法地图和直接相关工作 · dm-clip"
+- resource: "https://github.com/deepdaiv-multimodal/24su-DM-CLIP"
+  title: "视觉知识蒸馏与CLIP→Mamba：方法地图和直接相关工作 · dm-clip-code"
+- resource: "https://arxiv.org/html/2403.06977v2"
+  title: "视觉知识蒸馏与CLIP→Mamba：方法地图和直接相关工作 · videomamba"
+- resource: "https://arxiv.org/html/2510.19266v4"
+  title: "视觉知识蒸馏与CLIP→Mamba：方法地图和直接相关工作 · cab"
+- resource: "https://arxiv.org/html/2502.15130v2"
+  title: "视觉知识蒸馏与CLIP→Mamba：方法地图和直接相关工作 · transmamba"
+- resource: "https://arxiv.org/html/2603.21482v2"
+  title: "视觉知识蒸馏与CLIP→Mamba：方法地图和直接相关工作 · aladin"
+- resource: "https://ojs.aaai.org/index.php/AAAI/article/view/33039"
+  title: "视觉知识蒸馏与CLIP→Mamba：方法地图和直接相关工作 · climb-reid"
+- resource: "https://arxiv.org/abs/2404.19394"
+  title: "视觉知识蒸馏与CLIP→Mamba：方法地图和直接相关工作 · clip-mamba-pretraining"
+- resource: "https://arxiv.org/abs/1703.01780"
+  title: "视觉知识蒸馏与CLIP→Mamba：方法地图和直接相关工作 · Mean Teacher"
+- resource: "https://arxiv.org/abs/1706.00384"
+  title: "视觉知识蒸馏与CLIP→Mamba：方法地图和直接相关工作 · Deep Mutual Learning"
+- resource: "https://openaccess.thecvf.com/content/ICCV2025/papers/Wei_ViT-Linearizer_Distilling_Quadratic_Knowledge_into_Linear-Time_Vision_Models_ICCV_2025_paper.pdf"
+  title: "视觉知识蒸馏与CLIP→Mamba：方法地图和直接相关工作 · ViT-Linearizer: Distilling Quadratic Knowledge into Linear-Time Vision Models"
+- resource: "https://github.com/OpenGVLab/VideoMamba"
+  title: "作者代码"
+- resource: "https://github.com/newralab-ai/tiny_vGamba"
+  title: "作者仓库"
+- resource: "https://github.com/winycg/CLIP-KD"
+  title: "作者实现"
+- resource: "https://github.com/wph6/CAB"
+  title: "作者实现"
+- resource: "https://github.com/chen-xw/TransMamba-main"
+  title: "作者实现"
+- resource: "https://github.com/AsuradaYuci/CLIMB-ReID"
+  title: "作者代码与PDF"
+- resource: "https://github.com/raytrun/mamba-clip"
+  title: "作者代码"
+- resource: "https://dy8q0bnq8y.feishu.cn/wiki/Co5awLsRiiuYAlkqHhCcwGBanub"
+  title: "找论文手册"
+- resource: "https://dy8q0bnq8y.feishu.cn/wiki/Ow8fw2HtEiixDgkWlkbckdvHnef"
+  title: "读论文手册"
 ---
 
 # 视觉知识蒸馏与CLIP→Mamba：方法地图和直接相关工作
@@ -40,4 +106,4 @@ sources:
 
 延伸阅读　[person-reid 研究 ideas：CLIP／SigLIP 教师指导 Mamba 学生](/semantic/entities/projects/person-reid/ideas.md) · [person-reid 行人重识别项目](/semantic/entities/projects/person-reid.md) · [Hinton 等（2015）：Distilling the Knowledge in a Neural Network](/semantic/entities/sources/papers/hinton-2015-distilling.md)
 
-[《视觉知识蒸馏与CLIP→Mamba：方法地图和直接相关工作》的完整记录和引用](/archive/records/semantic/concepts/computer-vision/knowledge-distillation.md)
+[《视觉知识蒸馏与CLIP→Mamba：方法地图和直接相关工作》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/computer-vision/knowledge-distillation.md)

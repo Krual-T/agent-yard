@@ -4,13 +4,21 @@ title: AI4SS 文件清理与预览问题
 description: AI4SS 成果页签打开后出现 Not Found，关键原因是运行中的后端缺少通用预览路由。文件交付补齐预览与转换，前端清除了演示数据，并将下载、收起和关闭整理成轻量工具栏。
 tags:
 - wiki-curation
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/ai4ss/ui/files-and-previews.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/ai4ss/ui/files-and-previews.md
   title: AI4SS 文件清理与预览问题（重写前全文）
+- resource: "git://lifekernel/cabc4621e8e9e089c6c5e082abdcc20068530891/wiki/projects/datgs/ai4ss-ui-issues.md"
+  title: "AI4SS 文件清理与预览问题 · original-record-1"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1320"
+  title: "AI4SS 文件清理与预览问题 · PR1320"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/933"
+  title: "AI4SS 文件清理与预览问题 · PR933"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1330"
+  title: "AI4SS 文件清理与预览问题 · PR1330"
 ---
 
 # AI4SS 文件清理与预览问题
@@ -31,4 +39,4 @@ PR933保留通用预览和 `presentation-preview`，兼容旧聊天默认读取�
 
 延伸阅读　[AI4SS UI 问题入口](/semantic/entities/projects/datgs/ai4ss-ui-issues.md) · [AI4SS 前端页面与组件约定](/semantic/entities/projects/datgs/ai4ss-frontend-components.md) · [DATGS 前端架构、版本组织与 DARPA 复用边界](/semantic/entities/projects/datgs/frontend-architecture-and-variants.md)
 
-[《AI4SS 文件清理与预览问题》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/ai4ss/ui/files-and-previews.md)
+[《AI4SS 文件清理与预览问题》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/ai4ss/ui/files-and-previews.md)

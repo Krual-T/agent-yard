@@ -12,8 +12,16 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/24/experiments/cyanobacteria-185-losses-validation.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/24/experiments/cyanobacteria-185-losses-validation.md
   title: 185张五级分割的三组损失与日期留出验证（重写前全文）
+- resource: "conversation://codex/01a20cc0-1ad5-7282-93ee-c6a9e8c841e7"
+  title: "要求统计新增标注像素、7∶3划分、三组对照，确认合并185张并将qirz进度任务转到tangshaokun"
+- resource: "https://docs.pytorch.org/docs/stable/generated/torch.nn.modules.loss.CrossEntropyLoss.html"
+  title: "类别加权交叉熵的官方定义"
+- resource: "https://scikit-learn.org/stable/modules/cross_validation.html#cross-validation-iterators-for-grouped-data"
+  title: "185张五级分割的三组损失与日期留出验证"
+- resource: "https://lightning.ai/docs/pytorch/stable/api/lightning.pytorch.callbacks.ModelCheckpoint.html"
+  title: "185张五级分割的三组损失与日期留出验证"
 ---
 
 # 185张五级分割的三组损失与日期留出验证
@@ -42,4 +50,4 @@ SORD把17.82%的水面判成中度，真实仅7.44%，中度精确率35.66%。�
 
 延伸阅读　[DeepLab五级分割156张重训与v1.3覆盖](/semantic/entities/projects/cyanobacteria/experiments/deeplab-v13-20261124.md) · [156张五级分割的SORD与EMD加Dice损失对照](/episodic/2026/11/24/experiments/cyanobacteria-sord-emd-dice.md) · [蓝藻标注工作台：多人协作](/semantic/entities/projects/cyanobacteria/annotation/multiuser.md) · [类别不平衡的蓝藻有序分割评价指标](/semantic/concepts/computer-vision/ordinal-segmentation-metrics.md)
 
-[《185张五级分割的三组损失与日期留出验证》的完整记录与原始材料](/archive/records/episodic/2026/11/24/experiments/cyanobacteria-185-losses-validation.md)
+[《185张五级分割的三组损失与日期留出验证》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/24/experiments/cyanobacteria-185-losses-validation.md)

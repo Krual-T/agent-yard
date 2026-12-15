@@ -2,13 +2,15 @@
 type: Research Record
 title: DATGS 写作工具盘点
 description: DATGS 写作体系声明了 27 个工具，DARPA 这次复用了能脱离写作阶段独立运行的稿件检查能力。统一接口 `check_manuscript(file_path)` 返回可见字符数和七类疑点，保留人工判断空间。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/prompts/datgs-writing-tools.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/prompts/datgs-writing-tools.md
   title: DATGS 写作工具盘点（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/system-prompts/darpa-harness-comparison/datgs-writing-tools.md"
+  title: "DATGS 写作工具盘点 · original-research-record"
 ---
 
 # DATGS 写作工具盘点
@@ -23,4 +25,4 @@ DATGS 的 `check_markdown_length` 用正则处理 Markdown。同样的“甲乙�
 
 后端提交 `5115bd2` 的定向测试通过 38 项，提交门禁通过 946 项、跳过 2 项、排除 6 项。全量回归期间另一任务删除 `create_subagent_tool`，旧进程按原注册列表加载，27 项报模块缺失后中断。用变更后的代码复验稿件与知识库工具装配等 63 项均通过。提交未推送，服务未重启，正式解析任务未动。
 
-[《DATGS 写作工具盘点》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/prompts/datgs-writing-tools.md)
+[《DATGS 写作工具盘点》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/prompts/datgs-writing-tools.md)

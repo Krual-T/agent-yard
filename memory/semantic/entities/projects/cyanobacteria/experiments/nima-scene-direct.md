@@ -7,8 +7,18 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/cyanobacteria/experiments/nima-scene-direct.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/experiments/nima-scene-direct.md
   title: NIMA水华路由：按退化场景直连专家（重写前全文）
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/nima-scene-route-20261122-zgNtC3/scene_probe_route_results.json"
+  title: "训练日期拟合的场景探针、正式路由、已知场景27种查表、按日期重抽与独有正确样本分解"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/nima-scene-route-20261122-zgNtC3/expert_scene_table.csv"
+  title: "三位专家在三个训练与验证场景的五级F1、重度支持数、EMD胜数与均值"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/nima-scene-route-20261122-zgNtC3/expert_scene_glare.json"
+  title: "反光场景逐图与固定对手EMD差、胜率和日期重抽区间"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/nima-router-calibration-20261122-68v7yI/confidence_margin_results.json"
+  title: "暗光客场胜票交集、三专家校准、384张可救图的置信度与尝试换专家的净收益；脚本在同目录"
+- resource: "https://proceedings.mlr.press/v70/guo17a.html"
+  title: "Guo等关于现代神经网络的置信度校准与单参数温度缩放"
 ---
 
 # NIMA水华路由：按退化场景直连专家
@@ -39,4 +49,4 @@ sources:
 
 延伸阅读　[采用相同特征和训练日期的原始场景探针，以及损失与采样三种子对照](/semantic/entities/projects/cyanobacteria/experiments/nima-router-probes.md) · [正式专家权重、数据划分、标签版本与验证导出](/episodic/2026/11/22/experiments/cyanobacteria/classification/routing/nima-final-validation-audit.md)
 
-[《NIMA水华路由：按退化场景直连专家》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/experiments/nima-scene-direct.md)
+[《NIMA水华路由：按退化场景直连专家》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/experiments/nima-scene-direct.md)

@@ -2,13 +2,17 @@
 type: Research Record
 title: V1 纯增强数据、完整轮次重训
 description: 少坤要求 V1 重训彻底去掉原图样本，每轮完整遍历各自训练集。四模型完成交叉验证后，反光专家在对应子集领先混合模型，暗光和低对比子集仍由混合模型领先。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/03/experiments/cyanobacteria/segmentation/EPOCH_RETRAIN_V1.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/03/experiments/cyanobacteria/segmentation/EPOCH_RETRAIN_V1.md
   title: V1 纯增强数据、完整轮次重训（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/cyanobacteria-scene-augmentation/EPOCH_RETRAIN_V1.md"
+  title: "V1 纯增强数据、完整轮次重训 · original-research-record"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-epoch-20261004/report.md?versionId=6d321e72-3af1-4775-8ee2-0721d5cad199"
+  title: "四模型交叉报告"
 ---
 
 # V1 纯增强数据、完整轮次重训
@@ -32,4 +36,4 @@ sources:
 
 四模型均训练完成，并在同一批1,674张增强验证图上交叉评测。停止轮/最佳轮分别为混合19/7、暗光38/26、低对比13/1、反光38/26。混合整体前景 IoU 78.15%、背景 IoU 86.68%、mIoU 82.41%。只有反光专家在自己的场景胜过混合。这轮没有运行完整路由系统，也没有重测此前已用过的测试集。
 
-[《V1 纯增强数据、完整轮次重训》的完整记录与原始材料](/archive/records/episodic/2026/10/03/experiments/cyanobacteria/segmentation/EPOCH_RETRAIN_V1.md)
+[《V1 纯增强数据、完整轮次重训》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/03/experiments/cyanobacteria/segmentation/EPOCH_RETRAIN_V1.md)

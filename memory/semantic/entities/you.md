@@ -39,7 +39,7 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/you.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/you.md
   title: 汤少坤（重写前全文）
 - resource: "/semantic/entities/projects/datgs/knowledge-base-v2/design-discussions-2026-11.md"
   title: "DATGS 知识库 v2：11月设计讨论与判断依据"
@@ -55,6 +55,64 @@ sources:
   title: "Fayu 实习披露边界"
 - resource: "/semantic/entities/projects/cyanobacteria-water-bloom-vision.md"
   title: "蓝藻水华视觉识别项目总览"
+- resource: "conversation://codex/01a21056-76a5-7ec2-a484-549e50538c93"
+  title: "计算机专业背景，能理解大部分概念，但记不住术语名称"
+- resource: "conversation://codex/01a1cb3b-5194-7fb0-bba8-e1fd15b2c6ca"
+  title: "动手前需要清楚助手打算做什么、怎么做"
+- resource: "conversation://codex/01a1c374-94fd-7fe0-811c-4c499b19150c"
+  title: "公司全名法雨科技有限公司，日常简称法雨"
+- resource: "conversation://codex/01a18048-6c27-7bf3-b916-114a3fc66fdb"
+  title: "汤少坤 · owner-discussion-next-item-20261028"
+- resource: "conversation://codex/01a17d2e-a9c8-7742-ab72-1d1daab53a54"
+  title: "汤少坤 · owner-weekly-pr-item-placement-20261027"
+- resource: "conversation://codex/01a16830-bb8d-7dd0-82a6-88aaae63f351"
+  title: "汤少坤 · owner-independent-development-20261023"
+- resource: "conversation://lifekernel/2026-10-23-dialogue-no-invented-rebuttal"
+  title: "汤少坤 · owner-dialogue-no-invented-rebuttal-20261023"
+- resource: "conversation://codex/01a161f4-e318-7481-af78-bcc00fb0573b"
+  title: "汤少坤 · owner-agent-delegation-model-20261022"
+- resource: "conversation://codex/01a1535e-1f30-7f60-9073-f6c1c544f204"
+  title: "汤少坤 · owner-worktree-governance-concern-20261019"
+- resource: "conversation://codex/01a152a8-efcb-76e1-8df7-2dfe2ef8335d"
+  title: "汤少坤 · owner-prompt-replacement-20261019"
+- resource: "conversation://lifekernel/2026-10-18-pr-retrospective-expression"
+  title: "汤少坤 · owner-pr-retrospective-expression-20261018"
+- resource: "conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1"
+  title: "汤少坤 · owner-ai-collaboration-20261018"
+- resource: "conversation://codex/01a13ec8-6b21-7bd2-bfdf-f22c84935ce1"
+  title: "汤少坤 · owner-development-service-restart-20261015"
+- resource: "conversation://lifekernel/2026-10-15-worktree-integration-policy"
+  title: "汤少坤 · owner-worktree-integration-preference-20261015"
+- resource: "conversation://codex/01a13e13-0701-7523-84d9-051033eea512"
+  title: "汤少坤 · owner-development-worktree-preference-20261015"
+- resource: "conversation://lifekernel/2026-10-15-darpa-summary-audit"
+  title: "汤少坤 · owner-subagent-luna-preference-20261015"
+- resource: "conversation://lifekernel/2026-07-31"
+  title: "汤少坤 · owner-statement"
+- resource: "conversation://lifekernel/2026-10-10-krual-name"
+  title: "汤少坤 · self-created-english-name"
+- resource: "conversation://lifekernel/2026-08-14-technical-profile"
+  title: "汤少坤 · technical-role-and-research-direction"
+- resource: "conversation://lifekernel/2026-08-13-personal-background"
+  title: "汤少坤 · personal-background-statement"
+- resource: "conversation://lifekernel/2026-08-13-current-personal-state"
+  title: "汤少坤 · current-personal-state-statement"
+- resource: "conversation://lifekernel/2026-08-27-academic-state"
+  title: "汤少坤 · masters-program-and-graduation-requirements"
+- resource: "conversation://lifekernel/2026-10-05-masters-two-substantial-modules"
+  title: "汤少坤 · masters-two-substantial-modules"
+- resource: "conversation://lifekernel/2026-08-30-company-weekly-pr-link-format"
+  title: "汤少坤 · company-weekly-pr-link-format"
+- resource: "conversation://lifekernel/2026-09-06-agent-internship-cities"
+  title: "汤少坤 · school-location-jiangning"
+- resource: "conversation://lifekernel/2026-09-06-delivery-channel-confirmation"
+  title: "汤少坤 · delivery-channel-confirmation"
+- resource: "conversation://lifekernel/2026-09-20-company-weekly-itemization-and-plan-style"
+  title: "事项与计划要求"
+- resource: "conversation://codex/01a14de3-df2f-74e1-9b35-53428f7cbe2d"
+  title: "2026-10-18 分组要求"
+- resource: "conversation://lifekernel/2026-12-10-cyanobacteria-thesis-title-confirmation"
+  title: "汤少坤"
 ---
 
 # 汤少坤
@@ -91,4 +149,4 @@ sources:
 
 [怎样跟少坤一起做事](/semantic/methods/collaboration.md)里写了什么时候由我接着做、什么时候一起决定。[实验、开发和周报怎样交付](/semantic/methods/working-with-shaokun.md)里有我们用起来顺手的写法。
 
-[少坤历次对话中的个人背景与偏好原话](/archive/records/semantic/entities/you.md)
+[少坤历次对话中的个人背景与偏好原话](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/you.md)

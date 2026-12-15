@@ -9,13 +9,19 @@ tags:
 - streaming
 - ui
 - performance
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/codex-yard/design/2026-10-23-codex-chat.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/codex-yard/design/2026-10-23-codex-chat.md
   title: Codex 基本对话体验拆解与 AGENTS 实施顺序（重写前全文）
+- resource: "conversation://codex/01a16172-42b5-7640-b643-e34ac114ad54"
+  title: "Codex 基本对话体验拆解与 AGENTS 实施顺序 · owner-scope"
+- resource: "s3://lifekernel/data/wiki/agents-workbench/2026-10-23/codex-chat-evidence.tar.gz?versionId=80b3d474-1feb-41de-abd2-eada6397d081"
+  title: "Codex 基本对话体验拆解与 AGENTS 实施顺序 · installed-app-evidence"
+- resource: "https://learn.chatgpt.com/docs/app-server"
+  title: "Codex 基本对话体验拆解与 AGENTS 实施顺序 · app-server-docs"
 ---
 
 # Codex 基本对话体验拆解与 AGENTS 实施顺序
@@ -36,4 +42,4 @@ sources:
 
 延伸阅读　[Codex Yard 10月部署与迁移历史](/semantic/entities/projects/codex-yard/deployment-history-2026-10.md) · [Agent Yard](/semantic/entities/projects/agent-yard.md)
 
-[《Codex 基本对话体验拆解与 AGENTS 实施顺序》的完整记录和引用](/archive/records/semantic/entities/projects/codex-yard/design/2026-10-23-codex-chat.md)
+[《Codex 基本对话体验拆解与 AGENTS 实施顺序》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/codex-yard/design/2026-10-23-codex-chat.md)

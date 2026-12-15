@@ -9,15 +9,49 @@ tags:
 - langfuse
 - performance
 - retention
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/infrastructure/fayu-langfuse-performance.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/infrastructure/fayu-langfuse-performance.md
   title: Langfuse 部署、DARPA 轨迹观察与数据保留（重写前全文）
 - resource: "/semantic/entities/infrastructure/devices-and-access.md"
   title: "设备与访问"
+- resource: "conversation://codex/01a15a1a-f1a2-77b0-9cad-63069ed238b3"
+  title: "Langfuse 部署、DARPA 轨迹观察与数据保留 · fayu-identity-request-20261021"
+- resource: "conversation://codex/01a1582a-83dc-7783-bc07-fa26a73bc02a"
+  title: "Langfuse 部署、DARPA 轨迹观察与数据保留 · evaluation-migration-20261020"
+- resource: "conversation://codex/01a144fd-b1fa-70b3-aae3-a4dfa22b11b3"
+  title: "Langfuse 部署、DARPA 轨迹观察与数据保留 · reasoning-display-authorization"
+- resource: "conversation://lifekernel/2026-10-14-langfuse-performance"
+  title: "Langfuse 部署、DARPA 轨迹观察与数据保留 · owner-report"
+- resource: "conversation://lifekernel/2026-10-14-langfuse-upgrade-and-darpa-skill"
+  title: "Langfuse 部署、DARPA 轨迹观察与数据保留 · upgrade-request"
+- resource: "conversation://lifekernel/2026-10-15-langfuse-storage-control"
+  title: "Langfuse 部署、DARPA 轨迹观察与数据保留 · storage-control-purpose"
+- resource: "conversation://lifekernel/2026-10-15-langfuse-seven-day-retention"
+  title: "Langfuse 部署、DARPA 轨迹观察与数据保留 · retention-authorization"
+- resource: "https://clickhouse.com/docs/reference/statements/alter/apply-deleted-mask"
+  title: "APPLY DELETED MASK官方说明"
+- resource: "https://langfuse.com/docs/administration/data-retention"
+  title: "官方项目保留说明"
+- resource: "https://langfuse.com/docs/observability/features/sampling"
+  title: "官方采样说明"
+- resource: "https://clickhouse.com/blog/handling-updates-and-deletes-in-clickhouse"
+  title: "ClickHouse 官方说明"
+- resource: "https://clickhouse.com/docs/reference/statements/delete"
+  title: "ClickHouse轻量删除说明"
+- resource: "https://langfuse.com/self-hosting/upgrade/upgrade-guides/upgrade-v3-to-v4"
+  title: "官方 v4 数据模型变化"
+- resource: "https://langfuse.com/docs/administration/data-deletion"
+  title: "批量轨迹删除接口"
+- resource: "https://langfuse.com/self-hosting/deployment/infrastructure/blobstorage#bucket-lifecycle-policies"
+  title: "原始事件生命周期与文件索引 TTL"
+- resource: "https://clickhouse.com/docs/concepts/features/operations/delete/ttl"
+  title: "Langfuse 部署、DARPA 轨迹观察与数据保留 · ClickHouse TTL"
+- resource: "https://docs.docker.com/engine/logging/drivers/json-file/"
+  title: "Docker 日志轮转"
 ---
 
 # Langfuse 部署、DARPA 轨迹观察与数据保留
@@ -38,4 +72,4 @@ v4 的 `events_core/events_full` 不受旧表 TTL 管理。轻量删除先隐藏
 
 延伸阅读　[当日采集去重、摘要预算和归档失败降级的交付记录](/episodic/2026/11/12/experiments/langfuse-storage/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md) · [DARPA Agent 评测与 Langfuse 平台](/semantic/entities/projects/darpa/agent/evaluation.md) · [DARPA 10月测试机发布历史](/semantic/entities/projects/darpa/deployment/release-history-2026-10.md) · [DARPA 异步子智能体与消息投递](/semantic/entities/projects/darpa/agent/async-messaging.md)
 
-[《Langfuse 部署、DARPA 轨迹观察与数据保留》的完整记录和引用](/archive/records/semantic/entities/infrastructure/fayu-langfuse-performance.md)
+[《Langfuse 部署、DARPA 轨迹观察与数据保留》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/infrastructure/fayu-langfuse-performance.md)

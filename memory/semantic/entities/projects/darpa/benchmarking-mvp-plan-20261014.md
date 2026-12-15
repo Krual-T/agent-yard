@@ -2,15 +2,17 @@
 type: Research Record
 title: Benchmarking 基本版：模块与工具改动方案
 description: DARPA「对标镜鉴」基本版接入专属会话和固定知识库，复用搜索、阅读与来源详情页，新增双向关联查询。基本代码已实现，两轮真实模型试验暴露出目标与成熟度混淆等问题，分析质量未通过验收，当时尚未部署或迁移历史会话。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/benchmarking-mvp-plan-20261014.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/benchmarking-mvp-plan-20261014.md
   title: Benchmarking 基本版：模块与工具改动方案（重写前全文）
 - resource: "/semantic/entities/projects/darpa-dev-environment.md"
   title: "DARPA 开发机前后端联调环境"
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/benchmarking-mvp-plan-20261014.md"
+  title: "Benchmarking 基本版：模块与工具改动方案 · original-research-record"
 ---
 
 # Benchmarking 基本版：模块与工具改动方案
@@ -31,6 +33,6 @@ sources:
 
 四份官方英文摘录上的两轮节能与图像推理问答跑通了 Skill、阅读和来源链接，但模型仍把目标当作实际成熟度，扩大限定词含义，还补写了缺乏依据的机制。全库检索、真实关联材料和更多场景仍待验证，旧 Thread、检查点及在途调用也尚未迁移。
 
-延伸阅读　[Benchmarking：应用策略与知识库工具现状](/semantic/entities/projects/darpa/benchmarking-tool-interfaces-20261014.md) · [Benchmarking 代码结构与接口设计](/semantic/entities/projects/darpa/benchmarking-code-design-20261014.md) · [Benchmarking 能力核查与真实材料走查](/episodic/2026/10/14/investigations/darpa/benchmarking-eval/capability-audit-20261014.md) · [Benchmarking 检索工具：字段取舍与实现参照](/semantic/entities/projects/darpa/benchmarking-retrieval-design-20261014.md)
+延伸阅读　[Benchmarking：应用策略与知识库工具现状](/semantic/entities/projects/darpa/benchmarking-retrieval-design-20261014.md) · [Benchmarking 代码结构与接口设计](/semantic/entities/projects/darpa/benchmarking-code-design-20261014.md) · [Benchmarking 能力核查与真实材料走查](/episodic/2026/10/14/investigations/darpa/benchmarking-eval/capability-audit-20261014.md) · [Benchmarking 检索工具：字段取舍与实现参照](/semantic/entities/projects/darpa/benchmarking-retrieval-design-20261014.md)
 
-[《Benchmarking 基本版：模块与工具改动方案》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/benchmarking-mvp-plan-20261014.md)
+[《Benchmarking 基本版：模块与工具改动方案》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/benchmarking-mvp-plan-20261014.md)

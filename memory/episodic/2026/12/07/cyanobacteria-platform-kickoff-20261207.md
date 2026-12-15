@@ -8,13 +8,19 @@ tags:
 - delivery
 - api
 - taskiq
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/cyanobacteria/delivery/platform-kickoff-20261207.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/delivery/platform-kickoff-20261207.md
   title: 蓝藻业务平台协作启动会（2026-12-07）（重写前全文）
+- resource: "https://ncngunzt7go7.feishu.cn/minutes/obcnn84cc77od6c653ytdkj3"
+  title: "蓝藻图像识别研究的视频会议，飞书妙记"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/platform-meeting-20261207/feishu-transcript.txt?versionId=79e4ed63-077f-4b91-977a-c556e965d818"
+  title: "飞书妙记原始逐字稿，按固定版本回读并逐字节核对"
+- resource: "ssh://hhu-lab-3090-tsk/home/tsk/projects/cyanobacteria_platform"
+  title: "业务仓库 main（908aca5），核对 API、任务仓储、结果文件及实际架构"
 ---
 
 # 蓝藻业务平台协作启动会（2026-12-07）
@@ -39,4 +45,4 @@ sources:
 
 延伸阅读　[蓝藻业务平台与师兄历史交付](/semantic/entities/projects/cyanobacteria/platform.md)
 
-[《蓝藻业务平台协作启动会（2026-12-07）》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/delivery/platform-kickoff-20261207.md)
+[《蓝藻业务平台协作启动会（2026-12-07）》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/delivery/platform-kickoff-20261207.md)

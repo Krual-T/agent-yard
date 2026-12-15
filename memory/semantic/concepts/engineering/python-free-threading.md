@@ -2,13 +2,33 @@
 type: Research Report
 title: DARPA 无 GIL Python 兼容性评估
 description: DARPA 后端 `develop@48bf2aa3` 的依赖组合无法直接迁到持续关闭 GIL 的 Python。隔离测试中两个文档扩展重新开启了 GIL，另有五项依赖未通过 3.14t 二进制安装预检。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/concepts/engineering/python-free-threading.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/engineering/python-free-threading.md
   title: DARPA 无 GIL Python 兼容性评估（重写前全文）
+- resource: "conversation://codex/01a1597d-a48c-7533-9dbf-8552774c1b78"
+  title: "2026-10-20 用户要求评估 DARPA 能否关闭 GIL、全部库是否支持"
+- resource: "git://darpa_backend/48bf2aa3"
+  title: "Fayu 开发机 develop 源码、pyproject.toml 与 uv.lock"
+- resource: "https://docs.python.org/3.14/howto/free-threading-python.html"
+  title: "DARPA 无 GIL Python 兼容性评估"
+- resource: "https://pypi.org/project/orjson/3.12.0/"
+  title: "DARPA 无 GIL Python 兼容性评估"
+- resource: "https://pymupdf.readthedocs.io/en/latest/faq/index.html"
+  title: "DARPA 无 GIL Python 兼容性评估"
+- resource: "https://greenlet.readthedocs.io/en/latest/caveats.html"
+  title: "DARPA 无 GIL Python 兼容性评估"
+- resource: "https://github.com/MagicStack/asyncpg/releases/tag/v0.31.0"
+  title: "DARPA 无 GIL Python 兼容性评估"
+- resource: "https://docs.sqlalchemy.org/en/20/changelog/changelog_20.html"
+  title: "DARPA 无 GIL Python 兼容性评估"
+- resource: "https://greenlet.readthedocs.io/en/latest/caveats.html#free-threading-is-experimental"
+  title: "greenlet 已知限制"
+- resource: "https://docs.sqlalchemy.org/en/20/changelog/changelog_20.html#change-2.0.54"
+  title: "DARPA 无 GIL Python 兼容性评估 · SQLAlchemy 2.0.54"
 ---
 
 # DARPA 无 GIL Python 兼容性评估
@@ -25,4 +45,4 @@ DARPA 当时运行 CPython 3.12.12，项目要求 `>=3.12,<3.14`。无 GIL 需�
 
 延伸阅读　[DARPA Agent SSE 压测与 Python 性能优化可行性](/episodic/2026/10/20/investigations/darpa/2026-10-20-agent-sse-performance/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md)
 
-[《DARPA 无 GIL Python 兼容性评估》的完整记录和引用](/archive/records/semantic/concepts/engineering/python-free-threading.md)
+[《DARPA 无 GIL Python 兼容性评估》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/engineering/python-free-threading.md)

@@ -8,13 +8,15 @@ tags:
 - 知识库
 - 数据库
 - Schema
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/ai4ss/2026-11-04-knowledge-schema/darpa%E5%AD%97%E6%AE%B5%E6%89%8B%E5%86%8C.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/ai4ss/2026-11-04-knowledge-schema/darpa%E5%AD%97%E6%AE%B5%E6%89%8B%E5%86%8C.md
   title: DARPA 知识库数据库字段手册（重写前全文）
+- resource: "ssh://fayu-dev-tsk/home/tsk/projects/darpa_fullstack/darpa_backend?commit=2c2317f8de51fdaba4fa0a47a47a90ed885dd4d6"
+  title: "DARPA backend main 固定提交的 ORM、Alembic、仓储与服务源码"
 ---
 
 # DARPA 知识库数据库字段手册
@@ -39,4 +41,4 @@ DARPA 核心表没有租户或空间字段，活动库名全表唯一。AI4SS �
 
 [现场记录《DARPA backend main 固定提交的 ORM、Alembic、仓储与服务源码》](ssh://fayu-dev-tsk/home/tsk/projects/darpa_fullstack/darpa_backend?commit=2c2317f8de51fdaba4fa0a47a47a90ed885dd4d6)
 
-[《DARPA 知识库数据库字段手册》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/ai4ss/2026-11-04-knowledge-schema/darpa%E5%AD%97%E6%AE%B5%E6%89%8B%E5%86%8C.md)
+[《DARPA 知识库数据库字段手册》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/ai4ss/2026-11-04-knowledge-schema/darpa%E5%AD%97%E6%AE%B5%E6%89%8B%E5%86%8C.md)

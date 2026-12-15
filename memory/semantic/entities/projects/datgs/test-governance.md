@@ -13,8 +13,58 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/test-governance.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/test-governance.md
   title: DATGS 自动化测试与团队门禁治理（重写前全文）
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/925"
+  title: "2026-10-28 测试治理与模块目录交付，来源 8a7e96e9，目标 develop"
+- resource: "git://datgs-backend/f6b5799df994480fa5f6793ea222b3d8b794ce11/tests/system/test_shutdown_all_script.py"
+  title: "2026-09-18 加入已知辅助进程归属用例，包含当前被拦的 spawn_main 参数"
+- resource: "git://datgs-backend/9b99620ff4ae873df941331a52e52d1155aa2ae5/scripts/test_governance/quality_gate.py"
+  title: "本次改动前默认 commit 与 push 不含 system 组，ci 包含 system 组"
+- resource: "https://www.alibabacloud.com/help/en/security-center/user-guide/malicious-behavior-defense"
+  title: "阿里云安全中心进程防御告警与自定义命令行放行规则官方说明"
+- resource: "https://docs.python.org/3.11/library/multiprocessing.html#contexts-and-start-methods"
+  title: "Python 3.11 的 spawn 上下文、Process 与资源跟踪进程"
+- resource: "conversation://codex/01a17ded-f9e4-7991-bccf-64745a97c175"
+  title: "2026-10-27 按本人要求建立的独立测试治理实施对话"
+- resource: "conversation://codex/01a17d26-829d-7963-ad5a-447ffb75889e"
+  title: "2026-10-27 AI4SS 开工讨论中撤回每个 worktree 完整容器化，回看独立 PR、本地集成验收及测试精简"
+- resource: "git://datgs-backend/17ecc5e66716cd468dabeeea8f411d7410626dd5"
+  title: "10 月 27 日静态核对 quality_gate.py 与 write-datgs-tests Skill，旧 behavior 及门禁范围仍在"
+- resource: "conversation://codex/01a169a9-dc19-7b21-a571-917e30311114"
+  title: "DATGS 自动化测试与团队门禁治理 · use-case-first-decision"
+- resource: "conversation://lifekernel/2026-09-12-datgs-test-governance"
+  title: "DATGS 自动化测试与团队门禁治理 · datgs-test-governance-decision"
+- resource: "conversation://codex/01a18048-6c27-7bf3-b916-114a3fc66fdb"
+  title: "本轮会话"
+- resource: "https://docs.pytest.org/en/stable/reference/fixtures.html"
+  title: "pytest 已有按目录限定 fixture 的机制"
+- resource: "https://github.com/fastapi/fastapi/blob/79cab5bed28b24d92c185d236feb33f5783dfeb3/.pre-commit-config.yaml"
+  title: "提交配置"
+- resource: "https://github.com/fastapi/fastapi/blob/79cab5bed28b24d92c185d236feb33f5783dfeb3/.github/workflows/test.yml"
+  title: "DATGS 自动化测试与团队门禁治理 · CI"
+- resource: "https://github.com/fastapi/fastapi/tree/79cab5bed28b24d92c185d236feb33f5783dfeb3/tests"
+  title: "DATGS 自动化测试与团队门禁治理 · tests"
+- resource: "https://github.com/pydantic/pydantic-ai/blob/ca2e78a9c192d55203f1e993ac280c877f0f611e/AGENTS.md#when-to-verify"
+  title: "贡献规则"
+- resource: "https://github.com/pydantic/pydantic-ai/blob/ca2e78a9c192d55203f1e993ac280c877f0f611e/.pre-commit-config.yaml"
+  title: "提交配置"
+- resource: "https://github.com/pydantic/pydantic-ai/blob/ca2e78a9c192d55203f1e993ac280c877f0f611e/.github/workflows/ci.yml"
+  title: "DATGS 自动化测试与团队门禁治理 · CI"
+- resource: "https://github.com/pydantic/pydantic-ai/tree/ca2e78a9c192d55203f1e993ac280c877f0f611e/tests"
+  title: "DATGS 自动化测试与团队门禁治理 · tests"
+- resource: "https://github.com/pytest-dev/pytest/blob/a7b2446ee41a7298d3a0bc22c52f3b8bacae1566/.pre-commit-config.yaml"
+  title: "提交配置"
+- resource: "https://github.com/pytest-dev/pytest/blob/a7b2446ee41a7298d3a0bc22c52f3b8bacae1566/.github/workflows/test.yml"
+  title: "DATGS 自动化测试与团队门禁治理 · CI"
+- resource: "https://github.com/pytest-dev/pytest/tree/a7b2446ee41a7298d3a0bc22c52f3b8bacae1566/testing"
+  title: "DATGS 自动化测试与团队门禁治理 · testing"
+- resource: "https://github.com/fastapi/full-stack-fastapi-template/blob/f4bcfaba7c85be3c6332cc74a20819f586dcdbc6/.github/workflows/test-backend.yml"
+  title: "后端 CI"
+- resource: "https://github.com/fastapi/full-stack-fastapi-template/blob/f4bcfaba7c85be3c6332cc74a20819f586dcdbc6/.github/workflows/playwright.yml"
+  title: "DATGS 自动化测试与团队门禁治理 · Playwright CI"
+- resource: "https://git-scm.com/docs/gitworkflows#_throw_away_integration"
+  title: "Git 官方工作流"
 ---
 
 # DATGS 自动化测试与团队门禁治理
@@ -41,4 +91,4 @@ sources:
 
 延伸阅读　[Fayu 开发机磁盘占用与 DATGS 工作树回收](/episodic/2026/10/23/investigations/git-worktrees/2026-10-23-development-disk-audit.md) · [DARPA 开发机前后端联调环境](/semantic/entities/projects/darpa-dev-environment.md) · [AI4SS 初期范围与架构讨论](/semantic/entities/projects/datgs/ai4ss/scope-2026-10-27.md) · [FastAPI 测试源码实例与一次实际运行](/semantic/concepts/engineering/fastapi-testing.md)
 
-[《DATGS 自动化测试与团队门禁治理》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/test-governance.md)
+[《DATGS 自动化测试与团队门禁治理》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/test-governance.md)

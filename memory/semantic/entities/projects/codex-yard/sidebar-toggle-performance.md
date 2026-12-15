@@ -12,8 +12,52 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/codex-yard/sidebar-toggle-performance.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/codex-yard/sidebar-toggle-performance.md
   title: Yard 左侧边栏开合与过渡动画（重写前全文）
+- resource: "conversation://codex/01a1fda3-757e-7d91-a42d-3bf8d71d9ca0"
+  title: "用手机截图说明侧栏应推开对话、扩大占比，并补充左右拖动手势要求"
+- resource: "git://lifekernel/337dca7a/projects/codex-yard/src/workspace/sidebar-gesture.ts"
+  title: "React手机侧栏保持正文宽度、82%展开、跟手拖动与距离速度判定"
+- resource: "file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-push-20261121/report.json"
+  title: "320至767px的20项布局和触摸检查，以及同目录的隔离运行与真实CLI验收"
+- resource: "file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-push-20261121/deployment/deployment-result.json"
+  title: "19点07分发布337dca7a到正式8765，保留daemon和通知并恢复端口转发"
+- resource: "file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-push-20261121/deployment/live-verification.json"
+  title: "正式HTTPS当前对话的82%宽度、触摸拖动、草稿保留及桌面双栏验收"
+- resource: "file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-jump-20261118/deployment/deployment-result.json"
+  title: "22:57部署4b89a7a9/v37到正式8765，保留daemon和通知并恢复端口转发"
+- resource: "git://lifekernel/84b46078/projects/codex-yard/src/native/sidebar-layout-renderer.ts"
+  title: "同步Summary位移、主内容边框和原生帧调度后的动画终点测量"
+- resource: "file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-jump-20261118/"
+  title: "同轮基线回跳复现、缩放临界宽度追踪与干净源码验收"
+- resource: "file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-motion-start-20261118/deployment/deployment-result.json"
+  title: "18点31分63721a4e部署正式8765，保留daemon与通知并恢复端口转发"
+- resource: "file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-motion-start-20261118/summary.json"
+  title: "同一180会话负载的起步、运动中帧间隔及初始位移对照"
+- resource: "file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-motion-start-20261118/result.json"
+  title: "正式HTTP与HTTPS、首屏图标、首页及当前真实长对话开合验证"
+- resource: "file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-frame-budget-20261118/summary.json"
+  title: "v29同源动画的首帧与位移起步复测、隔离实验及未发布状态"
+- resource: "file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-deployment-20261118/result.json"
+  title: "正式HTTP与HTTPS资源、阻断延迟资源的首屏文件夹及实际开合动画核验"
+- resource: "file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/startup-input-after-sidebar/deployment/deployment-result.json"
+  title: "14点03分a06e4d0f部署到正式8765，同时包含侧栏动画和首屏文件夹修复"
+- resource: "file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/send-clear-20261118/deployment/deployment-result.json"
+  title: "12点10分随发送输入修复来源8fa87889上线正式8765，资源命名空间v27"
+- resource: "file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/send-clear-20261118/standalone/"
+  title: "组合来源的333项测试、九项侧栏界面及七项真实CLI检查通过"
+- resource: "git://lifekernel/5fb327f8/projects/codex-yard/src/native/sidebar-motion.ts"
+  title: "侧栏保留、布局适配和可反转过渡的已提交实现"
+- resource: "file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-toggle-20261118/standalone"
+  title: "干净源码、屏蔽桌面App后的自动化、界面、真实CLI和标签页验证"
+- resource: "file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-toggle-20261118/final-comparison/summary.json"
+  title: "最终版本新旧对照，每种操作各三次的计时"
+- resource: "file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/sidebar-followup-20261118/summary.json"
+  title: "用户录屏、正式运行版本、样式重算采样与图标验证的复核摘要"
+- resource: "git://lifekernel/e1683836/projects/codex-yard/src/native/startup-sidebar-view.tsx"
+  title: "轻量首屏改用与固定界面相同的文件夹SVG"
+- resource: "https://web.dev/articles/animations-guide"
+  title: "web.dev动画指南"
 ---
 
 # Yard 左侧边栏开合与过渡动画
@@ -38,4 +82,4 @@ sources:
 
 延伸阅读　[Codex Yard 11月交互与宿主修复](/semantic/entities/projects/codex-yard/interaction-fixes-2026-11.md) · [Yard 整体交互动效优化](/semantic/entities/projects/codex-yard/interaction-motion.md) · [Yard 左侧对话列表启动耗时](/semantic/entities/projects/codex-yard/sidebar-startup-performance.md)
 
-[《Yard 左侧边栏开合与过渡动画》的完整记录和引用](/archive/records/semantic/entities/projects/codex-yard/sidebar-toggle-performance.md)
+[《Yard 左侧边栏开合与过渡动画》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/codex-yard/sidebar-toggle-performance.md)

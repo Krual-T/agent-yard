@@ -13,8 +13,10 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/cyanobacteria/mae-v16-six-class-handoff.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/mae-v16-six-class-handoff.md
   title: 蓝藻分割的 MAE：从二值方案到六类整图训练（重写前全文）
+- resource: "git://lifekernel/248f4d6c575b6ff92897ee7c3ba4f68ff6effdbc/research/cyanobacteria-scene-augmentation/MAE_V16_SIX_CLASS_HANDOFF.md"
+  title: "原独立交接说明归档提交"
 ---
 
 # 蓝藻分割的 MAE：从二值方案到六类整图训练
@@ -40,4 +42,4 @@ DINOv2在129张低对比图中选反光专家86次，它实际只赢31次。Deep
 
 延伸阅读　[蓝藻分割研究主入口](/semantic/entities/projects/cyanobacteria/segmentation.md)
 
-[《蓝藻分割的 MAE：从二值方案到六类整图训练》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/mae-v16-six-class-handoff.md)
+[《蓝藻分割的 MAE：从二值方案到六类整图训练》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/mae-v16-six-class-handoff.md)

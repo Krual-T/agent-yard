@@ -12,8 +12,18 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/30/experiments/cyanobacteria-v16-architecture-glint.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/30/experiments/cyanobacteria-v16-architecture-glint.md
   title: v1.6固定过曝配方的四架构纯监督对照（重写前全文）
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-v16-architecture-glint-20261130/complete-results.json"
+  title: "四模型十六份重载权重的独立复评与DINOv2参考"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-v16-architecture-glint-20261130/completion-audit.json"
+  title: "成功更新、零未标、冻结参数、全局矩阵及任务工作树回收验收"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-mask2former-diagnostics-20261130/summary.json"
+  title: "CPU冻结权重探针、全图单类核对及查询梯度退化实验"
+- resource: "https://github.com/huggingface/transformers/blob/v4.51.3/src/transformers/models/mask2former/modeling_mask2former.py"
+  title: "HF实现"
+- resource: "https://github.com/facebookresearch/Mask2Former/blob/main/mask2former/maskformer_model.py"
+  title: "原生语义推理与监督"
 ---
 
 # v1.6固定过曝配方的四架构纯监督对照
@@ -46,4 +56,4 @@ DINOv2使用官方自监督预训练，其他骨干来自各自的ImageNet预训
 
 延伸阅读　[本轮固定沿用11月30日DINOv2过曝B组的训练配方](/episodic/2026/11/27/experiments/cyanobacteria-v16-fold0-solar-glint.md) · [六类MAE冻结预测的Macro-MAE与QWK复算](/episodic/2026/11/30/experiments/cyanobacteria-mae-ordinal-audit.md)
 
-[《v1.6固定过曝配方的四架构纯监督对照》的完整记录与原始材料](/archive/records/episodic/2026/11/30/experiments/cyanobacteria-v16-architecture-glint.md)
+[《v1.6固定过曝配方的四架构纯监督对照》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/30/experiments/cyanobacteria-v16-architecture-glint.md)

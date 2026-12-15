@@ -5,14 +5,14 @@ description: 11月28日的复盘准备把场景专家的收益、路由错选和
 tags:
 - daily-review
 - personal-reflection
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/28/days/review.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/28/days/review.md
   title: 2026-11-28 复盘准备：专家收益、路由错选与界面独立（重写前全文）
-- resource: "/episodic/2026/11/27/days/review.md"
+- resource: "/episodic/weeks/2026/2026-W48/review.md"
   title: "2026-11-27 复盘准备：重标后的判断依据、过曝对照与预算纠正"
 - resource: "/episodic/weeks/2026/2026-W48/review.md"
   title: "2026-W48 周复盘：判断依据更具体了，交付仍需要反复核对"
@@ -30,6 +30,10 @@ sources:
   title: "Hinton 等（2015）：Distilling the Knowledge in a Neural Network"
 - resource: "/semantic/entities/sources/articles/qiushi-skill.md"
   title: "求是 Skill：总原则、九种方法与工作流"
+- resource: "conversation://codex/01a222c7-2f61-7cb2-8ab6-79403ae7d626"
+  title: "2026-11-28 复盘准备：专家收益、路由错选与界面独立 · preparation-conversation"
+- resource: "git://lifekernel/6a38d2e0800519af1ffd21daad5b8c2d1a894d68/wiki/"
+  title: "本次准备的阅读定位版本，事件归属按各页正文日期判断"
 ---
 
 # 2026-11-28 复盘准备：专家收益、路由错选与界面独立
@@ -52,4 +56,4 @@ sources:
 
 延伸阅读　[v1.6 Fold 0 双头旧配方复跑：分开核对代码修复与标注更新](/episodic/2026/11/28/experiments/cyanobacteria-v16-dual-historical-matched.md) · [六类 MAE：三个场景专家与混合基线的半监督训练](/episodic/2026/11/28/experiments/cyanobacteria-v16-mae-scene-ssl.md) · [Agent Yard](/semantic/entities/projects/agent-yard.md) · [六类 MAE 路由：逐图真值矩阵与分场景验证](/episodic/2026/11/28/experiments/cyanobacteria-v16-mae-router.md)
 
-[《2026-11-28 复盘准备：专家收益、路由错选与界面独立》的完整记录与原始材料](/archive/records/episodic/2026/11/28/days/review.md)
+[《2026-11-28 复盘准备：专家收益、路由错选与界面独立》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/28/days/review.md)

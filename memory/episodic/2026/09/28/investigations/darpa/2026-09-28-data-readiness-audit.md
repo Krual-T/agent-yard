@@ -2,13 +2,17 @@
 type: Research Record
 title: DARPA 对标镜鉴：现有数据能否支撑关联检索
 description: DARPA 数据库初查发现，801 个项目中有 569 个能通过通用 PDF 或 ERI 章节关联到文本，但该库没有有效知识库文档。现有数据足以启动关联检索开发，先要解决资料分散、版本缺失、分数混用和预算条目歧义。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/09/28/investigations/darpa/2026-09-28-data-readiness-audit.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/09/28/investigations/darpa/2026-09-28-data-readiness-audit.md
   title: DARPA 对标镜鉴：现有数据能否支撑关联检索（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-09-28-data-readiness-audit.md"
+  title: "DARPA 对标镜鉴：现有数据能否支撑关联检索 · original-research-record"
+- resource: "https://www.darpa.mil/sites/default/files/attachment/2026-09/faqs-darpa-program-perrseus.pdf"
+  title: "DARPA 对标镜鉴：现有数据能否支撑关联检索 · FAQ v10，2026-09-17"
 ---
 
 # DARPA 对标镜鉴：现有数据能否支撑关联检索
@@ -31,4 +35,4 @@ Perrseus（`nid=5161`）最能说明问题。PS-26-127 和 SN-26-99 都有明确
 
 延伸阅读　[DARPA 对标镜鉴：实体、标识与检索建模审阅](/episodic/2026/09/28/investigations/darpa/2026-09-28-entity-and-retrieval-review.md)
 
-[《DARPA 对标镜鉴：现有数据能否支撑关联检索》的完整记录与原始材料](/archive/records/episodic/2026/09/28/investigations/darpa/2026-09-28-data-readiness-audit.md)
+[《DARPA 对标镜鉴：现有数据能否支撑关联检索》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/09/28/investigations/darpa/2026-09-28-data-readiness-audit.md)

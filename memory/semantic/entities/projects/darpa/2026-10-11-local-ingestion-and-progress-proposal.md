@@ -2,13 +2,17 @@
 type: Research Record
 title: DARPA 本地接收、附件来源和处理进度讨论稿
 description: DARPA 待导入包已将517份 ZIP 原件与13,922份独立文档分开保存。通用检索属性、本地与网络接收复用、整批进度展示当时仍在设计阶段。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/2026-10-11-local-ingestion-and-progress-proposal.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/2026-10-11-local-ingestion-and-progress-proposal.md
   title: DARPA 本地接收、附件来源和处理进度讨论稿（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-10-11-local-ingestion-and-progress-proposal.md"
+  title: "DARPA 本地接收、附件来源和处理进度讨论稿 · original-research-record"
+- resource: "https://www.elastic.co/docs/reference/elasticsearch/mapping-reference/flattened"
+  title: "flattened 官方说明"
 ---
 
 # DARPA 本地接收、附件来源和处理进度讨论稿
@@ -33,4 +37,4 @@ sources:
 
 延伸阅读　[DARPA 小图修复与 ZIP 数据准备](/episodic/2026/10/11/investigations/darpa/2026-10-11-image-padding-and-zip-preparation.md)
 
-[《DARPA 本地接收、附件来源和处理进度讨论稿》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/2026-10-11-local-ingestion-and-progress-proposal.md)
+[《DARPA 本地接收、附件来源和处理进度讨论稿》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/2026-10-11-local-ingestion-and-progress-proposal.md)

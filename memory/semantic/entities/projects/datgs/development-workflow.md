@@ -12,8 +12,36 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/development-workflow.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/development-workflow.md
   title: DATGS 开发分支与交付约定（重写前全文）
+- resource: "ssh://fayu-dev-tsk/home/tsk/projects/datgs/.dev/darpa-parsing-rebase-20261125/rebase-state.json"
+  title: "解析PR重放后的源码位置、验证、运行未变及云效核验"
+- resource: "ssh://fayu-dev-tsk/home/tsk/projects/datgs/.dev/darpa-parsing-20261124/deployment-result.json"
+  title: "DARPA解析任务工作树的运行版本、迁移、消息库隔离、HTTP及PR检查"
+- resource: "conversation://codex/01a20c6d-60e8-7473-95df-2745b14b5f72"
+  title: "本人要求在开发机启动最新前后端，并提PR准备合并develop"
+- resource: "ssh://fayu-dev-tsk/home/tsk/projects/datgs/.dev/services-stopped-20261119.json"
+  title: "按本人要求关闭开发机前后端，确认5000与5006端口释放且服务进程退出"
+- resource: "ssh://fayu-dev-tsk/home/tsk/projects/datgs/.dev/develop-redeploy-20261118-115032/deployment-result.json"
+  title: "开发机工作树盘点、develop重部署、运行版本与HTTP验证"
+- resource: "conversation://codex/01a1c625-7d3b-7eb1-a050-3367741ec789"
+  title: "所有 DATGS 开发默认合并到 Develop"
+- resource: "ssh://fayu-dev-tsk/home/tsk/projects/datgs/AGENTS.md"
+  title: "DATGS 工作区开发规则"
+- resource: "conversation://codex/01a1c4aa-c569-7930-b295-4388a1668aed"
+  title: "重新部署本地并排查、关闭Celery"
+- resource: "conversation://codex/01a1c8ce-2c6d-7690-8eed-beb79507d937"
+  title: "Prompt修改在项目原目录进行以便VSCode查看，本轮直接修改develop并清理无用工作树"
+- resource: "ssh://fayu-dev-tsk/home/tsk/projects/datgs/scripts/dev.sh"
+  title: "本机统一入口默认传入api-only，帮助和同目录AGENTS同步更新"
+- resource: "https://help.aliyun.com/zh/yunxiao/developer-reference/updatechangerequest-update-merge-request-basic-information"
+  title: "云效 UpdateChangeRequest 支持更新标题和描述"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1045"
+  title: "四个专报体裁后端 develop PR"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1411"
+  title: "四个专报体裁前端 develop PR"
+- resource: "http://182.92.185.42:5000/ai4ss"
+  title: "5000公网入口"
 ---
 
 # DATGS 开发分支与交付约定
@@ -40,4 +68,4 @@ PR rebase 后，后端新源码放在 `darpa-parsing-rebase-20261125`，原运�
 
 延伸阅读　[DARPA 解析流程迁入 DATGS 的技术设计](/semantic/entities/projects/datgs/knowledge-base-v2/darpa-parsing-migration-design.md) · [通用开发协作原则](/semantic/entities/projects/development.md) · [专报系列撰写智能体 Team](/semantic/entities/projects/zhuanbao-writing-agent-team.md)
 
-[《DATGS 开发分支与交付约定》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/development-workflow.md)
+[《DATGS 开发分支与交付约定》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/development-workflow.md)

@@ -2,13 +2,25 @@
 type: Research Record
 title: 路由仍不理想的实证排查
 description: 重放六折权重发现，SigLIP 在训练日期能较好地预测最佳专家，到了未见日期准确率明显下降。排查还发现高代价错选集中在少数图像，第二阶段选模会强制丢掉更好的第一阶段权重。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/06/experiments/cyanobacteria/segmentation/ADAPTED_ROUTER_DIAGNOSIS_20261006.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/06/experiments/cyanobacteria/segmentation/ADAPTED_ROUTER_DIAGNOSIS_20261006.md
   title: 路由仍不理想的实证排查（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/cyanobacteria-scene-augmentation/ADAPTED_ROUTER_DIAGNOSIS_20261006.md"
+  title: "路由仍不理想的实证排查 · original-research-record"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-adapted-diagnosis-20261006/diagnosis.json?versionId=1d7ddfc6-a90b-450f-b32f-148cd35c2e78"
+  title: "矩阵与错误分解"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-adapted-diagnosis-20261006/siglip-replay.json?versionId=f1f56e0e-db5f-4afa-b66d-28360288d72f"
+  title: "SigLIP重放"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-adapted-diagnosis-20261006/mit-replay.json?versionId=965dd091-6c40-458a-a431-39c5093bc922"
+  title: "MiT重放"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-adapted-diagnosis-20261006/split_probe.json?versionId=e534dfca-1183-4121-a0b3-63c59ee8b5ea"
+  title: "分组对照"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-adapted-diagnosis-20261006/epoch0_regression.json?versionId=0aa5a498-085f-45c1-b911-70468ec65418"
+  title: "epoch0真实回归"
 ---
 
 # 路由仍不理想的实证排查
@@ -29,4 +41,4 @@ sources:
 
 旧代码从第二阶段第一轮开始选，SigLIP 有3折、MiT 和 ResNet 各有4折的第二阶段最佳内部前景 IoU 低于第一阶段。修复后，继承权重作为第0轮按同一精度路径比较，允许跳过微调。外折20250514、内折20250811实测选中8+0轮，重拟合后编码器和头的参数逐值一致。此时六折还没重跑，正式权重未替换。
 
-[《路由仍不理想的实证排查》的完整记录与原始材料](/archive/records/episodic/2026/10/06/experiments/cyanobacteria/segmentation/ADAPTED_ROUTER_DIAGNOSIS_20261006.md)
+[《路由仍不理想的实证排查》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/06/experiments/cyanobacteria/segmentation/ADAPTED_ROUTER_DIAGNOSIS_20261006.md)

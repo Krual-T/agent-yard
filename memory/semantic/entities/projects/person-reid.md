@@ -13,8 +13,42 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/person-reid.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/person-reid.md
   title: person-reid 行人重识别项目（重写前全文）
+- resource: "https://arxiv.org/html/2511.07948v1"
+  title: "ReIDMamba论文Table I及IV-A/B的256×128与384×128配置和结果"
+- resource: "https://github.com/openai/CLIP/issues/69"
+  title: "CLIP官方维护者说明使用二维位置编码插值适配更大输入"
+- resource: "https://arxiv.org/html/2211.13977v3"
+  title: "2026-11-10实读CLIP-ReID原论文Table 2，核对教师复现与强学生的相对优势"
+- resource: "conversation://codex/01a1bbc8-287a-7193-b635-68be1353986c"
+  title: "本人说明ReID是dcf的项目，帮助她快速启动并会持续跟进整个过程"
+- resource: "conversation://codex/01a1ba12-3066-7a40-8224-b6e23e0e6c0e"
+  title: "person-reid 行人重识别项目 · owner-request"
+- resource: "conversation://codex/01a1ba67-426c-7a50-be1f-c39a3a1237a2"
+  title: "person-reid 行人重识别项目 · official-reproduction-request"
+- resource: "https://github.com/Syliz517/CLIP-ReID/tree/eb1898b72c882875f478bebfc6d41644eece0a5d"
+  title: "person-reid 行人重识别项目 · clip-reid-official"
+- resource: "https://github.com/openai/CLIP"
+  title: "person-reid 行人重识别项目 · clip-official"
+- resource: "https://github.com/GuHY777/ReIDMamba"
+  title: "person-reid 行人重识别项目 · reidmamba-official"
+- resource: "https://huggingface.co/google/siglip-base-patch16-224"
+  title: "person-reid 行人重识别项目 · siglip-official"
+- resource: "https://arxiv.org/html/2511.07948v1#S4.SS2"
+  title: "ReIDMamba 原论文"
+- resource: "https://github.com/GuHY777/ReIDMamba/blob/ef1e900363ac617c6afb3bac047ffc5ee84e962b/readme.md#examples"
+  title: "官方示例"
+- resource: "https://arxiv.org/html/2211.13977v3#S4.T2"
+  title: "原论文 Table 2"
+- resource: "https://arxiv.org/abs/1910.01348"
+  title: "person-reid 行人重识别项目 · On the Efficacy of Knowledge Distillation"
+- resource: "https://huggingface.co/Wangf3014/Mamba-Reg"
+  title: "Mamba-Reg 官方 ImageNet 权重"
+- resource: "https://github.com/GuHY777/ReIDMamba/blob/ef1e900363ac617c6afb3bac047ffc5ee84e962b/model/mambar/__init__.py"
+  title: "token 插入、patch 展平与层构造"
+- resource: "https://github.com/GuHY777/ReIDMamba/blob/ef1e900363ac617c6afb3bac047ffc5ee84e962b/model/mambar/mambar_ssm.py"
+  title: "双向计算"
 ---
 
 # person-reid 行人重识别项目
@@ -39,4 +73,4 @@ sources:
 
 延伸阅读　[person-reid 研究 ideas：CLIP／SigLIP 教师指导 Mamba 学生](/semantic/entities/projects/person-reid/ideas.md) · [蓝藻 PyTorch 工程性审查与模板迁移（2026-11-06）](/semantic/entities/projects/cyanobacteria/engineering.md) · [邓采方](/semantic/entities/people/deng-caifang.md) · [设备与访问](/semantic/entities/infrastructure/devices-and-access.md)
 
-[《person-reid 行人重识别项目》的完整记录和引用](/archive/records/semantic/entities/projects/person-reid.md)
+[《person-reid 行人重识别项目》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/person-reid.md)

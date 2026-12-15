@@ -13,8 +13,16 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/cyanobacteria/data/image-clustering.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/data/image-clustering.md
   title: 蓝藻分类原图聚类（重写前全文）
+- resource: "conversation://codex/01a1e85a-1346-7df1-b70c-b03fcf35cb0b"
+  title: "本人明确无明显及轻度参照，补充聚集型也可为轻度，要求查找中度并查看轻中度交界"
+- resource: "conversation://codex/01a1e389-9f36-7662-bb2a-e1873eaf4155"
+  title: "本人要求在A100对分类原图自动聚类并可视化，查看可能的类别数量"
+- resource: "https://github.com/facebookresearch/dinov2"
+  title: "DINOv2官方模型与权重"
+- resource: "https://scikit-learn.org/stable/modules/generated/sklearn.cluster.HDBSCAN.html"
+  title: "scikit-learn HDBSCAN接口"
 ---
 
 # 蓝藻分类原图聚类
@@ -37,4 +45,4 @@ HDBSCAN在PCA前30维上试了18种配置，得到2—19簇。默认`eom/60/10`�
 
 延伸阅读　[蓝藻严重程度分类的标签歧义与调整建议](/semantic/concepts/computer-vision/ordinal-label-ambiguity.md) · [蓝藻数据、标签与版本](/semantic/entities/projects/cyanobacteria/data/labels-and-versions.md)
 
-[《蓝藻分类原图聚类》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/data/image-clustering.md)
+[《蓝藻分类原图聚类》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/data/image-clustering.md)

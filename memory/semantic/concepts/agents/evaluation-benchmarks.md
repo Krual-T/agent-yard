@@ -2,13 +2,37 @@
 type: Research Record
 title: Benchmarking 评测：任务定义、参考答案与公开基准对照
 description: DARPA 对标镜鉴适合用允许澄清的完整业务任务评测，重点看系统能否依据材料帮助用户作出判断，并避免改变决策的严重错误。公开基准可分别借鉴出题、证据标注和评分方法，S01 适合先检验整套评审能否工作。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/concepts/agents/evaluation-benchmarks.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/agents/evaluation-benchmarks.md
   title: Benchmarking 评测：任务定义、参考答案与公开基准对照（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/benchmarking-eval/first-principles-and-related-benchmarks-20261016.md"
+  title: "Benchmarking 评测：任务定义、参考答案与公开基准对照 · original-research-record"
+- resource: "https://huggingface.co/datasets/allenai/qasper"
+  title: "Benchmarking 评测：任务定义、参考答案与公开基准对照 · QASPER"
+- resource: "https://arxiv.org/pdf/2401.15391"
+  title: "Benchmarking 评测：任务定义、参考答案与公开基准对照 · MultiHop-RAG"
+- resource: "https://nextplusplus.github.io/TAT-QA/"
+  title: "Benchmarking 评测：任务定义、参考答案与公开基准对照 · TAT-QA"
+- resource: "https://aclanthology.org/2024.acl-long.578.pdf"
+  title: "Benchmarking 评测：任务定义、参考答案与公开基准对照 · CLAMBER"
+- resource: "https://arxiv.org/html/2305.14627v2"
+  title: "Benchmarking 评测：任务定义、参考答案与公开基准对照 · ALCE"
+- resource: "https://arxiv.org/html/2511.07685v1"
+  title: "Benchmarking 评测：任务定义、参考答案与公开基准对照 · ResearchRubrics"
+- resource: "https://arxiv.org/html/2601.08536v1"
+  title: "Benchmarking 评测：任务定义、参考答案与公开基准对照 · DeepResearch Bench II"
+- resource: "https://raw.githubusercontent.com/yixuantt/MultiHop-RAG/main/qa_evaluate.py"
+  title: "回答评分脚本"
+- resource: "https://raw.githubusercontent.com/yixuantt/MultiHop-RAG/main/retrieval_evaluate.py"
+  title: "检索评分脚本"
+- resource: "https://github.com/scaleapi/researchrubrics"
+  title: "公开仓库"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/benchmarking-eval/case-format.example.json?versionId=dedd8351-5393-4e4b-95c8-528e10c8df49"
+  title: "case-format示例"
 ---
 
 # Benchmarking 评测：任务定义、参考答案与公开基准对照
@@ -37,4 +61,4 @@ S01 首问由助手构造，仍需业务人员确认自然程度、审阅完整�
 
 延伸阅读　[S01 评审样板：未知项目下的低功耗AI路线调研](/semantic/entities/projects/darpa/benchmarking-eval/s01/review-pack.md) · [Benchmarking 端到端评测](/semantic/entities/projects/darpa/benchmarking-eval/README.md)
 
-[《Benchmarking 评测：任务定义、参考答案与公开基准对照》的完整记录和引用](/archive/records/semantic/concepts/agents/evaluation-benchmarks.md)
+[《Benchmarking 评测：任务定义、参考答案与公开基准对照》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/agents/evaluation-benchmarks.md)

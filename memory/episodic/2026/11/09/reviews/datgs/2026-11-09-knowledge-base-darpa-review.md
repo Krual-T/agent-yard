@@ -8,13 +8,15 @@ tags:
 - darpa
 - knowledge-base
 - review
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/09/reviews/datgs/2026-11-09-knowledge-base-darpa-review.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/09/reviews/datgs/2026-11-09-knowledge-base-darpa-review.md
   title: DATGS 知识库 v2 与 DARPA 的能力审阅（2026-11-09）（重写前全文）
+- resource: "https://google.aip.dev/180"
+  title: "Google AIP-180的源码、协议与语义兼容区分"
 ---
 
 # DATGS 知识库 v2 与 DARPA 的能力审阅（2026-11-09）
@@ -37,4 +39,4 @@ DARPA 另有 URL 输入、图片及扫描件 OCR、音频转录、取消处理�
 
 延伸阅读　[DATGS 知识库 v2](/semantic/entities/projects/datgs/knowledge-base-v2.md) · [DATGS Wiki 的生成链路、并发与冲突](/semantic/entities/projects/datgs/knowledge-base-v2/wiki-generation-and-concurrency.md) · [后续三项P2修复、验证和两仓PR普通合入记录](/episodic/2026/11/06/datgs-delivery.md)
 
-[《DATGS 知识库 v2 与 DARPA 的能力审阅（2026-11-09）》的完整记录与原始材料](/archive/records/episodic/2026/11/09/reviews/datgs/2026-11-09-knowledge-base-darpa-review.md)
+[《DATGS 知识库 v2 与 DARPA 的能力审阅（2026-11-09）》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/09/reviews/datgs/2026-11-09-knowledge-base-darpa-review.md)

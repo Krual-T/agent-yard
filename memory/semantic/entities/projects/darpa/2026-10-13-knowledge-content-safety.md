@@ -2,13 +2,15 @@
 type: Research Record
 title: 知识库模型内容审核选项
 description: 少坤要求在知识库模型目录统一配置 DashScope 内容审核选项。后端 `b7fc58b` 已部署，真实对照中一份原先被拒的材料成功生成摘要，随后12份历史摘要失败任务重新入队。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/2026-10-13-knowledge-content-safety.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/2026-10-13-knowledge-content-safety.md
   title: 知识库模型内容审核选项（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-10-13-knowledge-content-safety.md"
+  title: "知识库模型内容审核选项 · original-research-record"
 ---
 
 # 知识库模型内容审核选项
@@ -21,4 +23,4 @@ sources:
 
 提交检查920项通过、3项跳过。部署时先暂停领取，等5份在途任务自然完成再重启。恢复后新增9份完成，暂停前7,974份已完成文档的状态、任务信息和原件路径保持一致。随后按少坤要求重提12份审核失败任务，回读均已排队，正文仍为 completed，后续从摘要继续。两份图片参数错误和两份 PPT 转换失败留待分别处理。
 
-[《知识库模型内容审核选项》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/2026-10-13-knowledge-content-safety.md)
+[《知识库模型内容审核选项》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/2026-10-13-knowledge-content-safety.md)

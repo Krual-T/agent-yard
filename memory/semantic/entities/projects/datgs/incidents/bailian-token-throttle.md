@@ -7,13 +7,15 @@ tags:
 - production
 - langfuse
 - rate-limit
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/incidents/bailian-token-throttle.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/incidents/bailian-token-throttle.md
   title: DATGS 百炼 Token 限流导致交付回复中断（重写前全文）
+- resource: "https://help.aliyun.com/zh/model-studio/error-code#token-limit"
+  title: "DATGS 百炼 Token 限流导致交付回复中断 · bailian-error-contract"
 ---
 
 # DATGS 百炼 Token 限流导致交付回复中断
@@ -28,4 +30,4 @@ sources:
 
 延伸阅读　[DATGS 生产问答残句被标为完成](/semantic/entities/projects/datgs/incidents/short-answer-stop.md)
 
-[《DATGS 百炼 Token 限流导致交付回复中断》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/incidents/bailian-token-throttle.md)
+[《DATGS 百炼 Token 限流导致交付回复中断》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/incidents/bailian-token-throttle.md)

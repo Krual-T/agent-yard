@@ -2,13 +2,33 @@
 type: Research Record
 title: DARPA 摘要质量与生成过程诊断
 description: DARPA 公告卡片出现索要附件的回复，源于逐文档生成摘要时误读导航文字，保存环节又接受了所有非空输出。对 13,921 份文档扩大检查后，共确认 473 份存在摘要问题，涉及拒答、无依据扩写、截断和事实错误。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/15/investigations/darpa/2026-10-15-summary-content-diagnosis.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/15/investigations/darpa/2026-10-15-summary-content-diagnosis.md
   title: DARPA 摘要质量与生成过程诊断（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-10-15-summary-content-diagnosis.md"
+  title: "DARPA 摘要质量与生成过程诊断 · original-research-record"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/2026-10-15-summary-review-398.jsonl?versionId=9690eee9-3e22-4f75-81cb-bbe23beb857a"
+  title: "逐条英文摘要审计清单"
+- resource: "https://www.darpa.mil/about"
+  title: "DARPA 介绍"
+- resource: "https://www.darpa.mil/work-with-us/communities/industry"
+  title: "面向企业的参与方式"
+- resource: "https://sam.gov/opportunities"
+  title: "SAM.gov 官方说明"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/2026-10-15-summary-semantic-new-17.json?versionId=c4ea687d-c791-4ce9-a065-59de2083baa1"
+  title: "新增 17 份审计清单"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/2026-10-15-summary-full-coverage.json?versionId=ab132b52-599d-49a4-b9ce-d4e23c6fa292"
+  title: "全量覆盖清单"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/audit_summary_coverage.py?versionId=9631d7b4-899b-4d0a-a19b-ccecc30d90cc"
+  title: "DARPA 摘要质量与生成过程诊断 · audit_summary_coverage.py"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/2026-10-15-summary-semantic-review-results.json?versionId=c55654e0-b7a8-49c3-9b72-c953b2515424"
+  title: "统计与确认项证据"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/2026-10-15-summary-semantic-review-908.jsonl?versionId=3b1e582e-d2e1-4944-8f4d-f7270e3809f9"
+  title: "908份逐条判定"
 ---
 
 # DARPA 摘要质量与生成过程诊断
@@ -27,4 +47,4 @@ sources:
 
 累计确认 473 份，含轻微项。另列 10 份来源问题，两份 DD Form 254 还需看扫描图才能辨认勾选项。全库完成了筛查，逐项事实核验集中在疑点上。少坤要求先分析，期间没有重写摘要、停用文档或修改服务。
 
-[《DARPA 摘要质量与生成过程诊断》的完整记录与原始材料](/archive/records/episodic/2026/10/15/investigations/darpa/2026-10-15-summary-content-diagnosis.md)
+[《DARPA 摘要质量与生成过程诊断》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/15/investigations/darpa/2026-10-15-summary-content-diagnosis.md)

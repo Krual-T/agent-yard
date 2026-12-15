@@ -2,13 +2,41 @@
 type: Research Record
 title: V1 三专家性能监督路由：调研与推荐方案
 description: V1 路由调研完成了1,674×4的逐图质量矩阵，发现45.9%的增强图由同名专家处理会错过更好的选择。我建议比较 IoU 软监督和按错选代价加权的排序，并将已有质量监督路由放在论文基线的位置。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/05/experiments/cyanobacteria/segmentation/ROUTING_REVIEW_20261005.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/05/experiments/cyanobacteria/segmentation/ROUTING_REVIEW_20261005.md
   title: V1 三专家性能监督路由：调研与推荐方案（重写前全文）
+- resource: "git://lifekernel/c7a80f9/research/cyanobacteria-scene-augmentation/ROUTING_REVIEW_20261005.md"
+  title: "迁移前已保存的完整工作区文稿"
+- resource: "conversation://codex/01a152cf-812f-7530-a02c-e6d77ce2e485"
+  title: "V1 三专家性能监督路由：调研与推荐方案"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-mechanism-20261005/complementarity.md?versionId=730049eb-fc91-4f3b-a955-a06379b38038"
+  title: "互补分析"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/build_router_matrix.py?versionId=13e75e7b-5c88-4f06-99dd-18d6a92186b5"
+  title: "V1 三专家性能监督路由：调研与推荐方案 · build_router_matrix.py"
+- resource: "https://www.mdpi.com/2079-9292/15/2/407"
+  title: "原文"
+- resource: "https://github.com/AmmarOkran/CrackRefineNet"
+  title: "CrackRefineNet 仓库"
+- resource: "https://drive.google.com/file/d/1p2KSbGwrH6LdBhFh92eUEbPgshkP-CXt/view"
+  title: "RCFD 权重"
+- resource: "https://drive.google.com/file/d/1gjXX9tE6y2I8udP8SKZmjd419NXPx9IK/view"
+  title: "CFD 权重"
+- resource: "https://drive.google.com/file/d/1hhGWZ-6jt9Drpjacs01ZAK9SqJyT3wFF/view"
+  title: "Crack500 权重"
+- resource: "https://www.researchgate.net/publication/399852306_Adaptive_Expert_Selection_for_Crack_Segmentation_Using_a_Top-K_Mixture-of-Experts_Framework_with_Out-of-Fold_Supervision"
+  title: "作者上传的完整论文"
+- resource: "https://openaccess.thecvf.com/content_iccv_2013/papers/Aodha_Revisiting_Example_Dependent_2013_ICCV_paper.pdf"
+  title: "原文"
+- resource: "https://arxiv.org/html/2406.18665v3"
+  title: "原文"
+- resource: "https://github.com/lm-sys/RouteLLM/blob/main/routellm/routers/matrix_factorization/train_matrix_factorization.py"
+  title: "官方训练代码"
+- resource: "https://proceedings.mlr.press/v267/mao25c.html"
+  title: "原文"
 ---
 
 # V1 三专家性能监督路由：调研与推荐方案
@@ -29,4 +57,4 @@ sources:
 
 少坤指出论文重合后，我建议把质量监督路由作为基线，固定路由器比较场景专化池、普通模型池与混合模型，检验专化是否真能带来可利用的互补。第二项实质贡献仍未确定，当天尚未训练路由器。
 
-[《V1 三专家性能监督路由：调研与推荐方案》的完整记录与原始材料](/archive/records/episodic/2026/10/05/experiments/cyanobacteria/segmentation/ROUTING_REVIEW_20261005.md)
+[《V1 三专家性能监督路由：调研与推荐方案》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/05/experiments/cyanobacteria/segmentation/ROUTING_REVIEW_20261005.md)

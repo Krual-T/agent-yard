@@ -10,13 +10,55 @@ tags:
 - Mamba
 - ReIDMamba
 - knowledge-distillation
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/person-reid/model-and-training-discussion-20261109.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/person-reid/model-and-training-discussion-20261109.md
   title: CLIP→Mamba ReID：模型、训练与基线讨论整理（重写前全文）
+- resource: "conversation://codex/01a1ba67-426c-7a50-be1f-c39a3a1237a2"
+  title: "CLIP→Mamba ReID：模型、训练与基线讨论整理 · original-research-request"
+- resource: "https://arxiv.org/abs/2312.00752"
+  title: "CLIP→Mamba ReID：模型、训练与基线讨论整理 · mamba"
+- resource: "https://arxiv.org/abs/2401.09417"
+  title: "CLIP→Mamba ReID：模型、训练与基线讨论整理 · vim"
+- resource: "https://arxiv.org/abs/2401.10166"
+  title: "CLIP→Mamba ReID：模型、训练与基线讨论整理 · vmamba"
+- resource: "https://arxiv.org/abs/2405.14858"
+  title: "CLIP→Mamba ReID：模型、训练与基线讨论整理 · mamba-r"
+- resource: "https://arxiv.org/html/2511.07948v1"
+  title: "CLIP→Mamba ReID：模型、训练与基线讨论整理 · reidmamba"
+- resource: "https://arxiv.org/pdf/2211.13977"
+  title: "CLIP→Mamba ReID：模型、训练与基线讨论整理 · clip-reid"
+- resource: "https://arxiv.org/abs/1903.07071"
+  title: "CLIP→Mamba ReID：模型、训练与基线讨论整理 · reid-strong-baseline"
+- resource: "https://link.springer.com/article/10.1007/s11042-026-21882-7"
+  title: "CLIP→Mamba ReID：模型、训练与基线讨论整理 · siglip-person-adaptation"
+- resource: "https://github.com/AsuradaYuci/CLIMB-ReID"
+  title: "CLIP→Mamba ReID：模型、训练与基线讨论整理 · CLIMB-ReID"
+- resource: "https://github.com/wangf3014/Mamba-Reg"
+  title: "官方仓库"
+- resource: "https://huggingface.co/Wangf3014/Mamba-Reg"
+  title: "作者的权重库"
+- resource: "https://github.com/GuHY777/ReIDMamba/blob/ef1e900363ac617c6afb3bac047ffc5ee84e962b/model/mambar/__init__.py"
+  title: "patch 展平、register 插入与层构造"
+- resource: "https://github.com/GuHY777/ReIDMamba/blob/ef1e900363ac617c6afb3bac047ffc5ee84e962b/model/mambar/mambar_ssm.py"
+  title: "双向 SSM 计算"
+- resource: "https://github.com/Syliz517/CLIP-ReID/blob/master/configs/person/vit_base.yml"
+  title: "纯视觉基线配置"
+- resource: "https://github.com/Syliz517/CLIP-ReID/blob/master/configs/person/vit_clipreid.yml"
+  title: "两阶段配置"
+- resource: "https://github.com/Syliz517/CLIP-ReID/blob/master/model/make_model_clipreid.py"
+  title: "特征头与推理拼接代码"
+- resource: "https://huggingface.co/google/siglip-base-patch16-224"
+  title: "CLIP→Mamba ReID：模型、训练与基线讨论整理 · Google `siglip-base-patch16-224`"
+- resource: "https://arxiv.org/abs/2303.15343"
+  title: "CLIP→Mamba ReID：模型、训练与基线讨论整理 · Sigmoid Loss for Language Image Pre-Training"
+- resource: "https://github.com/AsuradaYuci/CLIMB-ReID/blob/main/AAAI-ID-1540-Yu.pdf"
+  title: "CLIP→Mamba ReID：模型、训练与基线讨论整理 · CLIMB-ReID Table 2"
+- resource: "https://arxiv.org/html/2503.00938v1"
+  title: "CLIP→Mamba ReID：模型、训练与基线讨论整理 · Pose2ID Table 1"
 ---
 
 # CLIP→Mamba ReID：模型、训练与基线讨论整理
@@ -45,4 +87,4 @@ Mamba-R 在作者代码中叫 Mamba-Reg。Small 学生将 256×128 图像切成 
 
 延伸阅读　[person-reid 研究 ideas：CLIP／SigLIP 教师指导 Mamba 学生](/semantic/entities/projects/person-reid/ideas.md) · [person-reid 行人重识别项目](/semantic/entities/projects/person-reid.md)
 
-[《CLIP→Mamba ReID：模型、训练与基线讨论整理》的完整记录和引用](/archive/records/semantic/entities/projects/person-reid/model-and-training-discussion-20261109.md)
+[《CLIP→Mamba ReID：模型、训练与基线讨论整理》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/person-reid/model-and-training-discussion-20261109.md)

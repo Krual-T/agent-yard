@@ -6,13 +6,49 @@ tags:
 - infrastructure
 - thinkpad
 - kde
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/infrastructure/thinkpad/desktop-appearance.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/infrastructure/thinkpad/desktop-appearance.md
   title: ThinkPad KDE 外观与交互配置（重写前全文）
+- resource: "git://lifekernel/cabc4621e8e9e089c6c5e082abdcc20068530891/wiki/infrastructure/thinkpad-kde-desktop.md"
+  title: "ThinkPad KDE 外观与交互配置 · original-record"
+- resource: "conversation://codex/01a154e1-0f6a-7ee3-aaa1-fdae4d92fe73"
+  title: "本人选择"
+- resource: "conversation://codex/01a16987-2e99-7f31-81a8-fb974158fa20"
+  title: "本人反馈"
+- resource: "https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html#Restart="
+  title: "官方说明"
+- resource: "https://store.kde.org/p/1304239"
+  title: "ThinkPad KDE 外观与交互配置 · MediumRoundedLight"
+- resource: "https://github.com/kppleos/org.kpple.kppleMenu"
+  title: "ThinkPad KDE 外观与交互配置 · Kpple Menu 1.3"
+- resource: "conversation://codex/01a1570a-03a2-7842-aafb-ed6229eab7e8"
+  title: "本人说明"
+- resource: "https://code.visualstudio.com/updates/v1_99"
+  title: "官方按钮选项"
+- resource: "https://developer.apple.com/design/human-interface-guidelines/toolbars"
+  title: "Apple 工具栏指南"
+- resource: "https://raw.githubusercontent.com/tsujan/Kvantum/master/Kvantum/doc/Theme-Config"
+  title: "Kvantum 配置说明"
+- resource: "https://raw.githubusercontent.com/KDE/spectacle/v23.08.5/src/Gui/SettingsDialog/spectacle.kcfg"
+  title: "Spectacle 23.08.5 配置定义"
+- resource: "https://developer.apple.com/fonts/"
+  title: "Apple 字体说明"
+- resource: "https://developer.apple.com/fonts/system-fonts/"
+  title: "系统字体列表"
+- resource: "https://devimages-cdn.apple.com/design/resources/download/SF-Pro.dmg"
+  title: "Apple 官方 DMG"
+- resource: "https://mesu.apple.com/assets/macos/com_apple_MobileAsset_Font7/com_apple_MobileAsset_Font7.xml"
+  title: "Apple Font7 官方目录"
+- resource: "conversation://codex/01a1578c-e1cf-7000-b012-3665396e7c5f"
+  title: "本人反馈"
+- resource: "https://raw.githubusercontent.com/fcitx/fcitx5/5.1.7/src/ui/classic/xcbinputwindow.cpp"
+  title: "Fcitx 窗口类型实现"
+- resource: "https://raw.githubusercontent.com/KDE/plasma-desktop/Plasma/5.27/kcms/touchpad/backends/x11/xlibbackend.cpp"
+  title: "KDE 上游实现"
 ---
 
 # ThinkPad KDE 外观与交互配置
@@ -33,4 +69,4 @@ Toshy 将左 Alt、Win、Ctrl 分别映射为 ⌘、⌥、⌃。⌘Tab 按应用
 
 延伸阅读　[KDE 5.27 对标 macOS：社区组合与本机取舍](/semantic/concepts/linux/kde-macos.md) · [KDE 对标 macOS：快捷键变更清单](/semantic/concepts/linux/kde-shortcuts.md) · [ThinkPad KDE 桌面迁移与美化](/semantic/entities/infrastructure/thinkpad-kde-desktop.md)
 
-[《ThinkPad KDE 外观与交互配置》的完整记录和引用](/archive/records/semantic/entities/infrastructure/thinkpad/desktop-appearance.md)
+[《ThinkPad KDE 外观与交互配置》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/infrastructure/thinkpad/desktop-appearance.md)

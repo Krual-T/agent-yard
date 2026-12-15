@@ -8,13 +8,23 @@ tags:
 - hhu
 - network
 - automation
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/infrastructure/windows-hhu-autologin.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/infrastructure/windows-hhu-autologin.md
   title: Windows 河海校园网自动登录（重写前全文）
+- resource: "conversation://codex/01a177c0-64c2-7422-8ccd-b70a285125e4"
+  title: "Windows 河海校园网自动登录 · owner-request"
+- resource: "https://github.com/Krual-T/HHU_CampusNetwork_AutoLogin/pull/1"
+  title: "Windows 河海校园网自动登录 · windows-recovery-pr"
+- resource: "https://github.com/Krual-T/HHU_CampusNetwork_AutoLogin/releases/tag/v1.5.0"
+  title: "Windows 河海校园网自动登录 · windows-release-snapshot"
+- resource: "https://github.com/Krual-T/HHU_CampusNetwork_AutoLogin/pull/2"
+  title: "Windows 河海校园网自动登录 · windows-release-pr"
+- resource: "https://learn.microsoft.com/en-us/windows/win32/api/taskschd/ne-taskschd-task_instances_policy"
+  title: "Windows 河海校园网自动登录 · task-instances-policy"
 ---
 
 # Windows 河海校园网自动登录
@@ -35,4 +45,4 @@ PR #1 合入 `main` 后已在小新安装启用。`HohaiAutoLogin` 计划任务�
 
 延伸阅读　[设备与访问](/semantic/entities/infrastructure/devices-and-access.md) · [ThinkPad KDE 凭据迁移与应用恢复](/semantic/entities/infrastructure/thinkpad/credentials-and-recovery.md)
 
-[《Windows 河海校园网自动登录》的完整记录和引用](/archive/records/semantic/entities/infrastructure/windows-hhu-autologin.md)
+[《Windows 河海校园网自动登录》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/infrastructure/windows-hhu-autologin.md)

@@ -2,12 +2,12 @@
 type: Research Record
 title: 蓝藻分割与专家路由：尝试过程复盘
 description: 少坤和我从场景增强出发，训练了三个互有优势的蓝藻分割专家，再让路由器按每张图的实际分割收益选择专家。改变训练数据范围比后期微调监督规则更关键，最终并列监督版与低学习率版基本持平。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/09/experiments/cyanobacteria/segmentation/SEGMENTATION_EXPLORATION_PROCESS_20261009.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/09/experiments/cyanobacteria/segmentation/SEGMENTATION_EXPLORATION_PROCESS_20261009.md
   title: 蓝藻分割与专家路由：尝试过程复盘（重写前全文）
 - resource: "/episodic/2026/10/09/experiments/cyanobacteria/segmentation/SEGMENTATION_WORK_SUMMARY_20261009.md"
   title: "蓝藻项目分割阶段工作整理"
@@ -51,6 +51,16 @@ sources:
   title: "路由失败分析：监督目标、场景捷径与专家能力边界"
 - resource: "/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_UTILITY_20261007.md"
   title: "路由像素收益监督对照"
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/cyanobacteria-scene-augmentation/SEGMENTATION_EXPLORATION_PROCESS_20261009.md"
+  title: "蓝藻分割与专家路由：尝试过程复盘 · original-research-record"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-epoch-20261004/report.md?versionId=6d321e72-3af1-4775-8ee2-0721d5cad199"
+  title: "结果"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-epoch-20261004/pool_ablation.md?versionId=2b5808fe-c3c7-4435-bdb8-91cd56fb2955"
+  title: "删除对照"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-mechanism-20261005/report.md?versionId=00dfd406-1b44-44a6-83c7-8399d1f61c49"
+  title: "结果"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/curation-20261123/evidence/tmp/cyanobacteria-process-20261009/cyanobacteria-exploration.html?versionId=c904fbc6-1128-4341-94cb-8cd947a85aee"
+  title: "蓝藻探索过程"
 ---
 
 # 蓝藻分割与专家路由：尝试过程复盘
@@ -73,4 +83,4 @@ sources:
 
 延伸阅读　[SigLIP 2与领域MiT-B3部分解冻路由](/episodic/2026/10/06/experiments/cyanobacteria/segmentation/ROUTER_ADAPTED_BACKBONES_20261006.md) · [前景IoU并列时使用背景IoU的最小对照](/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_TIES_20261007.md) · [V1 ResNet-18 路由试运行](/episodic/2026/10/06/experiments/cyanobacteria/segmentation/ROUTER_RESNET18_20261006.md) · [原MAE训练方案与ResNet-18试运行对照](/episodic/2026/10/06/experiments/cyanobacteria/segmentation/ORIGINAL_TRAINING_REVIEW_20261006.md)
 
-[《蓝藻分割与专家路由：尝试过程复盘》的完整记录与原始材料](/archive/records/episodic/2026/10/09/experiments/cyanobacteria/segmentation/SEGMENTATION_EXPLORATION_PROCESS_20261009.md)
+[《蓝藻分割与专家路由：尝试过程复盘》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/09/experiments/cyanobacteria/segmentation/SEGMENTATION_EXPLORATION_PROCESS_20261009.md)

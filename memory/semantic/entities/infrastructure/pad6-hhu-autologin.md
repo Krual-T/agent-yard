@@ -14,8 +14,16 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/infrastructure/pad6-hhu-autologin.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/infrastructure/pad6-hhu-autologin.md
   title: Pad 6 校园网自动登录迁移（重写前全文）
+- resource: "conversation://codex/01a1b435-507e-7ab1-94bd-84e1c34f526b"
+  title: "Pad 6 校园网自动登录迁移 · owner-request"
+- resource: "https://github.com/zephyr7030/DroidBridge/blob/main/rust/crates/runtime/src/automation_execution.rs"
+  title: "Pad 6 校园网自动登录迁移 · droidbridge-settlement"
+- resource: "https://github.com/zephyr7030/DroidBridge/blob/main/rust/crates/persistence/src/atomic.rs"
+  title: "Pad 6 校园网自动登录迁移 · droidbridge-retention"
+- resource: "https://github.com/zephyr7030/DroidBridge#automation-that-keeps-running-without-the-ai"
+  title: "Pad 6 校园网自动登录迁移 · droidbridge-automation"
 ---
 
 # Pad 6 校园网自动登录迁移
@@ -36,4 +44,4 @@ sources:
 
 延伸阅读　[设备与访问](/semantic/entities/infrastructure/devices-and-access.md)
 
-[《Pad 6 校园网自动登录迁移》的完整记录和引用](/archive/records/semantic/entities/infrastructure/pad6-hhu-autologin.md)
+[《Pad 6 校园网自动登录迁移》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/infrastructure/pad6-hhu-autologin.md)

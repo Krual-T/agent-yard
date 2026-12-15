@@ -6,13 +6,21 @@ tags:
 - agent
 - worker
 - local-execution
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/concepts/ideas/remote-agent-local-execution.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/ideas/remote-agent-local-execution.md
   title: 远程 Agent 与本机执行（重写前全文）
+- resource: "conversation://codex/01a2116d-f459-7242-8f85-918fde1c080d"
+  title: "本人提出外包更多 Agent 任务，并明确命令执行仍在本机"
+- resource: "https://github.com/openai/codex/blob/main/codex-rs/exec-server/README.md"
+  title: "exec-server 的 WebSocket 传输、进程及文件操作接口"
+- resource: "https://github.com/openai/codex/blob/main/scripts/start-codex-exec.sh"
+  title: "通过 CODEX_EXEC_SERVER_URL 和 SSH 转发连接外部执行器"
+- resource: "https://learn.chatgpt.com/docs/environments/network-file-systems"
+  title: "会话日志与 SQLite 索引分离，以及多主机网络目录的数据库约束"
 ---
 
 # 远程 Agent 与本机执行
@@ -37,4 +45,4 @@ ThinkPad 有时内存不足，少坤希望把更多 Agent 任务交给 Worker，
 
 延伸阅读　[设备与访问](/semantic/entities/infrastructure/devices-and-access.md)
 
-[《远程 Agent 与本机执行》的完整记录和引用](/archive/records/semantic/concepts/ideas/remote-agent-local-execution.md)
+[《远程 Agent 与本机执行》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/ideas/remote-agent-local-execution.md)

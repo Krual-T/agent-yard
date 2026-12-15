@@ -2,13 +2,33 @@
 type: Research Record
 title: Codex 子智能体交互与 DARPA 异步改造调研
 description: DARPA 将子任务改为独立后台执行，主子助手共用持久收件箱和两种消息投递时机，每轮结束释放执行资源并保留上下文。改造已合入开发机并启用，确定性测试通过，真实模型协作因连续120秒收不到内容而未完成验收。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/concepts/agents/async-subagents.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/agents/async-subagents.md
   title: Codex 子智能体交互与 DARPA 异步改造调研（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-10-15-async-subagents-research.md"
+  title: "Codex 子智能体交互与 DARPA 异步改造调研 · original-research-record"
+- resource: "https://developers.openai.com/api/docs/guides/responses-multi-agent"
+  title: "Codex 子智能体交互与 DARPA 异步改造调研 · OpenAI Multi-agent"
+- resource: "https://learn.chatgpt.com/docs/agent-configuration/subagents"
+  title: "Codex 子智能体管理"
+- resource: "https://docs.langchain.com/oss/python/langchain/multi-agent/subagents"
+  title: "Codex 子智能体交互与 DARPA 异步改造调研 · LangChain Subagents"
+- resource: "https://docs.langchain.com/oss/python/langgraph/use-subgraphs"
+  title: "Codex 子智能体交互与 DARPA 异步改造调研 · Subgraphs"
+- resource: "https://docs.langchain.com/oss/python/langgraph/persistence"
+  title: "Codex 子智能体交互与 DARPA 异步改造调研 · Persistence"
+- resource: "https://docs.langchain.com/langsmith/background-run"
+  title: "Codex 子智能体交互与 DARPA 异步改造调研 · Background runs"
+- resource: "https://docs.langchain.com/langsmith/streaming"
+  title: "Codex 子智能体交互与 DARPA 异步改造调研 · Streaming"
+- resource: "https://docs.langchain.com/oss/python/deepagents/async-subagents"
+  title: "Codex 子智能体交互与 DARPA 异步改造调研 · Async subagents"
+- resource: "https://docs.langchain.com/oss/python/langchain/middleware/custom"
+  title: "LangChain 自定义 Middleware"
 ---
 
 # Codex 子智能体交互与 DARPA 异步改造调研
@@ -33,4 +53,4 @@ DARPA 沿用 Sessions、LangGraph 和 API 进程内协调器。Thread 保存助�
 
 延伸阅读　[LangGraph State 与存储机制：DARPA 实查](/semantic/concepts/agents/langgraph-state-storage.md) · [Fayu 开发机磁盘占用与 DATGS 工作树回收](/episodic/2026/10/23/investigations/git-worktrees/2026-10-23-development-disk-audit.md)
 
-[《Codex 子智能体交互与 DARPA 异步改造调研》的完整记录和引用](/archive/records/semantic/concepts/agents/async-subagents.md)
+[《Codex 子智能体交互与 DARPA 异步改造调研》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/agents/async-subagents.md)

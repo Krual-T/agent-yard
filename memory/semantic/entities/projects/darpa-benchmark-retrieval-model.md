@@ -7,7 +7,7 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa-benchmark-retrieval-model.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa-benchmark-retrieval-model.md
   title: DARPA 对标镜鉴实体与检索建模（重写前全文）
 - resource: "/semantic/entities/projects/darpa/knowledge/summary-quality.md"
   title: "DARPA 摘要内容质量核查"
@@ -21,6 +21,8 @@ sources:
   title: "DARPA Elasticsearch 容量与迁移"
 - resource: "/semantic/entities/projects/darpa-dev-environment.md"
   title: "DARPA 开发机前后端联调环境"
+- resource: "git://lifekernel/263ccb9/wiki/projects/darpa-benchmark-retrieval-model.md"
+  title: "DARPA 对标镜鉴实体与检索建模"
 ---
 
 # DARPA 对标镜鉴实体与检索建模
@@ -35,4 +37,4 @@ sources:
 
 延伸阅读　[DARPA 后台任务与 Taskiq 切换](/semantic/entities/projects/darpa/task-queue.md) · [DARPA 对标镜鉴应用与查询契约](/semantic/entities/projects/darpa/agent/benchmarking.md) · [DARPA 知识库配置、归属与材料界面](/semantic/entities/projects/darpa/knowledge/configuration-and-ui.md) · [DARPA 交付材料导入与验收](/semantic/entities/projects/darpa/knowledge/import-status.md)
 
-[《DARPA 对标镜鉴实体与检索建模》的完整记录和引用](/archive/records/semantic/entities/projects/darpa-benchmark-retrieval-model.md)
+[《DARPA 对标镜鉴实体与检索建模》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa-benchmark-retrieval-model.md)

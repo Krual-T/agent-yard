@@ -2,13 +2,15 @@
 type: Research Record
 title: DATGS / algorag-22m 知识库文档数量与文件体积排名
 description: 2026 年 10 月 14 日，DATGS / algorag-22m 后端共有 883 个未删除知识库、17,638 份文档，登记原件总体积 43.372 GB。日本大科学装置的文档最多，欧洲大科学资料的原件总体积最大，全部 PDF 中只有 26.99% 留有有效页数。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/14/investigations/darpa/2026-10-14-rag-kb-document-ranking.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/14/investigations/darpa/2026-10-14-rag-kb-document-ranking.md
   title: DATGS / algorag-22m 知识库文档数量与文件体积排名（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-10-14-rag-kb-document-ranking.md"
+  title: "DATGS / algorag-22m 知识库文档数量与文件体积排名 · original-research-record"
 ---
 
 # DATGS / algorag-22m 知识库文档数量与文件体积排名
@@ -31,4 +33,4 @@ sources:
 
 延伸阅读　[DATGS 与 algorag-22m 文档、分段对账](/episodic/2026/10/14/investigations/darpa/2026-10-14-datgs-rag-count-reconciliation.md)
 
-[《DATGS / algorag-22m 知识库文档数量与文件体积排名》的完整记录与原始材料](/archive/records/episodic/2026/10/14/investigations/darpa/2026-10-14-rag-kb-document-ranking.md)
+[《DATGS / algorag-22m 知识库文档数量与文件体积排名》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/14/investigations/darpa/2026-10-14-rag-kb-document-ranking.md)

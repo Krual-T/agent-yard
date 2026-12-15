@@ -7,8 +7,10 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/knowledge/storage-capacity.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/knowledge/storage-capacity.md
   title: DARPA Elasticsearch 容量与迁移（重写前全文）
+- resource: "git://lifekernel/263ccb9/wiki/projects/darpa-benchmark-retrieval-model.md"
+  title: "DARPA Elasticsearch 容量与迁移"
 ---
 
 # DARPA Elasticsearch 容量与迁移
@@ -21,4 +23,4 @@ sources:
 
 延伸阅读　[DARPA 交付材料导入与验收](/semantic/entities/projects/darpa/knowledge/import-status.md) · [范浩良 DARPA 交付包检查](/episodic/2026/10/10/investigations/darpa/2026-10-10-delivery-package-audit.md) · [prod ES 容量与资源计量核查](/episodic/2026/10/14/investigations/darpa/2026-10-14-prod-es-capacity.md)
 
-[《DARPA Elasticsearch 容量与迁移》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/knowledge/storage-capacity.md)
+[《DARPA Elasticsearch 容量与迁移》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/knowledge/storage-capacity.md)

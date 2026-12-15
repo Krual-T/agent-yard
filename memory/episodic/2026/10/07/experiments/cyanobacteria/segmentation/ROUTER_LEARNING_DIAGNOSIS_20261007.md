@@ -2,13 +2,21 @@
 type: Research Record
 title: 路由为何很早达到最好成绩
 description: 路由很早选出最好权重，主要现象是训练拟合持续加强，验证分割效果却不再改善。早停计数正常，后续诊断需要统一训练与验证的损失口径，并检查场景内专家优势为何随数据划分改变。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_LEARNING_DIAGNOSIS_20261007.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_LEARNING_DIAGNOSIS_20261007.md
   title: 路由为何很早达到最好成绩（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/cyanobacteria-scene-augmentation/ROUTER_LEARNING_DIAGNOSIS_20261007.md"
+  title: "路由为何很早达到最好成绩 · original-research-record"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-learning-diagnosis-20261007/diagnosis.json?versionId=1e25863c-03ad-4faa-8754-096dc03a0602"
+  title: "路由为何很早达到最好成绩 · diagnosis.json"
+- resource: "https://cs231n.github.io/neural-networks-3/"
+  title: "路由为何很早达到最好成绩 · Stanford CS231n — Babysitting the learning process"
+- resource: "https://keras.io/api/callbacks/early_stopping/"
+  title: "路由为何很早达到最好成绩 · Keras EarlyStopping"
 ---
 
 # 路由为何很早达到最好成绩
@@ -29,4 +37,4 @@ pairwise 训练损失从 0.16126 降到 0.01529，验证前景 IoU 却从峰值 
 
 延伸阅读　[SigLIP路由解冻对照](/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_DIAGNOSTIC_TRAINING_20261007.md)
 
-[《路由为何很早达到最好成绩》的完整记录与原始材料](/archive/records/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_LEARNING_DIAGNOSIS_20261007.md)
+[《路由为何很早达到最好成绩》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_LEARNING_DIAGNOSIS_20261007.md)

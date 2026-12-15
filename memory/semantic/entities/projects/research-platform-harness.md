@@ -6,13 +6,15 @@ tags:
 - research-platform
 - agent
 - harness
-status: active
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/research-platform-harness.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/research-platform-harness.md
   title: Research Platform 的 Harness 与内容处理改造（重写前全文）
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/research_platform/research_backend/change/19"
+  title: "云效 PR #19"
 ---
 
 # Research Platform 的 Harness 与内容处理改造
@@ -33,4 +35,4 @@ Chat、Write、AI4SS 共用原有 LangGraph 循环和数据库，各自保留助
 
 延伸阅读　[通用开发协作原则](/semantic/entities/projects/development.md)
 
-[《Research Platform 的 Harness 与内容处理改造》的完整记录和引用](/archive/records/semantic/entities/projects/research-platform-harness.md)
+[《Research Platform 的 Harness 与内容处理改造》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/research-platform-harness.md)

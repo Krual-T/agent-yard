@@ -12,8 +12,14 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/product-management-skills.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/product-management-skills.md
   title: 产品经理 Skills 的单入口安装（重写前全文）
+- resource: "conversation://codex/01a14a3c-37c4-72c3-8029-7b3cebf1dd0e"
+  title: "产品经理 Skills 的单入口安装 · owner-request"
+- resource: "https://github.com/deanpeters/Product-Manager-Skills/tree/cfcb697f14b8891d8b3ec43c16c3547df3e70e13"
+  title: "产品经理 Skills 的单入口安装 · upstream"
+- resource: "https://learn.chatgpt.com/docs/build-skills"
+  title: "产品经理 Skills 的单入口安装 · codex-skill-loading"
 ---
 
 # 产品经理 Skills 的单入口安装
@@ -26,4 +32,4 @@ LifeKernel Git 保存路由、目录和来源。换机时需从 `deanpeters/Prod
 
 延伸阅读　[LifeKernel 数据放置与 Git 策略](/semantic/methods/decisions/lifekernel-data-placement.md)
 
-[《产品经理 Skills 的单入口安装》的完整记录和引用](/archive/records/semantic/entities/projects/product-management-skills.md)
+[《产品经理 Skills 的单入口安装》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/product-management-skills.md)

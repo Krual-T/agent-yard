@@ -7,13 +7,21 @@ tags:
 - macos
 - shortcuts
 - toshy
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/concepts/linux/kde-shortcuts.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/linux/kde-shortcuts.md
   title: KDE 对标 macOS：快捷键变更清单（重写前全文）
+- resource: "conversation://codex/01a1576a-cd11-74c2-9154-46090a933c14"
+  title: "KDE 对标 macOS：快捷键变更清单 · clipboard-panel-shortcut"
+- resource: "conversation://codex/01a154e1-0f6a-7ee3-aaa1-fdae4d92fe73"
+  title: "KDE 对标 macOS：快捷键变更清单 · owner"
+- resource: "https://github.com/RedBearAK/toshy"
+  title: "KDE 对标 macOS：快捷键变更清单 · toshy"
+- resource: "https://support.apple.com/en-us/102650"
+  title: "KDE 对标 macOS：快捷键变更清单 · apple"
 ---
 
 # KDE 对标 macOS：快捷键变更清单
@@ -41,4 +49,4 @@ sources:
 
 延伸阅读　[ThinkPad KDE 外观与交互配置](/semantic/entities/infrastructure/thinkpad/desktop-appearance.md)
 
-[《KDE 对标 macOS：快捷键变更清单》的完整记录和引用](/archive/records/semantic/concepts/linux/kde-shortcuts.md)
+[《KDE 对标 macOS：快捷键变更清单》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/linux/kde-shortcuts.md)

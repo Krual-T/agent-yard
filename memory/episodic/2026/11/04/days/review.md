@@ -10,7 +10,7 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/04/days/review.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/04/days/review.md
   title: 2026-11-04 复盘：讲清交付流程，减少逐图用时（重写前全文）
 - resource: "/semantic/entities/projects/cyanobacteria-water-bloom-vision.md"
   title: "蓝藻水华视觉识别项目总览"
@@ -30,6 +30,10 @@ sources:
   title: "提问前判断记录"
 - resource: "/semantic/methods/review.md"
   title: "周期复盘体验与分析反馈"
+- resource: "conversation://codex/01a1aad2-8653-7e33-8dfa-4926f70ead4a"
+  title: "2026-11-04 复盘：讲清交付流程，减少逐图用时 · owner-review-continuation-20261105"
+- resource: "conversation://codex/01a1a432-a0c8-7d21-83cb-1cd77ffbccc0"
+  title: "2026-11-04 复盘：讲清交付流程，减少逐图用时 · knowledge-discussion"
 ---
 
 # 2026-11-04 复盘：讲清交付流程，减少逐图用时
@@ -56,4 +60,4 @@ sources:
 
 延伸阅读　[蓝藻三类标注工作台与审核 Agent 历史（11月2—10日）](/episodic/2026/11/02/cyanobacteria-luna-workbench-20261102-10.md) · [蓝藻待重评：Terra 复核与反光两阶段试验](/episodic/2026/11/04/cyanobacteria-terra-reassessment-20261104.md) · [AI4SS 消息盒子按轮次接续设计](/semantic/entities/projects/datgs/ai4ss-mailbox-event-driven-design.md) · [DATGS 知识库 v2：11月设计讨论与判断依据](/semantic/entities/projects/datgs/knowledge-base-v2/design-discussions-2026-11.md)
 
-[《2026-11-04 复盘：讲清交付流程，减少逐图用时》的完整记录与原始材料](/archive/records/episodic/2026/11/04/days/review.md)
+[《2026-11-04 复盘：讲清交付流程，减少逐图用时》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/04/days/review.md)

@@ -12,8 +12,50 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/concepts/retrieval/pgvector-elasticsearch.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/retrieval/pgvector-elasticsearch.md
   title: PostgreSQL 与阿里云托管 Elasticsearch 的 RAG 工程取舍（重写前全文）
+- resource: "https://github.com/pgvector/pgvector"
+  title: "PostgreSQL 与阿里云托管 Elasticsearch 的 RAG 工程取舍"
+- resource: "https://www.paradedb.com/blog/hybrid-search-in-postgresql-the-missing-manual"
+  title: "PostgreSQL 与阿里云托管 Elasticsearch 的 RAG 工程取舍"
+- resource: "https://www.postgresql.org/docs/current/ddl-rowsecurity.html"
+  title: "PostgreSQL 与阿里云托管 Elasticsearch 的 RAG 工程取舍"
+- resource: "https://www.postgresql.org/docs/current/textsearch-controls.html"
+  title: "PostgreSQL 与阿里云托管 Elasticsearch 的 RAG 工程取舍"
+- resource: "https://www.postgresql.org/docs/current/textsearch-indexes.html"
+  title: "PostgreSQL 与阿里云托管 Elasticsearch 的 RAG 工程取舍"
+- resource: "https://www.postgresql.org/docs/current/textsearch-dictionaries.html"
+  title: "PostgreSQL 与阿里云托管 Elasticsearch 的 RAG 工程取舍"
+- resource: "https://www.elastic.co/docs/reference/elasticsearch/index-settings/similarity"
+  title: "PostgreSQL 与阿里云托管 Elasticsearch 的 RAG 工程取舍"
+- resource: "https://www.elastic.co/blog/faster-retrieval-of-top-hits-in-elasticsearch-with-block-max-wand"
+  title: "PostgreSQL 与阿里云托管 Elasticsearch 的 RAG 工程取舍"
+- resource: "https://www.elastic.co/docs/reference/query-languages/query-dsl/query-dsl-knn-query"
+  title: "PostgreSQL 与阿里云托管 Elasticsearch 的 RAG 工程取舍"
+- resource: "https://www.elastic.co/docs/api/doc/elasticsearch/operation/operation-indices-refresh"
+  title: "PostgreSQL 与阿里云托管 Elasticsearch 的 RAG 工程取舍"
+- resource: "https://help.aliyun.com/zh/es/user-guide/selection-guidance"
+  title: "PostgreSQL 与阿里云托管 Elasticsearch 的 RAG 工程取舍"
+- resource: "https://help.aliyun.com/zh/es/user-guide/retrieve-enhanced-supported-parameter-configurations"
+  title: "PostgreSQL 与阿里云托管 Elasticsearch 的 RAG 工程取舍"
+- resource: "https://help.aliyun.com/zh/es/user-guide/vector-optimization-and-thesaurus-management"
+  title: "PostgreSQL 与阿里云托管 Elasticsearch 的 RAG 工程取舍"
+- resource: "https://help.aliyun.com/zh/es/use-cases/alibaba-cloud-es-ai-scene-semantic-search-ai-search-open-platform"
+  title: "PostgreSQL 与阿里云托管 Elasticsearch 的 RAG 工程取舍"
+- resource: "https://help.aliyun.com/zh/polardb/use-pg-search-for-full-text-search/"
+  title: "PostgreSQL 与阿里云托管 Elasticsearch 的 RAG 工程取舍"
+- resource: "https://help.aliyun.com/zh/rds/apsaradb-rds-for-postgresql/pgvector-use-guide"
+  title: "PostgreSQL 与阿里云托管 Elasticsearch 的 RAG 工程取舍"
+- resource: "https://langfuse.com/academy/datasets"
+  title: "PostgreSQL 与阿里云托管 Elasticsearch 的 RAG 工程取舍"
+- resource: "https://github.com/pgvector/pgvector#filtering"
+  title: "PostgreSQL 与阿里云托管 Elasticsearch 的 RAG 工程取舍 · pgvector Filtering"
+- resource: "https://github.com/pgvector/pgvector#iterative-index-scans"
+  title: "pgvector 官方说明"
+- resource: "https://github.com/pgvector/pgvector#hybrid-search"
+  title: "PostgreSQL 与阿里云托管 Elasticsearch 的 RAG 工程取舍 · pgvector Hybrid Search"
+- resource: "https://www.postgresql.org/docs/current/textsearch-controls.html#TEXTSEARCH-RANKING"
+  title: "PostgreSQL 排名函数"
 ---
 
 # PostgreSQL 与阿里云托管 Elasticsearch 的 RAG 工程取舍
@@ -36,4 +78,4 @@ PostgreSQL 的优势来自业务、权限和检索数据同库。SQL 关联或�
 
 延伸阅读　[DARPA Agentic RAG 向量检索技术选型](/semantic/entities/projects/darpa/retrieval/vector-search-selection.md)
 
-[《PostgreSQL 与阿里云托管 Elasticsearch 的 RAG 工程取舍》的完整记录和引用](/archive/records/semantic/concepts/retrieval/pgvector-elasticsearch.md)
+[《PostgreSQL 与阿里云托管 Elasticsearch 的 RAG 工程取舍》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/retrieval/pgvector-elasticsearch.md)

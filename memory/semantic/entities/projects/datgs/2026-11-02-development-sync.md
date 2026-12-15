@@ -8,12 +8,12 @@ tags:
 - ai4ss
 - weekly
 - meeting
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/2026-11-02-development-sync.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/2026-11-02-development-sync.md
   title: AI4SS 开发同步（2026年11月2日）（重写前全文）
 - resource: "/semantic/entities/projects/datgs/ai4ss-harness-lifecycle-review.md"
   title: "DATGS 会话结束流程与客户端版本兼容"
@@ -31,6 +31,12 @@ sources:
   title: "AI4SS 导航与面板细化"
 - resource: "/semantic/entities/projects/datgs/ai4ss/ui/conversation-and-search.md"
   title: "AI4SS 对话、搜索与运行问题"
+- resource: "conversation://codex/01a19ab4-a18e-7493-9001-6921fe85b663"
+  title: "本人要求准备11月2日14点AI4SS开发情况及后续工作同步"
+- resource: "https://applink.feishu.cn/client/chat/open?openChatId=oc_41807918f466da9fb1969f0f54bd2019"
+  title: "只读核对10月26日至11月1日开发群消息，作为团队工作背景"
+- resource: "https://lawftech.feishu.cn/wiki/HbP1wmq5aiFLnbkHrsRcVcYDnEb"
+  title: "本人指定的会前文档；简版开发进展与后续安排已追加并回读确认，revision79"
 ---
 
 # AI4SS 开发同步（2026年11月2日）
@@ -51,6 +57,6 @@ sources:
 
 [少坤指定的会前文档；简版开发进展与后续安排已追加并回读确认，revision79](https://lawftech.feishu.cn/wiki/HbP1wmq5aiFLnbkHrsRcVcYDnEb) · [飞书消息《只读核对10月26日至11月1日开发群消息，作为团队工作背景》](https://applink.feishu.cn/client/chat/open?openChatId=oc_41807918f466da9fb1969f0f54bd2019)
 
-延伸阅读　[中文Sandbox、HTML图表、预览和导出实施与验收](/semantic/entities/projects/datgs/ai4ss-sandbox-layout-and-html-export.md) · [实际问题、修复结果、剩余验收及11月2日Redis对齐](/semantic/entities/projects/datgs/ai4ss-ui-issues.md) · [开发范围、PR交付及10月31日真实研究流程验收](/semantic/entities/projects/datgs/ai4ss-development-plan.md) · [页面实现、示例数据边界及5000与5006部署记录](/semantic/entities/projects/datgs/ai4ss-frontend-components.md)
+延伸阅读　[中文Sandbox、HTML图表、预览和导出实施与验收](/semantic/entities/projects/datgs/ai4ss-sandbox-layout-and-html-export.md) · [实际问题、修复结果、剩余验收及11月2日Redis对齐](/semantic/entities/projects/datgs/ai4ss-ui-issues.md) · [开发范围、PR交付及10月31日真实研究流程验收](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/semantic/entities/projects/datgs/ai4ss-development-plan.md) · [页面实现、示例数据边界及5000与5006部署记录](/semantic/entities/projects/datgs/ai4ss-frontend-components.md)
 
-[《AI4SS 开发同步（2026年11月2日）》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/2026-11-02-development-sync.md)
+[《AI4SS 开发同步（2026年11月2日）》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/2026-11-02-development-sync.md)

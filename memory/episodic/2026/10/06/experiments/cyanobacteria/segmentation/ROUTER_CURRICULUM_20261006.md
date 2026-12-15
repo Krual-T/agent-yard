@@ -2,13 +2,25 @@
 type: Research Record
 title: V1两阶段课程学习与收益感知路由
 description: 恢复两阶段课程、收益差加权和按实际路由效果选模后，冻结 ResNet-18 的开发前景 IoU 从75.11%升到75.31%。高代价错选有所减少，改善集中在暗光场景，六个日期中只有两个提高。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/06/experiments/cyanobacteria/segmentation/ROUTER_CURRICULUM_20261006.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/06/experiments/cyanobacteria/segmentation/ROUTER_CURRICULUM_20261006.md
   title: V1两阶段课程学习与收益感知路由（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/cyanobacteria-scene-augmentation/ROUTER_CURRICULUM_20261006.md"
+  title: "V1两阶段课程学习与收益感知路由 · original-research-record"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/train_curriculum_router.py?versionId=05659ccf-9125-4617-a985-f9cfb7d85fde"
+  title: "V1两阶段课程学习与收益感知路由 · train_curriculum_router.py"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/train_rgb_router.py?versionId=3b0e63b3-5a7d-4133-aa08-4826108c7455"
+  title: "V1两阶段课程学习与收益感知路由 · train_rgb_router.py"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-curriculum-20261006/report.md?versionId=2a6c2e17-fd7c-4d5d-a14b-2aca5e7e4be0"
+  title: "结果表"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-curriculum-20261006/summary.json?versionId=714f3f97-fc62-420f-81f3-552c716311a3"
+  title: "逐折训练与指标"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-curriculum-20261006/protocol.json?versionId=c7a9df5a-d31a-4c88-94a7-5c550256c83e"
+  title: "配置"
 ---
 
 # V1两阶段课程学习与收益感知路由
@@ -27,4 +39,4 @@ sources:
 
 折外汇总前景、背景、mIoU 为75.31%、85.02%、80.17%。相对 KL 版，暗光前景提高1.46点，弱分离和反光分别下降0.05、0.75点。最佳专家命中率从43.67%升至45.28%，平均逐图损失从4.31降至3.98点，损失超过5点的视图从382减至356。混合模型前景77.91%，逐图最佳专家80.13%。本轮同时改变了课程、监督和选模，三者各自贡献尚未拆开。单图推理成功执行一个专家，最终测试未打开。
 
-[《V1两阶段课程学习与收益感知路由》的完整记录与原始材料](/archive/records/episodic/2026/10/06/experiments/cyanobacteria/segmentation/ROUTER_CURRICULUM_20261006.md)
+[《V1两阶段课程学习与收益感知路由》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/06/experiments/cyanobacteria/segmentation/ROUTER_CURRICULUM_20261006.md)

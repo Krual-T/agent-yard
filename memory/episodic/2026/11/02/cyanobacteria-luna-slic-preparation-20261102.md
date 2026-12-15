@@ -7,8 +7,18 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/cyanobacteria/annotation/history/luna-slic-preparation-20261102.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/luna-slic-preparation-20261102.md
   title: 蓝藻三类标注：初始口径、SLIC准备与操作指令（重写前全文）
+- resource: "git://lifekernel/b0ee6b84/wiki/research/cyanobacteria-scene-augmentation/LUNA_ANNOTATION_PREPARATION_20261102.md"
+  title: "整理前的完整记录与原始来源"
+- resource: "https://developers.openai.com/api/docs/models/gpt-6-luna"
+  title: "OpenAI Docs 的 Luna 模型页"
+- resource: "https://developers.openai.com/api/docs/guides/images-vision"
+  title: "图像使用文档"
+- resource: "https://www.epfl.ch/labs/ivrl/research/slic-superpixels/"
+  title: "SLIC 原作者页面"
+- resource: "https://scikit-image.org/docs/stable/api/skimage.segmentation.html#skimage.segmentation.slic"
+  title: "scikit-image 的 SLIC 接口"
 ---
 
 # 蓝藻三类标注：初始口径、SLIC准备与操作指令
@@ -27,4 +37,4 @@ Luna 对照完整原图、编号总览和每页12区的原色高亮卡片，检�
 
 延伸阅读　[蓝藻标注工作台](/semantic/entities/projects/cyanobacteria/annotation/workspace.md) · [蓝藻颜色分区：8 张随机原图小试](/episodic/2026/10/30/cyanobacteria-color-partition-20261030.md)
 
-[《蓝藻三类标注：初始口径、SLIC准备与操作指令》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/luna-slic-preparation-20261102.md)
+[《蓝藻三类标注：初始口径、SLIC准备与操作指令》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/cyanobacteria/annotation/history/luna-slic-preparation-20261102.md)

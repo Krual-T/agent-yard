@@ -5,12 +5,12 @@ description: 少坤从MBAUNet低分样本发现蓝藻标注范围疑似不一致
 tags:
 - daily-review
 - personal-reflection
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/14/days/review.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/14/days/review.md
   title: 2026-11-14 复盘准备：从低分样本追到标注口径，收拢开题主线（重写前全文）
 - resource: "/episodic/2026/11/13/days/review.md"
   title: "2026-11-13 复盘准备：重新核对分类标注与专报体裁"
@@ -32,6 +32,10 @@ sources:
   title: "提问前判断记录"
 - resource: "/semantic/entities/projects/cyanobacteria/data/labels-and-versions.md"
   title: "蓝藻数据、标签与版本"
+- resource: "conversation://codex/01a1daae-7003-7490-801c-8c53d7c8fa1f"
+  title: "2026-11-14 复盘准备：从低分样本追到标注口径，收拢开题主线 · preparation-conversation"
+- resource: "https://www.cvat.ai/resources/blog/how-to-create-data-annotation-guidelines"
+  title: "2026-11-14 复盘准备：从低分样本追到标注口径，收拢开题主线 · annotation-guidelines-reference"
 ---
 
 # 2026-11-14 复盘准备：从低分样本追到标注口径，收拢开题主线
@@ -54,4 +58,4 @@ MBAUNet完整训练结束后，沿用V1二值标签和896中心ROI，按验证�
 
 延伸阅读　[MBAUNet 的 V1 RGB 迁移实验](/semantic/entities/projects/cyanobacteria/experiments/mbaunet-v1.md) · [SAM 3 蓝藻重标注试验](/semantic/entities/projects/cyanobacteria/experiments/sam3-v1-pilot.md) · [蓝藻水华、均匀绿水与分割标注口径](/semantic/concepts/computer-vision/bloom-definition-and-labeling.md) · [蓝藻标注工作台上线与分类复核历史（11月13—22日）](/episodic/2026/11/13/cyanobacteria-workspace-20261113-22.md)
 
-[《2026-11-14 复盘准备：从低分样本追到标注口径，收拢开题主线》的完整记录与原始材料](/archive/records/episodic/2026/11/14/days/review.md)
+[《2026-11-14 复盘准备：从低分样本追到标注口径，收拢开题主线》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/14/days/review.md)

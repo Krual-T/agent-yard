@@ -2,13 +2,15 @@
 type: Research Record
 title: PDF 解析收藏核验
 description: Firecrawl的pdf-inspector能先提取原生文本、按页挑出需要OCR的内容，但中文编码和混合扫描页可能静默丢失正文。对DATGS，值得先做隔离对照，保留已有PyMuPDF和MinerU流程。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/concepts/document-processing/pdf-parsing.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/document-processing/pdf-parsing.md
   title: PDF 解析收藏核验（重写前全文）
+- resource: "git://lifekernel/590acca/data/favorites/queues/pdf-parsing.md"
+  title: "PDF 解析收藏核验"
 ---
 
 # PDF 解析收藏核验
@@ -21,4 +23,4 @@ DATGS已有PyMuPDF快速解析层，增加工具的价值取决于能否改善�
 
 先查误放行、空文本、乱码和异常分页，再看标题、表格、阅读顺序、延迟、内存及GPU任务降幅。关键正文一旦丢失且检查未发现，就保留原流程。此次完成了原文和项目核验，隔离试验尚未开展。
 
-[《PDF 解析收藏核验》的完整记录和引用](/archive/records/semantic/concepts/document-processing/pdf-parsing.md)
+[《PDF 解析收藏核验》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/document-processing/pdf-parsing.md)

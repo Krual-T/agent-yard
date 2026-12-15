@@ -2,13 +2,15 @@
 type: Research Record
 title: DARPA 入库后失败恢复与重复写入
 description: 少坤要求 DARPA 重试时跳过已完成步骤，必要重放覆盖同一份业务结果。摘要、正文收尾及问题生成的恢复修复随 `3d41d89` 部署，原队列在四份运行任务自然完成后重启恢复。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/13/investigations/darpa/2026-10-13-resume-idempotency-fix.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/13/investigations/darpa/2026-10-13-resume-idempotency-fix.md
   title: DARPA 入库后失败恢复与重复写入（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-10-13-resume-idempotency-fix.md"
+  title: "DARPA 入库后失败恢复与重复写入 · original-research-record"
 ---
 
 # DARPA 入库后失败恢复与重复写入
@@ -33,4 +35,4 @@ sources:
 
 延伸阅读　[DARPA 文档失败重试的覆盖语义核查](/episodic/2026/10/13/investigations/darpa/2026-10-13-retry-write-audit.md) · [DARPA 并发等待重试与剩余失败诊断](/episodic/2026/10/13/investigations/darpa/2026-10-13-concurrency-retry-and-failure-diagnosis.md)
 
-[《DARPA 入库后失败恢复与重复写入》的完整记录与原始材料](/archive/records/episodic/2026/10/13/investigations/darpa/2026-10-13-resume-idempotency-fix.md)
+[《DARPA 入库后失败恢复与重复写入》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/13/investigations/darpa/2026-10-13-resume-idempotency-fix.md)

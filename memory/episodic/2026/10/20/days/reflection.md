@@ -5,13 +5,21 @@ description: 少坤后来与团队说清了第一版的交付范围，并撤下�
 tags:
 - daily-review
 - personal-reflection
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/20/days/reflection.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/20/days/reflection.md
   title: 2026-10-20 本人复盘补充（重写前全文）
+- resource: "conversation://codex/01a1784a-cf2f-7750-bc30-773b3415db07"
+  title: "2026-10-20 本人复盘补充 · owner-review-resume-20261026"
+- resource: "s3://lifekernel/data/daily_log/2026/10/20/runs/20261020T233235%2B0800/drafts/p2p_%E5%88%98%E6%B4%8B.md"
+  title: "2026-10-20 本人复盘补充 · delivery-discussion-liuyang"
+- resource: "s3://lifekernel/data/daily_log/2026/10/20/runs/20261020T233235%2B0800/drafts/p2p_%E9%99%88%E6%B3%BD.md"
+  title: "2026-10-20 本人复盘补充 · delivery-discussion-chenze"
+- resource: "conversation://codex/01a1583c-5aef-74a3-b4f0-6324bd039ca4"
+  title: "2026-10-20 本人复盘补充 · cyanobacteria-research-ideas-20261020"
 ---
 
 # 2026-10-20 本人复盘补充
@@ -26,4 +34,4 @@ sources:
 
 延伸阅读　[蓝藻项目背景与阶段记录（2026年8—11月）](/semantic/entities/projects/cyanobacteria/history/project-context-202608-202611.md)
 
-[《2026-10-20 本人复盘补充》的完整记录与原始材料](/archive/records/episodic/2026/10/20/days/reflection.md)
+[《2026-10-20 本人复盘补充》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/20/days/reflection.md)

@@ -14,8 +14,18 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/fayu/weekly-2026-11-16.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/fayu/weekly-2026-11-16.md
   title: Fayu 周报：2026-11-16 当周（重写前全文）
+- resource: "https://lawftech.feishu.cn/wiki/FbaCwcSiFipz0vkVEQ0c3Y0UnZS"
+  title: "公司周报1116至1120，11月23日本人确认草稿后写入汤少坤两栏，revision292回读核对完整"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1098"
+  title: "Wiki增量生成与维护内核，11月17日已合入develop"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1429"
+  title: "Wiki图谱、生成控制与表格渲染，11月17日已合入develop"
+- resource: "https://applink.feishu.cn/client/chat/open?openChatId=oc_3743f6aa8c6fe6bc563fec5dc2a5a850&position=8058"
+  title: "11月19日与陈泽讨论知识库和看板范围，试用与存储观点结合本轮定点读取的同日私聊解释"
+- resource: "https://lawftech.feishu.cn/wiki/FbaCwcSiFipz0vkVEQ0c3Y0UnZS#doxcng4hbyoQODchxYFBusZQbQ1"
+  title: "1116至1120周报"
 ---
 
 # Fayu 周报：2026-11-16 当周
@@ -44,4 +54,4 @@ sources:
 
 延伸阅读　[WeKnora v0.9生命周期对照与三项界面问题](/episodic/2026/11/17/reviews/datgs/2026-11-17-wiki-v090-review.md) · [prod和test原文件格式校验复现](/semantic/entities/projects/datgs/incidents/ppt-upload-formats.md) · [存储、并发、入库、向量及Agent接口核查](/semantic/entities/projects/datgs/2026-11-19-wiki-storage-ingest-agent/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md) · [Wiki内核实现、六项复审修复及来源生命周期](/semantic/entities/projects/datgs/knowledge-base-v2/wiki-generation-and-concurrency.md)
 
-[《Fayu 周报：2026-11-16 当周》的完整记录和引用](/archive/records/semantic/entities/projects/fayu/weekly-2026-11-16.md)
+[《Fayu 周报：2026-11-16 当周》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/fayu/weekly-2026-11-16.md)

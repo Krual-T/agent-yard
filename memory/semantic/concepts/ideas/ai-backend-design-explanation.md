@@ -14,8 +14,12 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/concepts/ideas/ai-backend-design-explanation.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/ideas/ai-backend-design-explanation.md
   title: AI 如何讲清后端开发方案（重写前全文）
+- resource: "conversation://codex/01a1bc00-dff5-72b1-9eac-27123b470582"
+  title: "AI 如何讲清后端开发方案 · user-idea-20261109"
+- resource: "conversation://codex/01a1bd90-12e4-79d0-aae7-ec73b60cf5b2"
+  title: "AI 如何讲清后端开发方案 · user-feedback-20261109"
 ---
 
 # AI 如何讲清后端开发方案
@@ -29,4 +33,4 @@ sources:
 
 两图共用名称和变更标记，先定位再沿调用链讲解。少坤还希望提前约定图标、字体加粗等视觉样式各自表达什么。具体图例和讲解顺序仍在试用，尚未定为技能规则。
 
-[《AI 如何讲清后端开发方案》的完整记录和引用](/archive/records/semantic/concepts/ideas/ai-backend-design-explanation.md)
+[《AI 如何讲清后端开发方案》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/ideas/ai-backend-design-explanation.md)

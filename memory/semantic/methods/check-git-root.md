@@ -7,7 +7,7 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/methods/check-git-root.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/methods/check-git-root.md
   title: 确认子目录所属的 Git 仓库（重写前全文）
 ---
 
@@ -19,4 +19,4 @@ sources:
 
 延伸阅读　[Agent Yard](/semantic/entities/projects/agent-yard.md) · [DARPA](/semantic/entities/projects/darpa.md) · [Mneme](/semantic/entities/projects/mneme.md) · [跨项目开发位置核对](/episodic/2026/12/15/projects.md)
 
-[《确认子目录所属的 Git 仓库》的完整记录和引用](/archive/records/semantic/methods/check-git-root.md)
+[《确认子目录所属的 Git 仓库》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/methods/check-git-root.md)

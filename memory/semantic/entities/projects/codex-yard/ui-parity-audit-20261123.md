@@ -14,10 +14,14 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/codex-yard/ui-parity-audit-20261123.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/codex-yard/ui-parity-audit-20261123.md
   title: Yard 对话、侧栏与文件的原生对齐审查（重写前全文）
 - resource: "/semantic/entities/projects/codex-yard/thread-state-ownership.md"
   title: "Yard 状态归属与后端复用"
+- resource: "conversation://codex/01a20442-0e33-7c43-b9bb-8e033dc84b7e"
+  title: "要求审核对话、侧栏、文件与原生的差异，反馈首条消息、空侧聊、Summary、图标缩略图和放大布局问题，排除Changes"
+- resource: "file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/ui-parity-audit-20261123/report.md"
+  title: "正式构建来源8a7e25e8与固定原生26.1013.40934的隔离浏览器及源码对照，含分区报告与证据"
 ---
 
 # Yard 对话、侧栏与文件的原生对齐审查
@@ -42,4 +46,4 @@ Yard 点开侧聊就持久化 fork，关闭刷新后仍有空记录。原版也�
 
 延伸阅读　[Yard 侧边对话与 Summary](/semantic/entities/projects/codex-yard/sidebar-thread-tree.md) · [Yard 原生对齐修复 Items](/semantic/entities/projects/codex-yard/ui-parity-items.md) · [Yard 对话与文件的 Markdown 渲染回归](/semantic/entities/projects/codex-yard/markdown-rendering.md) · [Yard 整体交互动效优化](/semantic/entities/projects/codex-yard/interaction-motion.md)
 
-[《Yard 对话、侧栏与文件的原生对齐审查》的完整记录和引用](/archive/records/semantic/entities/projects/codex-yard/ui-parity-audit-20261123.md)
+[《Yard 对话、侧栏与文件的原生对齐审查》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/codex-yard/ui-parity-audit-20261123.md)

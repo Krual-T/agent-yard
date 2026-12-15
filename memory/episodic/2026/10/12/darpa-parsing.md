@@ -2,13 +2,17 @@
 type: Research Record
 title: DARPA 文档解析与批次故障恢复
 description: DARPA 后端修复了旧 DOC 文本框漏读、ES 全局故障下持续领取任务、模型请求重试失控和中断收尾问题。修复经过真实原件及多服务集成验证，当轮未重新导入正式材料。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/2026-10-12-parsing-reliability-fixes.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/2026-10-12-parsing-reliability-fixes.md
   title: DARPA 文档解析与批次故障恢复（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-10-12-parsing-reliability-fixes.md"
+  title: "DARPA 文档解析与批次故障恢复 · original-research-record"
+- resource: "https://help.aliyun.com/zh/model-studio/error-code#token-limit"
+  title: "官方错误码说明"
 ---
 
 # DARPA 文档解析与批次故障恢复
@@ -31,4 +35,4 @@ API、Celery、CLI 通过 Redis 共享每模型默认4个请求名额及429冷�
 
 延伸阅读　[DARPA 历史解析问题盘点](/episodic/2026/10/11/investigations/darpa/2026-10-11-parsing-issues-inventory.md)
 
-[《DARPA 文档解析与批次故障恢复》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/2026-10-12-parsing-reliability-fixes.md)
+[《DARPA 文档解析与批次故障恢复》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/2026-10-12-parsing-reliability-fixes.md)

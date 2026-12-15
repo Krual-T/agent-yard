@@ -2,13 +2,19 @@
 type: Research Record
 title: V1 成像机制增强与专家训练
 description: V1 成像机制实验生成了10,800张增强图，三专家和混合模型于次日凌晨完成训练与交叉评测。按场景选专家的前景 IoU 只比混合模型高0.05个百分点，逐图选择的全局理论上限则高2.86个百分点。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/04/experiments/cyanobacteria/segmentation/MECHANISM_SCENES_V1.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/04/experiments/cyanobacteria/segmentation/MECHANISM_SCENES_V1.md
   title: V1 成像机制增强与专家训练（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/cyanobacteria-scene-augmentation/MECHANISM_SCENES_V1.md"
+  title: "V1 成像机制增强与专家训练 · original-research-record"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-mechanism-20261005/report.md?versionId=00dfd406-1b44-44a6-83c7-8399d1f61c49"
+  title: "四模型报告"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-mechanism-20261005/complementarity.md?versionId=730049eb-fc91-4f3b-a955-a06379b38038"
+  title: "互补分析"
 ---
 
 # V1 成像机制增强与专家训练
@@ -33,4 +39,4 @@ V1 按日期划分821／186／193张原图，每图三场景各三档，同一�
 
 延伸阅读　[蓝藻场景增强：按论文证据重新选方法](/episodic/2026/10/04/experiments/cyanobacteria/segmentation/EVIDENCE_REVIEW_20261004.md)
 
-[《V1 成像机制增强与专家训练》的完整记录与原始材料](/archive/records/episodic/2026/10/04/experiments/cyanobacteria/segmentation/MECHANISM_SCENES_V1.md)
+[《V1 成像机制增强与专家训练》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/04/experiments/cyanobacteria/segmentation/MECHANISM_SCENES_V1.md)

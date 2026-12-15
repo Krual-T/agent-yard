@@ -2,13 +2,15 @@
 type: Research Record
 title: DARPA 提交选测与测试环境复用
 description: DARPA 后端提交检查改为根据暂存变更追踪直接测试和受影响的消费者，相关慢测试仍会运行。Agent 与 Knowledge 共用同一会话的 PostgreSQL 容器和迁移模板，每个测试仍有独立数据库。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/2026-10-13-selective-test-gate.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/2026-10-13-selective-test-gate.md
   title: DARPA 提交选测与测试环境复用（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-10-13-selective-test-gate.md"
+  title: "DARPA 提交选测与测试环境复用 · original-research-record"
 ---
 
 # DARPA 提交选测与测试环境复用
@@ -29,4 +31,4 @@ sources:
 
 这次改动公共 fixture，治理测试28项通过，业务测试545项通过、24项未选，业务步骤耗时657.31秒。此前约181–183秒的固定门禁只跑 unit／contract，两次覆盖范围不同，缺少可直接比较的加速数据。
 
-[《DARPA 提交选测与测试环境复用》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/2026-10-13-selective-test-gate.md)
+[《DARPA 提交选测与测试环境复用》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/2026-10-13-selective-test-gate.md)

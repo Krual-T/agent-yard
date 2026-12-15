@@ -4,12 +4,12 @@ title: AI4SS 10月31日集成与续验记录
 description: AI4SS 首轮真实会话集成跑通了研究创建、运行中干预、暂停继续、定点重发、跨重启恢复和同项目成果复用。续验还揭示了上下文压缩、事件断流及开发环境共用数据库带来的问题。
 tags:
 - wiki-curation
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/ai4ss/acceptance-2026-10-31.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/ai4ss/acceptance-2026-10-31.md
   title: AI4SS 10月31日集成与续验记录（重写前全文）
 - resource: "/semantic/entities/projects/datgs/ai4ss/frontend-deployment-2026-10.md"
   title: "AI4SS 10月前端部署与验收历史"
@@ -23,6 +23,26 @@ sources:
   title: "AI4SS 前端页面与组件约定"
 - resource: "/semantic/entities/projects/datgs/ai4ss-frontend-contract.md"
   title: "AI4SS 前端接口复用与 mock 开发约定"
+- resource: "git://lifekernel/cabc4621e8e9e089c6c5e082abdcc20068530891/wiki/projects/datgs/ai4ss-development-plan.md"
+  title: "AI4SS 10月31日集成与续验记录 · original-record-1"
+- resource: "git://lifekernel/cabc4621e8e9e089c6c5e082abdcc20068530891/wiki/projects/datgs/ai4ss-ui-issues.md"
+  title: "AI4SS 10月31日集成与续验记录 · original-record-2"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/935"
+  title: "AI4SS 10月31日集成与续验记录 · B PR #935"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1318"
+  title: "AI4SS 10月31日集成与续验记录 · PR1318"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1319"
+  title: "AI4SS 10月31日集成与续验记录 · PR1319"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1320"
+  title: "AI4SS 10月31日集成与续验记录 · PR1320"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1309"
+  title: "AI4SS 10月31日集成与续验记录 · PR #1309"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/950"
+  title: "AI4SS 10月31日集成与续验记录 · PR #950"
+- resource: "http://localhost:5000/ai4ss"
+  title: "AI4SS 10月31日集成与续验记录 · AI4SS"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1307"
+  title: "AI4SS 10月31日集成与续验记录 · PR#1307"
 ---
 
 # AI4SS 10月31日集成与续验记录
@@ -45,6 +65,6 @@ sources:
 
 任务 G 交付 Markdown，同项目新任务 H 从文件读出“青桐842”、60 份中通过 50 份、83.33%。PR #933 后续部署后图片预览成功，中文 Markdown 点击仍待复验。Chrome 文件权限挡住了附件上传和重发，真实运行失败后的 UI 重试及完整 SSE 录制回放也未覆盖。另一次研究运行失败源于 5006 与 6007 共用 PostgreSQL 却分用 Redis 锁，需隔离数据环境。
 
-延伸阅读　[AI4SS 开发进展与历史入口](/semantic/entities/projects/datgs/ai4ss-development-plan.md) · [AI4SS UI 问题入口](/semantic/entities/projects/datgs/ai4ss-ui-issues.md) · [AI4SS 10月29—30日集成记录](/semantic/entities/projects/datgs/ai4ss/integration-2026-10-29-30.md) · [DATGS 会话结束流程与客户端版本兼容](/semantic/entities/projects/datgs/ai4ss-harness-lifecycle-review.md)
+延伸阅读　[AI4SS 开发进展与历史入口](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/semantic/entities/projects/datgs/ai4ss-development-plan.md) · [AI4SS UI 问题入口](/semantic/entities/projects/datgs/ai4ss-ui-issues.md) · [AI4SS 10月29—30日集成记录](/semantic/entities/projects/datgs/ai4ss/integration-2026-10-29-30.md) · [DATGS 会话结束流程与客户端版本兼容](/semantic/entities/projects/datgs/ai4ss-harness-lifecycle-review.md)
 
-[《AI4SS 10月31日集成与续验记录》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/ai4ss/acceptance-2026-10-31.md)
+[《AI4SS 10月31日集成与续验记录》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/ai4ss/acceptance-2026-10-31.md)

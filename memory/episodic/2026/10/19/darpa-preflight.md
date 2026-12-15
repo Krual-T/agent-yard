@@ -9,8 +9,14 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/deployment/preflight-2026-10-19.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/deployment/preflight-2026-10-19.md
   title: DARPA 10月19日发布前检查快照（重写前全文）
+- resource: "git://lifekernel/cabc4621e8e9e089c6c5e082abdcc20068530891/wiki/projects/darpa/test-deployment-preflight.md"
+  title: "DARPA 10月19日发布前检查快照 · original-record-1"
+- resource: "conversation://codex/01a152a5-11e4-7d83-8e69-53782e083115"
+  title: "会话"
+- resource: "https://help.aliyun.com/en/redis/support/what-is-the-size-of-each-database-on-an-apsaradb-for-redis-instance-and-how-can-i-choose-databases"
+  title: "官方说明"
 ---
 
 # DARPA 10月19日发布前检查快照
@@ -31,4 +37,4 @@ Redis 同实例、端口 6379。按 broker、结果、缓存排列，test 用 73
 
 延伸阅读　[Langfuse 部署、DARPA 轨迹观察与数据保留](/semantic/entities/infrastructure/fayu-langfuse-performance.md) · [DARPA 测试机发布记录](/semantic/entities/projects/darpa/test-deployment-preflight.md) · [DARPA 知识库配置、归属与材料界面](/semantic/entities/projects/darpa/knowledge/configuration-and-ui.md) · [DARPA 开发环境历史与提交映射](/semantic/entities/projects/darpa/development-history.md)
 
-[《DARPA 10月19日发布前检查快照》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/deployment/preflight-2026-10-19.md)
+[《DARPA 10月19日发布前检查快照》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/deployment/preflight-2026-10-19.md)

@@ -6,13 +6,55 @@ tags:
 - datgs
 - knowledge-base
 - wiki-curation
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/knowledge-base-v2/early-proposals-and-references.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/knowledge-base-v2/early-proposals-and-references.md
   title: DATGS 知识库 v2：早期提案与外部参考（重写前全文）
+- resource: "git://lifekernel/aaf5d82758f4107231015e9a6c40104963a0b322/wiki/projects/datgs/knowledge-base-v2.md"
+  title: "DATGS 知识库 v2：早期提案与外部参考 · original-knowledge-v2-record"
+- resource: "conversation://codex/01a19c54-b967-7403-8e47-6bcd0d781d58"
+  title: "2026-11-02 本会话"
+- resource: "https://www.zotero.org/support/notes"
+  title: "Zotero 的条目与笔记关联"
+- resource: "https://www.w3.org/TR/prov-o/"
+  title: "W3C PROV 对来源与派生关系的表达"
+- resource: "https://protege.stanford.edu/publications/ontology_development/ontology101-noy-mcguinness.html"
+  title: "DATGS 知识库 v2：早期提案与外部参考 · Ontology Development 101"
+- resource: "https://www.zotero.org/support/collections_and_tags"
+  title: "Zotero 的集合、标签与保存搜索"
+- resource: "https://www.postgresql.org/docs/current/datatype-json.html"
+  title: "PostgreSQL JSON 类型说明"
+- resource: "https://www.w3.org/TR/prov-primer/"
+  title: "W3C PROV 对引用、派生和修订来源的表达"
+- resource: "https://www.wikidata.org/wiki/Help:Statements"
+  title: "Wikidata 的 Statement 模型"
+- resource: "https://github.com/Tencent/WeKnora/blob/main/frontend/src/views/knowledge/KnowledgeBaseEditorModal.vue"
+  title: "创建入口源码"
+- resource: "https://github.com/Tencent/WeKnora/blob/main/internal/types/knowledgebase.go"
+  title: "后端类型与能力判定"
+- resource: "https://github.com/Tencent/WeKnora/blob/main/internal/types/indexing_strategy.go"
+  title: "索引策略源码"
+- resource: "https://github.com/Tencent/WeKnora/blob/main/website-docs/03-features/14-wiki.md"
+  title: "Wiki 文档"
+- resource: "https://github.com/Tencent/WeKnora/blob/main/website-docs/03-features/09-knowledge-graph.md"
+  title: "知识图谱文档"
+- resource: "https://github.com/Tencent/WeKnora/blob/main/internal/agent/tools/data_schema.go"
+  title: "数据结构工具"
+- resource: "https://github.com/Tencent/WeKnora/blob/main/internal/agent/tools/data_analysis.go"
+  title: "数据分析工具"
+- resource: "https://github.com/Tencent/WeKnora/blob/main/internal/types/knowledge.go"
+  title: "Knowledge 模型"
+- resource: "https://github.com/Tencent/WeKnora/blob/main/internal/application/service/knowledge_create.go"
+  title: "创建路径"
+- resource: "https://github.com/Tencent/WeKnora/blob/main/internal/handler/knowledge.go"
+  title: "更新请求"
+- resource: "https://github.com/Tencent/WeKnora/blob/main/internal/types/wiki_page.go"
+  title: "Wiki 模型"
+- resource: "https://github.com/Tencent/WeKnora/blob/main/internal/application/service/knowledge_faq.go"
+  title: "FAQ 实现"
 ---
 
 # DATGS 知识库 v2：早期提案与外部参考
@@ -35,4 +77,4 @@ sources:
 
 延伸阅读　[DATGS 知识库 v2](/semantic/entities/projects/datgs/knowledge-base-v2.md) · [DATGS 知识库 v2：11月设计讨论与判断依据](/semantic/entities/projects/datgs/knowledge-base-v2/design-discussions-2026-11.md) · [AI4SS 产品逻辑与白色 UI 使用导览](/semantic/entities/projects/datgs/ai4ss/2026-10-27-product-logic/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md)
 
-[《DATGS 知识库 v2：早期提案与外部参考》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/knowledge-base-v2/early-proposals-and-references.md)
+[《DATGS 知识库 v2：早期提案与外部参考》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/knowledge-base-v2/early-proposals-and-references.md)

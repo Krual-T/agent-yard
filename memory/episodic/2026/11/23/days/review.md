@@ -5,12 +5,12 @@ description: 少坤要求固定专家比较路由选法，也要求开题资料�
 tags:
 - daily-review
 - personal-reflection
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/23/days/review.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/23/days/review.md
   title: 2026-11-23 复盘准备：固定实验比较条件，让评审能独立判断（重写前全文）
 - resource: "/episodic/2026/11/22/days/review.md"
   title: "2026-11-22 复盘准备：追查专家退化机制，明确开题表达层次"
@@ -18,7 +18,7 @@ sources:
   title: "2026-11-04 复盘：讲清交付流程，减少逐图用时"
 - resource: "/episodic/2026/11/11/days/review.md"
   title: "2026-11-11 复盘准备：让确认有具体对象，让实验保留比较条件"
-- resource: "/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md"
+- resource: "git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md"
   title: "LifeKernel Jarvis 个人助手演进"
 - resource: "/semantic/entities/projects/cyanobacteria/experiments/nima-date-oof-a10024.md"
   title: "NIMA水华路由：单次日期折外监督对照"
@@ -34,6 +34,10 @@ sources:
   title: "提问前判断记录"
 - resource: "/episodic/2026/11/16/fayu-weekly.md"
   title: "Fayu 周报：2026-11-16 当周"
+- resource: "conversation://codex/01a20907-6379-7ec0-94b9-c5674f5b212e"
+  title: "2026-11-23 复盘准备：固定实验比较条件，让评审能独立判断 · preparation-conversation"
+- resource: "git://lifekernel/dc35e94bfaf1b1feaf598c40743c4c04afdb8719/wiki/"
+  title: "2026-11-23 复盘准备：固定实验比较条件，让评审能独立判断 · notes-snapshot"
 ---
 
 # 2026-11-23 复盘准备：固定实验比较条件，让评审能独立判断
@@ -58,4 +62,4 @@ sources:
 
 延伸阅读　[NIMA 新旧路由公平性：固定同一组专家比较谁选得好](/episodic/2026/11/23/experiments/cyanobacteria/classification/routing/nima-within-pool-fairness.md) · [蓝藻论文实验上下文：2026年11月23日独立评审资料](/semantic/entities/projects/cyanobacteria/thesis/%E5%AE%9E%E9%AA%8C%E4%B8%8A%E4%B8%8B%E6%96%87-20261123.md) · [Yard 文档网络的布局、性能与统计改进调研](/semantic/entities/projects/codex-yard/document-network-20261123/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md) · [蓝藻单次日期折外路由对照：A100 与 batch 24](/semantic/entities/projects/cyanobacteria/experiments/nima-date-oof-a10024.md)
 
-[《2026-11-23 复盘准备：固定实验比较条件，让评审能独立判断》的完整记录与原始材料](/archive/records/episodic/2026/11/23/days/review.md)
+[《2026-11-23 复盘准备：固定实验比较条件，让评审能独立判断》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/23/days/review.md)

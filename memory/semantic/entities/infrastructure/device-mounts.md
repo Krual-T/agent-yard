@@ -15,8 +15,12 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/infrastructure/device-mounts.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/infrastructure/device-mounts.md
   title: SSHFS 挂载表与使用（重写前全文）
+- resource: "conversation://codex/01a218e1-6158-72f3-b38e-55f50f5f5fbb"
+  title: "本人要求安装SSHFS并维护挂载表，先从DATGS和蓝藻开始，本机编辑、SSH到对应设备执行"
+- resource: "git://lifekernel/32ac1ec8d92aa26c1920be5eda7b0c2e21ee7204/scripts/devices/mounts.tsv"
+  title: "SSHFS 挂载表与使用"
 ---
 
 # SSHFS 挂载表与使用
@@ -47,4 +51,4 @@ ThinkPad 当时使用用户目录安装的 SSHFS 3.7.3，关闭目录缓存和�
 
 延伸阅读　[通用开发协作原则](/semantic/entities/projects/development.md) · [设备与访问](/semantic/entities/infrastructure/devices-and-access.md)
 
-[《SSHFS 挂载表与使用》的完整记录和引用](/archive/records/semantic/entities/infrastructure/device-mounts.md)
+[《SSHFS 挂载表与使用》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/infrastructure/device-mounts.md)

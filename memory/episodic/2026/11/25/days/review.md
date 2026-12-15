@@ -5,12 +5,12 @@ description: 11月25日，重度区域复制增强提高了蓝藻重度召回，
 tags:
 - daily-review
 - personal-reflection
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/25/days/review.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/25/days/review.md
   title: 2026-11-25 复盘准备：五折结果、交付理解与内存故障（重写前全文）
 - resource: "/episodic/2026/11/24/days/review.md"
   title: "2026-11-24 复盘准备：明确评价取舍，接手知识构建"
@@ -36,12 +36,16 @@ sources:
   title: "远程 Agent 与本机执行"
 - resource: "/semantic/entities/projects/codex-yard/ui-parity-items.md"
   title: "Yard 原生对齐修复 Items"
-- resource: "/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md"
+- resource: "git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md"
   title: "LifeKernel Jarvis 个人助手演进"
 - resource: "/semantic/entities/projects/cyanobacteria/experiments/catalog.md"
   title: "蓝藻实验总表"
 - resource: "/semantic/entities/projects/cyanobacteria/segmentation.md"
   title: "蓝藻分割研究"
+- resource: "conversation://codex/01a21354-77a5-7f31-b5f2-c003107c2184"
+  title: "2026-11-25 复盘准备：五折结果、交付理解与内存故障 · preparation-conversation"
+- resource: "git://lifekernel/0e58c8a5754c99428174ca60ab1e4bff8501f6c0/wiki/"
+  title: "2026-11-25 复盘准备：五折结果、交付理解与内存故障 · notes-location-snapshot"
 ---
 
 # 2026-11-25 复盘准备：五折结果、交付理解与内存故障
@@ -64,4 +68,4 @@ ThinkPad约7.4 GiB内存和2 GiB交换空间在构建高峰耗尽，SSH与业务
 
 延伸阅读　[ThinkPad Yard 与 SSH 间歇连接失败](/semantic/entities/infrastructure/thinkpad/yard-ssh-connectivity.md) · [DATGS Wiki 的生成链路、并发与冲突](/semantic/entities/projects/datgs/knowledge-base-v2/wiki-generation-and-concurrency.md) · [重度区域Copy-Paste的日期五折对照](/episodic/2026/11/25/experiments/cyanobacteria-severe-copy-paste.md) · [忽略五张图后的NIMA分类与场景探针路由重评分](/episodic/2026/11/25/experiments/cyanobacteria-classification-ignore-five.md)
 
-[《2026-11-25 复盘准备：五折结果、交付理解与内存故障》的完整记录与原始材料](/archive/records/episodic/2026/11/25/days/review.md)
+[《2026-11-25 复盘准备：五折结果、交付理解与内存故障》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/25/days/review.md)

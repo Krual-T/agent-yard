@@ -2,13 +2,15 @@
 type: Research Record
 title: DARPA 真实材料 demo
 description: 我在开发机独立建立 DARPA test 知识库，用四个真实项目的16份材料跑通导入、解析、索引、摘要和范围检索，11项检索检查全部通过。登录后界面交互、网页上传队列和全部 PDF 版面仍缺少完整验证。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/09/investigations/darpa/2026-10-09-real-material-demo.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/09/investigations/darpa/2026-10-09-real-material-demo.md
   title: DARPA 真实材料 demo（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-10-09-real-material-demo.md"
+  title: "DARPA 真实材料 demo · original-research-record"
 ---
 
 # DARPA 真实材料 demo
@@ -33,4 +35,4 @@ CLI 串行处理完16份材料，64条处理记录全部完成。文档处理累
 
 延伸阅读　[DARPA demo 官方来源核对](/episodic/2026/10/09/investigations/darpa/2026-10-09-demo-official-source-audit.md) · [DARPA 知识库材料检查界面](/semantic/entities/projects/darpa/2026-10-09-knowledge-inspection-ui.md)
 
-[《DARPA 真实材料 demo》的完整记录与原始材料](/archive/records/episodic/2026/10/09/investigations/darpa/2026-10-09-real-material-demo.md)
+[《DARPA 真实材料 demo》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/09/investigations/darpa/2026-10-09-real-material-demo.md)

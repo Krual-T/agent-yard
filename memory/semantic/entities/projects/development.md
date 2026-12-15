@@ -13,7 +13,7 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/development.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/development.md
   title: 通用开发协作原则（重写前全文）
 ---
 
@@ -58,4 +58,4 @@ sources:
 
 团队仓库只写团队共享的约定。私人主机、绝对路径和挂载映射保存在 LifeKernel 的项目登记里，团队入口指向相应登记。
 
-[《通用开发协作原则》的完整记录和引用](/archive/records/semantic/entities/projects/development.md)
+[《通用开发协作原则》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/development.md)

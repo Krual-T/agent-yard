@@ -2,13 +2,17 @@
 type: Research Record
 title: DARPA 公告导出范围复核
 description: 少坤追问 DARPA 为什么只导出四类公告，复核发现同一张表混存公告、课题、授予和参考记录。随后按他的要求加入 JA 和 SBIR_TOPIC，另有 37 条类型为空的记录待查。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/09/30/investigations/darpa/2026-09-30-notice-type-audit.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/09/30/investigations/darpa/2026-09-30-notice-type-audit.md
   title: DARPA 公告导出范围复核（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-09-30-notice-type-audit.md"
+  title: "DARPA 公告导出范围复核 · original-research-record"
+- resource: "https://open.gsa.gov/api/opportunities-api/"
+  title: "DARPA 公告导出范围复核 · GSA Opportunity Management API"
 ---
 
 # DARPA 公告导出范围复核
@@ -25,4 +29,4 @@ sources:
 
 延伸阅读　[DARPA 六类公告与课题导出](/episodic/2026/09/30/investigations/darpa/2026-09-30-six-type-export.md)
 
-[《DARPA 公告导出范围复核》的完整记录与原始材料](/archive/records/episodic/2026/09/30/investigations/darpa/2026-09-30-notice-type-audit.md)
+[《DARPA 公告导出范围复核》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/09/30/investigations/darpa/2026-09-30-notice-type-audit.md)

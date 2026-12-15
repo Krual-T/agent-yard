@@ -7,13 +7,45 @@ tags:
 - codex-yard
 - deepseek
 - model-provider
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/codex-yard/providers/deepseek-provider.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/codex-yard/providers/deepseek-provider.md
   title: Codex Yard 多供应商二级选模与 DeepSeek 接入调研（重写前全文）
+- resource: "conversation://codex/01a1ea13-2dd2-7960-9dd6-9a985d1abc1b"
+  title: "要求设置读取 config 供应商并控制启停、模型菜单分两级选模调档，随后询问能否省去网关"
+- resource: "https://api-docs.deepseek.com/quick_start/agent_integrations/codex/"
+  title: "Codex Yard 多供应商二级选模与 DeepSeek 接入调研 · deepseek-codex"
+- resource: "https://api-docs.deepseek.com/guides/responses_api/"
+  title: "Codex Yard 多供应商二级选模与 DeepSeek 接入调研 · deepseek-responses"
+- resource: "https://learn.chatgpt.com/docs/config-file/config-advanced"
+  title: "Codex Yard 多供应商二级选模与 DeepSeek 接入调研 · openai-provider"
+- resource: "https://learn.chatgpt.com/docs/enterprise/roll-out-a-gateway"
+  title: "Codex Yard 多供应商二级选模与 DeepSeek 接入调研 · openai-catalog"
+- resource: "https://learn.chatgpt.com/docs/app-server"
+  title: "Codex Yard 多供应商二级选模与 DeepSeek 接入调研 · openai-app-server"
+- resource: "file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/provider-switch-20261117/result.json"
+  title: "实际 CLI 0.164 与两个本地模拟供应商的同对话切换验证"
+- resource: "file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/provider-switch-20261117/multiclient.json"
+  title: "两客户端订阅释放、原对话跨供应商切换及切回的真实 CLI 验证"
+- resource: "https://learn.chatgpt.com/docs/codex-sdk"
+  title: "Codex Yard 多供应商二级选模与 DeepSeek 接入调研 · openai-sdk-provider-boundary"
+- resource: "file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/model-providers-20261118/loopback/result.json"
+  title: "CLI 0.164 实际切换、权限与 Plan 保留、固定 UI 及手机菜单验证"
+- resource: "file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/model-providers-20261118/live/result.json"
+  title: "DATGS Key 经 CLI 0.164 完成 DeepSeek V4 Pro 命令工具循环"
+- resource: "file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/model-providers-20261118/deployment/deployment-result.json"
+  title: "本人明确允许短暂打断Pad诊断后部署9242ec6c，保留共享后端、通知及转发"
+- resource: "file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/model-providers-20261118/deployment/online-result.json"
+  title: "正式HTTPS供应商目录、Settings启停、DeepSeek二级菜单与393px手机布局通过"
+- resource: "https://github.com/Krual-T/codex-yard/commit/aca30b56cfc9d29e75bec3c32a9baa81f9032cf5"
+  title: "独立仓库main发布Yard模块快照，唯一父节点为前一公开版本"
+- resource: "https://github.com/Krual-T/codex-yard/actions/runs/44141678192"
+  title: "已发布提交的GitHub CI通过"
+- resource: "file:///home/Shaokun.Tang/Projects/LifeKernel/projects/codex-yard/.local/model-providers-20261118/deployment/publication-result.json"
+  title: "发布树与来源模块一致，新增可达历史仅一个Yard提交，未带入LifeKernel提交"
 ---
 
 # Codex Yard 多供应商二级选模与 DeepSeek 接入调研
@@ -40,4 +72,4 @@ OpenAI SDK 文档要求 CLI `0.166.0` 起按已保存的供应商恢复，跨供
 
 延伸阅读　[Agent Yard](/semantic/entities/projects/agent-yard.md)
 
-[《Codex Yard 多供应商二级选模与 DeepSeek 接入调研》的完整记录和引用](/archive/records/semantic/entities/projects/codex-yard/providers/deepseek-provider.md)
+[《Codex Yard 多供应商二级选模与 DeepSeek 接入调研》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/codex-yard/providers/deepseek-provider.md)

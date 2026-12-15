@@ -8,12 +8,12 @@ tags:
 - routing
 - error-analysis
 - ordinal-classification
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/22/experiments/cyanobacteria/classification/routing/version-and-gain-analysis.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/22/experiments/cyanobacteria/classification/routing/version-and-gain-analysis.md
   title: 蓝藻分类路由版本核对与收益分析（重写前全文）
 - resource: "/episodic/2026/10/09/experiments/cyanobacteria/segmentation/SEGMENTATION_WORK_SUMMARY_20261009.md"
   title: "蓝藻项目分割阶段工作整理"
@@ -23,6 +23,24 @@ sources:
   title: "蓝藻分类 MAE v2 上限与低收益诊断"
 - resource: "/semantic/concepts/computer-vision/expert-routing.md"
   title: "分类专家路由相关工作与改进方案"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/classification-severity-v112-nima-20261121/data/splits/val_original.jsonl"
+  title: "11月21日冻结的v1.1.2验证标签；按annotation_id、source_id与capture_date核对710来源"
+- resource: "ssh://hhu-lab-a100-zhoujunyu/home/zhoujunyu/tsk-classification-severity-v11-router-20261120/router_rank_mae/performance_matrix.jsonl"
+  title: "v1.1三个冻结专家的训练与验证逐图预测"
+- resource: "ssh://hhu-lab-a100-zhoujunyu/home/zhoujunyu/tsk-classification-severity-v11-router-20261120/router_rank_mae/validation_predictions_macro_mae.jsonl"
+  title: "v1.1路由Macro-MAE所选权重的验证选择和分类预测"
+- resource: "ssh://hhu-lab-a100-zhoujunyu/home/zhoujunyu/tsk-classification-severity-v11-router-20261120/router_rank_mae/history.json"
+  title: "冻结头5轮与末端微调12轮的真实训练曲线"
+- resource: "ssh://hhu-lab-a100-zhoujunyu/home/zhoujunyu/tsk-classification-severity-v11-pooled-20261120/reports/pooled/macro_mae/validation_report.json"
+  title: "pooled第2轮EMA的独立验证报告及同目录逐图预测"
+- resource: "ssh://hhu-lab-a100-zhoujunyu/home/zhoujunyu/tsk-classification-severity-v11-router-20261120/code/src/cyanobacteria_mae/classification_mae.py"
+  title: "be375fb中的效用目标、类别加权MSE、两阶段训练和选模"
+- resource: "https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.StackingClassifier.html"
+  title: "官方Stacking文档的样本外预测与训练来源复用过拟合说明"
+- resource: "https://deslib.readthedocs.io/en/latest/modules/static/oracle.html"
+  title: "动态专家选择中固定专家池的Oracle准确率上限定义"
+- resource: "https://arxiv.org/abs/2004.07780"
+  title: "Shortcut Learning in Deep Neural Networks，泛化不足的解释框架"
 ---
 
 # 蓝藻分类路由版本核对与收益分析
@@ -45,4 +63,4 @@ v1.1的19152张训练图中，79.17%给三位专家的错级代价相同。验�
 
 延伸阅读　[固定分割路由在V2原图及独立日期子集未超过pooled，同图固定预测的标注版本对照](/episodic/2026/10/15/experiments/cyanobacteria/segmentation/MAE_V2_ORIGINAL_TEST_20261015.md) · [旧形态分类medium版BCE路由的77.73%验证结果](/semantic/entities/projects/cyanobacteria/history/classification-morphology-first-round.md) · [v1.1训练、pooled与路由运行入口，以及v1.1.1 NIMA后续队列](/semantic/entities/projects/cyanobacteria/classification/overview.md) · [v1.1.3的14:16冻结版本、三张口头判断差异及专家根因实验](/episodic/2026/11/22/experiments/cyanobacteria/classification/diagnostics/minority-labels-20261122.md)
 
-[《蓝藻分类路由版本核对与收益分析》的完整记录与原始材料](/archive/records/episodic/2026/11/22/experiments/cyanobacteria/classification/routing/version-and-gain-analysis.md)
+[《蓝藻分类路由版本核对与收益分析》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/22/experiments/cyanobacteria/classification/routing/version-and-gain-analysis.md)

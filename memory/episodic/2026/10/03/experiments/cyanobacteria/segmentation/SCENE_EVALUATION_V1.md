@@ -2,13 +2,19 @@
 type: Research Record
 title: V1 四模型 × 三场景评测
 description: V1 四模型交叉评测发现，即使准确知道合成场景，直接调用同名专家仍输给混合模型。逐图理想选模在增强验证集和测试集上分别有3.29和2.75个百分点的提升空间，关键在于识别同一场景内哪些图适合交给专家。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/03/experiments/cyanobacteria/segmentation/SCENE_EVALUATION_V1.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/03/experiments/cyanobacteria/segmentation/SCENE_EVALUATION_V1.md
   title: V1 四模型 × 三场景评测（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/cyanobacteria-scene-augmentation/SCENE_EVALUATION_V1.md"
+  title: "V1 四模型 × 三场景评测 · original-research-record"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-heldout-20261003/report.md?versionId=8513cbd2-8f6f-4fe0-a195-87bed3784dd4"
+  title: "场景与强度报告"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-heldout-20261003/matrix.csv?versionId=880d9616-fed0-4350-8420-1a6d41a06a24"
+  title: "V1 四模型 × 三场景评测 · matrix.csv"
 ---
 
 # V1 四模型 × 三场景评测
@@ -29,4 +35,4 @@ sources:
 
 这些上限还要靠实际路由验证。混合模型到最佳轮累计看过270,930次输入，约为专家的3.9至4.9倍，专家选模又都用了原图。我当时建议改用各自增强验证集选模，讲清训练预算，再从验证图里找推理时能识别的赢家特征。此次已读取测试集，后续调参应优先用验证集。
 
-[《V1 四模型 × 三场景评测》的完整记录与原始材料](/archive/records/episodic/2026/10/03/experiments/cyanobacteria/segmentation/SCENE_EVALUATION_V1.md)
+[《V1 四模型 × 三场景评测》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/03/experiments/cyanobacteria/segmentation/SCENE_EVALUATION_V1.md)

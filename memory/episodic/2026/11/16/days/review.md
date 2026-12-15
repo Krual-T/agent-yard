@@ -5,12 +5,12 @@ description: 少坤提出用两半数据互换训练和预测，集中复核难�
 tags:
 - daily-review
 - personal-reflection
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/16/days/review.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/16/days/review.md
   title: 2026-11-16 复盘准备：图片难定级后的探索与交付核对（重写前全文）
 - resource: "/episodic/2026/11/15/days/review.md"
   title: "2026-11-15 复盘准备：让重标数据的版本可区分，数据能继续使用"
@@ -36,6 +36,14 @@ sources:
   title: "DATGS Agent 聊天 PPT 上传排查"
 - resource: "/semantic/entities/projects/cyanobacteria/data/labels-and-versions.md"
   title: "蓝藻数据、标签与版本"
+- resource: "conversation://codex/01a1e4fb-0365-7980-8918-da58c61a2898"
+  title: "2026-11-16 复盘准备：图片难定级后的探索与交付核对 · preparation-conversation"
+- resource: "conversation://codex/01a1e447-a5b6-7243-855e-bbd00d4f3395"
+  title: "2026-11-16 复盘准备：图片难定级后的探索与交付核对 · classification-owner-observation"
+- resource: "git://lifekernel/6af4e793b8d64a929fa96464cb5c5278472be38a/wiki/"
+  title: "2026-11-16 复盘准备：图片难定级后的探索与交付核对 · notes-at-reading"
+- resource: "https://docs.cleanlab.ai/stable/tutorials/pred_probs_cross_val.html"
+  title: "2026-11-16 复盘准备：图片难定级后的探索与交付核对 · out-of-sample-reference"
 ---
 
 # 2026-11-16 复盘准备：图片难定级后的探索与交付核对
@@ -60,4 +68,4 @@ sources:
 
 延伸阅读　[AI4SS 与 WeKnora：同一输入下的 Wiki 内核机制对照](/semantic/entities/projects/datgs/ai4ss/2026-11-16-weknora-wiki-comparison/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md) · [DATGS 后端 PR1098：Wiki 内核对齐意图复审](/episodic/2026/11/16/reviews/ai4ss/2026-11-16-weknora-wiki-comparison/pr1098-review.md) · [DATGS Wiki 的生成链路、并发与冲突](/semantic/entities/projects/datgs/knowledge-base-v2/wiki-generation-and-concurrency.md) · [Codex Yard 11月交互与宿主修复](/semantic/entities/projects/codex-yard/interaction-fixes-2026-11.md)
 
-[《2026-11-16 复盘准备：图片难定级后的探索与交付核对》的完整记录与原始材料](/archive/records/episodic/2026/11/16/days/review.md)
+[《2026-11-16 复盘准备：图片难定级后的探索与交付核对》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/16/days/review.md)

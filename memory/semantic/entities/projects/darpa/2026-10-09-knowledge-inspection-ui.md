@@ -2,13 +2,15 @@
 type: Research Record
 title: DARPA 知识库材料检查界面
 description: DARPA 材料检查界面把项目与公告的关联浏览、原件与解析结果对照、检索命中定位和处理历史放在同一套界面里。开发机用16份真实材料验证了主要数据链路，浏览器交互和视觉效果仍待验收。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/2026-10-09-knowledge-inspection-ui.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/2026-10-09-knowledge-inspection-ui.md
   title: DARPA 知识库材料检查界面（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-10-09-knowledge-inspection-ui.md"
+  title: "DARPA 知识库材料检查界面 · original-research-record"
 ---
 
 # DARPA 知识库材料检查界面
@@ -29,4 +31,4 @@ SPRINT 的 Word 原件重处理后，四图均回到正文位置，包括两张�
 
 改动已接回开发机原目录，未推送。16份演示材料通过真实接口检查，另用14,433份交付清单只读验证目录，涉及825个项目和4,893个有材料的公告。生产构建通过，私有站点访问策略阻止了登录后的实际点击、滚动与视觉验收。
 
-[《DARPA 知识库材料检查界面》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/2026-10-09-knowledge-inspection-ui.md)
+[《DARPA 知识库材料检查界面》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/2026-10-09-knowledge-inspection-ui.md)

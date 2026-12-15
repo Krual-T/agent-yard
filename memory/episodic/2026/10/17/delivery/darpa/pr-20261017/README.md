@@ -2,13 +2,31 @@
 type: Research Record
 title: DARPA 前后端 PR 发布记录与主题来源
 description: 'DARPA 前端 #11 和后端 #32 首次发布后，又在原分支追加评测界面、知识工具与研究者修复。两份 PR 最后核对时均待合并、无冲突，完整文案已汇入同一篇飞书文档。'
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/17/delivery/darpa/pr-20261017/README.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/17/delivery/darpa/pr-20261017/README.md
   title: DARPA 前后端 PR 发布记录与主题来源（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/pr-20261017/README.md"
+  title: "DARPA 前后端 PR 发布记录与主题来源 · original-research-record"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/11"
+  title: "前端 PR #11"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/32"
+  title: "后端 PR #32"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/pr-20261017/fullstack.md?versionId=26262a79-66e3-4dc7-b0d6-bb13bee644a8"
+  title: "DARPA 前后端 PR 发布记录与主题来源 · fullstack.md"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/pr-20261017/backend.md?versionId=bae0dc1c-5285-4a45-b998-cd16aa4bb8a2"
+  title: "DARPA 前后端 PR 发布记录与主题来源 · backend.md"
+- resource: "https://lawftech.feishu.cn/docx/YXU8dkQ3KoWjbXxSYi3ctMQDnYg"
+  title: "DARPA 前后端 PR 文案｜2026-10-18"
+- resource: "https://applink.feishu.cn/client/chat/open?openChatId=oc_cfc2eaa4ae94b2ed3dc243c025d12cdd&position=46"
+  title: "打开飞书消息"
+- resource: "https://applink.feishu.cn/client/chat/open?openChatId=oc_cfc2eaa4ae94b2ed3dc243c025d12cdd&position=44"
+  title: "打开消息"
+- resource: "https://applink.feishu.cn/client/chat/open?openChatId=oc_cfc2eaa4ae94b2ed3dc243c025d12cdd&position=45"
+  title: "打开消息"
 ---
 
 # DARPA 前后端 PR 发布记录与主题来源
@@ -34,4 +52,4 @@ sources:
 
 延伸阅读　[DARPA PR 内容覆盖审阅](/episodic/2026/10/17/delivery/darpa/pr-20261017/review.md) · [DARPA 评测管理界面实施记录](/episodic/2026/10/17/investigations/darpa/benchmarking-eval/evaluation-ui-implementation-20261017.md) · [DARPA PR 功能与设计覆盖复核](/episodic/2026/10/17/delivery/darpa/pr-20261017/published-description-audit.md) · [DARPA 测试与提交门禁](/semantic/entities/projects/darpa/testing-governance.md)
 
-[《DARPA 前后端 PR 发布记录与主题来源》的完整记录与原始材料](/archive/records/episodic/2026/10/17/delivery/darpa/pr-20261017/README.md)
+[《DARPA 前后端 PR 发布记录与主题来源》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/17/delivery/darpa/pr-20261017/README.md)

@@ -2,13 +2,17 @@
 type: Research Record
 title: DARPA 工具组摘要与新增工具适配
 description: DARPA 工具组用动作、一个代表名称和可信总量概括成果，混合操作最多展开两项语义。精确数量取决于成功对象的身份和完整性，新增工具通过展示器声明这些事实后即可复用分组逻辑。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/2026-10-16-tool-group-summary-design.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/2026-10-16-tool-group-summary-design.md
   title: DARPA 工具组摘要与新增工具适配（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-10-16-tool-group-summary-design.md"
+  title: "DARPA 工具组摘要与新增工具适配 · original-research-record"
+- resource: "conversation://codex/01a13fd1-8351-7761-86e9-0bea7ccb5603"
+  title: "需求来源"
 ---
 
 # DARPA 工具组摘要与新增工具适配
@@ -33,4 +37,4 @@ sources:
 
 组摘要 `2a09e92f` 和具体对象展示前端 `49c415db`、后端 `8fff9d50` 均已合入开发机 `develop`。真实历史会话验证了文件和网页引用可独立打开，点击名称不会同时切换折叠状态。并发轮播、异常和执行中文案另由组件及集成测试覆盖。
 
-[《DARPA 工具组摘要与新增工具适配》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/2026-10-16-tool-group-summary-design.md)
+[《DARPA 工具组摘要与新增工具适配》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/2026-10-16-tool-group-summary-design.md)

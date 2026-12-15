@@ -2,13 +2,19 @@
 type: Research Record
 title: 官方 SigLIP 初始化的课程与代价对照
 description: 官方 SigLIP 初始化配合新课程的两组路由均完成训练和测试。两两排序在测试集略优于代价敏感交叉熵，两组都超过混合模型，但均未超过上一版场景初始化路由。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_COST_CURRICULUM_RUN_20261007.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_COST_CURRICULUM_RUN_20261007.md
   title: 官方 SigLIP 初始化的课程与代价对照（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/cyanobacteria-scene-augmentation/ROUTER_COST_CURRICULUM_RUN_20261007.md"
+  title: "官方 SigLIP 初始化的课程与代价对照 · original-research-record"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/archive.tar.zst?versionId=3189f980-1c81-4daf-b9aa-61929909ae95"
+  title: "完整实验归档"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/scene-augmentation-202610/files/results-cost-curriculum-20261007/previous-test-summary.json?versionId=3a7e0662-b833-4ba8-94fc-0772ad63aae5"
+  title: "官方 SigLIP 初始化的课程与代价对照 · previous-test-summary.json"
 ---
 
 # 官方 SigLIP 初始化的课程与代价对照
@@ -31,4 +37,4 @@ sources:
 
 延伸阅读　[路由错选代价与课程学习核对](/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_COST_CURRICULUM_ANALYSIS_20261007.md)
 
-[《官方 SigLIP 初始化的课程与代价对照》的完整记录与原始材料](/archive/records/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_COST_CURRICULUM_RUN_20261007.md)
+[《官方 SigLIP 初始化的课程与代价对照》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_COST_CURRICULUM_RUN_20261007.md)

@@ -7,8 +7,12 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/12/15/device-names.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/12/15/device-names.md
   title: 为什么重新命名设备页（重写前全文）
+- resource: "git://lifekernel/5a489cde9/.agents/skills/memory-pack/using-mneme/references/choice.md"
+  title: "为什么重新命名设备页"
+- resource: "git://lifekernel/561c4d7e1/.agents/skills/memory-pack/using-mneme/references/writing.md"
+  title: "为什么重新命名设备页"
 ---
 
 # 为什么重新命名设备页
@@ -17,4 +21,4 @@ sources:
 
 我先试了缩短主机名，随后提出给设备取稳定昵称，少坤同意这个方向。这样，同一台设备换了入口或增加用途，仍然可以沿用原来的页名。松风和望舒是我在设计样例时选的名字。
 
-[《为什么重新命名设备页》的完整记录与原始材料](/archive/records/episodic/2026/12/15/device-names.md)
+[《为什么重新命名设备页》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/12/15/device-names.md)

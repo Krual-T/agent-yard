@@ -2,13 +2,15 @@
 type: Research Record
 title: DARPA 现有项目介绍、公告与 FAQ 原料盘点
 description: DARPA 原料盘点找到了项目正文、公告说明和附件登记，项目官网独立文件的覆盖仍待核实。交付按发布入口分四类，FAQ、演示等用途可以和附件身份同时成立。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/09/30/investigations/darpa/2026-09-30-material-inventory.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/09/30/investigations/darpa/2026-09-30-material-inventory.md
   title: DARPA 现有项目介绍、公告与 FAQ 原料盘点（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/2026-09-30-material-inventory.md"
+  title: "DARPA 现有项目介绍、公告与 FAQ 原料盘点 · original-research-record"
 ---
 
 # DARPA 现有项目介绍、公告与 FAQ 原料盘点
@@ -33,4 +35,4 @@ sources:
 
 延伸阅读　[DARPA 资料交付约定与后端接入](/semantic/entities/projects/darpa/2026-09-30-delivery-spec.md)
 
-[《DARPA 现有项目介绍、公告与 FAQ 原料盘点》的完整记录与原始材料](/archive/records/episodic/2026/09/30/investigations/darpa/2026-09-30-material-inventory.md)
+[《DARPA 现有项目介绍、公告与 FAQ 原料盘点》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/09/30/investigations/darpa/2026-09-30-material-inventory.md)

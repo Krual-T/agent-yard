@@ -2,13 +2,39 @@
 type: Diagnostic Report
 title: DARPA 并发 PR 范围整理与回退后重提
 description: DARPA 多个任务从 develop 继承了彼此尚未发布的改动，随后整批进入 main。回退保留了检查点修复，下载功能已独立补回，其余主题需要从最新 main 核对并恢复完整功能。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/2026-10-22-pr-scope-recovery.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/2026-10-22-pr-scope-recovery.md
   title: DARPA 并发 PR 范围整理与回退后重提（重写前全文）
+- resource: "conversation://codex/01a16207-8f99-7d11-a0e6-bc9189023a43"
+  title: "🛠️ DARPA｜darpa_fullstack｜修复与验证｜资料与文件：批量加载、内容复用与断网重试"
+- resource: "conversation://codex/01a16204-3d21-7ab2-a7ca-897a35459f3e"
+  title: "🛠️ Agent｜DARPA｜交互设计｜工作区下载：格式与引用选项"
+- resource: "conversation://codex/01a163f6-0b5b-7cc1-a845-b59cac5c7dbb"
+  title: "DARPA 并发 PR 范围整理与回退后重提 · owner-request"
+- resource: "conversation://codex/01a162b3-6ca8-7990-93e7-782eec5044b8"
+  title: "🛠️ Agent｜DARPA｜实现｜上下文整理：保留用户原文与连续摘要"
+- resource: "conversation://codex/01a161f4-e318-7481-af78-bcc00fb0573b"
+  title: "🛠️ 平行对话｜DARPA｜产品与交付｜局长数字人格：需求、开发与验收"
+- resource: "conversation://codex/01a16375-6c58-7563-ac44-f7b5e501c994"
+  title: "🤔 开发协作｜LifeKernel｜方案分析｜Worktree 与 Docker：减少重复配置并保留独立 PR"
+- resource: "https://git-scm.com/docs/howto/revert-a-faulty-merge"
+  title: "DARPA 并发 PR 范围整理与回退后重提 · git-revert-merge"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/49"
+  title: "DARPA 并发 PR 范围整理与回退后重提 · #49"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/51"
+  title: "DARPA 并发 PR 范围整理与回退后重提 · #51"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/28"
+  title: "DARPA 并发 PR 范围整理与回退后重提 · #28"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/29"
+  title: "DARPA 并发 PR 范围整理与回退后重提 · #29"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/48"
+  title: "DARPA 并发 PR 范围整理与回退后重提 · #48"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/50"
+  title: "后端 #50"
 ---
 
 # DARPA 并发 PR 范围整理与回退后重提
@@ -31,4 +57,4 @@ Git 撤销合并会反向修改文件，原合并关系仍在。摘要 #50 的�
 
 延伸阅读　[DARPA 开发机前后端联调环境](/semantic/entities/projects/darpa-dev-environment.md) · [DARPA 开发流程改造方案：依赖复用与独立 PR](/semantic/entities/projects/lifekernel/development/development-workflow-design.md)
 
-[《DARPA 并发 PR 范围整理与回退后重提》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/2026-10-22-pr-scope-recovery.md)
+[《DARPA 并发 PR 范围整理与回退后重提》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/2026-10-22-pr-scope-recovery.md)

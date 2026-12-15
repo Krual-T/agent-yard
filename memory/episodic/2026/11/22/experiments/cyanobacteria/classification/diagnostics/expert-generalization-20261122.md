@@ -13,8 +13,20 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/22/experiments/cyanobacteria/classification/diagnostics/expert-generalization-20261122.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/22/experiments/cyanobacteria/classification/diagnostics/expert-generalization-20261122.md
   title: NIMA场景专家的效果、过拟合与标签影响（重写前全文）
+- resource: "conversation://codex/01a1fecb-8f63-7501-9642-68e7b676ba91"
+  title: "本人指出诊断停在过拟合等中间现象，要求继续追查形成机制与实现原因"
+- resource: "https://arxiv.org/abs/2202.10054"
+  title: "NIMA场景专家的效果、过拟合与标签影响 · Fine-Tuning can Distort Pretrained Features and Underperform Out-of-Distribution，ICLR 2022"
+- resource: "https://arxiv.org/abs/2109.01903"
+  title: "NIMA场景专家的效果、过拟合与标签影响 · Robust fine-tuning of zero-shot models，CVPR 2022"
+- resource: "https://research.google/pubs/nima-neural-image-assessment/"
+  title: "NIMA原始工作，以人类评分分布作为监督"
+- resource: "https://arxiv.org/abs/1710.09412"
+  title: "MixUp原始工作，对输入与标签作凸组合"
+- resource: "https://www.st.cs.uni-saarland.de/dd/"
+  title: "Delta Debugging，通过改变可疑部分检验故障因果链"
 ---
 
 # NIMA场景专家的效果、过拟合与标签影响
@@ -37,4 +49,4 @@ sources:
 
 延伸阅读　[v1.1.1 NIMA专家配置、逐轮曲线、双best验证及v1.1.2标签修订背景](/semantic/entities/projects/cyanobacteria/classification/overview.md) · [NIMA专家的少数类数据与重度标签复核](/episodic/2026/11/22/experiments/cyanobacteria/classification/diagnostics/minority-labels-20261122.md)
 
-[《NIMA场景专家的效果、过拟合与标签影响》的完整记录与原始材料](/archive/records/episodic/2026/11/22/experiments/cyanobacteria/classification/diagnostics/expert-generalization-20261122.md)
+[《NIMA场景专家的效果、过拟合与标签影响》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/22/experiments/cyanobacteria/classification/diagnostics/expert-generalization-20261122.md)

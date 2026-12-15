@@ -5,12 +5,12 @@ description: 11月24日的蓝藻分割验证中，SORD平均分割质量领先�
 tags:
 - daily-review
 - personal-reflection
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/24/days/review.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/24/days/review.md
   title: 2026-11-24 复盘准备：明确评价取舍，接手知识构建（重写前全文）
 - resource: "/episodic/2026/11/23/days/review.md"
   title: "2026-11-23 复盘准备：固定实验比较条件，让评审能独立判断"
@@ -18,7 +18,7 @@ sources:
   title: "2026-11-22 复盘准备：追查专家退化机制，明确开题表达层次"
 - resource: "/episodic/2026/11/04/days/review.md"
   title: "2026-11-04 复盘：讲清交付流程，减少逐图用时"
-- resource: "/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md"
+- resource: "git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md"
   title: "LifeKernel Jarvis 个人助手演进"
 - resource: "/semantic/entities/projects/cyanobacteria/segmentation.md"
   title: "蓝藻分割研究"
@@ -32,7 +32,7 @@ sources:
   title: "DATGS 知识库 v2"
 - resource: "/semantic/entities/projects/datgs/knowledge-base-v2/wiki-generation-and-concurrency.md"
   title: "DATGS Wiki 的生成链路、并发与冲突"
-- resource: "/archive/records/semantic/entities/projects/lifekernel/wiki-organization-ingest.md"
+- resource: "git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/lifekernel/wiki-organization-ingest.md"
   title: "LifeKernel Wiki 的 sources、topics、journal 与 ingest 流程"
 - resource: "/episodic/2026/11/24/maintenance/wiki-layout-ingest.md"
   title: "2026年11月24日 Wiki 目录迁移与 ingest 验收"
@@ -46,6 +46,18 @@ sources:
   title: "蓝藻实验总表"
 - resource: "/episodic/2026/11/24/days/daily-weekly-catch-up.md"
   title: "截至11月24日的日周合看：最近做了什么，哪几道坎反复出现"
+- resource: "conversation://codex/01a20e2d-f04f-7740-802b-93097c7d1362"
+  title: "2026-11-24 复盘准备：明确评价取舍，接手知识构建 · preparation-conversation"
+- resource: "git://lifekernel/6404ae19412822f041d0920bcbdbaed621d9de53/wiki/"
+  title: "2026-11-24 复盘准备：明确评价取舍，接手知识构建 · notes-snapshot"
+- resource: "conversation://codex/01a20b4b-d578-7d71-a373-9554937ab924"
+  title: "优化现有 Wiki 流程，并补充轻量外部输入 sources"
+- resource: "git://lifekernel/32ac1ec8d92aa26c1920be5eda7b0c2e21ee7204/scripts/rustfs/README.md"
+  title: "2026-11-24 复盘准备：明确评价取舍，接手知识构建 · existing-storage"
+- resource: "https://docs.aws.amazon.com/AmazonS3/latest/API/API_NoncurrentVersionExpiration.html"
+  title: "S3 版本过期语义"
+- resource: "s3://lifekernel/data/wiki/"
+  title: "LifeKernel Wiki 的 sources、topics、journal 与 ingest 流程"
 ---
 
 # 2026-11-24 复盘准备：明确评价取舍，接手知识构建
@@ -70,4 +82,4 @@ sources:
 
 延伸阅读　[AI4SS 原文入库缺少检索投影的恢复记录](/episodic/2026/11/24/ai4ss-index.md) · [156张五级分割的SORD与EMD加Dice损失对照](/episodic/2026/11/24/experiments/cyanobacteria-sord-emd-dice.md) · [DARPA 解析流程迁入 DATGS 的技术设计](/semantic/entities/projects/datgs/knowledge-base-v2/darpa-parsing-migration-design.md) · [Yard 全息工作台的现成实现与交互参考](/semantic/entities/projects/codex-yard/holographic-workspace-20261124/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md)
 
-[《2026-11-24 复盘准备：明确评价取舍，接手知识构建》的完整记录与原始材料](/archive/records/episodic/2026/11/24/days/review.md)
+[《2026-11-24 复盘准备：明确评价取舍，接手知识构建》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/24/days/review.md)

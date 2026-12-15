@@ -12,8 +12,12 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/30/experiments/cyanobacteria-dino-yolo-complementarity.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/30/experiments/cyanobacteria-dino-yolo-complementarity.md
   title: DINOv2-B与YOLO26m-sem的三场景异构互补推理（重写前全文）
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-dino-yolo-complementarity-20261130/complete-results.json"
+  title: "两模型、两档软融合、指标A Oracle的430张像素混淆矩阵及全局指标"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-dino-yolo-complementarity-20261130/verification.json"
+  title: "原图精确复现、全表独立CPU重算与权重未改动核验"
 ---
 
 # DINOv2-B与YOLO26m-sem的三场景异构互补推理
@@ -30,4 +34,4 @@ sources:
 
 延伸阅读　[六类MAE冻结预测的Macro-MAE与QWK复算](/episodic/2026/11/30/experiments/cyanobacteria-mae-ordinal-audit.md) · [两份权重沿用的训练配置和架构对比](/episodic/2026/11/30/experiments/cyanobacteria-v16-architecture-glint.md)
 
-[《DINOv2-B与YOLO26m-sem的三场景异构互补推理》的完整记录与原始材料](/archive/records/episodic/2026/11/30/experiments/cyanobacteria-dino-yolo-complementarity.md)
+[《DINOv2-B与YOLO26m-sem的三场景异构互补推理》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/30/experiments/cyanobacteria-dino-yolo-complementarity.md)

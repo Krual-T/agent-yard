@@ -7,8 +7,40 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/concepts/agents/citation-delivery.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/agents/citation-delivery.md
   title: Agent 引用来源如何交付给前端（重写前全文）
+- resource: "conversation://codex/01a1582e-fb5d-7c01-971f-f1e5c80dda24"
+  title: "Agent 引用来源如何交付给前端"
+- resource: "https://docs.cohere.com/docs/rag-citations"
+  title: "Agent 引用来源如何交付给前端"
+- resource: "https://ai.google.dev/gemini-api/docs/google-search"
+  title: "Agent 引用来源如何交付给前端"
+- resource: "https://ai-sdk.dev/docs/ai-sdk-ui/stream-protocol"
+  title: "Agent 引用来源如何交付给前端"
+- resource: "https://ai-sdk.dev/docs/ai-sdk-ui/chatbot-message-persistence"
+  title: "Agent 引用来源如何交付给前端"
+- resource: "https://raw.githubusercontent.com/langgenius/dify/main/api/controllers/service_api/app/message.py"
+  title: "Agent 引用来源如何交付给前端"
+- resource: "https://raw.githubusercontent.com/langgenius/dify/main/api/fields/message_fields.py"
+  title: "Agent 引用来源如何交付给前端"
+- resource: "https://raw.githubusercontent.com/langgenius/dify/main/api/models/model.py"
+  title: "Agent 引用来源如何交付给前端"
+- resource: "https://html.spec.whatwg.org/dev/server-sent-events.html"
+  title: "Agent 引用来源如何交付给前端"
+- resource: "https://nginx.org/en/docs/http/ngx_http_proxy_module.html"
+  title: "Agent 引用来源如何交付给前端"
+- resource: "https://swr.vercel.app/docs/revalidation"
+  title: "Agent 引用来源如何交付给前端"
+- resource: "https://swr.vercel.app/docs/advanced/performance"
+  title: "Agent 引用来源如何交付给前端"
+- resource: "https://swr.vercel.app/docs/error-handling"
+  title: "Agent 引用来源如何交付给前端"
+- resource: "https://github.com/graphql/dataloader"
+  title: "Agent 引用来源如何交付给前端"
+- resource: "git://darpa_fullstack/2cabe1a2/frontend/"
+  title: "Agent 引用来源如何交付给前端"
+- resource: "https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_buffering"
+  title: "NGINX 官方文档"
 ---
 
 # Agent 引用来源如何交付给前端
@@ -31,4 +63,4 @@ sources:
 
 延伸阅读　[DARPA 引用自动补全与审阅](/semantic/entities/projects/darpa/agent/citation-sources.md) · [DARPA 对标镜鉴应用与查询契约](/semantic/entities/projects/darpa/agent/benchmarking.md)
 
-[《Agent 引用来源如何交付给前端》的完整记录和引用](/archive/records/semantic/concepts/agents/citation-delivery.md)
+[《Agent 引用来源如何交付给前端》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/agents/citation-delivery.md)

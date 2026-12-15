@@ -13,8 +13,12 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/test-shutdown-fix.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/test-shutdown-fix.md
   title: DATGS 测试环境部署阻塞排查（重写前全文）
+- resource: "ssh://fayu-dev-tsk/home/tsk/projects/datgs-backend?ref=3402294d02bafabfb97e4d58d12e943e1a68e69f"
+  title: "DATGS 测试环境部署阻塞排查 · datgs-shutdown-fix-commit"
+- resource: "ssh://fayu-dev-tsk/home/tsk/projects/datgs-backend?ref=54c78e05716b66c0354e34f228dd95f8ba19e9a1"
+  title: "DATGS 测试环境部署阻塞排查 · datgs-database-ahead-deploy-fix"
 ---
 
 # DATGS 测试环境部署阻塞排查
@@ -33,4 +37,4 @@ sources:
 
 只读探针返回预期退出码 `10`，相关测试 27 项通过。兼容修复已推送 develop，当次尚待标准部署验证跳过迁移、服务启动和健康检查。
 
-[《DATGS 测试环境部署阻塞排查》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/test-shutdown-fix.md)
+[《DATGS 测试环境部署阻塞排查》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/test-shutdown-fix.md)

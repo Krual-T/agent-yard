@@ -4,13 +4,29 @@ title: AI4SS 前端组件设计依据
 description: AI4SS 将空间资料与项目成果分层管理，左侧预览与常驻对话并列，右侧保留研究对话导航和知识素材。共享会话组件通过 Presenter 注册表扩展工具展示，空间与对话共用身份判断，避免切换账号后丢失会话归属。
 tags:
 - wiki-curation
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/ai4ss/frontend-component-design.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/ai4ss/frontend-component-design.md
   title: AI4SS 前端组件设计依据（重写前全文）
+- resource: "git://lifekernel/cabc4621e8e9e089c6c5e082abdcc20068530891/wiki/projects/datgs/ai4ss-frontend-components.md"
+  title: "AI4SS 前端组件设计依据 · original-record-1"
+- resource: "https://lawftech.feishu.cn/minutes/obcn2i69bl8i5x7ob1q2em4a"
+  title: "设计师参与的 9 月 15 日会议"
+- resource: "https://lawftech.feishu.cn/minutes/obcnu9xb2p4c3j37ye365xak"
+  title: "与陈泽的 10 月 27 日会议"
+- resource: "https://www.figma.com/design/Z1eJ6gUvgpMthyzPnCQ8FZ/2026%E5%8E%9F%E5%9E%8B%E5%9B%BE--Copy-?node-id=24-109"
+  title: "账号内副本"
+- resource: "https://react.dev/learn/thinking-in-react"
+  title: "React 官方方法"
+- resource: "https://jupyterlab.readthedocs.io/en/stable/user/interface.html"
+  title: "AI4SS 前端组件设计依据 · JupyterLab"
+- resource: "https://obsidian.md/help/tabs"
+  title: "AI4SS 前端组件设计依据 · Obsidian"
+- resource: "https://www.zotero.org/support/pdf_reader"
+  title: "AI4SS 前端组件设计依据 · Zotero"
 ---
 
 # AI4SS 前端组件设计依据
@@ -33,4 +49,4 @@ sources:
 
 延伸阅读　[AI4SS 前端页面与组件约定](/semantic/entities/projects/datgs/ai4ss-frontend-components.md) · [AI4SS 产品逻辑与白色 UI 使用导览](/semantic/entities/projects/datgs/ai4ss/2026-10-27-product-logic/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md) · [DATGS 前端架构、版本组织与 DARPA 复用边界](/semantic/entities/projects/datgs/frontend-architecture-and-variants.md)
 
-[《AI4SS 前端组件设计依据》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/ai4ss/frontend-component-design.md)
+[《AI4SS 前端组件设计依据》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/ai4ss/frontend-component-design.md)

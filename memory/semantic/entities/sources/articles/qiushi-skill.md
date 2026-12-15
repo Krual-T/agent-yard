@@ -7,13 +7,41 @@ tags:
 - methodology
 - skills
 - verification
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/sources/articles/qiushi-skill.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/sources/articles/qiushi-skill.md
   title: 求是 Skill：总原则、九种方法与工作流（重写前全文）
+- resource: "https://github.com/HughYau/qiushi-skill"
+  title: "求是 Skill：总原则、九种方法与工作流 · repository"
+- resource: "https://github.com/HughYau/qiushi-skill/blob/main/skills/arming-thought/SKILL.md"
+  title: "求是 Skill：总原则、九种方法与工作流 · kernel"
+- resource: "https://github.com/HughYau/qiushi-skill/blob/main/skills/workflows/SKILL.md"
+  title: "求是 Skill：总原则、九种方法与工作流 · workflows"
+- resource: "https://www.xiaohongshu.com/explore/6afdbdbf0000000018028bbc"
+  title: "求是 Skill：总原则、九种方法与工作流 · discovery"
+- resource: "s3://lifekernel/data/wiki/frontend-ui/2026-11-25/xhs-caption-excerpts.json?versionId=1a1e8f98-a2db-4be2-b851-e92058611a85"
+  title: "求是 Skill：总原则、九种方法与工作流 · caption-excerpt"
+- resource: "https://github.com/HughYau/qiushi-skill/blob/main/skills/investigation-first/SKILL.md"
+  title: "调查研究"
+- resource: "https://github.com/HughYau/qiushi-skill/blob/main/skills/contradiction-analysis/SKILL.md"
+  title: "矛盾分析"
+- resource: "https://github.com/HughYau/qiushi-skill/blob/main/skills/practice-cognition/SKILL.md"
+  title: "实践认识论"
+- resource: "https://github.com/HughYau/qiushi-skill/blob/main/skills/mass-line/SKILL.md"
+  title: "群众路线"
+- resource: "https://github.com/HughYau/qiushi-skill/blob/main/skills/criticism-self-criticism/SKILL.md"
+  title: "批评与自我批评"
+- resource: "https://github.com/HughYau/qiushi-skill/blob/main/skills/protracted-strategy/SKILL.md"
+  title: "持久战略"
+- resource: "https://github.com/HughYau/qiushi-skill/blob/main/skills/concentrate-forces/SKILL.md"
+  title: "集中兵力"
+- resource: "https://github.com/HughYau/qiushi-skill/blob/main/skills/spark-prairie-fire/SKILL.md"
+  title: "星火燎原"
+- resource: "https://github.com/HughYau/qiushi-skill/blob/main/skills/overall-planning/SKILL.md"
+  title: "统筹兼顾"
 ---
 
 # 求是 Skill：总原则、九种方法与工作流
@@ -37,4 +65,4 @@ LifeKernel 已有因果分析、实测和复盘流程，我倾向于把交接要
 
 延伸阅读　[Modern Web 与 UI 收藏的实现、动效和设计参考](/semantic/concepts/engineering/frontend-ui-guidance.md)
 
-[《求是 Skill：总原则、九种方法与工作流》的完整记录和引用](/archive/records/semantic/entities/sources/articles/qiushi-skill.md)
+[《求是 Skill：总原则、九种方法与工作流》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/sources/articles/qiushi-skill.md)

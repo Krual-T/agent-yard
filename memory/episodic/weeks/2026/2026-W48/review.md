@@ -5,12 +5,12 @@ description: 这一周，少坤把蓝藻研究中值得继续投入的条件说�
 tags:
 - weekly-review
 - personal-reflection
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/weeks/2026/2026-W48/review.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/weeks/2026/2026-W48/review.md
   title: 2026-W48 周复盘：判断依据更具体了，交付仍需要反复核对（重写前全文）
 - resource: "/episodic/weeks/2026/2026-W46/review.md"
   title: "2026-W46 周复盘：从模型结果追到标签，把协作要求落实到动手前"
@@ -30,7 +30,7 @@ sources:
   title: "2026-11-25 复盘准备：五折结果、交付理解与内存故障"
 - resource: "/episodic/2026/11/26/days/review.md"
   title: "2026-11-26 复盘准备：实验比较、区域判级与协作边界"
-- resource: "/episodic/2026/11/27/days/review.md"
+- resource: "git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memorygit://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/episodic/2026/11/27/days/review.md"
   title: "2026-11-27 复盘准备：重标后的判断依据、过曝对照与预算纠正"
 - resource: "/episodic/2026/11/24/experiments/cyanobacteria-185-fivefold.md"
   title: "185张五级分割的日期分组五折测试"
@@ -58,6 +58,16 @@ sources:
   title: "PyTorch 训练工程：社区实践与 Skill 选型"
 - resource: "/semantic/methods/independent-judgment.md"
   title: "提问前判断记录"
+- resource: "conversation://codex/01a21fe1-808f-7391-ae46-520d7e9556d7"
+  title: "本次周复盘准备与续聊入口"
+- resource: "git://lifekernel/354703cf0029033b954f6e34d885fd1232a6aa28/wiki/"
+  title: "本次阅读定位快照，事件日期另按正文核对"
+- resource: "conversation://codex/01a21da0-c621-7173-8fc8-5a847db189d1"
+  title: "2026-W48 周复盘：判断依据更具体了，交付仍需要反复核对 · preparation-conversation"
+- resource: "s3://lifekernel/data/wiki/cyanobacteria/segmentation-v16/2026-11-27/old-vs-A-diagnosis.json?versionId=9a930dd7-d136-49d2-b740-10d2a4a5d7cd"
+  title: "2026-W48 周复盘：判断依据更具体了，交付仍需要反复核对 · old-versus-a-diagnosis"
+- resource: "git://lifekernel/155fd0c979f69f490b2babfe36f990c6c731a14a/wiki/"
+  title: "2026-W48 周复盘：判断依据更具体了，交付仍需要反复核对 · notes-location-snapshot"
 ---
 
 # 2026-W48 周复盘：判断依据更具体了，交付仍需要反复核对
@@ -84,4 +94,6 @@ sources:
 
 延伸阅读　[v1.6 Fold 0 水面太阳过曝模拟对照](/episodic/2026/11/27/experiments/cyanobacteria-v16-fold0-solar-glint.md) · [v1.4 Fold0快速纯监督：800步、增强、EMA与TTA](/episodic/2026/11/26/experiments/cyanobacteria-v14-fold0-fast800.md) · [蓝藻单次日期折外路由对照：A100 与 batch 24](/semantic/entities/projects/cyanobacteria/experiments/nima-date-oof-a10024.md) · [分割v1.6标注快照与固定双头权重重评分](/episodic/2026/11/27/investigations/cyanobacteria-segmentation-v16.md)
 
-[《2026-W48 周复盘：判断依据更具体了，交付仍需要反复核对》的完整记录与原始材料](/archive/records/episodic/weeks/2026/2026-W48/review.md)
+[《2026-W48 周复盘：判断依据更具体了，交付仍需要反复核对》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/weeks/2026/2026-W48/review.md)
+
+11月27日对照显示，按8像素半径划分，85.09%的水面错分发生在单一等级内部，放宽交界判错条件后严格五级mIoU从51.72%降至51.61%，而过曝组相较旧权重的0级召回也从85.60%降至66.80%。 [2026-11-27 复盘准备：重标后的判断依据、过曝对照与预算纠正（合并前）](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memorygit://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memorygit://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/episodic/2026/11/27/days/review.md)

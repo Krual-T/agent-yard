@@ -7,8 +7,32 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/22/investigations/darpa/2026-10-22-file-loading-performance/PDF%E5%8A%A0%E8%BD%BD%E5%AF%B9%E7%85%A7%E5%AE%9E%E9%AA%8C.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/22/investigations/darpa/2026-10-22-file-loading-performance/PDF%E5%8A%A0%E8%BD%BD%E5%AF%B9%E7%85%A7%E5%AE%9E%E9%AA%8C.md
   title: DARPA PDF 加载对照：原生、现有适配与线性化（重写前全文）
+- resource: "conversation://codex/01a16619-3780-70d0-970f-b15e2b68e1a9"
+  title: "DARPA PDF 加载对照：原生、现有适配与线性化 · owner-request"
+- resource: "ssh://fayu-dev-tsk/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/pdf-comparison-20261023/"
+  title: "DARPA PDF 加载对照：原生、现有适配与线性化 · experiment"
+- resource: "git://darpa_fullstack/0b8ff178e60321caf9574a131b11043413b89831"
+  title: "DARPA PDF 加载对照：原生、现有适配与线性化 · frontend"
+- resource: "git://darpa_backend/4228b0c8ec51d6e1481bdf208bd05e3c2b9222a3"
+  title: "DARPA PDF 加载对照：原生、现有适配与线性化 · backend"
+- resource: "https://mozilla.github.io/pdf.js/api/draft/module-pdfjsLib.html"
+  title: "DARPA PDF 加载对照：原生、现有适配与线性化 · pdfjs-api"
+- resource: "https://qpdf.readthedocs.io/en/stable/cli.html#option-linearize"
+  title: "DARPA PDF 加载对照：原生、现有适配与线性化 · qpdf"
+- resource: "https://pikepdf.readthedocs.io/en/stable/api/main.html"
+  title: "DARPA PDF 加载对照：原生、现有适配与线性化 · pikepdf"
+- resource: "ssh://fayu-dev-tsk/home/tsk/projects/darpa_fullstack/darpa_backend/.test-impact/pdf-linearization-20261023/"
+  title: "DARPA PDF 加载对照：原生、现有适配与线性化 · implementation-validation"
+- resource: "git://darpa_fullstack/7c2ad8c51cae133eb15a5622afbc87dbe40bd404"
+  title: "DARPA PDF 加载对照：原生、现有适配与线性化 · frontend-implementation"
+- resource: "git://darpa_backend/de38db3236b62977202a69c3d2fa560249eaca50"
+  title: "DARPA PDF 加载对照：原生、现有适配与线性化 · backend-implementation"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/33"
+  title: "DARPA PDF 加载对照：原生、现有适配与线性化 · frontend-pr"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/55"
+  title: "DARPA PDF 加载对照：原生、现有适配与线性化 · backend-pr"
 ---
 
 # DARPA PDF 加载对照：原生、现有适配与线性化
@@ -33,4 +57,4 @@ sources:
 
 延伸阅读　[DARPA 资料与文件读取性能：盘点、修复与验证](/episodic/2026/10/22/investigations/darpa/2026-10-22-file-loading-performance/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md)
 
-[《DARPA PDF 加载对照：原生、现有适配与线性化》的完整记录与原始材料](/archive/records/episodic/2026/10/22/investigations/darpa/2026-10-22-file-loading-performance/PDF%E5%8A%A0%E8%BD%BD%E5%AF%B9%E7%85%A7%E5%AE%9E%E9%AA%8C.md)
+[《DARPA PDF 加载对照：原生、现有适配与线性化》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/22/investigations/darpa/2026-10-22-file-loading-performance/PDF%E5%8A%A0%E8%BD%BD%E5%AF%B9%E7%85%A7%E5%AE%9E%E9%AA%8C.md)

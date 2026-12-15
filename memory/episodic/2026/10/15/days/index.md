@@ -3,5 +3,5 @@
 ## 文档
 
 * [2026-10-15 日复盘：在新系统里推进长期想做的改进](/episodic/2026/10/15.md) - 回看异步协作的多重动机、有限需求渠道、知识和研究质量，以及尚未厘清的标注问题
-* [2026-10-15 日事实记录](/archive/records/episodic/2026/10/15/days/facts.md) - DARPA 异步协作的改造动机、研究与知识质量、上下文整理、MAE 评测及当日协作经历
+* [2026-10-15 日事实记录](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/15/days/facts.md) - DARPA 异步协作的改造动机、研究与知识质量、上下文整理、MAE 评测及当日协作经历
 * [2026-10-15 本人复盘补充](/episodic/2026/10/15/days/reflection.md) - 本人对这一天的回述、纠正、感受与收尾来源，保留实际陈述时间

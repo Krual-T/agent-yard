@@ -8,13 +8,51 @@ tags:
 - video
 - motion-design
 - technical-writing
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/concepts/presentation/agent-video.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/presentation/agent-video.md
   title: LangGraph Agent 演示视频：叙事、排版与动画（重写前全文）
+- resource: "conversation://codex/01a1f17a-9a33-7481-baca-85c4b1dd28c8"
+  title: "LangGraph 演示片需求与开场、执行细节、节奏、连续性修改反馈"
+- resource: "https://schoolofmotion.com/blog/match-cuts"
+  title: "School of Motion 匹配剪辑"
+- resource: "https://schoolofmotion.com/blog/working-with-cameras-in-cinema-4d"
+  title: "School of Motion 镜头与空间"
+- resource: "https://docs.langchain.com/oss/javascript/langchain/middleware/custom"
+  title: "LangChain 自定义中间件"
+- resource: "https://github.com/rany2/edge-tts/blob/master/src/edge_tts/communicate.py"
+  title: "edge-tts WordBoundary 实现"
+- resource: "https://www.3blue1brown.com/about/"
+  title: "创作建议"
+- resource: "https://support.google.com/youtube/answer/9314415"
+  title: "YouTube 留存说明"
+- resource: "https://schoolofmotion.com/blog/six-essential-motion-design-transitions-tutorial"
+  title: "六类转场"
+- resource: "https://schoolofmotion.com/blog/3d-photo-after-effects"
+  title: "分层视差"
+- resource: "https://schoolofmotion.com/courses/the-curious-craft-of-demo-reel-titles"
+  title: "标题序列课程介绍"
+- resource: "https://schoolofmotion.com/blog/tiny-typography-decisions-motion-graphics"
+  title: "排版建议"
+- resource: "https://bbc.github.io/gaad/how_big_should_subtitles_be/index.html"
+  title: "字幕与观看尺寸"
+- resource: "https://github.com/rany2/edge-tts/issues/420"
+  title: "WordBoundary 参数说明"
+- resource: "https://developers.openai.com/api/docs/guides/function-calling"
+  title: "函数调用文档"
+- resource: "https://docs.langchain.com/oss/javascript/langgraph/quickstart"
+  title: "LangGraph Agent 演示视频：叙事、排版与动画 · LangGraph Quickstart"
+- resource: "https://docs.langchain.com/oss/javascript/langchain/middleware/overview"
+  title: "中间件概览"
+- resource: "https://docs.langchain.com/oss/javascript/deepagents/skills"
+  title: "LangGraph Agent 演示视频：叙事、排版与动画 · Skill"
+- resource: "https://docs.langchain.com/oss/javascript/deepagents/sandboxes"
+  title: "LangGraph Agent 演示视频：叙事、排版与动画 · sandbox"
+- resource: "https://docs.langchain.com/oss/javascript/deepagents/subagents"
+  title: "子智能体"
 ---
 
 # LangGraph Agent 演示视频：叙事、排版与动画
@@ -35,4 +73,4 @@ sources:
 
 [edge-tts WordBoundary 实现](https://github.com/rany2/edge-tts/blob/master/src/edge_tts/communicate.py) · [对话《LangGraph 演示片需求与开场、执行细节、节奏、连续性修改反馈》](conversation://codex/01a1f17a-9a33-7481-baca-85c4b1dd28c8)
 
-[《LangGraph Agent 演示视频：叙事、排版与动画》的完整记录和引用](/archive/records/semantic/concepts/presentation/agent-video.md)
+[《LangGraph Agent 演示视频：叙事、排版与动画》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/presentation/agent-video.md)

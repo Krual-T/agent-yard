@@ -8,13 +8,45 @@ tags:
 - 智能体
 - 评测
 - 培训
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/training/zhenyan-agent-evaluation.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/training/zhenyan-agent-evaluation.md
   title: 箴研与智谋智能体评测设计与培训讲稿（重写前全文）
+- resource: "https://applink.feishu.cn/client/chat/open?openChatId=oc_41807918f466da9fb1969f0f54bd2019&position=12184"
+  title: "陈泽关于评测角度设计与培训用途的要求"
+- resource: "https://applink.feishu.cn/client/chat/open?openChatId=oc_3743f6aa8c6fe6bc563fec5dc2a5a850&position=7801"
+  title: "执行成功率、工具调用成功率与撰写效果"
+- resource: "https://lawftech.feishu.cn/docx/UB1KdinDuoneaLxGVmmcexCWnNb"
+  title: "专报评测体系v2.4，读取修订号63"
+- resource: "https://lawftech.feishu.cn/docx/BmPHdJ4Vfobb9Axkw3pcKYAZnBf"
+  title: "专报评分卡v2.4，读取修订号18"
+- resource: "https://lawftech.feishu.cn/docx/EAWLdjtoIontsdx45pCcFeUNnad"
+  title: "专报撰写能力升级效果测试选题集v1.3，读取修订号242"
+- resource: "https://applink.feishu.cn/client/chat/open?openChatId=oc_41807918f466da9fb1969f0f54bd2019&position=10623"
+  title: "2026年8月7日陈泽指出人才数据统计口径混用及错误传递"
+- resource: "https://www.anthropic.com/research/demystifying-evals-for-ai-agents"
+  title: "箴研与智谋智能体评测设计与培训讲稿 · Demystifying evals for AI agents"
+- resource: "https://langfuse.com/academy/evaluate/choosing-what-to-evaluate"
+  title: "箴研与智谋智能体评测设计与培训讲稿 · Choosing what to evaluate"
+- resource: "https://langfuse.com/academy/datasets"
+  title: "箴研与智谋智能体评测设计与培训讲稿 · Datasets"
+- resource: "https://applink.feishu.cn/client/chat/open?openChatId=oc_3743f6aa8c6fe6bc563fec5dc2a5a850&position=7813"
+  title: "陈泽要求按箴研和智谋的不同智能体回答如何评测"
+- resource: "https://ir-measur.es/en/latest/measures.html"
+  title: "箴研与智谋智能体评测设计与培训讲稿 · Information retrieval evaluation measures"
+- resource: "https://www150.statcan.gc.ca/n1/edu/power-pouvoir/ch13/prob/5214899-eng.htm"
+  title: "抽样方法依据"
+- resource: "https://langfuse.com/docs/evaluation/evaluation-methods/llm-as-a-judge"
+  title: "模型裁判方法"
+- resource: "https://applink.feishu.cn/client/chat/open?openChatId=oc_3743f6aa8c6fe6bc563fec5dc2a5a850&position=7811"
+  title: "陈泽点名审验与搜索"
+- resource: "https://lawftech.feishu.cn/docx/Nr6NdL5GRo8on7xtSSQcPYm9nHg"
+  title: "箴研研究平台需求"
+- resource: "https://lawftech.feishu.cn/docx/N0LddGVlHoLyFQxvL35cVGORnbb"
+  title: "智谋双周会汇报"
 ---
 
 # 箴研与智谋智能体评测设计与培训讲稿
@@ -36,4 +68,4 @@ sources:
 
 执行完成、工具成功和任务达成分别统计。产品超时、失败留在有效运行分母，重试计入调用与成本。每次成功成本用全部有效运行费用除以达成次数，零成功记 N/A。25 分钟讲稿及离线 HTML 中的数字均为教学演算。
 
-[《箴研与智谋智能体评测设计与培训讲稿》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/training/zhenyan-agent-evaluation.md)
+[《箴研与智谋智能体评测设计与培训讲稿》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/training/zhenyan-agent-evaluation.md)

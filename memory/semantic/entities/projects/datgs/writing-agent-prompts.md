@@ -12,8 +12,46 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/writing-agent-prompts.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/writing-agent-prompts.md
   title: DATGS 写作 Assistant 统一 Agent Runtime 重构（重写前全文）
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1078"
+  title: "写作意图、体裁资源与修订流程完整改动PR"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1423"
+  title: "前端移除旧专报体裁并统一六体裁PR"
+- resource: "conversation://codex/01a1cea3-cab1-7d33-a91a-0ec1e87dc55b"
+  title: "本人要求提交现有前后端改动，承接此前保留供检查的原目录修改"
+- resource: "git://datgs-backend/7bfbeacdd9423a59b5d0b84a91177b1c5cacb71e"
+  title: "原目录develop上的76文件现有改动本地提交"
+- resource: "git://datgs-frontend/86436ab7e"
+  title: "保存六体裁前端入口与测试的本地提交，环境文件留在工作区"
+- resource: "conversation://codex/01a1cedb-a43f-7c63-bf7e-d59a14e8dc17"
+  title: "修订直接依据审读记录或用户反馈，在开发机原目录修改"
+- resource: "conversation://codex/01a1cab0-1892-7bf2-a3af-b6d617450411"
+  title: "专报Schema精简、六体裁注册及前后端相关验证"
+- resource: "ssh://fayu-dev-tsk/home/tsk/projects/datgs/datgs-backend?ref=14745ee4567ea2eece39e59150994faa248ab1dc"
+  title: "原项目develop上的通用Schema与写作Skill清理提交及89项回归"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/1056"
+  title: "DATGS 写作 Assistant 统一 Agent Runtime 重构 · general-writing-intent-pr-20261111"
+- resource: "ssh://fayu-dev-tsk/home/tsk/projects/datgs-backend?ref=user/tangshaokun/20260829_refactor_write_agent_runtime"
+  title: "DATGS 写作 Assistant 统一 Agent Runtime 重构 · datgs-write-unified-runtime"
+- resource: "conversation://lifekernel/2026-08-28-writing-agent-unified-runtime"
+  title: "DATGS 写作 Assistant 统一 Agent Runtime 重构 · writing-agent-unified-runtime-conversation"
+- resource: "https://lawftech.feishu.cn/docx/Gd0ed1yrfoHfH9xAIFwc8ld9nNf"
+  title: "DATGS 写作 Assistant 统一 Agent Runtime 重构 · pishu-v2-prompts"
+- resource: "https://lawftech.feishu.cn/docx/CMtrdZMWCo1scBx6kOFcGRBlnAg"
+  title: "DATGS 写作 Assistant 统一 Agent Runtime 重构 · pishu-v2-case-1"
+- resource: "conversation://codex/01a1c8ce-2c6d-7690-8eed-beb79507d937"
+  title: "DATGS 写作 Assistant 统一 Agent Runtime 重构 · general-writing-intent-discussion-20261111"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/795"
+  title: "#795「【Refactor】完善写作研究链路与皮书分阶段运行机制」"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/798"
+  title: "#798「【Refactor】重构写作合同、运行恢复与正式交付」"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/801"
+  title: "#801「【Feat】支持 Agent 暂停与写作任务 Fork，优化皮书写作」"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/784"
+  title: "DATGS 写作 Assistant 统一 Agent Runtime 重构 · #784"
+- resource: "https://lawftech.feishu.cn/docx/FaFndHC3koaRsfxD2KdcKcs1nFd"
+  title: "通用旧版说明文档"
 ---
 
 # DATGS 写作 Assistant 统一 Agent Runtime 重构
@@ -38,4 +76,4 @@ sources:
 
 延伸阅读　[DATGS 开发分支与交付约定](/semantic/entities/projects/datgs/development-workflow.md) · [提问前判断记录](/semantic/methods/independent-judgment.md)
 
-[《DATGS 写作 Assistant 统一 Agent Runtime 重构》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/writing-agent-prompts.md)
+[《DATGS 写作 Assistant 统一 Agent Runtime 重构》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/writing-agent-prompts.md)

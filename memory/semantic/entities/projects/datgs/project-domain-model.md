@@ -13,8 +13,12 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/project-domain-model.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/project-domain-model.md
   title: DATGS 项目制领域模型收口（重写前全文）
+- resource: "conversation://lifekernel/2026-09-04-datgs-project-domain-model"
+  title: "DATGS 项目制领域模型收口 · datgs-project-domain-model-decision"
+- resource: "ssh://fayu-dev-tsk/home/tsk/projects/datgs-backend?ref=2d7bd1a61da6cb52931b15167eb3cc7850268279"
+  title: "DATGS 项目制领域模型收口 · datgs-origin-develop-audit"
 ---
 
 # DATGS 项目制领域模型收口
@@ -31,4 +35,4 @@ Project 下分别有多条 Thread 和多个 Task。Thread 始终表示对话，�
 
 当时只完成了设计确认和代码核对。迁移需要处理既有身份映射、分散的工作区及数据回退，明确显式启动任务的 API、状态迁移与操作记录。Task 与 Thread 是否保留可选的来源或聚焦关系仍待决定。
 
-[《DATGS 项目制领域模型收口》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/project-domain-model.md)
+[《DATGS 项目制领域模型收口》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/project-domain-model.md)

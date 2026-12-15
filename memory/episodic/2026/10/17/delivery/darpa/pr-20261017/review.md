@@ -2,13 +2,23 @@
 type: Research Record
 title: DARPA PR 内容覆盖审阅
 description: 首次审阅 DARPA 两份 PR 时，我从 925 项净文件差异中梳理出前端 7 个、后端 8 个职责主题，并重点核对了 Agent 分层、异步通信和用户中途输入的实际行为。疑似漏项主要出在文案，未提交实验和旧 stash 保留原状。
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/17/delivery/darpa/pr-20261017/review.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/17/delivery/darpa/pr-20261017/review.md
   title: DARPA PR 内容覆盖审阅（重写前全文）
+- resource: "git://lifekernel/cf433a9a74ce8ec1540e970367655a9e111f89b1/research/darpa/pr-20261017/review.md"
+  title: "DARPA PR 内容覆盖审阅 · original-research-record"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/11"
+  title: "前端 PR #11"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/32"
+  title: "后端 PR #32"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/pr-20261017/fullstack.md?versionId=26262a79-66e3-4dc7-b0d6-bb13bee644a8"
+  title: "前端文案"
+- resource: "s3://lifekernel/data/wiki/darpa/research-202610/pr-20261017/backend.md?versionId=bae0dc1c-5285-4a45-b998-cd16aa4bb8a2"
+  title: "后端文案"
 ---
 
 # DARPA PR 内容覆盖审阅
@@ -31,4 +41,4 @@ sources:
 
 延伸阅读　[DARPA 前后端 PR 发布记录与主题来源](/episodic/2026/10/17/delivery/darpa/pr-20261017/README.md)
 
-[《DARPA PR 内容覆盖审阅》的完整记录与原始材料](/archive/records/episodic/2026/10/17/delivery/darpa/pr-20261017/review.md)
+[《DARPA PR 内容覆盖审阅》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/17/delivery/darpa/pr-20261017/review.md)

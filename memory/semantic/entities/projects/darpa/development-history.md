@@ -7,7 +7,7 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/development-history.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/development-history.md
   title: DARPA 开发环境历史与提交映射（重写前全文）
 - resource: "/episodic/2026/10/17/delivery/darpa/pr-20261017/published-description-audit.md"
   title: "DARPA PR 功能与设计覆盖复核"
@@ -23,6 +23,34 @@ sources:
   title: "DARPA 测试指导与门禁修改记录"
 - resource: "/semantic/entities/projects/darpa/task-queue.md"
   title: "DARPA 后台任务与 Taskiq 切换"
+- resource: "conversation://codex/01a15ca3-e11e-7811-bb73-854d1874f48b"
+  title: "DARPA 开发环境历史与提交映射 · owner-document-reader-pr-20261021"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/18"
+  title: "DARPA 开发环境历史与提交映射 · document-reader-frontend-pr-20261021"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/41"
+  title: "DARPA 开发环境历史与提交映射 · document-reader-backend-pr-20261021"
+- resource: "conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1"
+  title: "DARPA 开发环境历史与提交映射 · owner-pr-collaboration-reflection-20261018"
+- resource: "conversation://codex/01a14a30-791e-79a2-a1fe-14dcdb5e69a5"
+  title: "DARPA 开发环境历史与提交映射 · owner-pr-review-scope-20261017"
+- resource: "conversation://codex/01a13e22-61de-7c20-93b6-b65b96d1c9de"
+  title: "DARPA 开发环境历史与提交映射 · owner-git-history-normalization-20261015"
+- resource: "git://lifekernel/263ccb9/wiki/projects/darpa-dev-environment.md"
+  title: "DARPA 开发环境历史与提交映射"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/12"
+  title: "前端 PR #12「【Feat】完善 Agent 调试台历史筛选与会话归属」"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/33"
+  title: "后端 PR #33「【Opt】统一主助手显示名称并整理模块待办」"
+- resource: "https://lawftech.feishu.cn/docx/YXU8dkQ3KoWjbXxSYi3ctMQDnYg"
+  title: "同一篇飞书文档"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/11"
+  title: "前端 PR #11「【Feat】完善 DARPA 知识库、对标协作与评测交互」"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/32"
+  title: "后端 PR #32「【Feat】扩展 Agent Harness 与应用体系，完善知识库并新增评测能力」"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/27"
+  title: "后端 PR #27「【Feat】完善知识库检索、解析与管理流程」"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_fullstack/change/3"
+  title: "前端 PR #3「【Feat】完善 Agent 对话体验与知识库管理」"
 ---
 
 # DARPA 开发环境历史与提交映射
@@ -43,4 +71,4 @@ DARPA 最初在 `fayu-dev-tsk` 建立 fullstack 仓库和独立嵌套的后端�
 
 延伸阅读　[DARPA develop 新增改动 PR（2026-10-19）](/episodic/2026/10/19/delivery/darpa/pr-20261019/README.md) · [DARPA 开发机前后端联调环境](/semantic/entities/projects/darpa-dev-environment.md) · [DARPA Agent 角色、资源与平行对话](/semantic/entities/projects/darpa/agent/architecture.md) · [DARPA 测试机发布记录](/semantic/entities/projects/darpa/test-deployment-preflight.md)
 
-[《DARPA 开发环境历史与提交映射》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/development-history.md)
+[《DARPA 开发环境历史与提交映射》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/development-history.md)

@@ -13,7 +13,7 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/27/experiments/cyanobacteria-v16-dual-jump-blr.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/27/experiments/cyanobacteria-v16-dual-jump-blr.md
   title: v1.6 Fold 0 双头纯监督与分层边界松弛（重写前全文）
 ---
 
@@ -33,4 +33,4 @@ sources:
 
 延伸阅读　[分割v1.6标注快照与固定双头权重重评分](/episodic/2026/11/27/investigations/cyanobacteria-segmentation-v16.md) · [双头分割的详细训练配置、Loss、源码与v1.6六类评测](/episodic/2026/11/27/experiments/cyanobacteria-dual-head-config-code.md)
 
-[《v1.6 Fold 0 双头纯监督与分层边界松弛》的完整记录与原始材料](/archive/records/episodic/2026/11/27/experiments/cyanobacteria-v16-dual-jump-blr.md)
+[《v1.6 Fold 0 双头纯监督与分层边界松弛》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/27/experiments/cyanobacteria-v16-dual-jump-blr.md)

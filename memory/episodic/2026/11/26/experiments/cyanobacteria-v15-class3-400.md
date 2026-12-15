@@ -13,8 +13,10 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/26/experiments/cyanobacteria-v15-class3-400.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/26/experiments/cyanobacteria-v15-class3-400.md
   title: v1.5 Fold0：3级误报诊断与两组400步对照（重写前全文）
+- resource: "conversation://codex/01a21320-3b7a-7d20-80c9-1be3d29ee888"
+  title: "第240步诊断后串行执行A与B各400步，固定v1.5 Fold0、batch16、整图与四向TTA"
 ---
 
 # v1.5 Fold0：3级误报诊断与两组400步对照
@@ -43,4 +45,4 @@ sources:
 
 延伸阅读　[v1.5 Fold0冲分：DINOv2与区域KL合并训练](/episodic/2026/11/26/experiments/cyanobacteria-v15-dinov2-regional.md) · [蓝藻标注工作台](/semantic/entities/projects/cyanobacteria/annotation/workspace.md)
 
-[《v1.5 Fold0：3级误报诊断与两组400步对照》的完整记录与原始材料](/archive/records/episodic/2026/11/26/experiments/cyanobacteria-v15-class3-400.md)
+[《v1.5 Fold0：3级误报诊断与两组400步对照》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/26/experiments/cyanobacteria-v15-class3-400.md)

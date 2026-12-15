@@ -13,8 +13,22 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/12/01/experiments/cyanobacteria-heterogeneous-oof-routing.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/12/01/experiments/cyanobacteria-heterogeneous-oof-routing.md
   title: DINO／Mask2Former／YOLO三折日期OOF质量路由（重写前全文）
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-heterogeneous-oof-routing-20261201/stage0.json"
+  title: "全局Oracle复核与静态融合补算"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-heterogeneous-oof-routing-20261201/preflight.json"
+  title: "日期隔离、九模型配置与盲选模约束"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-heterogeneous-oof-routing-20261201/training-audit.json"
+  title: "九模型更新步数、全量微调及零未标暴露复核"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-heterogeneous-oof-routing-20261201/oof-audit.json"
+  title: "1953行覆盖、日期隔离与5859项指标A独立复算"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-heterogeneous-oof-routing-20261201/complete-results.json"
+  title: "六种系统的逐图矩阵与全局六类、五级和有序指标"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-heterogeneous-oof-routing-20261201/cpu-verification.json"
+  title: "30个全局系统成绩与430张硬选、Oracle、探针选择复核"
+- resource: "ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/segmentation-heterogeneous-oof-routing-20261201/temperature-audit.json"
+  title: "七档OOF温度的全局矩阵独立复算"
 ---
 
 # DINO／Mask2Former／YOLO三折日期OOF质量路由
@@ -48,4 +62,4 @@ sources:
 
 延伸阅读　[四强异构分割模型的三场景互补体检](/episodic/2026/12/01/experiments/cyanobacteria-four-model-complementarity.md) · [蓝藻分割研究](/semantic/entities/projects/cyanobacteria/segmentation.md)
 
-[《DINO／Mask2Former／YOLO三折日期OOF质量路由》的完整记录与原始材料](/archive/records/episodic/2026/12/01/experiments/cyanobacteria-heterogeneous-oof-routing.md)
+[《DINO／Mask2Former／YOLO三折日期OOF质量路由》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/12/01/experiments/cyanobacteria-heterogeneous-oof-routing.md)

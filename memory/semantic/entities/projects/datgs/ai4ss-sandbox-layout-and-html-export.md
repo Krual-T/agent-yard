@@ -9,13 +9,37 @@ tags:
 - sandbox
 - export
 - technical-design
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/datgs/ai4ss-sandbox-layout-and-html-export.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/ai4ss-sandbox-layout-and-html-export.md
   title: AI4SS 应用级 Sandbox 布局与 HTML 图表导出设计（重写前全文）
+- resource: "git://datgs-backend/87833f0697e7e0bfa4c5ea8b9d461a3fc2f93095"
+  title: "2026-11-19源码核对；Workspace预览读取sandbox宿主文件，AI4SS图表Prompt允许中文绝对路径"
+- resource: "git://datgs-frontend/a0a634c3f4612278fa8f1a44f9b23d724e0798c4"
+  title: "2026-11-19源码核对；对话与项目文件共用WorkspaceMarkdown，图片按file_id鉴权读取为blob"
+- resource: "git://darpa_fullstack/f7f211ef8a2db8fb0342e98b4724b9a7d1286e23"
+  title: "2026-11-19对照；DARPA同样通过WorkspaceMarkdown将任务文件路径转为鉴权预览请求"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/959"
+  title: "2026-11-01经本人授权普通合并至develop@eb309254；F1来源22e66960，目标16070afa，功能a86478d7"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-frontend/change/1325"
+  title: "2026-11-01经本人授权普通合并至develop@c664d94d；来源9c6f45d1，目标34345545，141项回归、类型检查及正式构建通过"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/933"
+  title: "F1文件服务已于2026-11-01合入develop@16070afa；本次继续沿workspace-file-delivery来源分支交付后续增量"
+- resource: "conversation://codex/01a194e5-9fcf-7b91-9555-41be045fa748"
+  title: "2026-11-01要求按应用初始化sandbox、AI4SS中文目录、DARPA式HTML图表和导出兼容；补充指定项目资料下工作区、交付区、上传文件"
+- resource: "git://datgs-backend/6d8479b5f77656fa49c4dd125ffb5e2b7b9dd62e"
+  title: "develop源码基线；与联调分支f6326c45文件内容一致"
+- resource: "git://datgs-backend/18a66fe8d7e2de04b43eb45cc9b40c0ce9cdcdb1"
+  title: "设计时在途workspace-file-delivery的F1实现，含preview、md-bundle与隔离资源导出；后续已由PR933合入develop"
+- resource: "git://datgs-frontend/40a54d23d26843982a2974587086acd2842594a3"
+  title: "前端develop，项目与对话复用HTML阅读器，空间资料使用另一条阅读链"
+- resource: "git://darpa_backend/2c2317f8de51fdaba4fa0a47a47a90ed885dd4d6"
+  title: "中文挂载、HTML图表规范、题注检查与HTML块归一化的参考实现"
+- resource: "https://pandoc.org/MANUAL.html#extension-raw_html"
+  title: "官方说明"
 ---
 
 # AI4SS 应用级 Sandbox 布局与 HTML 图表导出设计
@@ -42,4 +66,4 @@ AI4SS 沿用 DARPA 的 HTML 图表结构，图题放在 `figcaption`，表题用
 
 延伸阅读　[AI4SS 10月前端部署与验收历史](/semantic/entities/projects/datgs/ai4ss/frontend-deployment-2026-10.md)
 
-[《AI4SS 应用级 Sandbox 布局与 HTML 图表导出设计》的完整记录和引用](/archive/records/semantic/entities/projects/datgs/ai4ss-sandbox-layout-and-html-export.md)
+[《AI4SS 应用级 Sandbox 布局与 HTML 图表导出设计》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/datgs/ai4ss-sandbox-layout-and-html-export.md)

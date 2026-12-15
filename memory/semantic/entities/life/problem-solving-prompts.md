@@ -11,8 +11,10 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/life/problem-solving-prompts.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/life/problem-solving-prompts.md
   title: 解题 Prompt 学习记录（重写前全文）
+- resource: "conversation://codex/01a16171-2293-7a00-ac74-4a7d01a8b97e"
+  title: "解题 Prompt 学习记录 · classic-problem-prompt-20261022"
 ---
 
 # 解题 Prompt 学习记录
@@ -25,4 +27,4 @@ sources:
 
 延伸阅读　[DARPA 实践中的个人收获](/semantic/entities/projects/darpa/learning-and-reflection.md)
 
-[《解题 Prompt 学习记录》的完整记录和引用](/archive/records/semantic/entities/life/problem-solving-prompts.md)
+[《解题 Prompt 学习记录》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/life/problem-solving-prompts.md)

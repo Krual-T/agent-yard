@@ -13,8 +13,14 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/concepts/codex/cross-conversation-read-contract.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/codex/cross-conversation-read-contract.md
   title: Codex 三个跨对话只读工具与 AI4SS 最小合同（重写前全文）
+- resource: "ssh://fayu-dev-tsk/home/tsk/projects/datgs/worktrees/datgs-backend/application-runtime-assembly"
+  title: "DATGS 后端 9b88a1b1 的研究项目、任务与公开历史服务"
+- resource: "https://learn.chatgpt.com/docs/app-server"
+  title: "OpenAI Codex App Server 官方文档"
+- resource: "https://learn.chatgpt.com/docs/app-server#read-a-stored-thread-without-resuming"
+  title: "官方说明"
 ---
 
 # Codex 三个跨对话只读工具与 AI4SS 最小合同
@@ -41,4 +47,4 @@ DATGS `9b88a1b1` 已有研究项目、主任务和当前修订的公开 Cell 查
 
 延伸阅读　[跨对话与子智能体工具调查](/semantic/concepts/codex/protocol/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md) · [AI4SS 初期范围与架构讨论](/semantic/entities/projects/datgs/ai4ss/scope-2026-10-27.md) · [AI4SS 新页面模块与 API 清单](/semantic/entities/projects/datgs/ai4ss-page-api-inventory.md) · [App 工具返回样本与证据范围](/episodic/2026/10/27/experiments/codex-tools/response-samples.md)
 
-[《Codex 三个跨对话只读工具与 AI4SS 最小合同》的完整记录和引用](/archive/records/semantic/concepts/codex/cross-conversation-read-contract.md)
+[《Codex 三个跨对话只读工具与 AI4SS 最小合同》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/codex/cross-conversation-read-contract.md)

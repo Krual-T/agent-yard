@@ -7,8 +7,24 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/darpa/agent/context-memory.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/agent/context-memory.md
   title: DARPA 对话容量与上下文整理（重写前全文）
+- resource: "conversation://codex/01a162b3-6ca8-7990-93e7-782eec5044b8"
+  title: "DARPA 对话容量与上下文整理 · context-compact-implementation-20261022"
+- resource: "conversation://codex/01a16257-8f43-7b22-b9ac-33e7c43b1095"
+  title: "DARPA 对话容量与上下文整理 · owner-context-compact-rewrite-20261022"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/DARPA/darpa_backend/change/50"
+  title: "DARPA 对话容量与上下文整理 · darpa-context-compact-pr"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/909"
+  title: "DARPA 对话容量与上下文整理 · datgs-context-compact-pr"
+- resource: "https://codeup.aliyun.com/650e8d2192108620057189c1/datgs/datgs-backend/change/908"
+  title: "DARPA 对话容量与上下文整理 · nanwang-context-compact-pr"
+- resource: "conversation://codex/01a14a8a-b021-7880-80c6-1cafbd9796f1"
+  title: "DARPA 对话容量与上下文整理 · owner-usage-reflection-20261018"
+- resource: "conversation://codex/01a1478e-531e-7d91-8451-8c5dcee1664b"
+  title: "DARPA 对话容量与上下文整理 · owner-compaction-wait-hint-20261017"
+- resource: "conversation://lifekernel/2026-10-15-darpa-context-percentage"
+  title: "DARPA 对话容量与上下文整理 · owner-context-percentage-20261015"
 ---
 
 # DARPA 对话容量与上下文整理
@@ -33,4 +49,4 @@ DARPA !50、DATGS !909、南网 !908 分别合入 `main`、远程 `develop`、`n
 
 延伸阅读　[DARPA 应用／助手二级选择与 general 改名](/episodic/2026/10/17/investigations/darpa/2026-10-17-application-model-selector-audit.md) · [Fayu 开发机磁盘占用与 DATGS 工作树回收](/episodic/2026/10/23/investigations/git-worktrees/2026-10-23-development-disk-audit.md) · [DARPA 平行对话：愿景、人物包与开发现状](/semantic/entities/projects/darpa/agent/persona.md) · [Worktree 回收盘点与开发规则执行链路](/episodic/2026/10/23/investigations/git-worktrees/2026-10-23-worktree-inventory.md)
 
-[《DARPA 对话容量与上下文整理》的完整记录和引用](/archive/records/semantic/entities/projects/darpa/agent/context-memory.md)
+[《DARPA 对话容量与上下文整理》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/darpa/agent/context-memory.md)

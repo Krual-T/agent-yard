@@ -12,8 +12,10 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/projects/musicli.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/musicli.md
   title: Musicli 音乐项目与配套技能（重写前全文）
+- resource: "conversation://codex/01a17c60-e11e-7f22-9651-8eb344d6e120"
+  title: "Musicli 音乐项目与配套技能 · migration-request"
 ---
 
 # Musicli 音乐项目与配套技能
@@ -33,4 +35,4 @@ CLI 从工作目录读取 `.music-cli/last-search.json`。每次搜索都会覆�
 
 延伸阅读　[设备与访问](/semantic/entities/infrastructure/devices-and-access.md)
 
-[《Musicli 音乐项目与配套技能》的完整记录和引用](/archive/records/semantic/entities/projects/musicli.md)
+[《Musicli 音乐项目与配套技能》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/projects/musicli.md)

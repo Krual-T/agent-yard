@@ -10,13 +10,17 @@ tags:
 - chrome
 - fcitx5
 - hhu
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/entities/infrastructure/thinkpad-kde-desktop.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/infrastructure/thinkpad-kde-desktop.md
   title: ThinkPad KDE 桌面迁移与美化（重写前全文）
+- resource: "git://lifekernel/cabc4621e8e9e089c6c5e082abdcc20068530891/wiki/infrastructure/thinkpad-kde-desktop.md"
+  title: "拆分前原文及完整来源"
+- resource: "conversation://lifekernel/2026-10-19-kde-ac-lid-no-suspend"
+  title: "本人要求"
 ---
 
 # ThinkPad KDE 桌面迁移与美化
@@ -43,4 +47,4 @@ PowerDevil 经 `refreshStatus` 重载后读回 `AC` 和 `lidAction=0`，尚未�
 
 延伸阅读　[ThinkPad KDE 外观与交互配置](/semantic/entities/infrastructure/thinkpad/desktop-appearance.md) · [ThinkPad KDE 凭据迁移与应用恢复](/semantic/entities/infrastructure/thinkpad/credentials-and-recovery.md) · [设备与访问](/semantic/entities/infrastructure/devices-and-access.md)
 
-[《ThinkPad KDE 桌面迁移与美化》的完整记录和引用](/archive/records/semantic/entities/infrastructure/thinkpad-kde-desktop.md)
+[《ThinkPad KDE 桌面迁移与美化》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/entities/infrastructure/thinkpad-kde-desktop.md)

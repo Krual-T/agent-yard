@@ -13,8 +13,24 @@ generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/11/22/experiments/cyanobacteria/classification/diagnostics/minority-labels-20261122.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/22/experiments/cyanobacteria/classification/diagnostics/minority-labels-20261122.md
   title: NIMA专家的少数类数据与重度标签复核（重写前全文）
+- resource: "conversation://codex/01a1fecb-8f63-7501-9642-68e7b676ba91"
+  title: "本人要求刨根问底、调研并实验，提出重度图不足；判断四张均为中度偏重，随后确认v1.1.3改标完成并授权分析"
+- resource: "https://arxiv.org/abs/1910.09217"
+  title: "NIMA专家的少数类数据与重度标签复核 · Decoupling Representation and Classifier for Long-Tailed Recognition，ICLR 2020"
+- resource: "https://openaccess.thecvf.com/content_CVPR_2019/html/Cui_Class-Balanced_Loss_Based_on_Effective_Number_of_Samples_CVPR_2019_paper.html"
+  title: "NIMA专家的少数类数据与重度标签复核 · Class-Balanced Loss Based on Effective Number of Samples，CVPR 2019"
+- resource: "https://proceedings.mlr.press/v202/francazi23a.html"
+  title: "NIMA专家的少数类数据与重度标签复核 · A Theoretical Analysis of the Learning Dynamics under Class Imbalance，ICML 2023"
+- resource: "https://aclanthology.org/2025.naacl-long.171/"
+  title: "NIMA专家的少数类数据与重度标签复核 · Upsample or Upweight? Balanced Training on Heavily Imbalanced Datasets，NAACL 2025"
+- resource: "https://datasets-benchmarks-proceedings.neurips.cc/paper/2021/hash/f2217062e9a397a1dca429e7d70bc6ca-Abstract-round1.html"
+  title: "NIMA专家的少数类数据与重度标签复核 · Pervasive Label Errors in Test Sets Destabilize Machine Learning Benchmarks，NeurIPS Datasets and Benchmarks 2021"
+- resource: "https://arxiv.org/abs/1709.05424"
+  title: "NIMA专家的少数类数据与重度标签复核 · NIMA Neural Image Assessment，IEEE TIP 2018"
+- resource: "https://www.lamda.nju.edu.cn/gaobb/projects/DLDL.html"
+  title: "Deep Label Distribution Learning With Label Ambiguity，IEEE TIP 2017，作者项目入口"
 ---
 
 # NIMA专家的少数类数据与重度标签复核
@@ -39,4 +55,4 @@ sources:
 
 延伸阅读　[蓝藻数据、标签与版本](/semantic/entities/projects/cyanobacteria/data/labels-and-versions.md)
 
-[《NIMA专家的少数类数据与重度标签复核》的完整记录与原始材料](/archive/records/episodic/2026/11/22/experiments/cyanobacteria/classification/diagnostics/minority-labels-20261122.md)
+[《NIMA专家的少数类数据与重度标签复核》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/11/22/experiments/cyanobacteria/classification/diagnostics/minority-labels-20261122.md)

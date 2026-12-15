@@ -6,13 +6,43 @@ tags:
 - lifekernel
 - reference
 - curation
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/episodic/2026/10/27/experiments/codex-tools/environment-and-history.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/27/experiments/codex-tools/environment-and-history.md
   title: 研究环境与宿主接入历史（重写前全文）
+- resource: "git://lifekernel/6ebf7279fe18c0cf689ccd5dd94a1489c9b20698/wiki/research/codex/2026-10-27-cross-conversation-tools/调研报告.md"
+  title: "研究环境与宿主接入历史 · original-record"
+- resource: "https://learn.chatgpt.com/docs/app-server"
+  title: "研究环境与宿主接入历史 · App Server"
+- resource: "https://learn.chatgpt.com/docs/agent-configuration/subagents"
+  title: "研究环境与宿主接入历史 · Subagents"
+- resource: "conversation://codex/01a1819d-e588-7e93-bb2c-bf4e3405e861"
+  title: "本次排查"
+- resource: "https://learn.chatgpt.com/docs/extend/mcp#plugin-provided-mcp-servers"
+  title: "插件提供的 MCP 服务说明"
+- resource: "https://developers.openai.com/plugins/build/plugins"
+  title: "OpenAI 插件打包文档"
+- resource: "https://github.com/Krual-T/codex-yard/commit/b041c8f4"
+  title: "研究环境与宿主接入历史 · `b041c8f4`"
+- resource: "https://github.com/openai/codex/pull/55270"
+  title: "按线程卸载延迟"
+- resource: "https://github.com/Krual-T/codex-yard/blob/user/tangshaokun/native-app-tools/docs/native-app-tools.md"
+  title: "研究环境与宿主接入历史 · `docs/native-app-tools.md`"
+- resource: "https://learn.chatgpt.com/docs/extend/mcp"
+  title: "研究环境与宿主接入历史 · OpenAI MCP"
+- resource: "https://learn.chatgpt.com/docs/config-file/config-basic#configuration-precedence"
+  title: "配置优先级"
+- resource: "https://modelcontextprotocol.io/specification/2025-11-25/basic/transports"
+  title: "MCP 传输生命周期"
+- resource: "https://github.com/Krual-T/codex-yard/pull/4"
+  title: "研究环境与宿主接入历史 · PR #4"
+- resource: "https://github.com/Krual-T/codex-yard/pull/5"
+  title: "研究环境与宿主接入历史 · PR #5"
+- resource: "https://github.com/openai/codex/blob/rust-v0.164.0/codex-rs/codex-mcp/src/catalog.rs"
+  title: "官方注册源码"
 ---
 
 # 研究环境与宿主接入历史
@@ -35,4 +65,4 @@ CLI 的 app-server 管理线程、轮次、执行与存储。内置插件 `codex
 
 延伸阅读　[Codex 跨对话与子智能体工具全景及调用契约](/semantic/concepts/codex/protocol/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md) · [设备与访问](/semantic/entities/infrastructure/devices-and-access.md)
 
-[《研究环境与宿主接入历史》的完整记录与原始材料](/archive/records/episodic/2026/10/27/experiments/codex-tools/environment-and-history.md)
+[《研究环境与宿主接入历史》的完整记录与原始材料](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/episodic/2026/10/27/experiments/codex-tools/environment-and-history.md)

@@ -11,13 +11,17 @@ tags:
 - agents
 - entrepreneurship
 - fde
-status: draft
+status: stable
 generated:
   by: agent:jarvis
   at: '2026-12-15T22:05:11+08:00'
 sources:
-- resource: /archive/records/semantic/concepts/ideas/industrial-agent-idea.md
+- resource: git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/ideas/industrial-agent-idea.md
   title: 工业 Agent 的探索想法（重写前全文）
+- resource: "conversation://codex/01a123a6-ed6f-7c51-98e9-779768ac2246"
+  title: "工业 Agent 的探索想法 · user-review-20261010"
+- resource: "conversation://lifekernel/2026-10-09-industrial-agent-venture"
+  title: "工业 Agent 的探索想法 · industrial-agent-interest-20261009"
 ---
 
 # 工业 Agent 的探索想法
@@ -32,4 +36,4 @@ sources:
 
 延伸阅读　[工业场景到底需要哪些 Agent：需求、替代方案与创业入口](/semantic/concepts/agents/industrial-use-cases.md)
 
-[《工业 Agent 的探索想法》的完整记录和引用](/archive/records/semantic/concepts/ideas/industrial-agent-idea.md)
+[《工业 Agent 的探索想法》的完整记录和引用](git://lifekernel/cd1788e16b393e162b7b82c74307a1cf1aad2d9a/memory/archive/records/semantic/concepts/ideas/industrial-agent-idea.md)
