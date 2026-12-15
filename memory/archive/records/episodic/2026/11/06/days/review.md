@@ -59,7 +59,7 @@ sources:
     resource: /semantic/entities/projects/datgs/knowledge-base-v2/wiki-generation-and-concurrency.md
     author: agent:jarvis
   - id: yard-future-direction
-    resource: /semantic/entities/projects/agent-task-workbench.md
+    resource: /archive/records/semantic/entities/projects/agent-task-workbench.md
     author: agent:jarvis
   - id: superagent-reference
     resource: https://github.com/deepseek-ai/dsh-superagent-prototype
@@ -112,7 +112,7 @@ sources:
 
 **Jarvis的判断：** 独立常驻执行提供了已约定工作的运行基础，持续可靠性可以通过实际到期执行、可读产出和通知回执观察。此前核验的遗漏由Jarvis改进，当前没有本人照看用时的可比数据。
 
-7日跨日交流中，本人暂时没有想到其他需要主动照看的事务，同时明确Yard后续参照DeepSeek Superagent发展，可效仿已开源DSH插件。该后续目标及公开参考核验已保存在[Yard项目页](/semantic/entities/projects/agent-task-workbench.md#后续方向参照superagent发展2026-11-07确认)。[官方原型](https://github.com/deepseek-ai/dsh-superagent-prototype)以工作项连接外部请求、独立执行上下文和原处交付，其[设计原则](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/main/docs/000-philosophy.md)强调节省人的注意力。Jarvis建议先研究持续任务推进和人工决策入口，再对照现有Yard选择复用方式。本轮只读公开说明及插件入口，具体技术方案、实施范围和运行底座尚待后续设计。
+7日跨日交流中，本人暂时没有想到其他需要主动照看的事务，同时明确Yard后续参照DeepSeek Superagent发展，可效仿已开源DSH插件。该后续目标及公开参考核验已保存在[Yard项目页](/archive/records/semantic/entities/projects/agent-task-workbench.md#后续方向参照superagent发展2026-11-07确认)。[官方原型](https://github.com/deepseek-ai/dsh-superagent-prototype)以工作项连接外部请求、独立执行上下文和原处交付，其[设计原则](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/main/docs/000-philosophy.md)强调节省人的注意力。Jarvis建议先研究持续任务推进和人工决策入口，再对照现有Yard选择复用方式。本轮只读公开说明及插件入口，具体技术方案、实施范围和运行底座尚待后续设计。
 
 ## 此前改进的后续证据
 

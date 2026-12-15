@@ -74,6 +74,6 @@ MAE（Model Adaptive Engine）先按采集日期隔离原图，再为每张图�
 
 [仓库记录《正式NIMA路由的效用公式、热身筛选、加权MSE与两阶段训练》](git://cyanobacteria_mae/652a8bbf622db13d26850f4407456fe8f06a34cd/src/cyanobacteria_mae/classification_mae.py) · [仓库记录《日期折外小试固定特征、65%抽样、重要性校正和残差训练》](git://cyanobacteria_mae/594110218912af57708e67691a3e0c2020a2cd49/scripts/fit_nima_date_pilot.py)
 
-延伸阅读　[蓝藻分类 v1.1.1：NIMA 三场景专家、pooled 与路由](/semantic/entities/projects/cyanobacteria/experiments/classification-v111-nima-experts.md) · [蓝藻五级分类v1.1：日期划分、专家与路由](/semantic/entities/projects/cyanobacteria/experiments/classification-severity-v11.md) · [前景IoU并列时使用背景IoU的最小对照](/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_TIES_20261007.md) · [NIMA水华路由：单次日期折外监督对照](/semantic/entities/projects/cyanobacteria/experiments/nima-oof-pilot-20261122.md)
+延伸阅读　[蓝藻分类 v1.1.1：NIMA 三场景专家、pooled 与路由](/semantic/entities/projects/cyanobacteria/experiments/classification-v111-nima-experts.md) · [蓝藻五级分类v1.1：日期划分、专家与路由](/semantic/entities/projects/cyanobacteria/experiments/classification-severity-v11.md) · [前景IoU并列时使用背景IoU的最小对照](/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_TIES_20261007.md) · [NIMA水华路由：单次日期折外监督对照](/semantic/entities/projects/cyanobacteria/experiments/nima-date-oof-a10024.md)
 
 [《蓝藻 MAE：样本构造、监督与课程演变》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/mae-method.md)

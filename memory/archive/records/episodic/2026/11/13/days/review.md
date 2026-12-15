@@ -48,7 +48,7 @@ sources:
     resource: /semantic/concepts/writing/%E5%85%AD%E7%B1%BB%E4%B8%93%E6%8A%A5%E5%86%99%E4%BD%9C%E4%B8%8E%E7%BB%B4%E5%BA%A6%E8%B7%AF%E7%94%B1.md
     author: agent:jarvis
   - id: yard-client-access
-    resource: /semantic/entities/projects/agent-task-workbench.md
+    resource: /archive/records/semantic/entities/projects/agent-task-workbench.md
     author: agent:jarvis
 ---
 
@@ -90,7 +90,7 @@ sources:
 
 ## Yard：客户端访问补上了具体使用步骤
 
-你要求SSH服务转发到访问Yard的电脑或Pad6，并用“端口转发管理”替换原菜单入口。助手实现了从已登记SSH设备选择来源和接收端，随后按你的指令更新正式服务。已有记录包含真实Pad6从自己的回环端口访问临时来源服务的验证；Yard私钥保留在主机，接收设备仍需SSH服务与登录授权，断线和Yard重启后手动启动。本日没有配置长期转发规则。[需求、使用边界与上线](/semantic/entities/projects/agent-task-workbench.md#客户端端口转发2026-11-13)
+你要求SSH服务转发到访问Yard的电脑或Pad6，并用“端口转发管理”替换原菜单入口。助手实现了从已登记SSH设备选择来源和接收端，随后按你的指令更新正式服务。已有记录包含真实Pad6从自己的回环端口访问临时来源服务的验证；Yard私钥保留在主机，接收设备仍需SSH服务与登录授权，断线和Yard重启后手动启动。本日没有配置长期转发规则。[需求、使用边界与上线](/archive/records/semantic/entities/projects/agent-task-workbench.md#客户端端口转发2026-11-13)
 
 这沿用了8日“脱离Codex App也能使用”的明确定位，并把远端服务怎样到达客户端补成了可操作入口。真实长期服务是否更容易访问、断线后的操作是否有负担，仍待日常使用反馈；本日材料尚无这部分本人体验。
 

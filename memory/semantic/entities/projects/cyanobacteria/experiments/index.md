@@ -13,7 +13,7 @@
 * [蓝藻与水葫芦 MAE 的早期基线](/semantic/entities/projects/cyanobacteria/experiments/early-baselines.md) - 2026 年 8 月的数据隔离、迁移失败、E0 选择及可部署路由限制
 * [MBAUNet 的 V1 RGB 迁移实验](/semantic/entities/projects/cyanobacteria/experiments/mbaunet-v1.md) - RGB迁移版在V1测试前景IoU为72.69%、低于E0的76.33%；469万参数、约快三倍，低分集中在低对比度漏检和浑浊水面误检
 * [蓝藻单次日期折外路由对照：A100 与 batch 24](/semantic/entities/projects/cyanobacteria/experiments/nima-date-oof-a10024.md) - 11月23日末轮和折内最佳均跑完，正式三专家上场景改选为79.50%和79.49%；已补固定专家的八日组内对照，未达五折启动条件
-* [NIMA水华路由：单次日期折外监督对照](/semantic/entities/projects/cyanobacteria/experiments/nima-oof-pilot-20261122.md) - 保留单次日期折外监督的冻结设计；11月23日A100末轮与折内最佳对照均完成，未达五折启动条件，结果见独立实验页
+* [NIMA水华路由：单次日期折外监督对照](/semantic/entities/projects/cyanobacteria/experiments/nima-date-oof-a10024.md) - 保留单次日期折外监督的冻结设计；11月23日A100末轮与折内最佳对照均完成，未达五折启动条件，结果见独立实验页
 * [NIMA水华路由：期望遗憾、采样和软融合的配对实验](/semantic/entities/projects/cyanobacteria/experiments/nima-router-probes.md) - 18组冻结头单变量与组合对照；单换期望遗憾基本打平，偏向高分差图的抽样改善重度召回，软融合未优于Top-1，冻结顶层特征可识别94.68%的合成场景
 * [NIMA水华路由：按退化场景直连专家](/semantic/entities/projects/cyanobacteria/experiments/nima-scene-direct.md) - 6390张开发验证图上，冻结场景探针接同名专家达到79.49% Macro-F1和93.83%重度召回；反光专家在本场景的训练与验证相对表现翻转，186张漏选中125张来自其他场景
 * [v1.1.2标签下冻结特征路由的相对代价对照](/semantic/entities/projects/cyanobacteria/experiments/router-relative-cost-v112.md) - 三组配对种子均改善：F1由70.33%到70.91%，Macro-MAE由0.20743到0.20566；六次40轮CPU训练合计4分19秒

@@ -26,6 +26,6 @@ sources:
 
 推理压缩是另一次值得记住的尝试。少坤起初要求摘要保留决策原因和排除其他方案的理由，也提醒我算上多轮复用的收益，随后推动了长链实测。压缩组累计主模型输入减少约 13%，计入摘要后估算费用反而增加约 16.5%。27日回看结果，他说：“是的 还是实践一下才知道其实没啥用”。21日的复盘暂时停在这里。
 
-延伸阅读　[Agent Yard](/semantic/entities/projects/agent-task-workbench.md) · [DeepSeek 推理压缩回传：DARPA 凭据实测与成本分析](/episodic/2026/10/21/investigations/darpa/2026-10-21-reasoning-compression/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md)
+延伸阅读　[Agent Yard](/semantic/entities/projects/agent-yard.md) · [DeepSeek 推理压缩回传：DARPA 凭据实测与成本分析](/episodic/2026/10/21/investigations/darpa/2026-10-21-reasoning-compression/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md)
 
 [《2026-10-21 本人复盘补充》的完整记录与原始材料](/archive/records/episodic/2026/10/21/days/reflection.md)

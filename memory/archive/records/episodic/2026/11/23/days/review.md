@@ -27,7 +27,7 @@ sources:
     resource: /semantic/entities/projects/cyanobacteria/experiments/nima-date-oof-a10024.md
     author: agent:jarvis
   - id: date-oof-protocol
-    resource: /semantic/entities/projects/cyanobacteria/experiments/nima-oof-pilot-20261122.md
+    resource: /archive/records/semantic/entities/projects/cyanobacteria/experiments/nima-oof-pilot-20261122.md
     author: agent:jarvis
   - id: within-pool-comparison
     resource: /episodic/2026/11/23/experiments/cyanobacteria/classification/routing/nima-within-pool-fairness.md
@@ -124,6 +124,6 @@ sources:
 - Yard对齐Items全文、文档网络改动前诊断与实施验收，以及判断记录中的本日文档网络、导航原型和教师选模三项。
 - 公司周报当日确认写入及核对记录，用于区分当日交付动作与历史研发经历。
 
-**本日整理：** [折外设计页](/semantic/entities/projects/cyanobacteria/experiments/nima-oof-pilot-20261122.md)从“当前运行”更新为已完成对照，统一指向结果页及公平性审计，保留原冻结配方；[文档图谱调研](/semantic/entities/projects/codex-yard/document-network-20261123/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md)将旧实现和选型建议明确归入实施前，连接已完成的验收，保留历史采样条件。当天蓝藻资料已有主题分组，本轮沿用现有结构；长篇实验快照与讨论历史按用途选读，未据篇幅单独拆页。
+**本日整理：** [折外设计页](/archive/records/semantic/entities/projects/cyanobacteria/experiments/nima-oof-pilot-20261122.md)从“当前运行”更新为已完成对照，统一指向结果页及公平性审计，保留原冻结配方；[文档图谱调研](/semantic/entities/projects/codex-yard/document-network-20261123/%E8%B0%83%E7%A0%94%E6%8A%A5%E5%91%8A.md)将旧实现和选型建议明确归入实施前，连接已完成的验收，保留历史采样条件。当天蓝藻资料已有主题分组，本轮沿用现有结构；长篇实验快照与讨论历史按用途选读，未据篇幅单独拆页。
 
 本轮未回查原始Codex线程、飞书工作活动或PR，未实时探测训练机、标注服务、8765或实体平板。实验和发布状态均按当日已有记录解释。独立评审结论、导师反馈、正式长程训练改善、标注总用时和本人实际体验是具体缺口；本页不声明全来源采集完成。S3保存文档指针、待聊状态和幂等通知回执，后续在本页继续。

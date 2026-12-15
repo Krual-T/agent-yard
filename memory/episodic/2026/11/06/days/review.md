@@ -30,7 +30,7 @@ sources:
   title: "周期复盘体验与分析反馈"
 - resource: "/semantic/entities/projects/datgs/knowledge-base-v2/wiki-generation-and-concurrency.md"
   title: "DATGS Wiki 的生成链路、并发与冲突"
-- resource: "/semantic/entities/projects/agent-task-workbench.md"
+- resource: "/semantic/entities/projects/agent-yard.md"
   title: "Agent Yard"
 - resource: "/semantic/methods/independent-judgment.md"
   title: "提问前判断记录"

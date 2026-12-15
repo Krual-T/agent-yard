@@ -42,7 +42,7 @@ sources:
   title: "AR 空间工作台构想"
 - resource: "/semantic/concepts/ideas/research-and-ai-development-ideas.md"
   title: "科研与 AI 开发灵感"
-- resource: "/semantic/entities/projects/agent-task-workbench.md"
+- resource: "/semantic/entities/projects/agent-yard.md"
   title: "Agent Yard"
 - resource: "/semantic/entities/life/daily-moments.md"
   title: "日常生活片段"

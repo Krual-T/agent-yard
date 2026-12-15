@@ -44,6 +44,6 @@ sources:
 
 [requires_openai_auth为false时使用provider专用Bearer凭证；缺少专用凭证时不附带认证头](https://github.com/openai/codex/blob/main/codex-rs/model-provider/src/auth.rs) · [对话《要求把星曜模型服务的requires_openai_auth全部改为false》](conversation://codex/01a1fcab-5142-74d1-a6ef-840f336ae922)
 
-延伸阅读　[Yard 原生对齐修复 Items](/semantic/entities/projects/codex-yard/ui-parity-items.md) · [ThinkPad Yard 与 SSH 间歇连接失败](/semantic/entities/infrastructure/thinkpad/yard-ssh-connectivity.md) · [Yard 对话与文件的 Markdown 渲染回归](/semantic/entities/projects/codex-yard/markdown-rendering.md) · [Agent Yard](/semantic/entities/projects/agent-task-workbench.md)
+延伸阅读　[Yard 原生对齐修复 Items](/semantic/entities/projects/codex-yard/ui-parity-items.md) · [ThinkPad Yard 与 SSH 间歇连接失败](/semantic/entities/infrastructure/thinkpad/yard-ssh-connectivity.md) · [Yard 对话与文件的 Markdown 渲染回归](/semantic/entities/projects/codex-yard/markdown-rendering.md) · [Agent Yard](/semantic/entities/projects/agent-yard.md)
 
 [《星曜 Yard 部署与兼容性排查》的完整记录和引用](/archive/records/semantic/entities/infrastructure/dcf-xingyao-yard.md)

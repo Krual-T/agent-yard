@@ -18,7 +18,7 @@ sources:
 
 本页保存带日期的历史记录；其中“当前”“下一步”和运行信息均按原记录日期理解。最新进展从主题入口读取。
 
-相关入口：[Codex Yard（原 AgentWorkbench）](/semantic/entities/projects/agent-task-workbench.md)。
+相关入口：[Codex Yard（原 AgentWorkbench）](/archive/records/semantic/entities/projects/agent-task-workbench.md)。
 
 ## React + TypeScript 并行迁移（2026-10-28至30日，已停止）
 

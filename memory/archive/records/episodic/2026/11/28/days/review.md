@@ -42,7 +42,7 @@ sources:
     resource: /semantic/concepts/ml/pytorch-engineering.md
     author: agent:jarvis
   - id: yard-current-requirement
-    resource: /semantic/entities/projects/agent-task-workbench.md
+    resource: /archive/records/semantic/entities/projects/agent-task-workbench.md
     author: agent:jarvis
   - id: unfinished-paper-reading
     resource: /semantic/entities/sources/papers/hinton-2015-distilling.md
@@ -94,7 +94,7 @@ sources:
 
 ## Yard：独立运行的要求推进到界面实现与验收范围
 
-回忆此前已明确的目标，Yard要在没有Codex App时使用已支持的能力。今天你进一步要求：界面也不依赖vendor/codex-app/或换路径保存的同一套旧界面，并与原版样式1:1对齐。助手已把代码高亮、Mermaid和KaTeX切到独立依赖，继续对齐流程图布局、对话内画布和浮动菜单。[当前要求、实现与未完成范围](/semantic/entities/projects/agent-task-workbench.md)
+回忆此前已明确的目标，Yard要在没有Codex App时使用已支持的能力。今天你进一步要求：界面也不依赖vendor/codex-app/或换路径保存的同一套旧界面，并与原版样式1:1对齐。助手已把代码高亮、Mermaid和KaTeX切到独立依赖，继续对齐流程图布局、对话内画布和浮动菜单。[当前要求、实现与未完成范围](/archive/records/semantic/entities/projects/agent-task-workbench.md)
 
 记录中的0像素差异对应两节点流程图，测量条件为统一画布位置与底色后的1440px浅色、390px深色。继续放回真实对话后，390px深色默认图块仍有526／81,458像素不同，1440px浅色消息列宽为Yard736px、原版691px。整套界面尚未完成1:1验收，也未部署。**Jarvis的判断：今天把界面依赖和视觉效果两项要求都落实到了可核对的对象；整体完成度要继续按真实对话与整页表现推进。** 局部图形结果可作为进展保留，日常使用体验与总体相似度仍需后续验收。
 

@@ -48,7 +48,7 @@ sources:
     resource: /semantic/entities/projects/codex-yard/interaction-fixes-2026-11.md
     author: agent:jarvis
   - id: yard-notifications
-    resource: /semantic/entities/projects/agent-task-workbench.md
+    resource: /archive/records/semantic/entities/projects/agent-task-workbench.md
     author: agent:jarvis
   - id: wsl-repair
     resource: /semantic/entities/infrastructure/wsl-network-and-performance.md
@@ -97,7 +97,7 @@ sources:
 
 ## Yard：通知接上了，继续使用又暴露出新的等待和预览问题
 
-你要求电脑与Pad统一使用浏览器通知，确认通知“可以了”后，又建议复用Settings已有的Notifications。助手已按后续授权把设备启停、提醒类别和测试入口整合到“设置→常规→通知”并上线，已有订阅继续保留。这个过程同时补齐提醒能力和既有设置入口，与你此前希望减少多Agent切换、迅速知道进度的用途相连。[通知反馈、整合与上线](/semantic/entities/projects/agent-task-workbench.md#浏览器任务通知2026-11-16)
+你要求电脑与Pad统一使用浏览器通知，确认通知“可以了”后，又建议复用Settings已有的Notifications。助手已按后续授权把设备启停、提醒类别和测试入口整合到“设置→常规→通知”并上线，已有订阅继续保留。这个过程同时补齐提醒能力和既有设置入口，与你此前希望减少多Agent切换、迅速知道进度的用途相连。[通知反馈、整合与上线](/archive/records/semantic/entities/projects/agent-task-workbench.md#浏览器任务通知2026-11-16)
 
 实际材料继续暴露出预览边界：Markdown的本机图片原被转换成桌面App专用地址，修复上线后从正式HTTPS原会话打开文档，27张PNG全部显示。聚类浏览页约22MB，原本机链接在另一台设备上指向该设备自身的回环地址，直接文件预览又超过原5MB限制；这两条路径已修复并部署，最后一轮HTML界面复验因Chrome关闭仍待继续。正式版本的HTTP字节检查与完整界面使用结果分别保留当前证据。[图片修复](/semantic/entities/projects/codex-yard/interaction-fixes-2026-11.md#markdown-引用图片2026-11-16)、[HTML部署与复验缺口](/semantic/entities/projects/codex-yard/interaction-fixes-2026-11.md#html-完整可视化与大文件预览2026-11-16)
 

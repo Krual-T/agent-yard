@@ -37,6 +37,6 @@ sources:
 
 [仓库记录《日程、设置、插件和技能迁入React工作区，保留聊天与终端并使用应用内导航》](git://lifekernel/369c3a46/projects/codex-yard/src/workspace/entry.tsx) · [仓库记录《普通附件上限64 MiB，原始字节暂存和SSH二进制复制避开Base64消息限制》](git://lifekernel/38a85eeb/projects/codex-yard/src/native/files.ts)
 
-延伸阅读　[Agent Yard](/semantic/entities/projects/agent-task-workbench.md) · [Yard 状态归属与后端复用](/semantic/entities/projects/codex-yard/thread-state-ownership.md) · [Yard 左侧边栏开合与过渡动画](/semantic/entities/projects/codex-yard/sidebar-toggle-performance.md) · [Codex 对话标题插件：标题格式、侧栏主题与运行维护](/semantic/entities/projects/codex-task-title-organizer.md)
+延伸阅读　[Agent Yard](/semantic/entities/projects/agent-yard.md) · [Yard 状态归属与后端复用](/semantic/entities/projects/codex-yard/thread-state-ownership.md) · [Yard 左侧边栏开合与过渡动画](/semantic/entities/projects/codex-yard/sidebar-toggle-performance.md) · [Codex 对话标题插件：标题格式、侧栏主题与运行维护](/semantic/entities/projects/codex-task-title-organizer.md)
 
 [《Codex Yard 11月交互与宿主修复》的完整记录和引用](/archive/records/semantic/entities/projects/codex-yard/interaction-fixes-2026-11.md)

@@ -20,7 +20,7 @@ sources:
   title: "2026-11-11 复盘准备：让确认有具体对象，让实验保留比较条件"
 - resource: "/archive/records/semantic/entities/projects/lifekernel/jarvis-assistant.md"
   title: "LifeKernel Jarvis 个人助手演进"
-- resource: "/semantic/entities/projects/cyanobacteria/experiments/nima-oof-pilot-20261122.md"
+- resource: "/semantic/entities/projects/cyanobacteria/experiments/nima-date-oof-a10024.md"
   title: "NIMA水华路由：单次日期折外监督对照"
 - resource: "/semantic/entities/projects/cyanobacteria/mae-method.md"
   title: "蓝藻 MAE：样本构造、监督与课程演变"

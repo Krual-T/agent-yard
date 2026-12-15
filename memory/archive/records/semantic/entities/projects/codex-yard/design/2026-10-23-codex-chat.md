@@ -21,7 +21,7 @@ generated:
 
 # Codex 基本对话体验拆解与 AGENTS 实施顺序
 
-2026-10-23。产品目标与用户确认的顺序见 [AGENTS Web 工作台](/semantic/entities/projects/agent-task-workbench.md)：新工作台管理自己创建的 Codex 会话，性能优先，使用已有浏览器；**先复刻基本对话体验，再设计任务 dashboard**。
+2026-10-23。产品目标与用户确认的顺序见 [AGENTS Web 工作台](/archive/records/semantic/entities/projects/agent-task-workbench.md)：新工作台管理自己创建的 Codex 会话，性能优先，使用已有浏览器；**先复刻基本对话体验，再设计任务 dashboard**。
 
 本轮已完成本机安装包的核心静态拆解及 CLI 协议核对，确定发送、流式回复、工具活动、停止、补充输入、回答问题和历史恢复的先行范围。同日已实现真实客户端；接入现状与实际验收统一见[产品记录](/semantic/entities/projects/codex-yard/deployment-history-2026-10.md#当前成果官方界面与-typescript-宿主)，源码见[工作台 README](git://lifekernel/0e8ed4599044f4035d4ade2a9d0f90ae366d988c/projects/agents-workbench/README.md)。本文保留拆解证据与实施依据。
 

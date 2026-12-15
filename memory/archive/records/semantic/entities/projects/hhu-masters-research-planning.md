@@ -256,7 +256,7 @@ sources:
 
 **2026-10-18 对探索起步的倾向：** 在本周复盘讨论毕业与实习安排时，本人倾向先用一个 Codex 对话探索第二创新点应从哪里开始、怎样搜集相关信息，然后再考虑后续事情。当前形成的是起步方式，尚未确定具体方向、后续实验、时间分配或完成日期，也没有在本次复盘中要求创建新对话或立即开展科研任务。[本人计划](conversation://codex/01a14d21-e76f-7303-b40c-58462a8718ab)
 
-本人基于已有蓝藻工作积累继续推进 CV 毕业研究。当前第一点已有上述导师反馈，完整论文题目及第二点尚未冻结。10 月 10—11 日已明确毕业优先于法雨实习，实际投入与作息调整不能仅凭计划判定完成。[方向与优先级变化](/semantic/entities/projects/hhu/thesis-direction-history.md)
+本人基于已有蓝藻工作积累继续推进 CV 毕业研究。当前第一点已有上述导师反馈，完整论文题目及第二点尚未冻结。10 月 10—11 日已明确毕业优先于法雨实习，实际投入与作息调整不能仅凭计划判定完成。[方向与优先级变化](/archive/records/semantic/entities/projects/hhu/thesis-direction-history.md)
 
 ## 培养约束与待确认日期
 
@@ -270,7 +270,7 @@ sources:
 
 ## 两条行动线
 
-- **毕业论文：** 按上方当前研究主线与写作范围确定总题目、组织报告。导师此前认可MAE作为第一点、要求两点各有独立问题与贡献的约束继续保留。本人历次MAE、MoE和Agent候选说明见[方向历史](/semantic/entities/projects/hhu/thesis-direction-history.md)。
+- **毕业论文：** 按上方当前研究主线与写作范围确定总题目、组织报告。导师此前认可MAE作为第一点、要求两点各有独立问题与贡献的约束继续保留。本人历次MAE、MoE和Agent候选说明见[方向历史](/archive/records/semantic/entities/projects/hhu/thesis-direction-history.md)。
 - **蓝藻项目：** 按已确认职责继续交付，最新结果、实验范围和报告要求由[项目页](/semantic/entities/projects/cyanobacteria-water-bloom-vision.md)维护；导师汇报及原计划见[交付与汇报](/semantic/entities/projects/cyanobacteria/delivery-and-report.md)。项目交付与论文选题相关，但不预设同题。
 
 ## 按需回看
@@ -279,7 +279,7 @@ sources:
 
 | 主题 | 记忆入口 |
 | --- | --- |
-| 本人方向变化、压力与作息选择 | [选题与优先级历史](/semantic/entities/projects/hhu/thesis-direction-history.md) |
+| 本人方向变化、压力与作息选择 | [选题与优先级历史](/archive/records/semantic/entities/projects/hhu/thesis-direction-history.md) |
 | 导师汇报、项目计划和职责 | [交付与汇报](/semantic/entities/projects/cyanobacteria/delivery-and-report.md) |
 | 水华严重程度与领域标注边界 | [严重程度研究问题](/semantic/entities/projects/cyanobacteria/severity-research.md) |
 | 早期数据、RecepNet、E0 与 MAE 审查 | [基础实验](/semantic/entities/projects/cyanobacteria/experiments/early-baselines.md) |

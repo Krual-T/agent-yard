@@ -51,6 +51,8 @@ sources:
 
 # 蓝藻分类研究
 
+整图分类给一张图判一个等级，分割要给图里的像素判级。即使数据版本号相近，两项任务也各有标签字典和训练、验证划分。复算之前先找回[这次实验使用的冻结标签和选模规则](/archive/records/semantic/entities/projects/cyanobacteria/classification.md)。
+
 ## 原图分类怎样比较
 
 研究目标是整图可见水华严重程度0—4级。旧项目按颗粒、条带、片状等形态分类，成绩另列。五级原图实验分别按Macro-MAE最低和Macro-F1最高选权重，两项最佳值可能来自不同轮次。
@@ -61,7 +63,7 @@ sources:
 | v1.1.1八项损失，seed42 | CORN 0.157393 | NIMA 82.6054% |
 | v1.1.2 NIMA | 0.102491，第13轮 | 88.6787%，第19轮 |
 
-两版沿用相同原图来源，但v1.1.2修订了67张验证标签。要区分模型变化与评分标签变化，需要同时看各版训练曲线和旧权重按新标签重算的结果。v1.1.3冻结版用于专家诊断和固定预测重评分。在线人工修订接续为v1.1.4时，预测仍来自v1.1.2训练的NIMA第19轮EMA。
+v1.1.1 的 CORAL 解码诊断和八项损失比较都用了这 710 张图。两版沿用相同原图来源，但v1.1.2修订了67张验证标签。要区分模型变化与评分标签变化，需要同时看各版训练曲线和旧权重按新标签重算的结果。v1.1.3冻结版用于专家诊断和固定预测重评分。在线人工修订接续为v1.1.4时，预测仍来自v1.1.2训练的NIMA第19轮EMA。
 
 ## 让路由改选专家有多少收益
 
@@ -72,3 +74,5 @@ sources:
 延伸阅读　[蓝藻分类 v1.1.1：NIMA 三场景专家、pooled 与路由](/semantic/entities/projects/cyanobacteria/experiments/classification-v111-nima-experts.md) · [蓝藻分类 v1.1.2：NIMA 原图重训](/semantic/entities/projects/cyanobacteria/experiments/classification-v112-nima.md) · [NIMA 新旧路由公平性：固定同一组专家比较谁选得好](/episodic/2026/11/23/experiments/cyanobacteria/classification/routing/nima-within-pool-fairness.md) · [蓝藻分类 v1.1.1：八项有序损失与 CORAL 诊断](/semantic/entities/projects/cyanobacteria/experiments/classification-v111-losses.md)
 
 [《蓝藻分类研究》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/classification/overview.md)
+
+[怎样判断下一轮该改专家还是改路由](/semantic/methods/expert-routing-evaluation.md)

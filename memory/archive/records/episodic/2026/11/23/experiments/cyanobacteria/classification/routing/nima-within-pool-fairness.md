@@ -9,7 +9,7 @@ generated:
 sources:
   - resource: /semantic/entities/projects/cyanobacteria/experiments/nima-date-oof-a10024.md
     title: 末轮、折内最佳两条正式单次日期折外对照与验收口径
-  - resource: /semantic/entities/projects/cyanobacteria/experiments/nima-oof-pilot-20261122.md
+  - resource: /archive/records/semantic/entities/projects/cyanobacteria/experiments/nima-oof-pilot-20261122.md
     title: 训练日期置换、独立校准日、内层选阈值和外层开发验收协议
   - resource: /semantic/entities/projects/cyanobacteria/experiments/nima-scene-direct.md
     title: 原有线性场景探针与正式专家基线

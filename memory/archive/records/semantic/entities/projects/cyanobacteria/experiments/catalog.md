@@ -44,7 +44,7 @@ sources:
 | [相对代价监督配对对照](/semantic/entities/projects/cyanobacteria/experiments/router-relative-cost-v112.md) | 冻结v1.1专家，路由用v1.1.2 → v1.1.2；6,390开发变体 | 冻结特征小头、同配方三种子；F1均值70.3318%→70.9141%，训练与评分条件独立于NIMA专家组 |
 | [NIMA场景直连](/semantic/entities/projects/cyanobacteria/experiments/nima-scene-direct.md) | v1.1.1；场景标签训练探针 → v1.1.1水华标签评分 | 固定正式专家，场景探针直连F1 79.49%，作为后续参照 |
 | [NIMA遗憾、采样与软融合](/semantic/entities/projects/cyanobacteria/experiments/nima-router-probes.md) | 固定NIMA预测与特征；详页逐组配对 | 记录低成本配对试验与其适用范围，保留有效与失败的候选 |
-| [首轮单次日期折外准备](/semantic/entities/projects/cyanobacteria/experiments/nima-oof-pilot-20261122.md) | v1.1.1，训练内部另分教师与目标日期 | 原R740／迁移试跑被A100 batch24版本替代，保留设计和接续证据 |
+| [首轮单次日期折外准备](/archive/records/semantic/entities/projects/cyanobacteria/experiments/nima-oof-pilot-20261122.md) | v1.1.1，训练内部另分教师与目标日期 | 原R740／迁移试跑被A100 batch24版本替代，保留设计和接续证据 |
 | [A100 batch24日期折外正式实验](/semantic/entities/projects/cyanobacteria/experiments/nima-date-oof-a10024.md) | v1.1.1；正式同组三专家、25开发日／6,390变体 | 教师取末轮／折内最佳分别比较；G3 F1 79.50%／79.49%，直连79.49%，未达五折启动条件 |
 | [固定专家与八日公平性审计](/episodic/2026/11/23/experiments/cyanobacteria/classification/routing/nima-within-pool-fairness.md) | 同组专家、同训练日、同开发图；主实验与事后补充分开 | 在样本内／严格折外专家各组比较直连、打分及改选，未见稳定改进 |
 | [11月25日排除五图及固定预测重评分](/episodic/2026/11/25/experiments/cyanobacteria-classification-ignore-five.md) | 固定v1.1.2第19轮NIMA、既有专家和G3 → 当天v1.1.3标签 | 五图均不在710张验证原图中，排除对验证指标影响为0；原图F1 92.2613%，同场景同专家的直连／G3为82.9320%／82.9422%，两种输入范围分开比较 |

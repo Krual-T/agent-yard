@@ -50,6 +50,6 @@ sources:
 
 少坤要求Yard脱离Codex App运行，界面也要独立实现，不能把`vendor/codex-app/`换个位置继续用，同时样式要与原版1:1对齐。代码高亮、Mermaid和KaTeX已切到独立依赖。两节点流程图统一位置和底色后可达零像素差，放回390px深色对话仍差526/81,458像素。1440px浅色消息列宽为736px，原版691px。整页验收和部署都未完成。
 
-延伸阅读　[v1.6 Fold 0 双头旧配方复跑：分开核对代码修复与标注更新](/episodic/2026/11/28/experiments/cyanobacteria-v16-dual-historical-matched.md) · [六类 MAE：三个场景专家与混合基线的半监督训练](/episodic/2026/11/28/experiments/cyanobacteria-v16-mae-scene-ssl.md) · [Agent Yard](/semantic/entities/projects/agent-task-workbench.md) · [六类 MAE 路由：逐图真值矩阵与分场景验证](/episodic/2026/11/28/experiments/cyanobacteria-v16-mae-router.md)
+延伸阅读　[v1.6 Fold 0 双头旧配方复跑：分开核对代码修复与标注更新](/episodic/2026/11/28/experiments/cyanobacteria-v16-dual-historical-matched.md) · [六类 MAE：三个场景专家与混合基线的半监督训练](/episodic/2026/11/28/experiments/cyanobacteria-v16-mae-scene-ssl.md) · [Agent Yard](/semantic/entities/projects/agent-yard.md) · [六类 MAE 路由：逐图真值矩阵与分场景验证](/episodic/2026/11/28/experiments/cyanobacteria-v16-mae-router.md)
 
 [《2026-11-28 复盘准备：专家收益、路由错选与界面独立》的完整记录与原始材料](/archive/records/episodic/2026/11/28/days/review.md)

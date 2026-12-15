@@ -36,7 +36,7 @@ sources:
     resource: /semantic/concepts/ideas/ar-spatial-workspace.md
     author: agent:jarvis
   - id: yard-position-and-delivery
-    resource: /semantic/entities/projects/agent-task-workbench.md
+    resource: /archive/records/semantic/entities/projects/agent-task-workbench.md
     author: agent:jarvis
   - id: knowledge-base-status
     resource: /semantic/entities/projects/datgs/knowledge-base-v2.md
@@ -98,7 +98,7 @@ AR讨论给目标约束留下了具体案例。本人想把页面和三维物体
 
 ## 工具、工作交付与生活，分别保留实际状态
 
-**Yard的独立运行成为明确的产品要求，并有了新的交付。** 本人要求即使没有Codex App也能使用已支持的能力，将定位写入README和AGENTS，随后授权更新和配置。8日已记录正式服务更新、插件启用及本机X11截图、点击和中文输入验证。由助手执行的这些结果扩大了可用能力；本人真实任务中的使用效果、照看负担及长期可靠性继续待反馈。[本人定位与8日交付](/semantic/entities/projects/agent-task-workbench.md#最近确认的状态2026-11-08)
+**Yard的独立运行成为明确的产品要求，并有了新的交付。** 本人要求即使没有Codex App也能使用已支持的能力，将定位写入README和AGENTS，随后授权更新和配置。8日已记录正式服务更新、插件启用及本机X11截图、点击和中文输入验证。由助手执行的这些结果扩大了可用能力；本人真实任务中的使用效果、照看负担及长期可靠性继续待反馈。[本人定位与8日交付](/archive/records/semantic/entities/projects/agent-task-workbench.md#最近确认的状态2026-11-08)
 
 这延续了7日复盘关心的实际运行条件：当一项能力需要桌面、插件或调度服务时，无App场景的依赖也要进入交付范围。今天有了对应场景的执行记录；此前的定时任务需要继续按到期运行、可读草稿和通知回执观察，单次桌面操作的验证按其自身范围解释。
 

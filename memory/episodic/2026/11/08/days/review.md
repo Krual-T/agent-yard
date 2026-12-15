@@ -24,7 +24,7 @@ sources:
   title: "科研与 AI 开发灵感"
 - resource: "/semantic/concepts/ideas/ar-spatial-workspace.md"
   title: "AR 空间工作台构想"
-- resource: "/semantic/entities/projects/agent-task-workbench.md"
+- resource: "/semantic/entities/projects/agent-yard.md"
   title: "Agent Yard"
 - resource: "/episodic/2026/11/02/fayu-weekly.md"
   title: "Fayu 周报：2026-11-02 当周"

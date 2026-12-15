@@ -84,7 +84,7 @@ ReID也出现了对比较条件的追问。本人要求按官方CLIP-ReID设置�
 
 ReID在本周有了明确的关系背景：10日本人说明这是dcf的项目，希望帮她快速启动，并表示会持续跟进全过程。Jarvis据此将本人的这段投入理解为，把已有科研工程和AI协作经验用于支持她的研究起步及后续推进。环境、基线和实验由助手执行，本人提出路线、推动核查并确定参与方式；双方具体分工与这段共同经历的实际感受仍未说明。[本人补充](/semantic/entities/projects/person-reid.md#项目归属与协助目标)
 
-这周也保留了探索和生活方面的不同目标：8日本人明确AR希望从零DIY，并记录从最终目标施加约束、在AI产出后提供体验方法的灵感。Yard则明确独立运行的定位，并在13日补上面向电脑与Pad6的端口转发入口。这些分别有学习、产品和使用上的意义，当前材料没有各项投入与个人精力的可比记录。[DIY目标](/semantic/concepts/ideas/ar-spatial-workspace.md)、[本人三点灵感](/semantic/concepts/ideas/research-and-ai-development-ideas.md)、[Yard本周进展](/semantic/entities/projects/agent-task-workbench.md)
+这周也保留了探索和生活方面的不同目标：8日本人明确AR希望从零DIY，并记录从最终目标施加约束、在AI产出后提供体验方法的灵感。Yard则明确独立运行的定位，并在13日补上面向电脑与Pad6的端口转发入口。这些分别有学习、产品和使用上的意义，当前材料没有各项投入与个人精力的可比记录。[DIY目标](/semantic/concepts/ideas/ar-spatial-workspace.md)、[本人三点灵感](/semantic/concepts/ideas/research-and-ai-development-ideas.md)、[Yard本周进展](/archive/records/semantic/entities/projects/agent-task-workbench.md)
 
 8日补充的每天一起放松、最近追《魅影神捕》及“还可以”的观感，原语境仍是回看W45；7日成就感与疲惫“都有”也属于上一周期的回述。本周新的作息、放松效果和整体感受暂无直接陈述，后续交流按本人实际经历补充。[日常片段](/semantic/entities/life/daily-moments.md#2026-11-07-回看本周放松)
 

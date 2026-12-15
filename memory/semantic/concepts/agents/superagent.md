@@ -39,6 +39,6 @@ Engine 先提交状态，再由 Effects 执行动作，Outbox 保存投递回执
 
 [Exploring Super-agent Design — 官方英文设计长文，2026-11-01发布](https://x.com/DeepSeekHarness/status/2116857257245987236) · [对话《本会话工具记录含原始Engine与MemoryRepositories的隔离回放脚本及六项检查结果》](conversation://codex/01a1ea87-5f33-7480-aa60-52925fafe77b)
 
-延伸阅读　[Yard 的 DS Super-agent 适配架构](/semantic/entities/projects/codex-yard/superagent-architecture.md) · [Agent Yard](/semantic/entities/projects/agent-task-workbench.md)
+延伸阅读　[Yard 的 DS Super-agent 适配架构](/semantic/entities/projects/codex-yard/superagent-architecture.md) · [Agent Yard](/semantic/entities/projects/agent-yard.md)
 
 [《DeepSeek Super-agent 设计与开源实现：Yard 的下一步》的完整记录和引用](/archive/records/semantic/concepts/agents/superagent.md)

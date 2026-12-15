@@ -58,6 +58,6 @@ sources:
 
 按少坤要求，我将菜单换成“端口转发管理”并更新正式服务。真实 Pad6 已通过自己的回环端口访问临时来源服务。私钥留在 Yard 主机，接收端需要 SSH 服务和登录授权，断线或 Yard 重启后需手动恢复。当日没有配置长期转发规则。
 
-延伸阅读　[MBAUNet 的 V1 RGB 迁移实验](/semantic/entities/projects/cyanobacteria/experiments/mbaunet-v1.md) · [Agent Yard](/semantic/entities/projects/agent-task-workbench.md) · [蓝藻分类 E0 失败场景与过拟合分析](/episodic/2026/11/12/experiments/cyanobacteria/classification/diagnostics/e0-failures.md) · [蓝藻标注工作台](/semantic/entities/projects/cyanobacteria/annotation/workspace.md)
+延伸阅读　[MBAUNet 的 V1 RGB 迁移实验](/semantic/entities/projects/cyanobacteria/experiments/mbaunet-v1.md) · [Agent Yard](/semantic/entities/projects/agent-yard.md) · [蓝藻分类 E0 失败场景与过拟合分析](/episodic/2026/11/12/experiments/cyanobacteria/classification/diagnostics/e0-failures.md) · [蓝藻标注工作台](/semantic/entities/projects/cyanobacteria/annotation/workspace.md)
 
 [《2026-11-13 复盘准备：重新核对分类标注与专报体裁》的完整记录与原始材料](/archive/records/episodic/2026/11/13/days/review.md)

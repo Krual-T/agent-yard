@@ -32,7 +32,7 @@ sources:
   title: "河海硕士学业与蓝藻项目规划"
 - resource: "/semantic/entities/projects/datgs/knowledge-base-v2/wiki-generation-and-concurrency.md"
   title: "DATGS Wiki 的生成链路、并发与冲突"
-- resource: "/semantic/entities/projects/agent-task-workbench.md"
+- resource: "/semantic/entities/projects/agent-yard.md"
   title: "Agent Yard"
 - resource: "/semantic/entities/projects/codex-yard/sidebar-startup-performance.md"
   title: "Yard 左侧对话列表启动耗时"

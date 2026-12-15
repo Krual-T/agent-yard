@@ -14,7 +14,7 @@ sources:
   - id: work-learning
     resource: /semantic/entities/projects/darpa/learning-and-reflection.md
   - id: rest-and-priorities
-    resource: /semantic/entities/projects/hhu/thesis-direction-history.md
+    resource: /archive/records/semantic/entities/projects/hhu/thesis-direction-history.md
   - id: thesis-progress
     resource: /semantic/entities/projects/hhu-masters-research-planning.md
   - id: work-interests
@@ -31,7 +31,7 @@ sources:
 
 你对这一周的两个感受同时成立：收获很多，也确实挺累。你开始同时在4—6个 Codex 对话中工作，觉得自己的产出很高，也把疲惫主要归因于这种工作强度。[本人复盘](conversation://codex/01a14d21-e76f-7303-b40c-58462a8718ab)
 
-变化已经发生在作息上：近期大约00:00—01:00入睡，此前常到02:00—04:00，也不再盲目刷手机。MAE 部分完成、论文第一创新点确定，让你感觉压力没那么大。“好多了”主要体现在这些改善上；工作疲劳仍然存在。[作息与优先级记录](/semantic/entities/projects/hhu/thesis-direction-history.md)
+变化已经发生在作息上：近期大约00:00—01:00入睡，此前常到02:00—04:00，也不再盲目刷手机。MAE 部分完成、论文第一创新点确定，让你感觉压力没那么大。“好多了”主要体现在这些改善上；工作疲劳仍然存在。[作息与优先级记录](/archive/records/semantic/entities/projects/hhu/thesis-direction-history.md)
 
 ## 实践里长出来的理解
 
@@ -59,7 +59,7 @@ Skill 建设是另一条很明显的线。回忆材料里既有 output-style 的
 
 你回述，13日导师认为 MAE 已经够作为第一创新点。这让当前重点转到了第二点。第二点需要有独立的研究问题与贡献；按你转述的导师要求，仅修补第一点的问题，会像把同一项工作拆成两部分。目前你和导师都还没有明确的第二点方向。[学业规划与导师反馈](/semantic/entities/projects/hhu-masters-research-planning.md)
 
-你想先用一个 Codex 对话，探索第二创新点从哪里开始、怎样搜集相关信息，再考虑后续。这次就保留这个起步方式，具体方向、实验和排期尚未确定。毕业优先仍是此前明确的取舍；工作时间如何安排，你选择保留弹性。[下一步倾向](/semantic/entities/projects/hhu-masters-research-planning.md) · [优先级与时间选择](/semantic/entities/projects/hhu/thesis-direction-history.md)
+你想先用一个 Codex 对话，探索第二创新点从哪里开始、怎样搜集相关信息，再考虑后续。这次就保留这个起步方式，具体方向、实验和排期尚未确定。毕业优先仍是此前明确的取舍；工作时间如何安排，你选择保留弹性。[下一步倾向](/semantic/entities/projects/hhu-masters-research-planning.md) · [优先级与时间选择](/archive/records/semantic/entities/projects/hhu/thesis-direction-history.md)
 
 ## 工作之外也有值得记住的日常
 

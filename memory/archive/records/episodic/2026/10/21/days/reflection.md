@@ -23,7 +23,7 @@ sources:
 
 本人明确的困难包括多个Agent之间切换麻烦、“左边聊天框”空间小、难以快速辨认各个任务的用途和当前进度，以及切换后难以迅速想起任务上下文。“左边聊天框”保留本人原话，具体产品组件未进一步确认。
 
-本人继而说：“所以我打算开发AgentWorkbench”。本人将开发AgentWorkbench的动机直接与上述使用困难联系起来。两段回述均发生于2026-10-26，是回看21日时的补充；最初形成开发想法的具体日期尚未单独确认。项目后续目标与实现进展见[Agent工作台](/semantic/entities/projects/agent-task-workbench.md)。
+本人继而说：“所以我打算开发AgentWorkbench”。本人将开发AgentWorkbench的动机直接与上述使用困难联系起来。两段回述均发生于2026-10-26，是回看21日时的补充；最初形成开发想法的具体日期尚未单独确认。项目后续目标与实现进展见[Agent工作台](/archive/records/semantic/entities/projects/agent-task-workbench.md)。
 
 ## 2026-10-26：重提大纲时未收到具体用户反馈
 

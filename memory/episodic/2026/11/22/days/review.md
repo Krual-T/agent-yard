@@ -34,7 +34,7 @@ sources:
   title: "NIMA水华路由：期望遗憾、采样和软融合的配对实验"
 - resource: "/semantic/entities/projects/cyanobacteria/experiments/nima-scene-direct.md"
   title: "NIMA水华路由：按退化场景直连专家"
-- resource: "/semantic/entities/projects/cyanobacteria/experiments/nima-oof-pilot-20261122.md"
+- resource: "/semantic/entities/projects/cyanobacteria/experiments/nima-date-oof-a10024.md"
   title: "NIMA水华路由：单次日期折外监督对照"
 - resource: "/semantic/entities/projects/cyanobacteria/annotation/reference-stars.md"
   title: "蓝藻分割操作与判级参照设计"

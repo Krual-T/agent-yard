@@ -14,8 +14,7 @@
 
 ## 文档
 
-* [Agent 开发能力与大厂实习匹配评估](/semantic/entities/projects/agent-development-internship-assessment.md) - 恢复南京上海Agent实习求职范围、字节App Infra与Data AML等候选、能力证据边界及毕业到岗缺口
-* [Agent Yard](/semantic/entities/projects/agent-task-workbench.md) - 独立于Codex App运行的工作台；目标对齐DS Super-agent，首批接入复盘时间与飞书交办事件
+* [Agent Yard](/semantic/entities/projects/agent-yard.md) - 并行会话、独立运行、交互验收与工作台构想
 * [Codex 对话标题插件：标题格式、侧栏主题与运行维护](/semantic/entities/projects/codex-task-title-organizer.md) - 11月22日澄清短标题仅用于Side chats；主对话保留项目字段，本机0.5.9+local.20261122.1已热加载且三个Hook受信任
 * [Fayu Service Hub](/semantic/entities/projects/company-dashboard.md) - 法雨服务工作台；新版已部署在 fayu-dev-tsk，HTTPS 7006 提供前端、API 和 MCP
 * [蓝藻水华视觉识别项目总览](/semantic/entities/projects/cyanobacteria-water-bloom-vision.md) - 蓝藻资料总入口；按数据版本、分类、分割、实验及交付查找当前结论与原始证据
@@ -33,6 +32,5 @@
 * [person-reid 行人重识别项目](/semantic/entities/projects/person-reid.md) - dcf的行人重识别项目；R740强基线套件完成2/7组，基线mAP89.13%，视觉特征蒸馏89.38%
 * [私人收藏库与小红书增量续存](/semantic/entities/projects/private-favorites-library.md) - 直接查询 RustFS 三平台收藏的入口、增量更新方法与覆盖限制
 * [产品经理 Skills 的单入口安装](/semantic/entities/projects/product-management-skills.md) - 将 deanpeters 的 77 个产品经理子技能收纳为隐藏参考库，通过 product-management 总入口按需读取
-* [后端架构设计的学习困惑](/semantic/entities/projects/software-design-learning.md) - 2026-10-25 本人对一年实习经验、后端设计学习需求及追求优雅的困惑
 * [箴研智能体评测培训](/semantic/entities/projects/zhenyan-agent-evaluation.md) - 箴研与智谋分角色评测第二版Markdown和HTML已于11月10日按授权仅以压缩包发送陈泽，含12组教学样题
 * [专报系列撰写智能体 Team](/semantic/entities/projects/zhuanbao-writing-agent-team.md) - 六体裁已确认；本人要求逐字保留论文结构及写作表述，关联原文索引与旧四体裁实现历史

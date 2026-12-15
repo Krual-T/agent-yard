@@ -18,7 +18,7 @@ sources:
 
 少坤一边做[硕士论文的分割研究](/semantic/entities/projects/hhu-masters-research-planning.md)，一边把模型交给实际监测业务使用。两件事会用到同一批图片，判断做得好不好的方式却不同。
 
-研究要弄清一种方法在什么条件下改善了分割。沿[研究仓库](/semantic/entities/repositories/cyanobacteria-mae.md)查[分割实验](/semantic/entities/projects/cyanobacteria/segmentation.md)和[分类标签与模型](/semantic/entities/projects/cyanobacteria/classification.md)。
+研究要弄清一种方法在什么条件下改善了分割。沿[研究仓库](/semantic/entities/repositories/cyanobacteria-mae.md)查[分割实验](/semantic/entities/projects/cyanobacteria/segmentation.md)和[分类标签与模型](/semantic/entities/projects/cyanobacteria/classification/overview.md)。
 
 业务平台要把模型结果变成用户能查看、复核和计算面积的数据。沿[平台仓库](/semantic/entities/repositories/cyanobacteria-platform.md)查[运行版本](/semantic/entities/projects/cyanobacteria/platform.md)及[导师沟通与验收要求](/semantic/entities/projects/cyanobacteria/delivery-and-report.md)。
 

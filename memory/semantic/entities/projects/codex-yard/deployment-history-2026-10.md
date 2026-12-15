@@ -31,6 +31,6 @@ sources:
 
 PR #6 关闭后，正式服务从迁移版 b9 恢复到 `bf1ac091`，沿用 `projects/agents-workbench/.local`、固定工具 socket 和共享 daemon。23 个附加工作树已回收，旧会话依赖的适配器另存并保留原路径符号链接。HTTP、Tailscale HTTPS、两台 SSH 主机、12 项工具目录及只读调用通过复验，浏览器原有数据未改写。迁址后的运行提交和进程记在 `projects/codex-yard/.local/deployment.json`。
 
-延伸阅读　[Codex 基本对话体验拆解与 AGENTS 实施顺序](/semantic/entities/projects/codex-yard/design/2026-10-23-codex-chat.md) · [Agent Yard](/semantic/entities/projects/agent-task-workbench.md)
+延伸阅读　[Codex 基本对话体验拆解与 AGENTS 实施顺序](/semantic/entities/projects/codex-yard/design/2026-10-23-codex-chat.md) · [Agent Yard](/semantic/entities/projects/agent-yard.md)
 
 [《Codex Yard 10月部署与迁移历史》的完整记录和引用](/archive/records/semantic/entities/projects/codex-yard/deployment-history-2026-10.md)

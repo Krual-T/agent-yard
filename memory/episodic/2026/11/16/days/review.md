@@ -26,7 +26,7 @@ sources:
   title: "蓝藻分类原图聚类"
 - resource: "/semantic/entities/projects/hhu-masters-research-planning.md"
   title: "河海硕士学业与蓝藻项目规划"
-- resource: "/semantic/entities/projects/agent-task-workbench.md"
+- resource: "/semantic/entities/projects/agent-yard.md"
   title: "Agent Yard"
 - resource: "/semantic/entities/infrastructure/wsl-network-and-performance.md"
   title: "小新与星曜 WSL 网络和性能排查"

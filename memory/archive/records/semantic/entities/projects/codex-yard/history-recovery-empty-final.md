@@ -92,4 +92,4 @@ generated:
 
 复现会话为 `01a1f1a2-dd84-77c2-a9e5-3cea45bd6895`，在本次8766测试实例中保留。原回复在这次测试的完整历史中可读；恢复办法为展开该轮Work。CLI、插件或代码更新后，需重新验证本页结论。
 
-[发布与独立验收](/semantic/entities/projects/agent-task-workbench.md#维护位置2026-10-30确认)
+[发布与独立验收](/archive/records/semantic/entities/projects/agent-task-workbench.md#维护位置2026-10-30确认)

@@ -29,7 +29,7 @@ sources:
   - resource: /episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_COST_CURRICULUM_RUN_20261007.md
   - resource: /episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_TIES_20261007.md
   - resource: /semantic/entities/projects/cyanobacteria/experiments/classification-v111-nima-experts.md
-  - resource: /semantic/entities/projects/cyanobacteria/experiments/nima-oof-pilot-20261122.md
+  - resource: /archive/records/semantic/entities/projects/cyanobacteria/experiments/nima-oof-pilot-20261122.md
   - resource: /semantic/entities/projects/cyanobacteria/experiments/nima-date-oof-a10024.md
   - resource: ssh://hhu-lab-3090-tsk/data1/tsk/cyanobacteria_mae/classification-severity-v111-nima-experts-router-20261121/router_nima_emd/history.json
     title: 11月23日只读核对的正式路由逐轮样本数与选模记录
@@ -95,7 +95,7 @@ sources:
 
 二值分割、11月28—29日六类分割和NIMA正式路由均复用专家的训练来源生成监督。六类分割的共同初值分两轮：11月28日DINOv2四组从相同的公共预训练骨干与新双头初值起步，各训800次成功更新；11月29日DeepLab先在217张原图上训800步E0，再从入选的第640步教师初始化四组，各训800步。两轮均用919张未标图参与分割半监督、用有人工评分的1,953张变体生成路由监督。架构、E0阶段和物理批量随各轮分别保留。[DeepLab条件及系统成绩](/semantic/entities/projects/cyanobacteria/segmentation.md#六类-deeplab先训原图再分四组)
 
-日期折外分类小试专门改变教师是否见过目标来源及日期；严格教师从公共预训练开始，以隔离通过共同原图初始化间接见到目标图的路径。完整分组见[折外协议](/semantic/entities/projects/cyanobacteria/experiments/nima-oof-pilot-20261122.md#两套教师只交换哪些来源)。
+日期折外分类小试专门改变教师是否见过目标来源及日期；严格教师从公共预训练开始，以隔离通过共同原图初始化间接见到目标图的路径。完整分组见[折外协议](/archive/records/semantic/entities/projects/cyanobacteria/experiments/nima-oof-pilot-20261122.md#两套教师只交换哪些来源)。
 
 ## 路由学到的分数是什么
 

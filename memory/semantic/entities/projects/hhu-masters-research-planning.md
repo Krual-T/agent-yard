@@ -23,7 +23,7 @@ sources:
   title: "蓝藻论文第二模块：从领域综述定位研究问题"
 - resource: "/semantic/entities/projects/cyanobacteria/research-directions/20%E4%B8%AA%E8%BF%81%E7%A7%BB%E9%80%89%E9%A2%98.md"
   title: "蓝藻第二模块：20个跨领域迁移选题"
-- resource: "/semantic/entities/projects/hhu/thesis-direction-history.md"
+- resource: "/archive/records/semantic/entities/projects/hhu/thesis-direction-history.md"
   title: "硕士选题与毕业优先级的变化"
 - resource: "/semantic/entities/you.md"
   title: "汤少坤"
@@ -68,3 +68,5 @@ sources:
 延伸阅读　[蓝藻论文实验上下文：2026年11月23日独立评审资料](/semantic/entities/projects/cyanobacteria/thesis/%E5%AE%9E%E9%AA%8C%E4%B8%8A%E4%B8%8B%E6%96%87-20261123.md) · [蓝藻水华严重程度的研究问题](/semantic/entities/projects/cyanobacteria/severity-research.md) · [少坤与导师的开题及项目交付沟通，含问题方法验证的汇报建议和签字安排，日期由少坤确认](/semantic/entities/projects/cyanobacteria/delivery/proposal-and-delivery-meeting.md) · [蓝藻水华视觉识别项目总览](/semantic/entities/projects/cyanobacteria-water-bloom-vision.md)
 
 [《河海硕士学业与蓝藻项目规划》的完整记录和引用](/archive/records/semantic/entities/projects/hhu-masters-research-planning.md)
+
+[为什么少坤把毕业放在首位](/semantic/entities/you/growth.md)

@@ -33,6 +33,6 @@ sources:
 
 [修复PR的Linux与Windows、Python3.10与3.13四组检查全部通过](https://github.com/znbsf/codex-task-title-organizer/actions/runs/44452744185) · [已有答复时允许结束，延后本检查点的标题恢复，避免空白续跑](https://github.com/znbsf/codex-task-title-organizer/pull/2)
 
-延伸阅读　[Agent Yard](/semantic/entities/projects/agent-task-workbench.md)
+延伸阅读　[Agent Yard](/semantic/entities/projects/agent-yard.md)
 
 [《Yard 收尾空回复导致重开正文缺失》的完整记录和引用](/archive/records/semantic/entities/projects/codex-yard/history-recovery-empty-final.md)

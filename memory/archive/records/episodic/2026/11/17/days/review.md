@@ -51,7 +51,7 @@ sources:
     resource: /semantic/entities/projects/codex-yard/interaction-fixes-2026-11.md
     author: agent:jarvis
   - id: yard-client-workflow
-    resource: /semantic/entities/projects/agent-task-workbench.md
+    resource: /archive/records/semantic/entities/projects/agent-task-workbench.md
     author: agent:jarvis
   - id: yard-startup
     resource: /semantic/entities/projects/codex-yard/sidebar-startup-performance.md
@@ -99,7 +99,7 @@ sources:
 
 ## Yard：实际路径逐渐简化，等待也有了分段证据
 
-你明确历史优化后UI应保持原样、网页要“留在yard”，端口转发的接收端应随当前访问设备确定。对应修复已陆续上线：首屏最近两轮摘要与原生过程按需展开、通知切换原会话、64 MiB普通附件、右栏原生网页，以及当前客户端的服务转发。网页允许嵌入的范围、实体Pad登录与系统文件剪贴板继续按原页保留验收边界。[交互与上线记录](/semantic/entities/projects/codex-yard/interaction-fixes-2026-11.md)、[当前客户端转发](/semantic/entities/projects/agent-task-workbench.md#客户端端口转发2026-11-13)
+你明确历史优化后UI应保持原样、网页要“留在yard”，端口转发的接收端应随当前访问设备确定。对应修复已陆续上线：首屏最近两轮摘要与原生过程按需展开、通知切换原会话、64 MiB普通附件、右栏原生网页，以及当前客户端的服务转发。网页允许嵌入的范围、实体Pad登录与系统文件剪贴板继续按原页保留验收边界。[交互与上线记录](/semantic/entities/projects/codex-yard/interaction-fixes-2026-11.md)、[当前客户端转发](/archive/records/semantic/entities/projects/agent-task-workbench.md#客户端端口转发2026-11-13)
 
 你又要求分析左侧列表出现前的开销，提出1秒目标并授权优化。首批资源缓存和初始化调整上线后，同机正式HTTPS三轮冷启动中位数为5.95秒，刷新为3.43秒；此前分别为7.83秒和3.76秒。两次正式测量分开执行，会话和远端状态持续变化；另有隔离版本交替测量支持冷启动缩短。主应用初始化和取数后的状态计算仍占据较多时间，1秒目标继续保留。CPU执行慢一倍、10 Mbps限速的单轮对照分别为11.41秒、14.44秒，实体Pad与异地网络尚需各自测量。[计时条件、优化及后续落点](/semantic/entities/projects/codex-yard/sidebar-startup-performance.md)
 

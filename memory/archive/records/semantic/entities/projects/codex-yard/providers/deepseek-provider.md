@@ -103,7 +103,7 @@ DeepSeek 上游使用官方原生 Responses API。[官方 Codex 接入指南](ht
 
 ## 实现与运行环境
 
-开发来源为本机 `Shaokun.Tang-ThinkPad` 的 LifeKernel `main`，Yard 模块在 `projects/codex-yard/`。运行所需 Codex CLI 实查为 `0.164.0`；页面使用固定资源 `26.1013.40934`。项目入口见 [Yard 记录](/semantic/entities/projects/agent-task-workbench.md)。
+开发来源为本机 `Shaokun.Tang-ThinkPad` 的 LifeKernel `main`，Yard 模块在 `projects/codex-yard/`。运行所需 Codex CLI 实查为 `0.164.0`；页面使用固定资源 `26.1013.40934`。项目入口见 [Yard 记录](/archive/records/semantic/entities/projects/agent-task-workbench.md)。
 
 接入代码提交为 `52497e8f`，发布前的 `bb041e23` 将不可变缓存资源路径更新为 `/web-renderer-v18`，使浏览器加载新版供应商菜单；正式部署来源为 `9242ec6c`。供应商与目录由 [model-providers.ts](../../../../projects/agent-yard/src/native/model-providers.ts) 读取，切换由 [provider-routing.ts](../../../../projects/agent-yard/src/native/provider-routing.ts) 协调，二级菜单和 Settings 复用现有 React 与原生控件。配置与兼容说明见 [model-providers.md](git://lifekernel/32ac1ec8d92aa26c1920be5eda7b0c2e21ee7204/projects/agent-yard/docs/model-providers.md)。本机已新增 `DeepSeek` 定义，原 `OpenAI` 默认供应商及 `gpt-6.1-sol` 模型保留。
 

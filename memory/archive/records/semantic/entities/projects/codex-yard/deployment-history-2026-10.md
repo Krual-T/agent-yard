@@ -18,7 +18,7 @@ sources:
 
 本页保存带日期的历史记录；其中“当前”“下一步”和运行信息均按原记录日期理解。最新进展从主题入口读取。
 
-相关入口：[Codex Yard（原 AgentWorkbench）](/semantic/entities/projects/agent-task-workbench.md)。
+相关入口：[Codex Yard（原 AgentWorkbench）](/archive/records/semantic/entities/projects/agent-task-workbench.md)。
 
 ## 原版快照恢复与工作树清理（2026-10-30，迁址前）
 

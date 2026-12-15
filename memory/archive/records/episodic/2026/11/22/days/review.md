@@ -45,7 +45,7 @@ sources:
     resource: /semantic/entities/projects/cyanobacteria/experiments/nima-scene-direct.md
     author: agent:jarvis
   - id: date-oof-design
-    resource: /semantic/entities/projects/cyanobacteria/experiments/nima-oof-pilot-20261122.md
+    resource: /archive/records/semantic/entities/projects/cyanobacteria/experiments/nima-oof-pilot-20261122.md
     author: agent:jarvis
   - id: date-oof-current-run
     resource: /semantic/entities/projects/cyanobacteria/experiments/nima-date-oof-a10024.md
@@ -100,7 +100,7 @@ sources:
 
 15:26的正式NIMA队列已结束。在v1.1.1的6,390张开发验证变体上，默认路由F1为77.63%，pooled单模型为77.79%；冻结场景探针接同名专家达到79.49%，且每图同样只运行一位专家。单换期望遗憾损失的三种子结果接近原配方，直接软融合降低了F1。**Jarvis的判断：当前值得优先查清的是效用监督如何影响选择，简单场景基线已提供了具体比较对象。** 专家收益、路由收益及合成场景识别能力分别沿各自指标解释。[正式导出](/episodic/2026/11/22/experiments/cyanobacteria/classification/routing/nima-final-validation-audit.md)、[简单基线及来源限制](/semantic/entities/projects/cyanobacteria/experiments/nima-scene-direct.md#场景识别与最终水华等级)、[损失、抽样与融合对照](/semantic/entities/projects/cyanobacteria/experiments/nima-router-probes.md)
 
-新先导实验让见过与未见过目标日期的教师，在相同460个来源上生成监督，再比较路由。你随后指定本轮六位临时教师统一在A100用物理batch 24从公共权重重训，停用3090，旧检查点保留。22:14记录中已启动新队列，尚无最终对比成绩；本轮限定一组日期，后续是否扩展继续按原判据处理。[冻结设计](/semantic/entities/projects/cyanobacteria/experiments/nima-oof-pilot-20261122.md)、[本人算力选择与当前运行入口](/semantic/entities/projects/cyanobacteria/experiments/nima-date-oof-a10024.md)
+新先导实验让见过与未见过目标日期的教师，在相同460个来源上生成监督，再比较路由。你随后指定本轮六位临时教师统一在A100用物理batch 24从公共权重重训，停用3090，旧检查点保留。22:14记录中已启动新队列，尚无最终对比成绩；本轮限定一组日期，后续是否扩展继续按原判据处理。[冻结设计](/archive/records/semantic/entities/projects/cyanobacteria/experiments/nima-oof-pilot-20261122.md)、[本人算力选择与当前运行入口](/semantic/entities/projects/cyanobacteria/experiments/nima-date-oof-a10024.md)
 
 这项设计可借鉴已有的折外预测做法：scikit-learn的Stacking用交叉验证预测训练上层模型，GroupKFold避免同组数据分属训练集和验证集。本项目据拍摄日期组织教师未见的监督来源，是对这项通用原则的具体应用；当前先导实验的收益仍由本轮对照回答。[Stacking官方说明](https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.StackingClassifier.html)、[GroupKFold官方说明](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.GroupKFold.html)
 
@@ -145,6 +145,6 @@ Yard补上四张临时原图链接与图片放大，使当天看图判断有了�
 | 标注协作、参照、Yard交互及渲染 | 选读本窗口管理员改标、当前选区和今日参照修订、长文本及首页草稿补修、图片和上标等发布记录 |
 | Jarvis演进 | 恢复今日本人对根因诊断的反馈与批准；未将当日所有后续变化归因于修改指令 |
 
-浏览全库943篇Markdown的目录、篇幅、状态及窗口内Wiki更新线索，再按以上主题取材。**本日整理：** [单次日期折外实验页](/semantic/entities/projects/cyanobacteria/experiments/nima-oof-pilot-20261122.md)原来仍将R740队列和每5分钟回传写成当前状态；现已改为历史启动记录，当前运行统一指向[A100与batch 24页面](/semantic/entities/projects/cyanobacteria/experiments/nima-date-oof-a10024.md)，保留原分组与配方。其他长页按主题选段，本轮未发现需要据现有证据继续拆分的直接相关内容，其他任务现场保留。
+浏览全库943篇Markdown的目录、篇幅、状态及窗口内Wiki更新线索，再按以上主题取材。**本日整理：** [单次日期折外实验页](/archive/records/semantic/entities/projects/cyanobacteria/experiments/nima-oof-pilot-20261122.md)原来仍将R740队列和每5分钟回传写成当前状态；现已改为历史启动记录，当前运行统一指向[A100与batch 24页面](/semantic/entities/projects/cyanobacteria/experiments/nima-date-oof-a10024.md)，保留原分组与配方。其他长页按主题选段，本轮未发现需要据现有证据继续拆分的直接相关内容，其他任务现场保留。
 
 本轮未回查原始Codex线程、飞书工作活动或PR，未实时访问训练机、标注服务、星曜或实体Pad。已登记来源的实际覆盖为上述selected阅读，材料之外的工作经历继续留空；导师意见、正式长程配方效果、A100最终对照、真实逐图用时和本人体验为具体缺口。两份公开官方文档只用于核对通用方法，不作为个人经历。S3保存本页指针、待聊状态和幂等通知回执，后续在同页续聊。

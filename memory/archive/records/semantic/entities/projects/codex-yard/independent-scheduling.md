@@ -32,7 +32,7 @@ sources:
 
 # Codex Yard 独立定时任务
 
-相关入口：[Codex Yard（原 AgentWorkbench）](/semantic/entities/projects/agent-task-workbench.md)。
+相关入口：[Codex Yard（原 AgentWorkbench）](/archive/records/semantic/entities/projects/agent-task-workbench.md)。
 
 ## Scheduled页面迁移（2026-11-21）
 

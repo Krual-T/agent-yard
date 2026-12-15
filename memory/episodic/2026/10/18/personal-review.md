@@ -36,6 +36,6 @@ sources:
 
 那阵子少坤和蛋炒饭每天午晚饭一起看《繁花》，有空也玩洛克王国手游。周六两人逛了景枫和金鹰，买榴莲，吃鲜临其境的龙口粉丝，里面有花甲和大虾。金鹰负一楼还有家女装店，他觉得价格平实、质量不错。周日中午他吃了肯德基肉霸堡，聊完复盘还打算去玩一会儿。
 
-延伸阅读　[硕士选题与毕业优先级的变化](/semantic/entities/projects/hhu/thesis-direction-history.md) · [DARPA 实践中的个人收获](/semantic/entities/projects/darpa/learning-and-reflection.md) · [提问前判断记录](/semantic/methods/independent-judgment.md) · [河海硕士学业与蓝藻项目规划](/semantic/entities/projects/hhu-masters-research-planning.md)
+延伸阅读　[硕士选题与毕业优先级的变化](/archive/records/semantic/entities/projects/hhu/thesis-direction-history.md) · [DARPA 实践中的个人收获](/semantic/entities/projects/darpa/learning-and-reflection.md) · [提问前判断记录](/semantic/methods/independent-judgment.md) · [河海硕士学业与蓝藻项目规划](/semantic/entities/projects/hhu-masters-research-planning.md)
 
 [《2026-10-18 周复盘：收获很多，仍然累，但压力在减轻》的完整记录和引用](/archive/records/semantic/entities/life/2026-10-18-weekly-review.md)

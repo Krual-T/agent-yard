@@ -42,7 +42,7 @@ generated:
 
 **Yard 首版目标已按本人纠正，对齐 DS 公开原型的协作闭环：模型 Router、并行 Worker、订阅直通、引用上下文、主动观察和持久恢复。** 复盘时间与飞书交办作为首批事件来源。此前建议先做规则调度、再引入Router，缩小了首版范围，已经撤回。宿主适配与验收方案见[架构设计](/semantic/entities/projects/codex-yard/superagent-architecture.md)。
 
-这是截至 **2026-11-18** 的研究判断，供确定下一轮产品范围使用。汤少坤本轮要求先研究，下面的实施次序属于 Jarvis 的建议。Yard 原先确认的方向见[项目记忆](/semantic/entities/projects/agent-task-workbench.md)。
+这是截至 **2026-11-18** 的研究判断，供确定下一轮产品范围使用。汤少坤本轮要求先研究，下面的实施次序属于 Jarvis 的建议。Yard 原先确认的方向见[项目记忆](/archive/records/semantic/entities/projects/agent-task-workbench.md)。
 
 ## 阅读对象与证据范围
 
@@ -164,7 +164,7 @@ Router 单层压测使用真实模型与模拟 Worker；候选到达率约从每
 
 ## 首轮方向：先做事件驱动
 
-本报告完成后，汤少坤进一步明确首轮优先事件驱动，举例复盘时间和飞书新增任务且“@Jarvis”。本人原意与尚未明确的交办方式保存在[项目记忆](/semantic/entities/projects/agent-task-workbench.md)。以下为据此调整的研究建议。
+本报告完成后，汤少坤进一步明确首轮优先事件驱动，举例复盘时间和飞书新增任务且“@Jarvis”。本人原意与尚未明确的交办方式保存在[项目记忆](/archive/records/semantic/entities/projects/agent-task-workbench.md)。以下为据此调整的研究建议。
 
 本人随后要求架构面向Super-agent，并明确“我想要那个”。以下入口建议沿用；首版能力范围以修订后的[架构设计](/semantic/entities/projects/codex-yard/superagent-architecture.md)为准，保留模型Router和多个Worker。本报告保留文献、源码与API核验依据。
 

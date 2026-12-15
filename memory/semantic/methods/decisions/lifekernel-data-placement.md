@@ -31,7 +31,7 @@ sources:
   title: LifeKernel 数据放置与 Git 策略（重写前全文）
 - resource: "/semantic/entities/projects/development.md"
   title: "通用开发协作原则"
-- resource: "/semantic/entities/projects/agent-task-workbench.md"
+- resource: "/semantic/entities/projects/agent-yard.md"
   title: "Agent Yard"
 - resource: "/semantic/entities/projects/lifekernel/skills-map.md"
   title: "LifeKernel 方法论与技能使用地图"

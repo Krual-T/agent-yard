@@ -31,6 +31,6 @@ sources:
 
 [存档《末轮和折内最佳各组同图选人结果、三个配对种子和按日期估计的区间》](s3://lifekernel/data/wiki/cyanobacteria/curation-20261123/evidence/tmp/cyanobacteria/nima-oof-a10024-summary/within_pool_final.json?versionId=358c7435-1f24-4614-840c-c340c93dfccb) · [存档《同一批专家配八日探针、原选人头，逐图配对重放；并验证正式专家成绩与原报告一致》](s3://lifekernel/data/wiki/cyanobacteria/curation-20261123/evidence/tmp/cyanobacteria/nima-oof-a10024-summary/within_pool.py?versionId=97b4fc84-bbe0-46ac-ac92-0ccab1bcbec9)
 
-延伸阅读　[末轮、折内最佳两条正式单次日期折外对照与验收口径](/semantic/entities/projects/cyanobacteria/experiments/nima-date-oof-a10024.md) · [原有线性场景探针与正式专家基线](/semantic/entities/projects/cyanobacteria/experiments/nima-scene-direct.md) · [训练日期置换、独立校准日、内层选阈值和外层开发验收协议](/semantic/entities/projects/cyanobacteria/experiments/nima-oof-pilot-20261122.md)
+延伸阅读　[末轮、折内最佳两条正式单次日期折外对照与验收口径](/semantic/entities/projects/cyanobacteria/experiments/nima-date-oof-a10024.md) · [原有线性场景探针与正式专家基线](/semantic/entities/projects/cyanobacteria/experiments/nima-scene-direct.md) · [训练日期置换、独立校准日、内层选阈值和外层开发验收协议](/semantic/entities/projects/cyanobacteria/experiments/nima-date-oof-a10024.md)
 
 [《NIMA 新旧路由公平性：固定同一组专家比较谁选得好》的完整记录与原始材料](/archive/records/episodic/2026/11/23/experiments/cyanobacteria/classification/routing/nima-within-pool-fairness.md)

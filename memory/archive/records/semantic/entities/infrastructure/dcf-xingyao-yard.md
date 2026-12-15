@@ -178,7 +178,7 @@ sources:
 
 2026-11-20 更新邓采方星曜的 Yard，11 月 21 日按汤少坤要求统一三端权威后端，11 月 26 日进一步切换为 App 官方原生 SSH 接入。现行连接以本页 11 月 26 日记录为准，后文保留各日期的部署快照。11 月 16 日的修复历史见[两机 WSL 排查](/semantic/entities/infrastructure/wsl-network-and-performance.md)，设备身份见[设备与访问](/semantic/entities/infrastructure/devices-and-access.md)。
 
-11 月 21 日，按本人要求在 LifeKernel 本机开发独立能力，补全接入说明，同步到公开 GitHub 并部署星曜。原名插件与独立宿主已安装，该次验收保留在后文；产品实现与本机验证见[Yard 项目页](/semantic/entities/projects/agent-task-workbench.md)。
+11 月 21 日，按本人要求在 LifeKernel 本机开发独立能力，补全接入说明，同步到公开 GitHub 并部署星曜。原名插件与独立宿主已安装，该次验收保留在后文；产品实现与本机验证见[Yard 项目页](/archive/records/semantic/entities/projects/agent-task-workbench.md)。
 
 ## 11 月 26 日 01:03：切换 NAT，恢复 App 原生 MCP
 

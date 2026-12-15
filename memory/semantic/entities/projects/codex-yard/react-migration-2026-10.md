@@ -29,6 +29,6 @@ sources:
 
 这轮还遇到独立 Manager 会话的交接消息停在队列里。少坤要求我直接负责收尾，改用当前对话的子智能体协助。判断交接是否生效，要看执行轮次实际收到的输入和交付内容。
 
-延伸阅读　[Agent Yard](/semantic/entities/projects/agent-task-workbench.md)
+延伸阅读　[Agent Yard](/semantic/entities/projects/agent-yard.md)
 
 [《Codex Yard 已停止的 React 迁移》的完整记录和引用](/archive/records/semantic/entities/projects/codex-yard/react-migration-2026-10.md)

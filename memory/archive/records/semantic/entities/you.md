@@ -145,11 +145,11 @@ sources:
 
 以下为 Jarvis 于 2026 年 11 月 25 日根据已确认经历与反馈整理的画像。本人随后对整体归纳反馈“都比较正确”；其中的风格与成长阶段判断继续标明为助理解读，并保留各自依据。[本轮反馈](conversation://codex/01a21056-76a5-7ec2-a484-549e50538c93)
 
-- **有专业与实践基础。** 以[教育背景](#成长与教育)、[当前技术角色](#当前技术角色)和[系统开发经历](/semantic/entities/projects/software-design-learning.md)为讲解起点，直接讨论原理、设计与实现；具体领域的熟悉程度随交流校准。
+- **有专业与实践基础。** 以[教育背景](#成长与教育)、[当前技术角色](#当前技术角色)和[系统开发经历](/archive/records/semantic/entities/projects/software-design-learning.md)为讲解起点，直接讨论原理、设计与实现；具体领域的熟悉程度随交流校准。
 - **概念理解与名称记忆需要分别适配。** 保持内容深度，术语首次出现时补一句直白含义，必要时补常用英文、缩写和实例，帮助把名称与概念对应起来。
 - **重视各环节怎样形成整体。** DATGS 交付中，本人明确反馈最容易卡住的是整个流程怎样串起来，随后追问各步的数据交接与结构。复杂方案适合先沿一个真实任务讲清输入、处理、结果，再展开模块、字段及接口。[反馈与讲解改进](/semantic/entities/projects/datgs/knowledge-base-v2/design-discussions-2026-11.md#当前数据库设计与对照2026-11-04)
 - **希望技术选择回应实际问题。** 蓝藻选题过程中，本人明确形成了从实际问题出发的认识。讲解方法时，先说明要解决的困难，再说明机制、适用条件与效果依据。[找题中的认识变化](/semantic/entities/projects/hhu-masters-research-planning.md#方向形成过程)
-- **同时关心设计质量与表达清晰。** 本人曾思考后端设计怎样更好、更优雅，也多次要求研究文稿减少抽象术语、讲清具体含义。助理据此判断，设计质量、解释是否连贯以及读者能否理解，都值得在交付时关注。[设计学习困惑](/semantic/entities/projects/software-design-learning.md)；[研究写作反馈](/semantic/entities/projects/hhu-masters-research-planning.md#当前阶段)
+- **同时关心设计质量与表达清晰。** 本人曾思考后端设计怎样更好、更优雅，也多次要求研究文稿减少抽象术语、讲清具体含义。助理据此判断，设计质量、解释是否连贯以及读者能否理解，都值得在交付时关注。[设计学习困惑](/archive/records/semantic/entities/projects/software-design-learning.md)；[研究写作反馈](/semantic/entities/projects/hhu-masters-research-planning.md#当前阶段)
 - **希望助手主动推进，同时自己保留对方向的判断。** 既有协作记录支持先讲清行动与方案、主动执行和跟进、帮助拓展思维与探明盲区的协作方式；具体要求由[与 AI 助手的协作方式](#与-ai-助手的协作方式)维护。
 
 Jarvis 对当前成长阶段的暂定概括是：已积累具体功能与系统实现经验，正在进一步关注设计质量、系统组织及研究判断。讲解时，应帮助建立术语与概念、模块与整体、技术方法与实际问题之间的联系。

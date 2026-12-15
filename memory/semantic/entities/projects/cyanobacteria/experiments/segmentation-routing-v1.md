@@ -38,3 +38,5 @@ V1 路由要从三个冻结专家中为每张 RGB 图选一个，pooled 单独�
 延伸阅读　[官方 SigLIP 初始化的课程与代价对照](/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_COST_CURRICULUM_RUN_20261007.md) · [前景IoU并列时使用背景IoU的最小对照](/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_TIES_20261007.md) · [SigLIP路由解冻对照](/episodic/2026/10/07/experiments/cyanobacteria/segmentation/ROUTER_DIAGNOSTIC_TRAINING_20261007.md) · [蓝藻水华视觉识别项目总览](/semantic/entities/projects/cyanobacteria-water-bloom-vision.md)
 
 [《蓝藻二值分割 V1：路由目标与泛化结论》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/experiments/segmentation-routing-v1.md)
+
+[怎样判断下一轮该改专家还是改路由](/semantic/methods/expert-routing-evaluation.md)

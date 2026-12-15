@@ -38,6 +38,6 @@ OpenAI SDK 文档要求 CLI `0.166.0` 起按已保存的供应商恢复，跨供
 
 [独立仓库main发布Yard模块快照，唯一父节点为前一公开版本](https://github.com/Krual-T/codex-yard/commit/aca30b56cfc9d29e75bec3c32a9baa81f9032cf5)
 
-延伸阅读　[Agent Yard](/semantic/entities/projects/agent-task-workbench.md)
+延伸阅读　[Agent Yard](/semantic/entities/projects/agent-yard.md)
 
 [《Codex Yard 多供应商二级选模与 DeepSeek 接入调研》的完整记录和引用](/archive/records/semantic/entities/projects/codex-yard/providers/deepseek-provider.md)

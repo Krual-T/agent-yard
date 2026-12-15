@@ -719,7 +719,7 @@ Side chats创建时的命名指令同时覆盖固定参考界面与当前React�
 
 代码已合入本地main；首轮因未确认同项目任务对正式实例的占用而暂缓重启。本人随后明确要求“部署一下”，并要求把其他任务已合入的Yard改动一起同步远程。复查确认其他开发验证使用独立工作树、临时数据与实例；正式服务无待处理请求和调度中任务，模块源码与已验收版本一致。2026-11-19 13:03（UTC+8），正式8765从 `9279c1d8` / v37更新至 `44559f9c` / v39，网页进程3272538。共享daemon2220244和CLI `0.169.1`保持原值，通知推送密钥、两台设备的订阅与偏好保留，两条原运行中的转发均恢复。HTTP与Tailscale HTTPS的24项资源检查及入口检查通过；上一版固定源码保留供回退。该来源也包含同期已合入的网页链接默认右栏打开与预览嵌入配置。[^optimistic-attachments-deployment-20261119]
 
-部署后以正式HTTPS返回的v39资源配合可丢弃后端复测，九项发送界面检查通过，页面异常为0。本机合成场景中原文气泡约29—75毫秒出现，图片缩略图和PDF文件卡片在异步准备等待期间已显示；附件独立发送、失败后保留完整附件重试、提前Thinking顺序、输入清空、下一条草稿及队列等待均通过。首轮验收脚本沿用本地页面来源头，请求正式资源被403拒绝；修正验收请求后通过，正式服务未因此改动。远程发布对应版本与CI见[维护位置](/semantic/entities/projects/agent-task-workbench.md#维护位置2026-10-30确认)。[^optimistic-attachments-online-20261119]
+部署后以正式HTTPS返回的v39资源配合可丢弃后端复测，九项发送界面检查通过，页面异常为0。本机合成场景中原文气泡约29—75毫秒出现，图片缩略图和PDF文件卡片在异步准备等待期间已显示；附件独立发送、失败后保留完整附件重试、提前Thinking顺序、输入清空、下一条草稿及队列等待均通过。首轮验收脚本沿用本地页面来源头，请求正式资源被403拒绝；修正验收请求后通过，正式服务未因此改动。远程发布对应版本与CI见[维护位置](/archive/records/semantic/entities/projects/agent-task-workbench.md#维护位置2026-10-30确认)。[^optimistic-attachments-online-20261119]
 
 [^optimistic-attachments-online-20261119]: 私人目录中的九项结果、截图及 `deployment/online-retry.log`；真实会话与消息没有用于此轮界面夹具。
 
@@ -758,7 +758,7 @@ Side chats创建时的命名指令同时覆盖固定参考界面与当前React�
 
 源码已增加当前轮次的等待提示：查看期间两分钟没有收到新进展就显示等待说明，原生重试事件与执行主机断线即时提示，恢复输出后清除。正在执行的工具和等待审批沿用原状态。用户可复用原生停止操作，或从最近五轮摘要复制当前请求、最近完成结果和附件文件路径，省略图片数据，在同一主机的新对话中续接；发送前先核对已有产物并停止原任务。计时只使用浏览器观察到的进展，重新进入会重新开始；草稿需补充更早的要求。后端继续负责网络重试，用户的提供方配置保持原值。界面资源命名空间递增为v16，供部署后刷新加载新版脚本。
 
-类型检查、243项普通测试、固定UI `26.1013.40934` 的等待／重试／恢复／复制／停止／切换与手机布局验证通过；真实CLI `0.164.0` 配合本机脚本提供方验证历史展开与继续回复。测试使用隔离会话，不调用个人模型账号。2026-11-17 18:08，等待提示与轻量续接已随当前客户端转发版本 `279ac963` 上线，正式资源使用v16，HTTP与HTTPS资源检查通过；部署详情见[当前客户端转发记录](/semantic/entities/projects/agent-task-workbench.md#客户端端口转发2026-11-13)。中转超时仍需继续处理。[使用说明](git://lifekernel/32ac1ec8d92aa26c1920be5eda7b0c2e21ee7204/projects/agent-yard/README.zh-CN.md)、[本地验收](../../../projects/codex-yard/.local/request-stall-recovery-20261117/turn-progress/result.json)。
+类型检查、243项普通测试、固定UI `26.1013.40934` 的等待／重试／恢复／复制／停止／切换与手机布局验证通过；真实CLI `0.164.0` 配合本机脚本提供方验证历史展开与继续回复。测试使用隔离会话，不调用个人模型账号。2026-11-17 18:08，等待提示与轻量续接已随当前客户端转发版本 `279ac963` 上线，正式资源使用v16，HTTP与HTTPS资源检查通过；部署详情见[当前客户端转发记录](/archive/records/semantic/entities/projects/agent-task-workbench.md#客户端端口转发2026-11-13)。中转超时仍需继续处理。[使用说明](git://lifekernel/32ac1ec8d92aa26c1920be5eda7b0c2e21ee7204/projects/agent-yard/README.zh-CN.md)、[本地验收](../../../projects/codex-yard/.local/request-stall-recovery-20261117/turn-progress/result.json)。
 
 ## 文件粘贴与拖入（2026-11-17）
 
@@ -806,7 +806,7 @@ Side chats创建时的命名指令同时覆盖固定参考界面与当前React�
 
 独立设计与冲突专项复审通过，同步最新main后的类型检查和370项普通测试通过。Linux 上使用 Tailscale `1.104.6`、独立 CLI `0.169.1` 和固定 UI `26.1013.40934`，屏蔽桌面App后完成15组真实Tailscale浏览器验收及14组本地直接访问回归，页面异常均为0；覆盖真实蓝色链接、CSS／脚本／API／WebSocket、另一Yard实例、标签切换、刷新和Yard重启恢复。另验证真实Serve端口冲突拒绝覆盖、清理前后既有配置一致，以及可信localhost证书通过、未信任证书和IP名称不匹配被拒绝。当前为本地实现成果，本轮未更新正式8765；截图中的旧8764临时预览已结束，实体Pad未验证。[行为与生命周期](git://lifekernel/32ac1ec8d92aa26c1920be5eda7b0c2e21ee7204/projects/agent-yard/docs/development-previews.md)、[私人验收证据](../../../projects/codex-yard/.local/tailscale-previews-20261119/)。
 
-相关入口：[Codex Yard（原 AgentWorkbench）](/semantic/entities/projects/agent-task-workbench.md)。
+相关入口：[Codex Yard（原 AgentWorkbench）](/archive/records/semantic/entities/projects/agent-task-workbench.md)。
 
 ## 进入会话时历史加载慢（2026-11-16—17）
 

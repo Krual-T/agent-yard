@@ -55,3 +55,5 @@ SigLIP2 路由先冻结编码器训练 5 轮，再解冻末两层等部分训练
 延伸阅读　[第12节，固定类别文本、Sigmoid辅助损失、LP++与ProLIP／RLA](/semantic/concepts/computer-vision/bloom-classification-methods.md) · [少坤确定的五级严重程度标签、新标注导出与旧标签保留方式](/semantic/entities/projects/cyanobacteria/annotation/workspace.md) · [E0同口径复算、标注复核候选、日期长尾与加权标签平滑交互](/episodic/2026/11/12/experiments/cyanobacteria/classification/diagnostics/e0-failures.md) · [蓝藻旧形态分类 MAE 首轮与监督探索](/semantic/entities/projects/cyanobacteria/history/classification-morphology-first-round.md)
 
 [《蓝藻旧形态分类 MAE v2：协议与历史结果》的完整记录和引用](/archive/records/semantic/entities/projects/cyanobacteria/history/classification-morphology-v2.md)
+
+[怎样判断下一轮该改专家还是改路由](/semantic/methods/expert-routing-evaluation.md)

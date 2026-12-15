@@ -34,6 +34,6 @@ sources:
 
 这次静态拆解确定了实施顺序，真实客户端也已开始接入。实际性能仍需用同机、同浏览器、固定长历史和密集工具输出测量输入响应、长任务、内存与节点数，再决定刷新参数和进入任务调度的时机。
 
-延伸阅读　[Codex Yard 10月部署与迁移历史](/semantic/entities/projects/codex-yard/deployment-history-2026-10.md) · [Agent Yard](/semantic/entities/projects/agent-task-workbench.md)
+延伸阅读　[Codex Yard 10月部署与迁移历史](/semantic/entities/projects/codex-yard/deployment-history-2026-10.md) · [Agent Yard](/semantic/entities/projects/agent-yard.md)
 
 [《Codex 基本对话体验拆解与 AGENTS 实施顺序》的完整记录和引用](/archive/records/semantic/entities/projects/codex-yard/design/2026-10-23-codex-chat.md)
