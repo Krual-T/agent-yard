@@ -28,6 +28,8 @@ test('startup navigation metadata respects memberships and full titles without e
   ]);
   assert.doesNotMatch(JSON.stringify(result), /tool-output|rollout\.jsonl/);
   assert.equal(startupSidebar(Array.from({ length: 100 }, (_, id) => ({ id: String(id) })), {}).threads.length, 50);
+  assert.deepEqual(startupSidebar([{ id: 'provider', modelProvider: 'DashScope' }, { id: 'other' }], {}).threads.map(thread => thread.modelProvider),
+    ['DashScope', undefined], 'the sidebar retains each chat provider for filtering');
 });
 
 test('startup home uses the selected local project and preserves an explicit projectless or remote selection', () => {

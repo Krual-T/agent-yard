@@ -328,7 +328,7 @@ function PersonalizationSettings({ hostId }: { hostId: string }) {
 function ArchivedSettings({ hostId, navigate }: { hostId: string; navigate(route: string): void }) {
   const [cursor, setCursor] = useState<string | null>(null);
   const read = useCallback(() => request<{ data: { id: string; name?: string; title?: string; preview: string }[]; nextCursor: string | null }>('thread/list', {
-    archived: true, cursor, limit: 50, sortKey: 'updated_at', sortDirection: 'desc', useStateDbOnly: true,
+    archived: true, cursor, limit: 50, sortKey: 'updated_at', sortDirection: 'desc', modelProviders: [], useStateDbOnly: true,
   }, { hostId }), [hostId, cursor]);
   const data = usePageData(read);
   const [busy, setBusy] = useState(false), [error, setError] = useState('');

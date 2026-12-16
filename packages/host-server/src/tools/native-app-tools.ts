@@ -130,7 +130,7 @@ export function createNativeAppToolHost(options: NativeAppToolsOptions) {
         const connection = await connectionFor(hostId);
         const pins = await options.pins.list({ hostId, signal });
         const page = await connection.request('thread/list', { archived: false, limit: limit + pins.threadIds.length,
-          sortKey: 'updated_at', sourceKinds: ['cli', 'vscode', 'appServer'], useStateDbOnly: true });
+          sortKey: 'updated_at', modelProviders: [], sourceKinds: ['cli', 'vscode', 'appServer'], useStateDbOnly: true });
         return { pins: pins.threadIds, threads: page.data.map(thread => threadSummary(thread, hostId, page.readStates?.[thread.id])) };
       } catch { unavailableHosts.push({ hostId, reason: 'thread_list_unavailable' }); return { pins: [], threads: [] }; }
     }));
@@ -198,7 +198,7 @@ export function createNativeAppToolHost(options: NativeAppToolsOptions) {
           const hostId = args.hostId ?? sourceHostId;
           const connection = await connectionFor(hostId);
           const page = await connection.request('thread/list', { archived: true, cursor: args.cursor ?? null, limit: args.limit ?? 10,
-            sortKey: 'updated_at', useStateDbOnly: true });
+            sortKey: 'updated_at', modelProviders: [], useStateDbOnly: true });
           result = { threads: page.data.map(thread => threadSummary(thread, hostId, page.readStates?.[thread.id])), nextCursor: page.nextCursor };
           break;
         }

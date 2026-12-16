@@ -141,6 +141,7 @@ export function startupSidebar(threads: ObjectValue[], globals: ObjectValue, rec
         const id = String(thread.id), projectId = projectFor(thread);
         return { id, title: threadDisplayTitle(thread.name, thread.preview, '新对话'), projectId,
           ...(typeof thread.cwd === 'string' ? { cwd: thread.cwd } : {}),
+          ...(typeof thread.modelProvider === 'string' && thread.modelProvider ? { modelProvider: thread.modelProvider } : {}),
           ...(typeof thread.createdAt === 'number' ? { createdAt: thread.createdAt } : {}),
           ...(receipts[id]?.firstUnread != null ? { unread: true } as const : {}),
           ...(threadRecency(thread as unknown as PriorityThread) ? { recencyAt: threadRecency(thread as unknown as PriorityThread) } : {}),

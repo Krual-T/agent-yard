@@ -1,4 +1,4 @@
-import { Archive, ArrowDown, ArrowUp, Check, Folder, Globe, LoaderCircle, List, MessageCircle, Pin, PinOff } from 'lucide-react';
+import { Archive, ArrowDown, ArrowUp, Check, Filter, Folder, Globe, LoaderCircle, List, MessageCircle, Pin, PinOff } from 'lucide-react';
 import { type DragEvent, lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { ProjectSection, ProjectSectionDestination } from '../../platform/browser-sidebar-sections.ts';
 import type { SidebarProjectDetails, StartupProject } from '@agent-yard/agent-core';
@@ -12,9 +12,10 @@ const ProjectSettings = lazy(() => import('../settings/project-settings.tsx'));
 const ProjectMenuDialog = lazy(() => import('./project-menu-dialog.tsx'));
 type ProjectDialog = 'edit' | 'remove' | 'section' | 'files' | 'archive';
 
-export function SidebarProjectRow({ project, hostId, connection, expanded, selected, activity, toggle, start, update, sections, setSections, onArchived, reorder, drag }: {
+export function SidebarProjectRow({ project, hostId, connection, expanded, selected, activity, toggle, start, update, sections, setSections, onArchived, providerFilter, providers, setProviderFilter, reorder, drag }: {
   drag?(event: DragEvent): void;
   project: StartupProject; hostId: string; expanded: boolean; selected: boolean;
+  providerFilter?: string; providers?: readonly string[]; setProviderFilter?(provider: string | undefined): void;
   connection?: { label: string; state: 'connected' | 'connecting' | 'reconnecting' | 'error' | 'offline'; error?: string; connect(): void };
   activity?: string;
   toggle(): void; start?: () => void; update(action: ProjectAction): Promise<void>;
@@ -116,7 +117,7 @@ export function SidebarProjectRow({ project, hostId, connection, expanded, selec
   const pinLabel = project.pinned ? 'Unpin' : 'Pin';
   const PinIcon = project.pinned ? PinOff : Pin;
   const connectionLabel = connection && connection.label + ' · ' + connection.state;
-  const description = [connectionLabel, activity && 'Loaded chats: ' + activity].filter(Boolean).join('. ');
+  const description = [connectionLabel, providerFilter && 'Showing only ' + providerFilter + ' chats', activity && 'Loaded chats: ' + activity].filter(Boolean).join('. ');
   return <>
     <div ref={row} draggable={!!drag} onDragStart={drag} className="yard-source-project-group" data-app-action-sidebar-project-row=""
       data-app-action-sidebar-project-id={project.id} data-app-action-sidebar-project-label={project.label}
@@ -138,6 +139,7 @@ export function SidebarProjectRow({ project, hostId, connection, expanded, selec
           <ProjectMarker appearance={project.appearance} variant={expanded ? undefined : 'closed'} /><Globe className="yard-sidebar-remote-icon" size={9} aria-hidden="true" />
         </span> : <ProjectMarker appearance={project.appearance} variant={expanded ? undefined : 'closed'} />}
         <span dir="auto" className="yard-source-project-label">{project.label}</span>
+        {providerFilter && <span className="yard-source-project-filter" title={'Showing only ' + providerFilter + ' chats'}>{providerFilter}</span>}
         {activity && <span className="yard-source-sidebar-activity" title={'Loaded chats: ' + activity} aria-hidden="true">{activity}</span>}
         {connection && <>
           <span dir="auto" className="yard-sidebar-remote-label" aria-hidden="true">{connection.label}</span>
@@ -165,6 +167,14 @@ export function SidebarProjectRow({ project, hostId, connection, expanded, selec
             {sectionId && <ToolMenuItem onSelect={() => void locate(null).catch(showError)}>Remove from section</ToolMenuItem>}
             <ToolMenuItem onSelect={() => openSettings('section')}><WorkspaceIcon name="projectOpen" />New section…</ToolMenuItem>
           </ToolSubmenu>
+          {(providers?.length ?? 0) > 0 && <ToolSubmenu label="Provider" icon={<Filter size={15} aria-hidden="true" />}>
+            <ToolMenuItem onSelect={() => setProviderFilter?.(undefined)}>
+              All providers{!providerFilter && <Check size={14} aria-hidden="true" />}
+            </ToolMenuItem>
+            {providers!.map(provider => <ToolMenuItem key={provider} onSelect={() => setProviderFilter?.(provider)}>
+              {provider}{providerFilter === provider && <Check size={14} aria-hidden="true" />}
+            </ToolMenuItem>)}
+          </ToolSubmenu>}
           {hostId === 'local' && <ToolMenuItem onSelect={() => openSettings('files')}><WorkspaceIcon name="projectOpen" />Open in File Manager</ToolMenuItem>}
           <div role="separator" />
           <ToolMenuItem onSelect={() => openSettings('archive')}><Archive size={15} aria-hidden="true" />Archive chats</ToolMenuItem>

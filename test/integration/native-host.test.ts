@@ -128,9 +128,10 @@ test('startup sidebar reads current bounded metadata before renderer ready throu
   };
   const first = await read('startup-1');
   assert.deepEqual(first.threads, [{ id: 'first', title: 'First title', projectId: null, cwd: h.root,
-    createdAt: 1700000000, recencyAt: 1700000000 }]);
+    modelProvider: 'fixture', createdAt: 1700000000, recencyAt: 1700000000 }]);
   assert.equal(first.locale, 'zh-CN');
   const request = h.fake.calls('thread/list').at(-1)!;
+  assert.deepEqual(request.params.modelProviders, [], 'the sidebar list must include every provider');
   assert.equal(request.params.limit, 50);
   assert.equal(request.params.useStateDbOnly, true);
   assert.equal(request.params.archived, false);

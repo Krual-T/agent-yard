@@ -16,7 +16,7 @@ export async function loadSidebarSectionThreads(queries: SectionQuery[], list: L
     const members = new Set(query.memberIds), seen = new Set<string>();
     let cursor: string | undefined;
     do {
-      const page = await list(query.hostId, { sectionId: query.id, archived: false, useStateDbOnly: true, sourceKinds: [],
+      const page = await list(query.hostId, { sectionId: query.id, archived: false, useStateDbOnly: true, modelProviders: [], sourceKinds: [],
         sortKey: 'section_position', sortDirection: 'asc', limit: 100, ...(cursor ? { cursor } : {}) });
       const raw = page.data.map(record);
       // Projection intentionally stays bounded; list pagination supplies chunks.

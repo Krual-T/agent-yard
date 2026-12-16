@@ -5,7 +5,7 @@ import { CodexConnection } from '../../packages/host-server/src/codex/codex.ts';
 import { BrowserSidebarSections } from '../../packages/web-ui/src/platform/browser-sidebar-sections.ts';
 import { createBackendSidebarState } from '../../packages/host-server/src/features/sidebar/backend-sidebar-state.ts';
 import { sidebarActivity, startupSidebar, visibleSidebarThreads } from '@agent-yard/agent-core';
-import { hiddenProjectsKey, projectVisibility, projectExpandedKey, reorderSidebarItems, sidebarPreferences, sortSidebarThreads } from '../../packages/web-ui/src/features/sidebar/sidebar-preferences.ts';
+import { hiddenProjectsKey, matchesProviderFilter, projectVisibility, projectExpandedKey, providerFilterFor, providerFilterKey, reorderSidebarItems, sidebarPreferences, sortSidebarThreads } from '../../packages/web-ui/src/features/sidebar/sidebar-preferences.ts';
 import { loadSidebarSectionThreads } from '../../packages/web-ui/src/features/sidebar/sidebar-section-threads.ts';
 import { createFakeCodex, fixtureThread } from '../helpers/fake-codex.ts';
 import type { ThreadSummary } from '@agent-yard/protocol';
@@ -33,6 +33,22 @@ test('sidebar errors survive metadata projection and blocking waits stop working
   assert.equal(thread('async').active, true);
   assert.equal(visibleSidebarThreads(result.threads, 0).rows.length, 5);
   assert.equal(sidebarActivity([thread('system'), thread('failure'), thread('blocking'), thread('approval'), thread('async')]), '1 working · 4 need attention');
+});
+
+test('per-project provider filters hide only mismatched project chats and keep other projects', () => {
+  const atoms = { [providerFilterKey]: { '/local/project': 'DashScope' } };
+  assert.equal(providerFilterFor(atoms, 'local', 'project'), 'DashScope');
+  assert.equal(providerFilterFor(atoms, 'local', 'other'), undefined);
+  assert.equal(providerFilterFor({}, 'local', 'project'), undefined);
+  const threads = [
+    { hostId: 'local', id: 'matching', projectId: 'project', modelProvider: 'DashScope' },
+    { hostId: 'local', id: 'mismatched', projectId: 'project', modelProvider: 'OpenAI' },
+    { hostId: 'local', id: 'unknown', projectId: 'project' },
+    { hostId: 'local', id: 'other-project', projectId: 'other', modelProvider: 'OpenAI' },
+    { hostId: 'local', id: 'recent', projectId: null, modelProvider: 'OpenAI' },
+  ];
+  assert.deepEqual(threads.filter(thread => matchesProviderFilter(atoms[providerFilterKey] as Record<string, unknown>, thread)).map(thread => thread.id),
+    ['matching', 'unknown', 'other-project', 'recent']);
 });
 
 test('legacy chat sorting is ignored and project reordering preserves unloaded identities', () => {

@@ -93,7 +93,7 @@ export function createEndpoints({
         const cursor = !searchTerm && typeof params.cursor === 'string' ? params.cursor : undefined;
         const connection = hostId === 'local' ? control : await connectedFor(client, connections, hostId);
         const result = prewarmedThreads.filterList(hostId, await connection.request('thread/list', { limit: 50, sortKey: 'recency_at',
-          archived: false, modelProviders: null, sourceKinds: [], useStateDbOnly: true,
+          archived: false, modelProviders: [], sourceKinds: [], useStateDbOnly: true,
           ...(searchTerm ? { searchTerm } : {}), ...(cursor === undefined ? {} : { cursor }) }));
         if (!searchTerm) await sidebar.observeThreadList(hostId, result);
         // The local snapshot is ready before listening; do not refresh the whole catalog here.
@@ -114,7 +114,7 @@ export function createEndpoints({
             try {
               do {
                 const page = prewarmedThreads.filterList(hostId, await connection.request('thread/list', {
-                  sectionId: PINNED_SECTION_ID, limit: 50, archived: false, sourceKinds: [], useStateDbOnly: true,
+                  sectionId: PINNED_SECTION_ID, limit: 50, archived: false, modelProviders: [], sourceKinds: [], useStateDbOnly: true,
                   sortKey: 'section_position', sortDirection: 'asc', ...(pinCursor ? { cursor: pinCursor } : {}),
                 }));
                 pinnedThreads.push(...startupSidebar(page.data as unknown as ObjectValue[], globals, page.readStates ?? {}, hostId, pins, locale)
@@ -208,7 +208,7 @@ export function createEndpoints({
           let cursor: string | null = null;
           do {
             const page: ThreadListResponse = prewarmedThreads.filterList(hostId, await connection.request('thread/list', {
-              limit: 100, cursor, useStateDbOnly: true, archived: false, sourceKinds: [], ...filter,
+              limit: 100, cursor, useStateDbOnly: true, archived: false, modelProviders: [], sourceKinds: [], ...filter,
             }));
             for (const thread of page.data) {
               const row = record(thread);

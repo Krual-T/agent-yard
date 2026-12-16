@@ -437,6 +437,7 @@ function App() {
       if (stream.hostId === 'local') {
         const item: StartupThread = { id: thread.id, projectId: thread.projectId ?? null,
           recencyAt: thread.recencyAt ?? thread.updatedAt ?? thread.createdAt,
+          ...(thread.modelProvider ? { modelProvider: thread.modelProvider } : {}),
           title: threadDisplayTitle(thread.name, thread.preview).slice(0, 240) };
         unlistedThreads.current.set(thread.id, item);
         setData(data => recentThread(data, item));
@@ -681,6 +682,7 @@ function App() {
                 if (stillComposing()) pendingMessages.move(homeScope, threadScope, clientUserMessageId, turn.id);
                 const item: StartupThread = { id: thread.id, projectId: thread.projectId ?? projectId ?? null,
                   active: true, recencyAt: thread.recencyAt ?? thread.updatedAt ?? thread.createdAt,
+                  ...(thread.modelProvider ? { modelProvider: thread.modelProvider } : {}),
                   title: threadDisplayTitle(thread.name, thread.preview || text,
                     attachments[0]?.pastedText?.preview || attachments[0]?.name).slice(0, 240) };
                 if (homeHostId === 'local') {

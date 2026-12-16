@@ -136,7 +136,7 @@ export async function listSubagents(parentId: string, hostId: string) {
   let cursor: string | null = null;
   do {
     const page: Page<ThreadSummary> = await request('thread/list', {
-      ancestorThreadId: parentId, sourceKinds: ['subAgentThreadSpawn'], limit: 50, cursor,
+      ancestorThreadId: parentId, modelProviders: [], sourceKinds: ['subAgentThreadSpawn'], limit: 50, cursor,
       sortKey: 'created_at', sortDirection: 'asc',
     }, { hostId });
     for (const child of page.data) if (child.parentThreadId === parentId && child.id !== parentId) rows.set(child.id, child);

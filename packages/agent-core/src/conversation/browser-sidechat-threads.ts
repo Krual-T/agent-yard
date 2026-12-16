@@ -89,7 +89,7 @@ export class BrowserSidechatThreads {
     this.update(entry, { loading: true, error: null });
     const operation = Promise.resolve().then(async () => {
       try {
-        const result = record(await list({ attachedToThreadId: id, limit: 50, sortKey: 'created_at', sortDirection: 'asc',
+        const result = record(await list({ attachedToThreadId: id, modelProviders: [], limit: 50, sortKey: 'created_at', sortDirection: 'asc',
           ...(more ? { cursor: entry.value.nextCursor } : {}) }));
         if (entry.generation !== generation) return;
         const rows = new Map((more ? entry.value.children : []).map(child => [child.id, child]));

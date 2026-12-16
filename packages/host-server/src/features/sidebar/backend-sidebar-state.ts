@@ -173,7 +173,7 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
   async function sectionMembers(hostId: string) {
     const host = state(hostId), members = new Map<string, string[]>();
     for (const section of host.sections) {
-      const threads = await page<SidebarThread>(hostId, 'thread/list', { sectionId: section.id,
+      const threads = await page<SidebarThread>(hostId, 'thread/list', { sectionId: section.id, modelProviders: [],
         sortKey: 'section_position', sortDirection: 'asc', useStateDbOnly: true });
       members.set(section.id, threads.map(thread => thread.id));
       for (const thread of threads) { remember(hostId, thread); host.started.delete(thread.id); }
@@ -641,7 +641,7 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
         }
         const current = await readThread(hostId, threadId);
         if (pinned) {
-          const ids = (await page<SidebarThread>(hostId, 'thread/list', { sectionId: PINNED_SECTION_ID,
+          const ids = (await page<SidebarThread>(hostId, 'thread/list', { sectionId: PINNED_SECTION_ID, modelProviders: [],
             sortKey: 'section_position', sortDirection: 'asc', useStateDbOnly: true })).map(thread => thread.id);
           if (beforeThreadId === threadId && current.section?.id === PINNED_SECTION_ID) return { success: true };
           const before = typeof beforeThreadId === 'string' ? beforeThreadId : beforeThreadId === null ? null : ids.find(id => id !== threadId) ?? null;
@@ -661,7 +661,7 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
       return enqueue(hostId, async () => {
         checkSignal(signal);
         if (!supportsHost(hostId)) return legacyPins.setOrder(value);
-        const ids = (await page<SidebarThread>(hostId, 'thread/list', { sectionId: PINNED_SECTION_ID,
+        const ids = (await page<SidebarThread>(hostId, 'thread/list', { sectionId: PINNED_SECTION_ID, modelProviders: [],
           sortKey: 'section_position', sortDirection: 'asc', useStateDbOnly: true })).map(thread => thread.id);
         if (movedThreadId != null && !ids.includes(String(movedThreadId))) return { success: false };
         const order = [...strings(threadIds).filter(id => ids.includes(id)), ...ids.filter(id => !threadIds.includes(id))];
@@ -771,7 +771,7 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
     const id = resolveProjectId(hostId, projectId);
     if (!id) throw new Error('项目不存在：' + projectId);
     const threads = (await Promise.all([false, true].map(archived =>
-      page<SidebarThread>(hostId, 'thread/list', { projectId: id, archived, useStateDbOnly: true })))).flat();
+      page<SidebarThread>(hostId, 'thread/list', { projectId: id, archived, modelProviders: [], useStateDbOnly: true })))).flat();
     for (const thread of threads) remember(hostId, thread);
     projection(); return threads.map(thread => thread.id);
   }

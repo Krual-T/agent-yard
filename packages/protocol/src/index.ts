@@ -77,6 +77,7 @@ export interface ThreadSummary {
   id: string;
   name: string | null;
   preview?: string;
+  modelProvider?: string | null;
   ephemeral?: boolean;
   forkedFromId?: string | null;
   parentThreadId?: string | null;
@@ -257,7 +258,7 @@ export const writeMethods = new Set([
 // Shared Yard DTOs. Runtime projections remain in their native modules.
 export interface StartupThread {
   id: string; title: string; projectId: string | null; active?: true; unread?: true; recencyAt?: number;
-  createdAt?: number; cwd?: string; error?: string; attention?: 'approval' | 'input';
+  createdAt?: number; cwd?: string; error?: string; attention?: 'approval' | 'input'; modelProvider?: string;
 }
 export interface StartupProject { id: string; label: string; pinned?: true; appearance?: ProjectAppearance; threadOrder?: string[] }
 export interface SidebarProjectDetails { roots: string[]; count: number; active: number; partial: boolean }

@@ -15,6 +15,20 @@ export function projectVisibility(atoms: Record<string, unknown>, projects: read
   return { hidden, visible, inRecents };
 }
 
+export const providerFilterKey = 'sidebar-provider-filter-v1';
+
+/** Per-project model provider filter, stored as project route -> provider ID. */
+export function providerFilterFor(atoms: Record<string, unknown>, hostId: string, projectId: string) {
+  const selected = record(atoms[providerFilterKey])[workspaceThreadRoute(hostId, projectId)];
+  return typeof selected === 'string' && selected ? selected : undefined;
+}
+
+export function matchesProviderFilter(filters: Record<string, unknown>, thread: { hostId: string; projectId: string | null; modelProvider?: string }) {
+  if (!thread.projectId || !thread.modelProvider) return true;
+  const selected = filters[workspaceThreadRoute(thread.hostId, thread.projectId)];
+  return typeof selected !== 'string' || !selected || selected === thread.modelProvider;
+}
+
 export type SidebarOrganization = 'project' | 'connection' | 'list';
 export const projectExpandedKey = (id: string) => 'sidebar-project-expanded-v1-codex:' + id;
 

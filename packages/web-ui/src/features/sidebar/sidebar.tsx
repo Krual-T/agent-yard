@@ -13,7 +13,7 @@ import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
 import { SidebarThreadRow } from './sidebar-thread-row.tsx';
 import { AddProjectButton, SidebarOptions, SidebarSectionDialog, SidebarSectionHeading } from './sidebar-controls.tsx';
 import { ProjectMarker } from './project-marker.tsx';
-import { hiddenProjectsKey, projectVisibility, projectExpandedKey, reorderSidebarItems, sidebarPreferences, sortSidebarThreads } from './sidebar-preferences.ts';
+import { hiddenProjectsKey, matchesProviderFilter, projectVisibility, projectExpandedKey, providerFilterFor, providerFilterKey, reorderSidebarItems, sidebarPreferences, sortSidebarThreads } from './sidebar-preferences.ts';
 import { markSidebarThread, moveSidebarThreadProject, permanentlyDeleteSidebarThread, reorderSidebarProjects } from './sidebar-host.ts';
 import { copyChat } from './thread-copy.ts';
 import { record } from '@agent-yard/protocol';
@@ -143,8 +143,18 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
   const allProjects = sources.flatMap(source => source.data.projects.map(project => ({ ...project, hostId: source.hostId })))
     .sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned));
   const visibility = projectVisibility(atoms, allProjects);
-  const allThreads = sortSidebarThreads(sources.flatMap(source => source.data.threads.map(thread => ({ ...thread, hostId: source.hostId }))).filter(t => visibility.visible(t.hostId, t.projectId)));
-  const threadsByKey = new Map(allThreads.map(thread => [sidebarIdentity(thread), thread]));
+  const loadedThreads = sortSidebarThreads(sources.flatMap(source => source.data.threads.map(thread => ({ ...thread, hostId: source.hostId }))).filter(t => visibility.visible(t.hostId, t.projectId)));
+  const providerFilters = record(atoms[providerFilterKey]);
+  const allThreads = loadedThreads.filter(thread => matchesProviderFilter(providerFilters, thread));
+  const projectProviders = new Map<string, string[]>();
+  for (const thread of loadedThreads) {
+    if (!thread.projectId || !thread.modelProvider) continue;
+    const key = workspaceThreadRoute(thread.hostId, thread.projectId);
+    const providers = projectProviders.get(key) ?? [];
+    if (!providers.includes(thread.modelProvider)) providers.push(thread.modelProvider);
+    projectProviders.set(key, providers);
+  }
+  const threadsByKey = new Map(loadedThreads.map(thread => [sidebarIdentity(thread), thread]));
   for (const source of sources) for (const thread of source.data.pinnedThreads ?? []) {
     const key = workspaceThreadRoute(source.hostId, thread.id);
     if (visibility.visible(source.hostId, thread.projectId) && !threadsByKey.has(key) && source.data.pinnedIds.includes(thread.id)) {
@@ -473,6 +483,9 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
       threads.map(thread => row(thread, thread.hostId, section, selectedSection));
     function projectNode(project: HostedProject) {
       const key = sidebarIdentity(project), hostId = project.hostId;
+      const providerFilter = providerFilterFor(atoms, hostId, project.id);
+      const providers = [...(projectProviders.get(key) ?? [])];
+      if (providerFilter && !providers.includes(providerFilter)) providers.push(providerFilter);
       const open = atoms[projectExpandedKey(project.id)] !== false;
       const view = projectView(project);
       const remote = remotes.find(remote => remote.hostId === hostId);
@@ -490,6 +503,12 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
           toggle={() => changePreference(projectExpandedKey(project.id), !open)}
           start={canManage ? () => newChat(project) : undefined} update={action => updateProject(hostId, project.id, action)}
           sections={customSections} setSections={setCustomSections} onArchived={(ids, failed) => projectArchived(hostId, ids, failed)}
+          providerFilter={providerFilter} providers={providers}
+          setProviderFilter={provider => {
+            const next = { ...record(atoms[providerFilterKey]) };
+            if (provider) next[key] = provider; else delete next[key];
+            changePreference(providerFilterKey, next);
+          }}
           reorder={direction => void reorderProject(project.id, direction)} />
         <SidebarFold open={open} limit={projectLimits.get(key)}>{() => <>
           {rows(view.rows, 'project')}
