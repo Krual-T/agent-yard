@@ -1,5 +1,5 @@
 import { fontLibrary } from '../../features/fonts.ts';
-import { checkUpdates, github, manifest, parseProxy, readProxy, saveProxy, source, windowsHost } from '../../infrastructure/updates.ts';
+import { checkUpdates, findRelease, github, manifest, parseProxy, readProxy, saveProxy, source, windowsHost } from '../../infrastructure/updates.ts';
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
@@ -44,6 +44,28 @@ export function createHttpServer({
 }: Dependencies) {
   let updateProgressFile: string | undefined;
   let updateState: { status: 'idle'|'running'|'succeeded'|'failed'; error?: string; received?: number; total?: number; version?: string } = { status: 'idle' };
+  function startYardUpdate(command: 'update' | 'download' | 'apply', response: import('node:http').ServerResponse) {
+    const progressFile = command === 'apply' ? undefined : join(dataDir, 'update-progress.json');
+    updateProgressFile = progressFile;
+    if (progressFile) void unlink(progressFile).catch(() => {});
+    updateState = { status: 'running' };
+    response.writeHead(202, { 'Content-Type': mime['.json'] });
+    response.end(JSON.stringify({ status: 'running' }));
+    const child = spawn(process.execPath, [join(projectRoot, 'scripts/yard.ts'), command], {
+      cwd: projectRoot, detached: true, stdio: 'ignore',
+      env: { ...process.env, YARD_CLIENT: '1', ...(updateProgressFile ? { YARD_UPDATE_PROGRESS_FILE: progressFile } : {}) }
+    });
+    child.once('error', error => { updateState = { status: 'failed', error: error.message }; });
+    child.once('exit', async code => {
+      if (code === 0) { updateState = { status: 'succeeded' }; return; }
+      let detail = '';
+      if (progressFile && existsSync(progressFile)) {
+        try { detail = JSON.parse(await readFile(progressFile, 'utf8')).error || ''; } catch {}
+      }
+      updateState = { status: 'failed', error: detail || 'Update exited with code ' + code };
+    });
+    child.unref();
+  }
   const fonts = fontLibrary(join(projectRoot, 'public', 'fonts'), join(dataDir, 'fonts'));
   function sandboxPolicy(request: import('node:http').IncomingMessage) {
     // Use the configured HTTPS parent explicitly for opaque-origin frames.
@@ -143,24 +165,26 @@ export function createHttpServer({
         if (updateState.status === 'running' && updateProgressFile && existsSync(updateProgressFile)) {
           try { updateState = {...updateState, ...JSON.parse((await readFile(updateProgressFile)).toString())}; } catch {}
         }
-        response.end(JSON.stringify({...JSON.parse(info.toString()),...result, updating: updateState.status === 'running', updateStatus: updateState.status, updateError: updateState.error, updateReceived: updateState.received, updateTotal: updateState.total, updateVersion: updateState.version}));
+        const downloaded = typeof result.latest === 'string' && Boolean(findRelease({version:result.latest, commit:result.commit}));
+        response.end(JSON.stringify({...JSON.parse(info.toString()),...result, downloaded, updating: updateState.status === 'running', updateStatus: updateState.status, updateError: updateState.error, updateReceived: updateState.received, updateTotal: updateState.total, updateVersion: updateState.version}));
         return;
       }
-      if (path === '/api/yard/update' && request.method === 'POST') {
+      if (path === '/api/yard/update' || path === '/api/yard/update/download' || path === '/api/yard/update/restart') {
+        const method = path=== '/api/yard/update' ? 'update' : path.endsWith('/download') ? 'download' : 'apply';
+        if (request.method !== 'POST') { response.writeHead(405); response.end(); return; }
         if (!allowed(request, true) || updateState.status === 'running') {
           response.writeHead(updateState.status === 'running' ? 409 : 403).end(JSON.stringify({ error: updateState.status === 'running' ? 'An update is already running.' : 'Forbidden.' }));
           return;
         }
-        const progressFile = join(dataDir, 'update-progress.json');
-        updateProgressFile = progressFile;
-        await unlink(progressFile).catch(() => {});
-        updateState = { status: 'running' };
-        response.writeHead(202, { 'Content-Type': mime['.json'] });
-        response.end(JSON.stringify({ status: 'running' }));
-        const child = spawn(process.execPath, [join(projectRoot, 'scripts/yard.ts'), 'update'], { cwd: projectRoot, detached: true, stdio: 'ignore', env: { ...process.env, YARD_CLIENT: '1', YARD_UPDATE_PROGRESS_FILE: progressFile } });
-        child.once('error', error => { updateState = { status: 'failed', error: error.message }; });
-        child.once('exit', code => { updateState = code === 0 ? { status: 'succeeded' } : { status: 'failed', error: 'Update exited with code ' + code }; });
-        child.unref();
+        if (method === 'apply') {
+          const result = await checkUpdates(true, network.route('updates'));
+          if (!result.latest || !findRelease({version:result.latest, commit:result.commit})) {
+            response.writeHead(409, { 'Content-Type': mime['.json'] });
+            response.end(JSON.stringify({ error: 'No downloaded release matches the latest version. Download it first.' }));
+            return;
+          }
+        }
+        startYardUpdate(method, response);
         return;
       }
       if (path === '/' && url.searchParams.get('app') === 'skybridge') {

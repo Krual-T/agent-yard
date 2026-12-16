@@ -9,6 +9,7 @@ import type { ChromeWindow } from '../browser/browser-bridge.ts';
 import type { ChromeConnections, ProjectColor } from '@agent-yard/protocol';
 import { installModelProviders } from './model-provider-view.tsx';
 import { workspaceThreadRoute } from '../../platform/history-startup.ts';
+import { newerVersion } from '../../platform/version.ts';
 import { request, sendHostMessage, writeAtom } from '../../platform/host.ts';
 import { failureText, fetchHost, PageDialog, PageError, PageSection, SettingRow, Toggle, usePageData, type WorkspacePageProps } from '../../app/page-controls.tsx';
 import { HooksSettings, McpSettings, PluginInventory, TextFileDialog } from './plugins.tsx';
@@ -180,7 +181,8 @@ function UpdateProxy() {
 
 function GeneralSettings({ hostId }: { hostId: string }) {
   const [version, setVersion] = useState('');
-  const [update, setUpdate] = useState<{latest?:string; url?:string; offline?:boolean; notes?:string; updating?:boolean; updateError?:string}>({});
+  const [update, setUpdate] = useState<{version?:string; latest?:string; url?:string; offline?:boolean; notes?:string; downloaded?:boolean;
+    updateStatus?:'idle'|'running'|'succeeded'|'failed'; updateError?:string; updateReceived?:number; updateTotal?:number}>({});
   const [checking, setChecking] = useState(true);
   const requestId = React.useRef(0);
   const check = useCallback(async (refresh:boolean, signal?:AbortSignal) => {
@@ -200,12 +202,40 @@ function GeneralSettings({ hostId }: { hostId: string }) {
     const timer = setInterval(()=>void check(false,controller.signal), 3600000);
     return () => { controller.abort(); clearInterval(timer); };
   }, [check]);
-  const newer = update.latest && update.latest.localeCompare(version,'en',{numeric:true}) > 0;
-  async function install() {
+  const downloading = update.updateStatus === 'running';
+  React.useEffect(() => {
+    if (!downloading) return;
+    const timer = setInterval(() => {
+      void fetch('/api/yard/version').then(response => response.ok ? response.json() : undefined)
+        .then(info => { if (info) setUpdate(info); }).catch(() => {});
+    }, 500);
+    return () => clearInterval(timer);
+  }, [downloading]);
+  const newer = newerVersion(update.latest, version);
+  const downloaded = newer && !!update.downloaded;
+  async function download() {
     try {
-      const response = await fetch('/api/yard/update', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      const response = await fetch('/api/yard/update/download', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
       if (!response.ok) throw Error((await response.json()).error || 'Update could not start.');
-      await check(true);
+      await check(false);
+    } catch (error) { setUpdate(current => ({ ...current, updateError: (error as Error).message })); }
+  }
+  async function restart() {
+    try {
+      const response = await fetch('/api/yard/update/restart', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      if (!response.ok) throw Error((await response.json()).error || 'Update could not restart.');
+      for (let attempt = 0; attempt < 90; attempt++) {
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        let next: typeof update | undefined;
+        try {
+          const response = await fetch('/api/yard/version');
+          if (response.ok) next = await response.json();
+        } catch { continue; }
+        if (!next) continue;
+        if (next.updateStatus === 'failed' && next.updateError) throw Error(next.updateError);
+        if (next.version && next.version !== version) { location.reload(); return; }
+      }
+      throw Error('Agent Yard did not finish restarting. Reload the page to check.');
     } catch (error) { setUpdate(current => ({ ...current, updateError: (error as Error).message })); }
   }
   return <><PageSection title="Composer">
@@ -219,10 +249,12 @@ function GeneralSettings({ hostId }: { hostId: string }) {
     <PageSection title="Browser notifications"><NotificationSettings Row={SettingRow} Toggle={Toggle} Button={NotificationButton} /></PageSection>
     <PageSection title="About">
       <SettingRow label={'Agent Yard ' + version}
-        description={checking ? 'Checking for updates…' : update.offline ? 'Update check unavailable. Try again later.' :
-          newer ? 'Version ' + update.latest + ' available. Run yard update on the server when ready.' : 'Up to date'}
-        control={<><button type="button" disabled={checking || update.updating} onClick={()=>void check(true)}>Check for updates</button>
-          {newer && <button type="button" disabled={checking || update.updating} onClick={()=>void install()}>{update.updating ? 'Downloading…' : 'Download and install'}</button>}</>} />
+        description={downloading ? 'Downloading version ' + update.latest + (update.updateTotal ? ' ' + Math.round((update.updateReceived ?? 0) / update.updateTotal * 100) + '%' : '…')
+          : checking ? 'Checking for updates…' : update.offline ? 'Update check unavailable. Try again later.'
+          : newer ? (downloaded ? 'Version ' + update.latest + ' downloaded. Restart Agent Yard to finish updating.' : 'Version ' + update.latest + ' available.') : 'Up to date'}
+        control={<><button type="button" disabled={checking || downloading} onClick={()=>void check(true)}>Check for updates</button>
+          {newer && !downloaded && !downloading && <button type="button" disabled={checking} onClick={()=>void download()}>Download update</button>}
+          {downloaded && <button type="button" disabled={checking} onClick={()=>void restart()}>Restart to update</button>}</>} />
       {newer && <SettingRow label="Release notes" description={update.notes}
         control={<>{update.url && <a href={update.url} target="_blank" rel="noreferrer">View release</a>}
           {update.updateError && <span role="alert">{update.updateError}</span>}</>} />}

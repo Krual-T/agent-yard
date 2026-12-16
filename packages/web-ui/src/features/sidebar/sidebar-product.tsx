@@ -1,24 +1,85 @@
 import { SidebarProfile } from './sidebar-profile.tsx';
-import { Blocks, CalendarClock, Download, GitPullRequest, House, Network, Send } from 'lucide-react';
+import { Blocks, CalendarClock, Download, GitPullRequest, House, LoaderCircle, Network, RotateCw, Send } from 'lucide-react';
 import * as React from 'react';
 import { boundFeishu, feishuRoute, feishuSettingsRoute, useFeishu } from '../integrations/feishu/feishu-connection.tsx';
 import { codeupRoute, codeupSettingsRoute, useCodeup } from '../integrations/codeup/codeup-connection.tsx';
+import { newerVersion } from '../../platform/version.ts';
+
+type VersionInfo = {
+  version?: string; latest?: string; notes?: string; url?: string; offline?: boolean;
+  downloaded?: boolean; updateStatus?: 'idle' | 'running' | 'succeeded' | 'failed';
+  updateError?: string; updateReceived?: number; updateTotal?: number;
+};
 
 export function ActivityRail({ page, chat, navigate }: { page?: string; chat: string; navigate(route: string): void }) {
-  const [available, setAvailable] = React.useState(false);
-  const [update, setUpdate] = React.useState<{open: boolean; version?: string; latest?: string; notes?: string; updating?: boolean; received?: number; total?: number; error?: string}>({open: false});
+  const [info, setInfo] = React.useState<VersionInfo>({});
+  const [dialog, setDialog] = React.useState<'available' | 'ready' | 'restarting' | 'error' | null>(null);
+  const [error, setError] = React.useState<string>();
+  const [busy, setBusy] = React.useState(false);
+  const dialogRef = React.useRef<HTMLDialogElement>(null);
   React.useEffect(() => {
-    const check = () => fetch('/api/yard/version').then(response => response.ok ? response.json() : undefined)
-      .then(info => setAvailable(!!info?.latest && info.latest !== info.version)).catch(() => {});
-    check(); const timer = setInterval(check, 3600000); return () => clearInterval(timer);
-  }, []);
+    if (dialog && dialogRef.current && !dialogRef.current.open) dialogRef.current.showModal();
+  }, [dialog]);
+  const load = React.useCallback((refresh = false) => fetch('/api/yard/version' + (refresh ? '?refresh=1' : ''))
+    .then(response => response.ok ? response.json() : Promise.reject(Error('Unable to check for updates.')))
+    .then((next: VersionInfo) => setInfo(next)), []);
   React.useEffect(() => {
-    if (!update.updating) return;
-    const poll = () => fetch('/api/yard/version').then(response => response.json()).then(info => setUpdate(current => ({...current, updating: info.updating, received: info.updateReceived, total: info.updateTotal, error: info.updateError})) ).catch(() => {});
-    poll(); const timer = setInterval(poll, 500); return () => clearInterval(timer);
-  }, [update.updating]);
+    void load().catch(() => {});
+    const timer = setInterval(() => void load().catch(() => {}), 3600000);
+    return () => clearInterval(timer);
+  }, [load]);
+  const downloading = info.updateStatus === 'running';
+  React.useEffect(() => {
+    if (!downloading) return;
+    const poll = () => fetch('/api/yard/version').then(response => response.json()).then((next: VersionInfo) => {
+      setInfo(next);
+      if (next.updateStatus === 'succeeded' && next.downloaded) setDialog('ready');
+      else if (next.updateStatus === 'failed') { setError(next.updateError || 'Download failed.'); setDialog('error'); }
+    }).catch(() => {});
+    poll();
+    const timer = setInterval(poll, 500);
+    return () => clearInterval(timer);
+  }, [downloading]);
   const feishu = boundFeishu(useFeishu().status);
   const codeup = useCodeup().status;
+  const newer = newerVersion(info.latest, info.version);
+  const downloaded = newer && !!info.downloaded;
+  const state = downloading ? 'downloading' : downloaded ? 'downloaded' : newer ? 'available' : null;
+  const percent = info.updateTotal ? Math.min(100, Math.round((info.updateReceived ?? 0) / info.updateTotal * 100)) : undefined;
+  async function download() {
+    setBusy(true); setError(undefined);
+    try {
+      const response = await fetch('/api/yard/update/download', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'});
+      if (!response.ok) throw Error((await response.json()).error || 'Update could not start.');
+      setDialog(null);
+      setInfo(current => ({...current, updateStatus: 'running', updateReceived: 0, updateTotal: undefined, updateError: undefined}));
+    } catch (cause) { setError(cause instanceof Error ? cause.message : String(cause)); setDialog('error'); }
+    finally { setBusy(false); }
+  }
+  async function restart() {
+    const previous = info.version;
+    setBusy(true); setError(undefined); setDialog('restarting');
+    try {
+      const response = await fetch('/api/yard/update/restart', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'});
+      if (!response.ok) throw Error((await response.json()).error || 'Update could not restart.');
+      const started = Date.now();
+      let failure = '';
+      for (let attempt = 0; attempt < 90; attempt++) {
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        let next: VersionInfo | undefined;
+        try {
+          const response = await fetch('/api/yard/version');
+          if (response.ok) next = await response.json();
+        } catch { continue; }
+        if (!next) continue;
+        if (next.updateStatus === 'failed' && next.updateError) { failure = next.updateError; break; }
+        if (next.version && next.version !== previous) { location.reload(); return; }
+        if (Date.now() - started > 15000) { failure = 'Agent Yard restarted but is still on version ' + previous + '.'; break; }
+      }
+      throw Error(failure || 'Agent Yard did not finish restarting. Reload the page to check.');
+    } catch (cause) { setError(cause instanceof Error ? cause.message : String(cause)); setDialog('error'); }
+    finally { setBusy(false); }
+  }
   const items = [
     { label: 'Agent Yard', route: chat, Icon: House, current: !page },
     { label: 'Feishu', route: feishu ? feishuRoute : feishuSettingsRoute, Icon: Send, current: page?.startsWith(feishuRoute) || page === feishuSettingsRoute },
@@ -27,6 +88,9 @@ export function ActivityRail({ page, chat, navigate }: { page?: string; chat: st
     { label: 'Scheduled', route: '/automations', Icon: CalendarClock, current: page?.startsWith('/automations') },
     { label: 'Connections', route: '/settings/connections', Icon: Network, current: page?.startsWith('/settings/connections') },
   ];
+  const updateLabel = state === 'downloaded' ? 'Restart to update to ' + info.latest
+    : state === 'downloading' ? 'Downloading update' + (percent === undefined ? '…' : ' ' + percent + '%')
+    : 'Software update ' + info.latest + ' available';
   return <nav className="yard-rail" data-app-navigation-rail="" aria-label="Workspace navigation">
     {items.map(({ label, route, Icon, current }) => <a key={label} aria-label={label} title={label}
       href={'/?initialRoute=' + encodeURIComponent(route)} aria-current={current ? 'page' : undefined}
@@ -44,29 +108,50 @@ export function ActivityRail({ page, chat, navigate }: { page?: string; chat: st
         <path d="M16 12v4l2.5 2M3 8h14" stroke="var(--color-surface-secondary)" strokeWidth="1.6" fill="none" />
       </svg> : <Icon size={20} strokeWidth={1.7} aria-hidden="true" />}
     </a>)}
-    {(available || update.open || update.updating) && <button type="button" className={'yard-rail-update' + (update.updating ? ' is-updating' : '')} aria-label="Software updates" title={available ? 'Software update available' : 'Software updates'} onClick={() => {
-      if (update.updating) return;
-      void fetch('/api/yard/version?refresh=1').then(response => response.json()).then(info => {
-        setAvailable(!!info?.latest && info.latest !== info.version);
-        setUpdate({open: true, version: info.version, latest: info.latest, notes: info.notes, updating: info.updating});
-      }).catch(error => setUpdate({open: true, error: error instanceof Error ? error.message : 'Unable to check for updates.'}));
-    }}>
-      <Download size={20} strokeWidth={1.7} />{available && !update.updating && <i aria-hidden="true" />}{update.updating && <b aria-hidden="true" />}
+    {state && <button type="button" className="yard-rail-update" data-state={state} aria-label={updateLabel} title={updateLabel}
+      aria-busy={state === 'downloading' || undefined} onClick={() => {
+        if (state === 'downloading') return;
+        if (state === 'downloaded') { setError(undefined); setDialog('ready'); return; }
+        void load(true).then(() => { setError(undefined); setDialog('available'); })
+          .catch(cause => { setError(cause instanceof Error ? cause.message : String(cause)); setDialog('error'); });
+      }}>
+      {state === 'downloading' ? <>
+        <svg className="yard-rail-progress" viewBox="0 0 34 34" aria-hidden="true">
+          <circle className="yard-rail-progress-track" cx="17" cy="17" r="15" />
+          <circle className="yard-rail-progress-value" cx="17" cy="17" r="15" pathLength="100" transform="rotate(-90 17 17)"
+            strokeDasharray={(percent === undefined ? 26 : percent) + ' 100'} />
+        </svg>
+        <LoaderCircle className="yard-rail-update-spin" size={16} strokeWidth={1.8} aria-hidden="true" />
+      </> : state === 'downloaded' ? <><RotateCw size={20} strokeWidth={1.7} aria-hidden="true" /><i aria-hidden="true" /></>
+        : <><Download size={20} strokeWidth={1.7} aria-hidden="true" /><i aria-hidden="true" /></>}
     </button>}
-    {update.open && <dialog className="yard-update-dialog" open aria-labelledby="yard-update-title">
-      <div className="yard-update-dialog-body"><h2 id="yard-update-title">Agent Yard update</h2>
-        {update.error ? <p role="alert">{update.error}</p> : update.latest && update.latest !== update.version ? <>
-          <p>Version {update.latest} is available. Current version {update.version}.</p>
-          {update.notes && <pre>{update.notes}</pre>}
-        </> : <p>Agent Yard is up to date.</p>}
-        {update.error && <button type="button" onClick={() => setUpdate({open: false})}>Close</button>}
-        {!update.error && update.latest && update.latest !== update.version && <div className="yard-update-dialog-actions"><button type="button" disabled={update.updating} onClick={() => {
-          setUpdate(current => ({...current, updating: true, error: undefined}));
-          void fetch('/api/yard/update', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'}).then(async response => {
-            if (!response.ok) throw Error((await response.json()).error || 'Update could not start.');
-          }).catch(error => setUpdate(current => ({...current, updating: false, error: error instanceof Error ? error.message : String(error)})));
-        }}>{update.updating ? 'Updating…' : 'Update now'}</button><button type="button" disabled={update.updating} onClick={() => setUpdate({open: false})}>Cancel</button></div>}
-        {update.updating && <p role="status">Downloading and installing the update{update.total ? ` ${Math.round((update.received ?? 0) / update.total * 100)}%` : '…'}. Keep this page open.</p>}
+    {dialog && <dialog ref={dialogRef} className="yard-update-dialog" aria-labelledby="yard-update-title"
+      onCancel={event => { event.preventDefault(); if (dialog !== 'restarting') setDialog(null); }}>
+      <div className="yard-update-dialog-body">
+        <h2 id="yard-update-title">{dialog === 'ready' ? 'Update ready' : dialog === 'restarting' ? 'Restarting Agent Yard' : 'Agent Yard update'}</h2>
+        {dialog === 'error' ? <>
+          <p role="alert">{error}</p>
+          <div className="yard-update-dialog-actions"><button type="button" onClick={() => { setDialog(null); setError(undefined); }}>Close</button></div>
+        </> : dialog === 'restarting' ? <p role="status">Restarting Agent Yard with version {info.latest}… This page will reload when it is back.</p>
+        : dialog === 'ready' ? <>
+          <p>Version {info.latest} has been downloaded. Restart Agent Yard to finish updating?</p>
+          {info.notes && <pre>{info.notes}</pre>}
+          <div className="yard-update-dialog-actions">
+            <button type="button" disabled={busy} onClick={() => void restart()}>Restart now</button>
+            <button type="button" disabled={busy} onClick={() => setDialog(null)}>Later</button>
+          </div>
+        </> : newer ? <>
+          <p>Version {info.latest} is available. Current version {info.version}.</p>
+          {info.notes && <pre>{info.notes}</pre>}
+          {info.updateError && <p role="alert">{info.updateError}</p>}
+          <div className="yard-update-dialog-actions">
+            <button type="button" disabled={busy} onClick={() => void download()}>Download</button>
+            <button type="button" disabled={busy} onClick={() => setDialog(null)}>Cancel</button>
+          </div>
+        </> : <>
+          <p>Agent Yard is up to date.</p>
+          <div className="yard-update-dialog-actions"><button type="button" onClick={() => setDialog(null)}>Close</button></div>
+        </>}
       </div>
     </dialog>}
     <SidebarProfile navigate={navigate} />

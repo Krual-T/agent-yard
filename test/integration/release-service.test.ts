@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, renameSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { bump } from '../../scripts/release.ts';
@@ -123,7 +123,20 @@ fi`
   assert.throws(()=>yard('update'),/Checksum mismatch/);
   writeFileSync(bundle,contents);
   try {
-    yard('update');
+    yard('download');
+    assert.equal(JSON.parse(read('current/manifest.json')).tag,'agent-yard/v0.2.0');
+    yard('apply');
+    assert.equal(JSON.parse(read('current/manifest.json')).commit,latest.commit);
+    assert.match(yard('install'),/restart: false/);
+    yard('rollback');
+    assert.equal(JSON.parse(read('current/manifest.json')).tag,'agent-yard/v0.2.0');
+    // A local service build lives in releases/ too; apply matches it by commit without downloading.
+    const releases = join(state,'releases');
+    const downloaded = readdirSync(releases).find(name => name.startsWith('v0.3.1-'));
+    assert.ok(downloaded);
+    renameSync(join(releases,downloaded), join(releases,latest.commit + '-' + process.version));
+    writeFileSync(join(releases,latest.commit + '-' + process.version,'.local/version.json'),'{"version":"0.3.2-dev.1+local"}');
+    yard('apply');
     assert.equal(JSON.parse(read('current/manifest.json')).commit,latest.commit);
     assert.match(yard('install'),/restart: false/);
     yard('rollback');

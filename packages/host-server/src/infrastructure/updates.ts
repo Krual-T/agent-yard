@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { createWriteStream } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { promisify } from 'node:util';
-import { existsSync, readFileSync, mkdirSync, writeFileSync, renameSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, mkdirSync, writeFileSync, renameSync, rmSync } from 'node:fs';
 import { homedir, release } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -10,6 +10,29 @@ export const upstream = 'https://github.com/Krual-T/agent-yard/releases';
 export const github = upstream + '/latest/download';
 const root = join(process.env.XDG_DATA_HOME || join(homedir(), '.local/share'),'agent-yard');
 const preference = join(root,'feed');
+export const releasesDir = join(root, 'releases');
+
+/** A downloaded archive and a local `service.ts prepare` build share this directory. */
+export function findRelease(release: { version: string; commit?: string }) {
+  if (!existsSync(releasesDir)) return undefined;
+  for (const entry of readdirSync(releasesDir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const dir = join(releasesDir, entry.name);
+    try {
+      if (!existsSync(join(dir, '.local/source-workspace.js'))) continue;
+      const manifest = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'));
+      // A local --head build records the commit but a development version string.
+      if (release.commit) {
+        if (manifest.commit === release.commit) return dir;
+        continue;
+      }
+      const versionFile = join(dir, '.local/version.json');
+      const version = existsSync(versionFile) ? JSON.parse(readFileSync(versionFile, 'utf8')).version : manifest.version;
+      if (version === release.version || manifest.version === release.version || manifest.tag === 'v' + release.version) return dir;
+    } catch { /* Skip incomplete or unrelated release directories. */ }
+  }
+  return undefined;
+}
 
 export function source() {
   return process.env.YARD_FEED || (existsSync(preference) ? readFileSync(preference,'utf8').trim() : '') || github;
@@ -143,17 +166,19 @@ export async function manifest(feed=source(), setting?:ProxySetting, systemFetch
   return value;
 }
 
-type Result = { latest?:string; notes?:string; offline?:boolean; url?:string };
+type Result = { latest?:string; notes?:string; commit?:string; node?:string; offline?:boolean; url?:string };
 let cache: { feed:string; expires:number; result:Promise<Result> } | undefined;
 export function checkUpdates(refresh=false, systemFetch:typeof fetch=fetch) {
   const feed = source();
   if (cache?.feed === feed && cache.expires > Date.now() && !refresh) return cache.result;
-  const result = manifest(feed,undefined,systemFetch).then(({version,notes})=>({
-    latest:version, notes:typeof notes==='string' ? notes : '', url:feed===github ? upstream+'/tag/v'+version : undefined
+  const result = manifest(feed,undefined,systemFetch).then(({version,notes,commit,node})=>({
+    latest:version, notes:typeof notes==='string' ? notes : '', commit, node,
+    url:feed===github ? upstream+'/tag/v'+version : undefined
   })).catch(() => {
     try {
       const saved = JSON.parse(readFileSync(join(root,'checked.json'),'utf8'));
-      if (saved.feed===feed) return {latest:saved.version,offline:true};
+      if (saved.feed===feed) return {latest:saved.version, notes:typeof saved.notes==='string' ? saved.notes : '',
+        commit:typeof saved.commit==='string' ? saved.commit : undefined, node:typeof saved.node==='string' ? saved.node : undefined, offline:true};
     } catch { /* No previous successful check. */ }
     return {offline:true};
   });
