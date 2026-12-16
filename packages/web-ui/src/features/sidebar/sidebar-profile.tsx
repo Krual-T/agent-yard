@@ -164,7 +164,7 @@ export function SidebarProfile({ navigate }: { navigate(route: string): void }) 
         setStale(false);
         setChecking(false);
         try { sessionStorage.setItem(balanceKey, JSON.stringify(next)); } catch { /* Keep in memory. */ }
-        retry = setTimeout(refreshBalance, 60_000);
+        retry = setTimeout(refreshBalance, value?.stale ? 5_000 : 60_000);
       }).catch(() => {
         if (controller.signal.aborted) return;
         setChecking(false);

@@ -1,4 +1,4 @@
-import { providerBalance } from './codex/provider-balance.ts';
+import { ProviderBalanceCache, providerBalance } from './codex/provider-balance.ts';
 import { LiveReplies } from './transport/live-replies.ts';
 import { createNetwork } from './infrastructure/network.ts';
 import { createServer as createInstanceLock } from 'node:net';
@@ -507,8 +507,10 @@ async function createServices(options: Options, getServer: () => import('node:ht
   }, 2000);
   reconnectControl.unref();
 
+  const balanceCache = new ProviderBalanceCache(join(dataDir, 'provider-balance.json'),
+    () => providerBalance(codexHome, network.route('usage')));
   const services = {
-    readBalance: () => providerBalance(codexHome, network.route('usage')),
+    readBalance: () => balanceCache.read(),
     publicOrigin, embeddingOrigins, port, documentHost, feishuConfiguration,
     mime, sandboxHtml, notifications, documentOrigin, feishu,
     network, codeup, files, httpRequests, options, snapshotBody,
