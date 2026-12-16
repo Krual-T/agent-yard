@@ -62,8 +62,8 @@ codex login
 Clone this repository and start Yard:
 
 ```bash
-git clone https://github.com/Krual-T/codex-yard.git
-cd codex-yard
+git clone https://github.com/Krual-T/agent-yard.git
+cd agent-yard
 npm ci
 npm start
 ```

@@ -6,7 +6,7 @@ Run commands from a permanent Yard checkout with Node 24.5+, npm, Git history an
 
 - Run `npm run check` to validate version history, TypeScript and tests. Use `npm run check:commits -- --message "fix(yard): correct login"` to check a proposed subject. An existing commit-msg hook may invoke `node <yard>/scripts/release.ts --message-file <absolute-message-path>` from the Yard directory. No global hooks are installed.
 - `npm run release -- --dry-run` prints the development version and the next local tag. History starts at the commit introducing the release script. The first release uses the package version as its baseline. Only Yard changes count. Use feat for minor, fix/perf/revert for patch, ! or BREAKING CHANGE for major. docs/test/refactor/style/ci/build/chore do not bump alone.
-- `npm run release` checks a clean Yard tree and empty index, runs tests and build, updates the root package and lock, writes CHANGELOG.md, commits and creates an annotated local tag. Review before pushing. Standalone tags use vX.Y.Z. Nested tags use agent-yard/vX.Y.Z. Keep the commit and tag together. No automatic remote writes.
+- `npm run release` checks a clean Yard tree and empty index, runs tests and build, updates the root package and lock, writes CHANGELOG.md, commits and creates an annotated local tag. Review before pushing. Standalone tags use vX.Y.Z; historical nested checkouts keep agent-yard/vX.Y.Z. Keep the commit and tag together. No automatic remote writes.
 - To recover from an interrupted release, inspect git status, log and tags before retrying. Never retarget a published tag.
 
 ## Service

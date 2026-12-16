@@ -62,8 +62,8 @@ codex login
 克隆本仓库后启动 Yard：
 
 ```bash
-git clone https://github.com/Krual-T/codex-yard.git
-cd codex-yard
+git clone https://github.com/Krual-T/agent-yard.git
+cd agent-yard
 npm ci
 npm start
 ```
