@@ -167,12 +167,13 @@ test('GitHub latest redirects to release assets and package requests pin version
     if (url.hostname==='github.com') return Response.redirect('https://release-assets.githubusercontent.com/bundle',302);
     return Response.json({version:'1.2.3',file:'yard-1.2.3-linux-x64.tar.gz',arch:'x64',platform:'linux',node:'v24.5.0',sha256:'0'.repeat(64),commit:'a'.repeat(40)});
   });
-  assert.equal((await manifest(github)).version,'1.2.3');
-  await download(github,'package.tar.gz','1.2.3');
+  // Pin the system path so a developer's saved manual proxy does not bypass the mocked fetch.
+  assert.equal((await manifest(github,{mode:'system'})).version,'1.2.3');
+  await download(github,'package.tar.gz','1.2.3',{mode:'system'});
   assert.equal(urls[0],github+'/latest.json');
   assert.match(urls[2],/download\/v1\.2\.3\/package.tar.gz$/);
   t.mock.method(globalThis,'fetch',async()=>Response.redirect('https://invalid.example/'));
-  await assert.rejects(manifest(github),/Unexpected release redirect/);
+  await assert.rejects(manifest(github,{mode:'system'}),/Unexpected release redirect/);
 });
 
 test('update proxy validates plain endpoints and persists only on save across clients', async t => {
