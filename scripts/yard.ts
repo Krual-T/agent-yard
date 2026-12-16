@@ -1,4 +1,4 @@
-import { source, manifest, download } from '../packages/host-server/src/infrastructure/updates.ts';
+import { source, manifest, downloadToFile } from '../packages/host-server/src/infrastructure/updates.ts';
 import { readyForService } from './wsl-service.ts';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -71,9 +71,14 @@ async function main() {
         if (!existsSync(target)) {
           const stage = mkdtempSync(join(root,'.download-'));
           try {
-            const data = await download(feed,latest.file,latest.version);
-            if (createHash('sha256').update(data).digest('hex')!==latest.sha256) throw Error('Checksum mismatch');
-            writeFileSync(join(stage,'package.tgz'),data);
+            const archive = join(stage,'package.tgz');
+            const progress = (received:number,total?:number) => {
+              if (process.env.YARD_UPDATE_PROGRESS_FILE) writeFileSync(process.env.YARD_UPDATE_PROGRESS_FILE,JSON.stringify({received,total,version:latest.version}));
+            };
+            await downloadToFile(feed,latest.file,archive,latest.version,undefined,progress);
+            const hash = createHash('sha256');
+            const bytes = readFileSync(archive);
+            if (hash.update(bytes).digest('hex')!==latest.sha256) throw Error('Checksum mismatch');
             execFileSync('tar',['-xzf','package.tgz'],{cwd:stage});
             const bundled = JSON.parse(read(join(stage,'yard/manifest.json')));
             if (bundled.commit!==latest.commit || bundled.version!==latest.version) throw Error('Manifest mismatch');

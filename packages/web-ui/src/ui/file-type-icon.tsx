@@ -1,4 +1,4 @@
-import { CodeXml, File, FileArchive, FileImage, NotebookText, Folder } from 'lucide-react';
+import { CodeXml, File, FileArchive, FileAudio, FileImage, FileVideo, NotebookText, Folder } from 'lucide-react';
 import { fileType } from '../features/files/file-type.ts';
 import { WorkspaceIcon } from './workspace-icon.tsx';
 
@@ -10,6 +10,6 @@ export function FileTypeIcon({ name, size = 16, directory = false }: { name: str
   if (type === 'presentation') return <WorkspaceIcon name="filePowerPoint" size={size} />;
   if (type === 'pdf') return <WorkspaceIcon name="filePdf" size={size} />;
   if (type === 'text') return <WorkspaceIcon name="fileText" size={size} />;
-  const Icon = type === 'image' ? FileImage : type === 'notebook' ? NotebookText : type === 'code' ? CodeXml : type === 'archive' ? FileArchive : File;
+  const Icon = type === 'image' ? FileImage : type === 'audio' ? FileAudio : type === 'video' ? FileVideo : type === 'notebook' ? NotebookText : type === 'code' ? CodeXml : type === 'archive' ? FileArchive : File;
   return <Icon size={size} aria-hidden="true" />;
 }

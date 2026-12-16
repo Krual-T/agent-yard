@@ -208,7 +208,7 @@ const permissionLabels: Record<string, [string, string]> = {
   config: ['Custom (config.toml)', 'Use the permissions configured for this workspace'],
 };
 const powerLabels: Record<string, string> = { none: 'None', minimal: 'Minimal', low: 'Low', medium: 'Medium',
-  high: 'High', xhigh: 'Extra high', max: 'Max', ultra: 'Ultra' };
+  high: 'High', xhigh: 'Extra high', max: 'Max', ultra: 'Ultra', persistent: 'Persistent' };
 const automatic = (values: Settings['values'] | undefined) =>
   values?.approvalsReviewer === 'guardian_subagent' || values?.approvalsReviewer === 'auto_review';
 
@@ -299,6 +299,8 @@ function ModelPicker({ options, catalog, close }: { options: Options; catalog?: 
   const selection = currentModel(values, catalog?.models);
   const currentEffort = values?.reasoningEffort ?? selection?.defaultReasoningEffort ?? undefined;
   const efforts = selection?.supportedReasoningEfforts ?? [];
+  const persistentSupported = efforts.some(row => row.reasoningEffort === 'persistent');
+  const sliderEfforts = efforts.filter(row => row.reasoningEffort !== 'persistent');
   const groups = [...new Set(catalog?.models.flatMap(model => {
     const provider = modelSelection(model.model ?? model.id)?.provider;
     return provider ? [provider] : [];
@@ -318,8 +320,13 @@ function ModelPicker({ options, catalog, close }: { options: Options; catalog?: 
       <small>{selection?.displayName ?? modelSelection(values?.model)?.model ?? values?.model ?? 'Select model'}
         <ChevronRight size={12} aria-hidden="true" /></small>
     </button>
-    {selection && efforts.length > 1 && <EffortSlider efforts={efforts.map(row => row.reasoningEffort)}
-      effort={currentEffort} select={effort => select(selection, effort)} />}
+    {selection && sliderEfforts.length > 1 && <div className="yard-source-power-controls">
+      <EffortSlider efforts={sliderEfforts.map(row => row.reasoningEffort)}
+        effort={currentEffort === 'persistent' ? undefined : currentEffort} select={effort => select(selection, effort)} />
+      <button type="button" className="yard-source-persistent-toggle" aria-label="Persistent mode"
+        aria-pressed={currentEffort === 'persistent'} disabled={!persistentSupported}
+        onClick={() => select(selection, currentEffort === 'persistent' ? sliderEfforts[sliderEfforts.length - 1]?.reasoningEffort : 'persistent')}>∞</button>
+    </div>}
   </div>;
   return <>
     <button type="button" role="menuitem" className="yard-source-toolbar-row" onClick={() => {

@@ -1,4 +1,4 @@
-import { ChevronRight, Download, ScanText, LoaderCircle, Paperclip, RotateCw, X } from 'lucide-react';
+import { ChevronRight, Download, ScanText, LoaderCircle, RotateCw, X } from 'lucide-react';
 import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
 import { lazy, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type RefObject } from 'react';
 import { pastedTextRestoreLimit, type PastedText, type PromptAttachment } from './composer-input.ts';
@@ -7,6 +7,7 @@ import { attachmentOutput, attachmentUrl, outputFileUrl, type OutputFile } from 
 import { ImagePreview } from '../conversation/conversation-images.tsx';
 import { WorkspaceOutputLinks } from '../markdown/message-markdown.tsx';
 import { FileTypeIcon } from '../../ui/file-type-icon.tsx';
+import { fileType } from '../files/file-type.ts';
 import { AttachmentThumbnail } from './attachment-thumbnail.tsx';
 import './composer-file-attachments.css';
 
@@ -99,9 +100,9 @@ export function useComposerAttachments(scope: string, hostId: string) {
     add, addPastedText, readPastedText, retry, remove, restore, replaceGenerated };
 }
 
-export function AttachmentPicker({ add, disabled, picker, folderPicker, open, opened }: {
+export function AttachmentPicker({ add, disabled, picker, open, opened }: {
   add(files: File[]): void; disabled: boolean; picker: RefObject<HTMLInputElement | null>;
-  folderPicker: RefObject<HTMLInputElement | null>; open(): void; opened: boolean;
+  open(): void; opened: boolean;
 }) {
   function selected(event: ChangeEvent<HTMLInputElement>) {
     add(Array.from(event.currentTarget.files ?? []));
@@ -112,8 +113,6 @@ export function AttachmentPicker({ add, disabled, picker, folderPicker, open, op
       data-composer-navigation-target="add-context" aria-haspopup="dialog" aria-expanded={opened} disabled={disabled}
       onClick={open}><WorkspaceIcon name="addContext" /></button>
     <input type="file" hidden multiple ref={picker} onChange={selected} />
-    <input type="file" hidden multiple ref={folderPicker} onChange={selected}
-      {...{ webkitdirectory: '' } as Record<string, string>} />
   </>;
 }
 
@@ -132,7 +131,7 @@ export function AttachmentCard({ name, file, source, error, retry, remove, paste
     return <ImageAttachment name={name} file={file} source={source} error={error} retry={retry} hostId={hostId} remove={remove} />;
   if (pastedText) return <PastedTextAttachment name={name} file={file} text={pastedText} error={error}
     retry={retry} remove={remove} restore={restoreText} hostId={hostId} />;
-  return <span className="yard-source-attachment">
+  return <span className={'yard-source-attachment yard-source-attachment-type-' + fileType(name)}>
     <span className="yard-source-attachment-surface bg-surface-secondary rounded-2xl">
       <span className="yard-source-attachment-preview">
         {error ? <button type="button" className="yard-source-attachment-retry" title={error}
@@ -140,7 +139,7 @@ export function AttachmentCard({ name, file, source, error, retry, remove, paste
           : file ? preview ? <AttachmentThumbnail file={file} hostId={hostId} /> : <FileTypeIcon name={name} size={28} />
             : <LoaderCircle size={20} role="status" aria-label="Uploading" />}
       </span>
-      <span className="yard-source-attachment-name bg-surface"><Paperclip size={12} aria-hidden="true" /><span>{name}</span></span>
+      <span className="yard-source-attachment-name bg-surface"><FileTypeIcon name={name} size={14} /><span>{name}</span></span>
       {file && <>
         <button type="button" className="yard-source-attachment-open" aria-label={'Preview ' + name} onClick={openFile} />
         <a className="yard-source-attachment-file-download" href={attachmentUrl(hostId, file.path, true, name)} download={name}

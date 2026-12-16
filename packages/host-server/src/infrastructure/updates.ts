@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import { createWriteStream } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { promisify } from 'node:util';
 import { existsSync, readFileSync, mkdirSync, writeFileSync, renameSync, rmSync } from 'node:fs';
@@ -88,6 +89,45 @@ export async function download(feed:string, name:string, version?:string, settin
     url = new URL(location,url);
     if (url.protocol !== 'https:' || (feed === github && !['github.com','release-assets.githubusercontent.com','objects.githubusercontent.com'].includes(url.hostname)))
       throw Error('Unexpected release redirect');
+  }
+  throw Error('Too many release redirects');
+}
+
+export async function downloadToFile(feed:string, name:string, target:string, version?:string,
+  setting?:ProxySetting, onProgress?:(received:number,total?:number)=>void, systemFetch:typeof fetch=fetch) {
+  if (!feed.startsWith('https://') || (setting && setting.mode !== 'system')) {
+    const data = await download(feed,name,version,setting,systemFetch);
+    await new Promise<void>((resolve,reject) => { const stream = createWriteStream(target); stream.on('error',reject).on('finish',resolve).end(data); });
+    onProgress?.(data.byteLength, data.byteLength);
+    return;
+  }
+  const base = feed === github && version ? upstream + '/download/v' + version : feed;
+  let url = new URL(name, base.replace(/\/?$/,'/'));
+  const signal = AbortSignal.timeout(version ? 30 * 60 * 1000 : 10000);
+  for (let i=0; i<5; i++) {
+    const response = await systemFetch(url,{redirect:'manual',signal});
+    if (response.ok && response.body) {
+      const total = Number(response.headers.get('content-length')) || undefined;
+      let received = 0;
+      const output = createWriteStream(target);
+      try {
+        const reader = response.body.getReader();
+        for (;;) {
+          const next = await reader.read();
+          if (next.done) break;
+          const chunk = next.value;
+          received += chunk.byteLength;
+          if (!output.write(chunk)) await new Promise<void>(resolve => output.once('drain',resolve));
+          onProgress?.(received,total);
+        }
+        await new Promise<void>((resolve,reject) => output.end((error?: Error) => error ? reject(error) : resolve()));
+      } catch (error) { output.destroy(); throw error; }
+      return;
+    }
+    const location = response.headers.get('location');
+    if (!location || response.status < 300 || response.status >= 400) throw Error('Update server HTTP '+response.status);
+    url = new URL(location,url);
+    if (url.protocol !== 'https:' || (feed === github && !['github.com','release-assets.githubusercontent.com','objects.githubusercontent.com'].includes(url.hostname))) throw Error('Unexpected release redirect');
   }
   throw Error('Too many release redirects');
 }

@@ -5,6 +5,8 @@ export function fileType(name: string) {
   if (/\.(pptx?|odp)$/i.test(name)) return 'presentation';
   if (/\.pdf$/i.test(name)) return 'pdf';
   if (/\.(png|jpe?g|webp|gif|avif|svg|bmp|ico|tiff?)$/i.test(name)) return 'image';
+  if (/\.(mp3|wav|m4a|ogg|oga|flac|aac|opus|webm)$/i.test(name)) return 'audio';
+  if (/\.(mp4|m4v|mov|avi|mkv|mpeg?|mpg|wmv)$/i.test(name)) return 'video';
   if (/\.ipynb$/i.test(name)) return 'notebook';
   if (/\.(md|markdown|txt|log|tex)$/i.test(name)) return 'text';
   if (/\.(zip|gz|tgz|tar|7z|rar|bz2|xz)$/i.test(name)) return 'archive';

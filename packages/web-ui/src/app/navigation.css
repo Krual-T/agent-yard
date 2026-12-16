@@ -1,4 +1,8 @@
 .yard-source-frame { --rail: 48px; background: var(--color-surface-secondary); }
+.yard-navigation-loading { position: absolute; inset: 46px 0 0; display: grid; place-items: center; color: var(--color-text-tertiary); }
+.yard-navigation-loading span { width: 20px; height: 20px; border: 2px solid color-mix(in srgb, currentColor 22%, transparent); border-top-color: currentColor; border-radius: 50%; animation: yard-navigation-spin 700ms linear infinite; }
+@keyframes yard-navigation-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .yard-navigation-loading span { animation: none; } }
 .yard-source-sidebar { display: flex; }
 #app-shell-sidebar { min-width: 0; flex: 1; }
 .yard-rail { flex: none; width: var(--rail); display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 0 0 9px; overflow-y: auto; scrollbar-width: none; }
@@ -6,6 +10,17 @@
 .yard-rail > a:first-child { margin-bottom: 9px; }
 [data-module=false] .yard-rail { border-inline-end: 1px solid color-mix(in srgb, var(--color-text-primary) 8%, transparent); }
 .yard-rail .yard-source-profile { margin-top: auto; border: 0; padding: 0; }
+.yard-rail-update { position: relative; display: grid; place-items: center; flex: none; width: 34px; height: 34px; margin-top: auto; border: 0; color: var(--color-text-secondary); background: transparent; border-radius: 9px; cursor: pointer; }
+.yard-rail-update:hover { color: var(--color-text-primary); background: var(--color-background-primary-ghost-hover); }
+.yard-rail-update i { position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: #f97316; }
+.yard-rail-update b { width: 18px; height: 18px; border: 2px solid color-mix(in srgb, #3b82f6 25%, transparent); border-top-color: #3b82f6; border-radius: 50%; animation: yard-update-spin 700ms linear infinite; }
+@keyframes yard-update-spin { to { transform: rotate(360deg); } }
+.yard-update-dialog { position: fixed; inset: 50% auto auto 50%; transform: translate(-50%, -50%); width: min(420px, calc(100vw - 32px)); border: 1px solid var(--color-border-primary); border-radius: 14px; padding: 0; color: var(--color-text-primary); background: var(--color-surface); box-shadow: 0 18px 60px #0003; }
+.yard-update-dialog::backdrop { background: #0005; }
+.yard-update-dialog-body { padding: 22px; }
+.yard-update-dialog h2 { margin: 0 0 12px; font-size: 18px; }
+.yard-update-dialog pre { max-height: 180px; overflow: auto; white-space: pre-wrap; font: inherit; color: var(--color-text-secondary); }
+.yard-update-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
 .yard-rail .yard-source-profile-row { flex-direction: column; gap: 7px; }
 .yard-rail .yard-source-profile-trigger { width: 34px; height: 34px; justify-content: center; padding: 0; color: var(--color-text-secondary); }
 .yard-rail .yard-feishu-avatar-button { width: 34px; height: 34px; }
@@ -71,6 +86,16 @@
   .yard-tab-close:has(i) svg { opacity: 0; }
 }
 @keyframes yard-working { to { transform: rotate(360deg); } }
+@keyframes yard-navigation-push-left {
+  from { transform: translateX(22px); border-start-start-radius: 8px; opacity: .72; }
+  to { transform: translateX(0); border-start-start-radius: 16px; opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduced-motion=true]) .yard-source-workspace[data-app-navigation-transition] {
+    animation: yard-navigation-push-left 280ms cubic-bezier(.22, .8, .24, 1) both;
+    will-change: transform, border-start-start-radius, opacity;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-reduced-motion=true]) .yard-rail > a { transition: background-color 90ms, color 90ms; }
   :root:not([data-reduced-motion=true]) .yard-tab { transition: background-color 110ms; }

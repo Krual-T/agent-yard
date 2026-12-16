@@ -159,6 +159,8 @@ function App() {
     for (const [hostId, snapshot] of snapshots) if (snapshot.data) sidebarSizes.current.set(hostId, snapshot.data.threads.length);
   }, [data, snapshots]);
   const [sidebarOpen, setSidebarOpen] = useState(() => !matchMedia('(max-width: 767px)').matches);
+  const [navigationTransition, setNavigationTransition] = useState(false);
+  const navigationTransitionTimer = useRef<number | undefined>(undefined);
   const { frame, mobile } = useSidebarGesture(sidebarOpen, setSidebarOpen);
   const desktop = useDesktopSidebar(frame, sidebarOpen, mobile);
   const toggleSidebar = () => { desktop.prepare(); setSidebarOpen(value => !value); };
@@ -186,7 +188,7 @@ function App() {
   const rememberName = useCallback((id: string, name: string, hostId: string) => {
     const key = workspaceThreadRoute(hostId, id);
     setNames(previous => previous.get(key) === name ? previous : new Map(previous).set(key, name));
-  }, []);
+  }, [pageRoute]);
   useEffect(() => { const unsubscribe = onThreadName(rememberName); return () => { unsubscribe(); }; }, [rememberName]);
   useEffect(() => {
     const update = () => {
@@ -403,11 +405,19 @@ function App() {
     const url = new URL('/', location.href);
     if (to !== '/') url.searchParams.set('initialRoute', to);
     generation.current++;
+    window.clearTimeout(navigationTransitionTimer.current);
+    const internalSettingsNavigation = pageRoute.startsWith('/settings') && to.startsWith('/settings');
+    if (internalSettingsNavigation) {
+      setNavigationTransition(false);
+    } else {
+      setNavigationTransition(true);
+      navigationTransitionTimer.current = window.setTimeout(() => setNavigationTransition(false), 300);
+    }
     window.history.pushState(null, '', url);
     if (matchMedia('(max-width: 767px)').matches) setSidebarOpen(false);
     setPageRoute(to); setFault(undefined);
     if (!isWorkspacePageRoute(to)) { setChatMounted(true); setView(previous => prepared ?? routedView(previous, to)); }
-  }, []);
+  }, [pageRoute]);
   useEffect(() => {
     if (suggestedPrompt && !id && composer.current) {
       composer.current.appendPrompt(suggestedPrompt.text); setSuggestedPrompt(undefined);
@@ -603,7 +613,7 @@ function App() {
           }} />
         <SidebarSplitter />
       </aside>
-      {toolPage && <div className="yard-source-workspace yard-source-tool-workspace" inert={mobile && sidebarOpen} aria-hidden={mobile && sidebarOpen}><Suspense fallback={<p role="status">Loading…</p>}>
+      {toolPage && <div className="yard-source-workspace yard-source-tool-workspace" data-app-navigation-transition={navigationTransition ? '' : undefined} inert={mobile && sidebarOpen} aria-hidden={mobile && sidebarOpen}><Suspense fallback={<div className="yard-navigation-loading" role="status" aria-label="Loading"><span aria-hidden="true" /></div>}>
         {(() => {
           const props = { route: pageRoute, navigate, hosts: [{ hostId: 'local', label: 'Local' }, ...hosts.map(host => ({ hostId: host.hostId, label: host.displayName }))],
             projects: [{ hostId: 'local', data }, ...remotes].flatMap(source =>

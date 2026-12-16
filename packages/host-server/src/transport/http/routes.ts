@@ -2,9 +2,11 @@ import { fontLibrary } from '../../features/fonts.ts';
 import { checkUpdates, github, manifest, parseProxy, readProxy, saveProxy, source, windowsHost } from '../../infrastructure/updates.ts';
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
+import { spawn } from 'node:child_process';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile, unlink } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { extname, join, resolve, sep } from 'node:path';
 import { projectRoot } from '../../infrastructure/app-resources.ts';
 import { configurationRequest, httpFailure } from '../../transport/http/http-fetch.ts';
@@ -40,6 +42,8 @@ export function createHttpServer({
   compress, notificationWorker, bootstrapPlaceholder, encodeBootstrap, currentSidebarBootstrap,
   defaultAppLocale, workspaceLocale, settings, encodingQuality
 }: Dependencies) {
+  let updateProgressFile: string | undefined;
+  let updateState: { status: 'idle'|'running'|'succeeded'|'failed'; error?: string; received?: number; total?: number; version?: string } = { status: 'idle' };
   const fonts = fontLibrary(join(projectRoot, 'public', 'fonts'), join(dataDir, 'fonts'));
   function sandboxPolicy(request: import('node:http').IncomingMessage) {
     // Use the configured HTTPS parent explicitly for opaque-origin frames.
@@ -136,7 +140,27 @@ export function createHttpServer({
         const info = await readFile(join(projectRoot, '.local/version.json'));
         response.writeHead(200, { 'Content-Type':'application/json', 'Cache-Control':'no-store' });
         const result = await checkUpdates(url.searchParams.has('refresh'),network.route('updates'));
-        response.end(JSON.stringify({...JSON.parse(info.toString()),...result}));
+        if (updateState.status === 'running' && updateProgressFile && existsSync(updateProgressFile)) {
+          try { updateState = {...updateState, ...JSON.parse((await readFile(updateProgressFile)).toString())}; } catch {}
+        }
+        response.end(JSON.stringify({...JSON.parse(info.toString()),...result, updating: updateState.status === 'running', updateStatus: updateState.status, updateError: updateState.error, updateReceived: updateState.received, updateTotal: updateState.total, updateVersion: updateState.version}));
+        return;
+      }
+      if (path === '/api/yard/update' && request.method === 'POST') {
+        if (!allowed(request, true) || updateState.status === 'running') {
+          response.writeHead(updateState.status === 'running' ? 409 : 403).end(JSON.stringify({ error: updateState.status === 'running' ? 'An update is already running.' : 'Forbidden.' }));
+          return;
+        }
+        const progressFile = join(dataDir, 'update-progress.json');
+        updateProgressFile = progressFile;
+        await unlink(progressFile).catch(() => {});
+        updateState = { status: 'running' };
+        response.writeHead(202, { 'Content-Type': mime['.json'] });
+        response.end(JSON.stringify({ status: 'running' }));
+        const child = spawn(process.execPath, [join(projectRoot, 'scripts/yard.ts'), 'update'], { cwd: projectRoot, detached: true, stdio: 'ignore', env: { ...process.env, YARD_CLIENT: '1', YARD_UPDATE_PROGRESS_FILE: progressFile } });
+        child.once('error', error => { updateState = { status: 'failed', error: error.message }; });
+        child.once('exit', code => { updateState = code === 0 ? { status: 'succeeded' } : { status: 'failed', error: 'Update exited with code ' + code }; });
+        child.unref();
         return;
       }
       if (path === '/' && url.searchParams.get('app') === 'skybridge') {

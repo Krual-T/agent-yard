@@ -179,7 +179,7 @@ export function createAutomations(options: Options) {
     const project = projectId == null ? null : (await options.listProjects()).find(p => p.projectId === projectId);
     if (projectId != null && !project) throw new Error('项目不存在，请重新选择项目。');
     const effort = optionalText(p.reasoningEffort, '推理强度');
-    if (effort && !['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'ultra'].includes(effort)) throw new Error('无效的推理强度。');
+    if (effort && !['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'ultra', 'persistent'].includes(effort)) throw new Error('无效的推理强度。');
     const rrule = text(p.rrule, '定时规则', 4096);
     const timeZone = p.timeZone == null ? old?.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone : text(p.timeZone, '时区', 128);
     new Intl.DateTimeFormat('en', { timeZone }).format();

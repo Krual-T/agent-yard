@@ -660,7 +660,6 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
   const [expanded, setExpanded] = useState(false);
   const [expandable, setExpandable] = useState(false);
   const attachmentPicker = useRef<HTMLInputElement>(null);
-  const folderPicker = useRef<HTMLInputElement>(null);
   const toolbar = useRef<ComposerToolbarHandle>(null);
   const [commandDialog, setCommandDialog] = useState<'status' | 'mcp'>();
   const view = useRef<EditorView | null>(null);
@@ -713,8 +712,6 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
   const commandItems: ComposerCommand[] = [
     { id: 'files', title: 'Files and folders', description: 'Attach files from this device', group: 'Add',
       run: () => attachmentPicker.current?.click() },
-    { id: 'folder', title: 'Upload folder', description: 'Attach the files in a folder from this device', group: 'Add',
-      run: () => folderPicker.current?.click() },
     { id: 'model', title: 'Model', description: 'Choose a model and reasoning effort', disabled: settingsDisabled,
       run: () => toolbar.current?.model() },
     { id: 'permissions', title: 'Permissions', description: 'Change approval and access settings', disabled: settingsDisabled,
@@ -1392,7 +1389,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
         </div>
         <div className="yard-source-composer-footer">
           <AttachmentPicker key={projectId ?? scope} add={attachments.add} disabled={commandDisabled} picker={attachmentPicker}
-            folderPicker={folderPicker} open={commandMenu.open} opened={commandMenu.opened} />
+            open={commandMenu.open} opened={commandMenu.opened} />
           <ComposerToolbar ref={toolbar} key={stream?.threadId ?? projectId ?? 'new'} options={options} usage={usage} disabled={status !== 'idle' || !!draftSource && !stream} />
           {options.mode === 'plan' && <button type="button" className="yard-source-plan-mode" aria-label="Turn off plan mode"
             disabled={commandDisabled || settingsDisabled || !!activeTurn} onClick={() => void options.chooseMode('default')}>Plan <X size={12} aria-hidden /></button>}

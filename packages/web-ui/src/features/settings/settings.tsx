@@ -1,6 +1,10 @@
 import { FontLibrary, FontPicker } from './font-library.tsx';
 import * as React from 'react';
 import { useCallback, useState } from 'react';
+import {
+  AppWindow, Archive, GitBranch, GitFork, GitPullRequest, Globe, Keyboard, MessageSquare, Monitor, MousePointer2,
+  Network, PawPrint, Puzzle, Search, Settings as SettingsIcon, Shield, Smile, Sun, Webhook, type LucideIcon,
+} from 'lucide-react';
 import type { ChromeWindow } from '../browser/browser-bridge.ts';
 import type { ChromeConnections } from '@agent-yard/protocol';
 import { installModelProviders } from './model-provider-view.tsx';
@@ -25,12 +29,37 @@ const Section = Object.assign(({ children }: { children: React.ReactNode }) => <
 });
 const NotificationButton = ({ children, onClick, disabled }: { children: React.ReactNode; onClick(): void; disabled: boolean }) =>
   <button type="button" disabled={disabled} onClick={onClick}>{children}</button>;
-const groups: { name: string; tabs: [string, string][] }[] = [
-  { name: 'Personal', tabs: [['general-settings', 'General'], ['appearance', 'Appearance'], ['archived-chats', 'Archived chats'],
-    ['agent', 'Configuration'], ['personalization', 'Personalization'], ['pets', 'Mini & Pets'], ['keyboard-shortcuts', 'Keyboard shortcuts']] },
-  { name: 'Integrations', tabs: [['plugins-settings', 'Plugins'], ['computer-use', 'Computer use'], ['browser-use', 'Browser'], ['feishu', 'Feishu'], ['codeup', 'Codeup'], ['network', 'Network']] },
-  { name: 'Coding', tabs: [['hooks-settings', 'Hooks'], ['connections', 'Connections'], ['git-settings', 'Git'], ['local-environments', 'Environments'], ['worktrees', 'Worktrees']] },
+interface SettingsTab { id: string; label: string; icon: LucideIcon; description: string }
+const groups: { name: string; tabs: SettingsTab[] }[] = [
+  { name: 'App', tabs: [
+    { id: 'general-settings', label: 'General', icon: SettingsIcon, description: 'Set your app preferences and defaults' },
+    { id: 'appearance', label: 'Appearance', icon: Sun, description: 'Customize how Yard looks and feels' },
+    { id: 'agent', label: 'Configuration', icon: Shield, description: 'Configure agent defaults for new chats' },
+    { id: 'personalization', label: 'Personalization', icon: Smile, description: 'Customize instructions and how the agent responds' },
+    { id: 'pets', label: 'Mini & Pets', icon: PawPrint, description: 'Choose how the desktop pet appears and behaves' },
+    { id: 'keyboard-shortcuts', label: 'Keyboard shortcuts', icon: Keyboard, description: 'Reference shortcuts for common actions' },
+  ] },
+  { name: 'Data & Privacy', tabs: [
+    { id: 'archived-chats', label: 'Archived chats', icon: Archive, description: 'Review and restore conversations you have archived' },
+  ] },
+  { name: 'Integrations', tabs: [
+    { id: 'plugins-settings', label: 'Plugins', icon: Puzzle, description: 'Manage installed plugins and MCP servers' },
+    { id: 'computer-use', label: 'Computer use', icon: MousePointer2, description: 'Control desktop applications through the computer use plugin' },
+    { id: 'browser-use', label: 'Browser', icon: AppWindow, description: 'Connect a browser and manage site access' },
+    { id: 'feishu', label: 'Feishu', icon: MessageSquare, description: 'Connect your Feishu account to Yard' },
+    { id: 'codeup', label: 'Codeup', icon: GitPullRequest, description: 'Connect Codeup to browse and manage merge requests' },
+    { id: 'network', label: 'Network', icon: Network, description: 'Choose how Yard services connect to the network' },
+  ] },
+  { name: 'Coding', tabs: [
+    { id: 'hooks-settings', label: 'Hooks', icon: Webhook, description: 'Run scripts when conversation events occur' },
+    { id: 'connections', label: 'Connections', icon: Globe, description: 'Connect to other hosts over SSH and forward ports' },
+    { id: 'git-settings', label: 'Git', icon: GitBranch, description: 'Configure Git publishing defaults' },
+    { id: 'local-environments', label: 'Environments', icon: Monitor, description: 'Inspect project environments and instructions' },
+    { id: 'worktrees', label: 'Worktrees', icon: GitFork, description: 'Configure how worktrees are created and cleaned up' },
+  ] },
 ];
+const hostScopedSections = new Set(['agent', 'personalization', 'archived-chats', 'plugins-settings', 'computer-use', 'hooks-settings', 'git-settings', 'local-environments', 'worktrees']);
+const projectScopedSections = new Set(['agent', 'plugins-settings', 'computer-use', 'hooks-settings', 'git-settings', 'local-environments', 'worktrees']);
 
 function PreferenceRow({ label, description, setting, fallback, options, numeric }: {
   label: string; description?: string; setting: string; fallback: string | number | boolean; options?: [string, string][]; numeric?: { min: number; max: number };
@@ -150,7 +179,7 @@ function UpdateProxy() {
 
 function GeneralSettings({ hostId }: { hostId: string }) {
   const [version, setVersion] = useState('');
-  const [update, setUpdate] = useState<{latest?:string; url?:string; offline?:boolean; notes?:string}>({});
+  const [update, setUpdate] = useState<{latest?:string; url?:string; offline?:boolean; notes?:string; updating?:boolean; updateError?:string}>({});
   const [checking, setChecking] = useState(true);
   const requestId = React.useRef(0);
   const check = useCallback(async (refresh:boolean, signal?:AbortSignal) => {
@@ -171,6 +200,13 @@ function GeneralSettings({ hostId }: { hostId: string }) {
     return () => { controller.abort(); clearInterval(timer); };
   }, [check]);
   const newer = update.latest && update.latest.localeCompare(version,'en',{numeric:true}) > 0;
+  async function install() {
+    try {
+      const response = await fetch('/api/yard/update', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      if (!response.ok) throw Error((await response.json()).error || 'Update could not start.');
+      await check(true);
+    } catch (error) { setUpdate(current => ({ ...current, updateError: (error as Error).message })); }
+  }
   return <><PageSection title="Composer">
     <PreferenceRow label="Enter behavior" setting="composerEnterBehavior" fallback="enter" options={[
       ['enter', 'Enter to send'], ['cmdIfMultiline', 'Ctrl/Cmd+Enter for multiline messages'], ['cmdAlways', 'Ctrl/Cmd+Enter to send'],
@@ -184,9 +220,11 @@ function GeneralSettings({ hostId }: { hostId: string }) {
       <SettingRow label={'Agent Yard ' + version}
         description={checking ? 'Checking for updates…' : update.offline ? 'Update check unavailable. Try again later.' :
           newer ? 'Version ' + update.latest + ' available. Run yard update on the server when ready.' : 'Up to date'}
-        control={<button type="button" disabled={checking} onClick={()=>void check(true)}>Check for updates</button>} />
+        control={<><button type="button" disabled={checking || update.updating} onClick={()=>void check(true)}>Check for updates</button>
+          {newer && <button type="button" disabled={checking || update.updating} onClick={()=>void install()}>{update.updating ? 'Downloading…' : 'Download and install'}</button>}</>} />
       {newer && <SettingRow label="Release notes" description={update.notes}
-        control={update.url ? <a href={update.url} target="_blank" rel="noreferrer">View release</a> : <code>yard update</code>} />}
+        control={<>{update.url && <a href={update.url} target="_blank" rel="noreferrer">View release</a>}
+          {update.updateError && <span role="alert">{update.updateError}</span>}</>} />}
     </PageSection>
 
     {nativeSettings.workbenchModelProviderSettings({ useHost: () => hostId, Row: SettingRow, Toggle, Section })}
@@ -337,7 +375,7 @@ function ArchivedSettings({ hostId, navigate }: { hostId: string; navigate(route
     try { await request('thread/unarchive', { threadId: id }, { hostId }); data.refresh(); }
     catch (error) { setError(failureText(error)); } finally { setBusy(false); }
   }
-  return <PageSection title="Archived chats"><PageError error={error || data.error} retry={data.refresh} />
+  return <PageSection title="Archived conversations"><PageError error={error || data.error} retry={data.refresh} />
     {!data.value && !data.error && <p role="status">Loading archived chats…</p>}
     {data.value?.data.length === 0 && <p>No archived chats.</p>}
     {data.value?.data.map(thread => <SettingRow key={thread.id} label={<button type="button" className="yard-page-text-button" onClick={() => navigate(workspaceThreadRoute(hostId, thread.id))}>
@@ -404,7 +442,7 @@ function PetsSettings() {
   const read = useCallback(() => fetchHost<{ avatarDirectory: string; avatars: { id: string; displayName: string }[] }>('custom-avatars'), []);
   const data = usePageData(read);
   const [error, setError] = useState('');
-  return <PageSection title="Mini & Pets"><SettingRow label="Pet visibility" description="Show or hide your pet in this browser."
+  return <PageSection title="Desktop pet"><SettingRow label="Pet visibility" description="Show or hide your pet in this browser."
     control={<button type="button" onClick={() => { void sendHostMessage({ type: 'avatar-overlay-open' }).catch(error => setError(failureText(error))); }}>Show / hide Pet</button>} />
     <PreferenceRow label="Pet" setting="selected-avatar-id" fallback="codex" options={[
       ...['Codex', 'Dewey', 'Fireball', 'Hoots', 'Rocky', 'Seedy', 'Stacky', 'BSOD', 'Null Signal'].map(name => [name.toLowerCase().replaceAll(' ', '-'), name] as [string, string]),
@@ -416,7 +454,7 @@ function PetsSettings() {
 
 function CodingSettings({ section, cwd, hostId }: { section: string; cwd?: string; hostId: string }) {
   const [file, setFile] = useState<string>();
-  const title = section === 'git-settings' ? 'Git' : section === 'worktrees' ? 'Worktrees' : 'Environments';
+  const title = section === 'git-settings' ? 'Publishing' : section === 'worktrees' ? 'Worktree defaults' : 'Project environment';
   return <PageSection title={title}>
     {section === 'git-settings' ? <p>Use Git in chat or the terminal for the selected project. Branches, commits and pull requests follow the project’s instructions.</p> :
       section === 'worktrees' ? <p>Yard runs chats in their selected project directory. Manage Git worktrees in chat or the terminal, then add the worktree as a project.</p> :
@@ -431,38 +469,81 @@ function CodingSettings({ section, cwd, hostId }: { section: string; cwd?: strin
 
 export default function SettingsPage({ route, navigate, projects, hosts }: WorkspacePageProps) {
   const section = route.split(/[?#]/)[0]!.split('/')[2] || 'general-settings';
-  const title = groups.flatMap(group => group.tabs).find(([id]) => id === section)?.[1] ?? 'Settings';
+  const current = groups.flatMap(group => group.tabs).find(tab => tab.id === section);
+  const title = current?.label ?? 'Settings';
   const [hostId, setHostId] = useState('local'), [projectId, setProjectId] = useState('');
-  const instanceSettings = section === 'appearance' || section === 'network' || section === 'feishu' || section === 'codeup';
-  const project = !instanceSettings ? projects.find(project => project.id === projectId && project.hostId === hostId) : undefined;
+  const [search, setSearch] = useState('');
+  const showHost = hostScopedSections.has(section);
+  const showProject = projectScopedSections.has(section);
+  const project = showProject ? projects.find(project => project.id === projectId && project.hostId === hostId) : undefined;
   const readRoot = useCallback(async () => project ? (await import('../../platform/host.ts')).projectRoot(project.id, project.hostId) : undefined, [project?.id, project?.hostId]);
   const root = usePageData(readRoot);
   const cwd = project ? root.value : undefined;
-  return <div className="yard-settings-layout"><nav className="yard-settings-nav" aria-label="Settings categories"><h1>Settings</h1>
-    {groups.map(group => <section key={group.name}><h2>{group.name}</h2>{group.tabs.map(([id, label]) => <a key={id} href={'/?initialRoute=' + encodeURIComponent('/settings/' + id)}
-      aria-current={section === id ? 'page' : undefined} onClick={event => {
-        if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.button === 0) { event.preventDefault(); navigate('/settings/' + id); }
-      }}>{label}</a>)}</section>)}</nav>
-    <article className="yard-workspace-page" aria-label="Settings"><header><h1>{title}</h1>{!instanceSettings && <div className="yard-page-inline">
-      <label>Host<select value={hostId} onChange={event => { setHostId(event.currentTarget.value); setProjectId(''); }}>{hosts.map(host => <option key={host.hostId} value={host.hostId}>{host.label}</option>)}</select></label>
-      <label>Project<select value={projectId} onChange={event => setProjectId(event.currentTarget.value)}><option value="">User defaults</option>
-        {projects.filter(project => project.hostId === hostId).map(project => <option key={project.id} value={project.id}>{project.label}</option>)}</select></label>
-    </div>}</header><PageError error={root.error} retry={root.refresh} />
-    <div key={section + ':' + hostId + ':' + projectId}>
-      {section === 'general-settings' ? <GeneralSettings hostId={hostId} /> : section === 'appearance' ? <AppearanceSettings /> :
-        section === 'agent' ? <ConfigurationSettings hostId={hostId} cwd={cwd} /> : section === 'personalization' ? <PersonalizationSettings hostId={hostId} /> :
-        section === 'archived-chats' ? <ArchivedSettings hostId={hostId} navigate={navigate} /> : section === 'pets' ? <PetsSettings /> :
-        section === 'connections' ? <ConnectionsSettings /> : section === 'browser-use' ? <BrowserSettings /> :
-        section === 'feishu' ? <FeishuSettings navigate={navigate} /> :
-        section === 'network' ? <NetworkSettings /> :
-        section === 'codeup' ? <CodeupSettings navigate={navigate} /> :
-        section === 'plugins-settings' ? <><PluginInventory hostId={hostId} cwd={cwd} /><McpSettings hostId={hostId} /></> :
-        section === 'computer-use' ? <PluginInventory hostId={hostId} cwd={cwd} computerOnly /> :
-        section === 'hooks-settings' ? <HooksSettings hostId={hostId} cwd={cwd} /> : section === 'keyboard-shortcuts' ? <PageSection title="Keyboard shortcuts">
-          {[["Ctrl/Cmd+K", 'Search chats and commands'], ['Ctrl/Cmd+,', 'Open settings'], ['Shift+Enter', 'Insert a new line'], ['Ctrl/Cmd+Shift+Enter', 'Reverse follow-up action'], ['Alt+Super+P', 'Show / hide Pet']].map(([key, action]) =>
-            <SettingRow key={key} label={action} control={<kbd>{key}</kbd>} />)}</PageSection> :
-        ['git-settings', 'local-environments', 'worktrees'].includes(section) ? <CodingSettings section={section} cwd={cwd} hostId={hostId} /> :
-          <p>Select a settings category.</p>}
-    </div></article>
+  const contentRef = React.useRef<HTMLElement>(null);
+  React.useEffect(() => { contentRef.current?.scrollTo({ top: 0 }); }, [section]);
+  const query = search.trim().toLocaleLowerCase();
+  const filteredGroups = groups.map(group => ({
+    ...group,
+    tabs: query ? group.tabs.filter(tab => tab.label.toLocaleLowerCase().includes(query)) : group.tabs,
+  })).filter(group => group.tabs.length);
+  return <div className="yard-settings-layout">
+    <nav className="yard-settings-nav" aria-label="Settings categories">
+      <div className="yard-settings-nav-header">
+        <h1>Settings</h1>
+        <label className="yard-settings-search">
+          <Search size={15} aria-hidden="true" />
+          <input value={search} onChange={event => setSearch(event.currentTarget.value)} placeholder="Search" aria-label="Search settings" />
+        </label>
+      </div>
+      <div className="yard-settings-nav-scroll">
+        {filteredGroups.map(group => <section key={group.name}>
+          <h2>{group.name}</h2>
+          {group.tabs.map(tab => {
+            const Icon = tab.icon;
+            return <a key={tab.id} href={'/?initialRoute=' + encodeURIComponent('/settings/' + tab.id)}
+              aria-current={section === tab.id ? 'page' : undefined} onClick={event => {
+                if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.button === 0) { event.preventDefault(); navigate('/settings/' + tab.id); }
+              }}><Icon size={16} strokeWidth={1.75} aria-hidden="true" /><span>{tab.label}</span></a>;
+          })}
+        </section>)}
+        {filteredGroups.length === 0 && <p className="yard-settings-empty">No matching settings</p>}
+      </div>
+    </nav>
+    <div className="yard-settings-surface">
+      <article ref={contentRef} className="yard-workspace-page yard-settings-content" aria-label="Settings">
+        <div className="yard-settings-content-inner">
+          <header className="yard-settings-page-header">
+            <div className="yard-settings-title">
+              <h1>{title}</h1>
+              {current?.description && <p>{current.description}</p>}
+            </div>
+            {(showHost || showProject) && <div className="yard-settings-scope">
+              {showHost && <label><span>Host</span><select value={hostId} onChange={event => { setHostId(event.currentTarget.value); setProjectId(''); }}>
+                {hosts.map(host => <option key={host.hostId} value={host.hostId}>{host.label}</option>)}</select></label>}
+              {showProject && <label><span>Project</span><select value={projectId} onChange={event => setProjectId(event.currentTarget.value)}>
+                <option value="">User defaults</option>
+                {projects.filter(project => project.hostId === hostId).map(project => <option key={project.id} value={project.id}>{project.label}</option>)}</select></label>}
+            </div>}
+          </header>
+          <PageError error={root.error} retry={root.refresh} />
+          <div key={section + ':' + hostId + ':' + projectId}>
+            {section === 'general-settings' ? <GeneralSettings hostId={hostId} /> : section === 'appearance' ? <AppearanceSettings /> :
+              section === 'agent' ? <ConfigurationSettings hostId={hostId} cwd={cwd} /> : section === 'personalization' ? <PersonalizationSettings hostId={hostId} /> :
+              section === 'archived-chats' ? <ArchivedSettings hostId={hostId} navigate={navigate} /> : section === 'pets' ? <PetsSettings /> :
+              section === 'connections' ? <ConnectionsSettings /> : section === 'browser-use' ? <BrowserSettings /> :
+              section === 'feishu' ? <FeishuSettings navigate={navigate} /> :
+              section === 'network' ? <NetworkSettings /> :
+              section === 'codeup' ? <CodeupSettings navigate={navigate} /> :
+              section === 'plugins-settings' ? <><PluginInventory hostId={hostId} cwd={cwd} /><McpSettings hostId={hostId} /></> :
+              section === 'computer-use' ? <PluginInventory hostId={hostId} cwd={cwd} computerOnly /> :
+              section === 'hooks-settings' ? <HooksSettings hostId={hostId} cwd={cwd} /> : section === 'keyboard-shortcuts' ? <PageSection title="Shortcuts">
+                {[["Ctrl/Cmd+K", 'Search chats and commands'], ['Ctrl/Cmd+,', 'Open settings'], ['Shift+Enter', 'Insert a new line'], ['Ctrl/Cmd+Shift+Enter', 'Reverse follow-up action'], ['Alt+Super+P', 'Show / hide Pet']].map(([key, action]) =>
+                  <SettingRow key={key} label={action} control={<kbd>{key}</kbd>} />)}</PageSection> :
+              ['git-settings', 'local-environments', 'worktrees'].includes(section) ? <CodingSettings section={section} cwd={cwd} hostId={hostId} /> :
+                <p>Select a settings category.</p>}
+          </div>
+        </div>
+      </article>
+    </div>
   </div>;
 }

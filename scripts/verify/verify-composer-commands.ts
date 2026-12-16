@@ -14,11 +14,8 @@ import { createCliResponsesFixture } from '../../test/helpers/cli-responses-fixt
 const root = await mkdtemp('/tmp/yard-commands-'), codexHome = join(root, 'codex'), dataDir = join(root, 'data');
 const evidence = resolve(process.env.AGENTS_COMPOSER_EVIDENCE ?? '.local/composer-commands');
 const skillName = 'composer-menu-fixture', skillDir = join(codexHome, 'skills', '中文 (fixture)');
-const folder = join(root, 'folder-upload');
-await Promise.all([mkdir(skillDir, { recursive: true }), mkdir(dataDir), mkdir(evidence, { recursive: true }), mkdir(folder)]);
+await Promise.all([mkdir(skillDir, { recursive: true }), mkdir(dataDir), mkdir(evidence, { recursive: true })]);
 await writeFile(join(skillDir, 'SKILL.md'), `---\nname: ${skillName}\ndescription: Exercise the composer skill menu\n---\nCOMPOSER_SKILL_FIXTURE_INSTRUCTION\n`);
-await writeFile(join(folder, 'folder-one.txt'), 'First folder file');
-await writeFile(join(folder, 'folder-two.txt'), 'Second folder file');
 await writeFile(join(dataDir, 'projects.json'), JSON.stringify([{ name: 'Composer fixture', path: root }]));
 const bodies: string[] = [];
 let holdNext = false, releaseHeld: (() => void) | undefined;
@@ -206,12 +203,7 @@ try {
   await option('Files and folders').click();
   await (await chosenFile).setFiles({ name: 'selected.txt', mimeType: 'text/plain', buffer: Buffer.from('Selected file bytes') });
   await page.getByRole('button', { name: 'Preview selected.txt', exact: true }).waitFor();
-  await page.getByRole('button', { name: 'Add files and more', exact: true }).click();
-  const chosenFolder = page.waitForEvent('filechooser');
-  await option('Upload folder').click();
-  await (await chosenFolder).setFiles(folder);
-  for (const name of ['folder-one.txt', 'folder-two.txt']) await page.getByRole('button', { name: 'Preview ' + name, exact: true }).waitFor();
-  checks.push('Files and folder selection upload actual bytes through the existing attachment pipeline; MCP opens its existing host page.');
+  checks.push('File selection uploads actual bytes through the existing attachment pipeline; MCP opens its existing host page.');
 
   await replaceDraft('/composer-menu-fixture');
   await option(skillName).waitFor(); await editor().press('Tab');
@@ -332,12 +324,7 @@ try {
   const box = await menu().boundingBox();
   assert.ok(box && box.x >= 0 && box.x + box.width <= 390 && box.y >= 0);
   await page.screenshot({ path: join(evidence, 'plus-mobile-dark.png') });
-  await page.keyboard.press('ArrowUp');
-  const keyboardFolder = page.waitForEvent('filechooser');
-  await page.keyboard.press('Enter');
-  const directoryPicker = await keyboardFolder;
-  assert.equal(await directoryPicker.element().getAttribute('webkitdirectory'), '');
-  await directoryPicker.setFiles(folder);
+  await page.keyboard.press('Escape');
   await replaceDraft('/status');
   await option('Status').waitFor();
   await page.screenshot({ path: join(evidence, 'slash-mobile-dark.png') });
@@ -345,7 +332,7 @@ try {
   assert.ok(slashBox && slashBox.x >= 0 && slashBox.x + slashBox.width <= 390 && slashBox.y >= 0);
   await editor().press('Enter');
   await page.getByRole('dialog', { name: 'Conversation status' }).waitFor();
-  checks.push('Plus and slash menus fit 390px dark screens; keyboard selection opens the folder picker and executes a filtered slash command.');
+  checks.push('Plus and slash menus fit 390px dark screens and execute filtered slash commands.');
   assert.deepEqual(errors, []);
   report.ok = true;
 } catch (error) {

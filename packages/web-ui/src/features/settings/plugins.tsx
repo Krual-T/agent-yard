@@ -210,7 +210,7 @@ export function HooksSettings({ hostId, cwd }: { hostId: string; cwd?: string })
   const read = useCallback(() => request<{ data: { cwd: string; hooks: Hook[]; warnings: string[]; errors: { message: string }[] }[] }>('hooks/list', { cwds: cwd ? [cwd] : [] }, { hostId }), [hostId, cwd]);
   const data = usePageData(read);
   const [file, setFile] = useState<string>();
-  return <PageSection title="Hooks"><button type="button" onClick={data.refresh}>Reload hooks</button><PageError error={data.error} retry={data.refresh} />
+  return <PageSection title="Configured hooks"><button type="button" onClick={data.refresh}>Reload hooks</button><PageError error={data.error} retry={data.refresh} />
     {!data.value && !data.error && <p role="status">Loading hooks…</p>}
     {data.value && !data.value.data.some(entry => entry.hooks.length) && <p>No hooks configured for this project.</p>}
     {data.value?.data.map(entry => <div key={entry.cwd}>
