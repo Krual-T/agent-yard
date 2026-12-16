@@ -1,3 +1,7 @@
+## v0.22.0
+
+- feat(yard): match pinned chat icon, title fade and connection colors
+
 ## v0.21.0
 
 - fix(yard): pick project provider filter from the model catalog and allow multiple providers
