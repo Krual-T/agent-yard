@@ -418,7 +418,7 @@ function ConnectionsSettings() {
           .catch(error => setError(failureText(error))).finally(() => { data.refresh(); setBusy(false); });
       }} /><button type="button" disabled={busy} onClick={() => setEditor(connection)}>Edit</button>
         <button type="button" disabled={busy} onClick={() => setDeleting(connection)}>Remove</button></div>} />)}
-    {editor && <PageDialog title="Edit connection" close={() => setEditor(undefined)}><form onSubmit={event => {
+    {editor && <PageDialog title={data.value?.remoteConnections.some(connection => connection.hostId === editor.hostId) ? 'Edit connection' : 'Add SSH connection'} close={() => setEditor(undefined)}><form onSubmit={event => {
       event.preventDefault(); void save([...(data.value?.remoteConnections ?? []).filter(connection => connection.hostId !== editor.hostId), editor], editor.hostId);
     }}><fieldset disabled={busy}><label>Name<input required value={editor.displayName} onChange={event => setEditor({ ...editor, displayName: event.currentTarget.value })} /></label>
       <div className="yard-connection-setting-color"><span>Color</span>
