@@ -1,3 +1,7 @@
+## v0.24.0
+
+- feat(yard): cache provider balance and revalidate it in the background
+
 ## v0.23.3
 
 - fix: reconnect auto-connected ssh hosts
