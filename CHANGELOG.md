@@ -1,3 +1,7 @@
+## v0.22.3
+
+- fix(yard): install the packaged Windows computer host
+
 ## v0.22.2
 
 - fix(yard): keep legacy Windows pipe compatibility explicit
