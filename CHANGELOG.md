@@ -1,3 +1,7 @@
+## v0.24.1
+
+- fix(yard): keep proxied release checks alive across redirect hops
+
 ## v0.24.0
 
 - feat(yard): cache provider balance and revalidate it in the background
