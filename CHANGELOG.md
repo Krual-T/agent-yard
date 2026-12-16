@@ -1,3 +1,7 @@
+## v0.23.0
+
+- feat(yard): split update downloads and restarts in the sidebar
+
 ## v0.22.4
 
 - fix(yard): honor update proxy for package downloads
