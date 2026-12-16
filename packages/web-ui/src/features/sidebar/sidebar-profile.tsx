@@ -145,12 +145,15 @@ export function SidebarProfile({ navigate }: { navigate(route: string): void }) 
   const [limit, setLimit] = React.useState(readLimit);
   const [editing, setEditing] = React.useState(false);
   const [balance, setBalance] = React.useState<Balance | null | undefined>(recentBalance);
+  const [checking, setChecking] = React.useState(false);
   const [stale, setStale] = React.useState(true);
   const [refreshId, refreshBalance] = React.useReducer(n => n + 1, 0);
   const useProvider = !limiting && !usage.loading;
   React.useEffect(() => {
     if (!useProvider) return;
     const controller = new AbortController();
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    setChecking(true);
     void fetch('/api/yard/provider-balance', { signal: controller.signal })
       .then(response => response.json())
       .then(value => {
@@ -159,20 +162,24 @@ export function SidebarProfile({ navigate }: { navigate(route: string): void }) 
         const next = { amount: value.amount, unit: value.unit, timestamp: Date.now() };
         setBalance(next);
         setStale(false);
+        setChecking(false);
         try { sessionStorage.setItem(balanceKey, JSON.stringify(next)); } catch { /* Keep in memory. */ }
+        retry = setTimeout(refreshBalance, 60_000);
       }).catch(() => {
         if (controller.signal.aborted) return;
+        setChecking(false);
         setBalance(previous => previous && Date.now() - previous.timestamp < 5 * 60_000 ? previous : null);
         setStale(true);
+        retry = setTimeout(refreshBalance, 15_000);
       });
-    return () => controller.abort();
+    return () => { controller.abort(); if (retry) clearTimeout(retry); };
   }, [useProvider, refreshId]);
   const usd = balance?.unit === 'USD';
   const percent = limiting ? remaining(limiting) : usd && balance
     ? Math.min(100, Math.max(0, balance.amount / limit * 100)) : undefined;
   const description = limiting ? rateLimitLabel(limiting.windowDurationMins) + ' · ' + Math.round(percent!) + '% remaining'
     : balance ? ((stale ? 'Last balance · ' : 'Balance · ') + balance.amount.toFixed(2) + ' ' + balance.unit).trim()
-    : balance === null ? 'Usage unavailable' : 'Loading usage';
+    : balance === undefined || checking ? 'Loading usage' : 'Usage unavailable';
   const tooltip = ['Settings', label === 'Settings' ? '' : label, description].filter(Boolean).join(' · ');
   return <footer className="yard-source-profile">
     <div className="yard-source-profile-row">
