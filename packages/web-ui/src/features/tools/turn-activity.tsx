@@ -588,6 +588,7 @@ export function TurnActivity({ stream, turn, range, restorePrompts, disclosure, 
   const failed = turn.status === 'failed', stopped = turn.status === 'interrupted';
   const hasActivity = items.some(item => !isRequestActivity(item) || !isPendingActivity(item)) || agents.size > 0 ||
     live && sourceItems.some(item => item.type === 'imageGeneration' && (item.status === 'inProgress' || item.status === 'in_progress'));
+  const hasPrompt = turn.items.some(item => item.type === 'userMessage');
   const pendingActivity = sourceItems.filter(isRequestActivity).filter(isPendingActivity);
   const hasPendingInput = pendingActivity.some(item => item.type === 'yardInputRequest');
   const hasPendingMcp = pendingActivity.some(item => item.type === 'yardMcpRequest' && item.serverName === externalInput?.serverName);
@@ -601,7 +602,10 @@ export function TurnActivity({ stream, turn, range, restorePrompts, disclosure, 
     else setExpanded(!open);
   };
   const inspectTool = () => stream.inspectTool(turn.id);
-  const thinking = live && !hasActivity && !pendingRequest;
+  // Match the native client: an in-progress flag alone is not enough to show
+  // Thinking. The turn must have an admitted user prompt and no visible
+  // activity yet.
+  const thinking = live && hasPrompt && !hasActivity && !pendingRequest;
   const foldedProgress = live && !transition.visible && !hasAnswer
     ? items.filter(item => item.type === 'agentMessage' && item.phase === 'commentary').at(-1) : undefined;
   const load = useCallback(async () => {
