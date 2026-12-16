@@ -15,3 +15,8 @@ export function windowsNode(env: NodeJS.ProcessEnv = process.env): string {
   return /^[A-Za-z]:[\\/]/.test(executable)
     ? execFileSync('wslpath', ['-u', executable], { encoding: 'utf8' }).trim() : executable;
 }
+
+/** Accept the pre-rename pipe name while existing Windows hosts are migrated. */
+export function yardWindowsPipe(value: string): boolean {
+  return value.startsWith('\\\\.\\pipe\\agent-yard-') || value.startsWith('\\\\.\\pipe\\codex-yard-');
+}

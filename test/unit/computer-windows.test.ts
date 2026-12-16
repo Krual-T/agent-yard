@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { WindowsDesktop, windowsScript } from '../../plugins/yard-computer/windows.ts';
 import { computerConfig } from '../../packages/host-server/src/tools/computer/computer.ts';
+import { yardWindowsPipe } from '../../packages/host-server/src/tools/computer/windows-paths.ts';
 
 const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X6AAAAABJRU5ErkJggg==';
 test('Windows driver selection requires explicit independent runtime paths and carries selection across WSL argv', () => {
@@ -40,4 +41,10 @@ test('Windows action values remain data, malformed input never launches a helper
   const abort = new AbortController(); abort.abort();
   await assert.rejects(desktop.execute({ type: 'screenshot' }, abort.signal), /abort/i);
   assert.equal(calls, 1);
+});
+
+test('Windows pipes accept the agent-yard name and the legacy codex-yard name during migration', () => {
+  assert.equal(yardWindowsPipe('\\\\.\\pipe\\agent-yard-computer-use'), true);
+  assert.equal(yardWindowsPipe('\\\\.\\pipe\\codex-yard-computer-use'), true);
+  assert.equal(yardWindowsPipe('\\\\.\\pipe\\other'), false);
 });

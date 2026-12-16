@@ -5,7 +5,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { cp, mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { windowsNode, windowsPath } from '../../packages/host-server/src/tools/computer/windows-paths.ts';
+import { windowsNode, windowsPath, yardWindowsPipe } from '../../packages/host-server/src/tools/computer/windows-paths.ts';
 
 function option(name: string): string | undefined { const index = process.argv.indexOf(name); return index < 0 ? undefined : process.argv[index + 1]; }
 function quote(value: string): string { return "'" + value.replaceAll("'", "''") + "'"; }
@@ -31,7 +31,7 @@ async function install(): Promise<void> {
   const taskName = option('--task-name') || 'Agent Yard Computer Use';
   const legacyTaskName = 'Codex Yard Computer Use';
   const pipe = option('--pipe') || '\\\\.\\pipe\\agent-yard-computer-use';
-  if (!pipe.startsWith('\\\\.\\pipe\\agent-yard-') && !pipe.startsWith('\\\\.\\pipe\\codex-yard-')) throw new Error('--pipe must name an agent-yard Windows pipe.');
+  if (!yardWindowsPipe(pipe)) throw new Error('--pipe must name an agent-yard Windows pipe.');
   const runtime = join(destination, 'runtime-app-26.1117.3838.0');
   const configPath = join(destination, 'host.json');
   const config = { pipe, helper: join(runtime, 'lib/node_modules/@oai/sky/bin/windows/codex-computer-use.exe'), codex, codexHome };

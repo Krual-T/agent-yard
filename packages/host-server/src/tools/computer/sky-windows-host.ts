@@ -3,13 +3,14 @@
 import { createServer } from 'node:net';
 import { readFile, stat } from 'node:fs/promises';
 import { forwardWindowsSkyHelper } from './sky-windows-helper.ts';
+import { yardWindowsPipe } from './windows-paths.ts';
 
 interface Config { pipe: string; helper: string; codex: string; codexHome: string }
 if (process.platform !== 'win32') throw new Error('The Windows Computer Use host must run in the signed-in Windows desktop.');
 const configFile = process.argv[process.argv.indexOf('--config') + 1];
 if (!process.argv.includes('--config') || !configFile) throw new Error('--config must select the private Windows Computer Use host configuration.');
 const config = JSON.parse(await readFile(configFile, 'utf8')) as Config;
-if (!config.pipe?.startsWith('\\\\.\\pipe\\agent-yard-') && !config.pipe?.startsWith('\\\\.\\pipe\\codex-yard-')) throw new Error('The host requires an agent-yard named pipe.');
+if (!config.pipe || !yardWindowsPipe(config.pipe)) throw new Error('The host requires an agent-yard named pipe.');
 for (const file of [config.helper, config.codex]) if (!(await stat(file)).isFile()) throw new Error('Missing independent Windows executable: ' + file);
 if (!(await stat(config.codexHome)).isDirectory()) throw new Error('Missing private Windows helper CODEX_HOME.');
 const active = new Set<ReturnType<typeof forwardWindowsSkyHelper>>();
