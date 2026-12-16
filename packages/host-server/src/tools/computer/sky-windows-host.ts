@@ -9,7 +9,7 @@ if (process.platform !== 'win32') throw new Error('The Windows Computer Use host
 const configFile = process.argv[process.argv.indexOf('--config') + 1];
 if (!process.argv.includes('--config') || !configFile) throw new Error('--config must select the private Windows Computer Use host configuration.');
 const config = JSON.parse(await readFile(configFile, 'utf8')) as Config;
-if (!config.pipe?.startsWith('\\\\.\\pipe\\codex-yard-')) throw new Error('The host requires a codex-yard named pipe.');
+if (!config.pipe?.startsWith('\\\\.\\pipe\\agent-yard-') && !config.pipe?.startsWith('\\\\.\\pipe\\codex-yard-')) throw new Error('The host requires an agent-yard named pipe.');
 for (const file of [config.helper, config.codex]) if (!(await stat(file)).isFile()) throw new Error('Missing independent Windows executable: ' + file);
 if (!(await stat(config.codexHome)).isDirectory()) throw new Error('Missing private Windows helper CODEX_HOME.');
 const active = new Set<ReturnType<typeof forwardWindowsSkyHelper>>();

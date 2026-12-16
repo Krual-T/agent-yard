@@ -1,8 +1,11 @@
+import { existsSync } from 'node:fs';
 import { access, readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-const manifest = process.argv[2] || process.env.YARD_ARTIFACT_RUNTIME_MANIFEST || join(homedir(), '.local/share/codex-yard/artifact-runtime/runtime.json');
+const defaultManifest = join(homedir(), '.local/share/agent-yard/artifact-runtime/runtime.json');
+const legacyManifest = join(homedir(), '.local/share/codex-yard/artifact-runtime/runtime.json');
+const manifest = process.argv[2] || process.env.YARD_ARTIFACT_RUNTIME_MANIFEST || (existsSync(defaultManifest) || !existsSync(legacyManifest) ? defaultManifest : legacyManifest);
 let runtime: Record<string, string>;
 try { runtime = JSON.parse(await readFile(manifest, 'utf8')) as Record<string, string>; }
 catch (cause) { throw new Error(`Prepare the independent artifact runtime first; cannot read ${manifest}. See Yard docs/standalone-plugins.md.`, { cause }); }

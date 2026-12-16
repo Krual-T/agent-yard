@@ -7,7 +7,7 @@ import { parseArgs } from 'node:util';
 const { values } = parseArgs({ options: { source: { type: 'string' }, destination: { type: 'string' } } });
 if (!values.source) throw new Error('Usage: npm run artifacts:prepare -- --source /path/to/independently-obtained/codex-primary-runtime [--destination /new/runtime/directory]');
 const source = resolve(values.source);
-const destination = resolve(values.destination || join(homedir(), '.local/share/codex-yard/artifact-runtime'));
+const destination = resolve(values.destination || join(homedir(), '.local/share/agent-yard/artifact-runtime'));
 if (destination === source || destination.startsWith(source + sep)) throw new Error('Choose a destination outside the source runtime.');
 try { await access(destination); throw new Error('Destination already exists; choose a new directory and retain the old runtime for rollback.'); }
 catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }

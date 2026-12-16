@@ -78,7 +78,7 @@ export function startChromeClient(options: ClientOptions) {
 async function main() {
   const args = process.argv.slice(2);
   if (args.includes('--help')) {
-    console.log('codex-yard-chrome --connect <工作台 HTTPS 地址> --pair <面板的一次性配对凭据> [--name <电脑名称>]');
+    console.log('agent-yard-chrome --connect <工作台 HTTPS 地址> --pair <面板的一次性配对凭据> [--name <电脑名称>]');
     console.log('先在 Chrome 打开 chrome://inspect/#remote-debugging 并启用调试；连接时由 Chrome 询问授权。按 Ctrl+C 断开，保留真实标签。');
     return;
   }

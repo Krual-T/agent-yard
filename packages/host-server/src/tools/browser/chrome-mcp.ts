@@ -94,7 +94,7 @@ export async function connectChrome(connection: ChromeConnection, timeoutMs = 60
     clearTimeout(timer); clearTimeout(hardStop); lines.close();
   }
   try {
-    await request('initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'codex-yard-chrome', version: '0.2.0' } });
+    await request('initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'agent-yard-chrome', version: '0.2.0' } });
     child.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
   } catch (error) { await close(); throw error; }
   return {

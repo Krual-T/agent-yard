@@ -63,7 +63,7 @@ if ($a.validateOnly) { @{validated=$true;inputSize=[Runtime.InteropServices.Mars
 if (![Environment]::UserInteractive -or [Diagnostics.Process]::GetCurrentProcess().SessionId -eq 0) { throw 'Windows Computer needs the signed-in interactive desktop session; SSH/service Session 0 is unsupported.' }
 $cancel=[YardDesktop]::ReadCancel()
 function Check-Cancel { if ($cancel.IsCompleted) { throw 'Desktop operation cancelled; previous input may remain and was not retried.' } }
-$mutex = [Threading.Mutex]::new($false, 'Local\\CodexYardComputer-primary-v1')
+$mutex = [Threading.Mutex]::new($false, 'Local\\AgentYardComputer-primary-v1')
 $locked = $false
 try {
   $deadline=[DateTime]::UtcNow.AddSeconds(20)
