@@ -1,3 +1,13 @@
+## v0.21.0
+
+- fix(yard): pick project provider filter from the model catalog and allow multiple providers
+- fix(yard): keep in-progress turns visible and tune settings typography
+- chore: update standalone repository and release references
+- feat(yard): add in-app updates and polish workspace UI
+- fix(yard): include all providers in chat lists and add project provider filter
+- feat: cache account rate limits in yard backend
+- fix(navigation): detect partially hidden single prompts
+
 ## agent-yard/v0.20.2
 
 - fix(yard): clear retry notice after progress

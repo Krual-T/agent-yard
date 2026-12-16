@@ -1,7 +1,7 @@
 import { Archive, ArrowDown, ArrowUp, Check, Filter, Folder, Globe, LoaderCircle, List, MessageCircle, Pin, PinOff } from 'lucide-react';
 import { type DragEvent, lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { ProjectSection, ProjectSectionDestination } from '../../platform/browser-sidebar-sections.ts';
-import type { ProjectColor, SidebarProjectDetails, StartupProject } from '@agent-yard/agent-core';
+import type { ModelProviderOption, ProjectColor, SidebarProjectDetails, StartupProject } from '@agent-yard/agent-core';
 import { projectSections, readSidebarProject, type ProjectAction } from '../../platform/host.ts';
 import { ToolMenu, ToolMenuItem, ToolSubmenu } from '../../ui/new-tab-tools.tsx';
 import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
@@ -17,7 +17,7 @@ type ProjectDialog = 'edit' | 'remove' | 'section' | 'files' | 'archive' | 'conn
 export function SidebarProjectRow({ project, hostId, connectionColor, connection, expanded, selected, activity, toggle, start, update, sections, setSections, onArchived, providerFilter, providers, setProviderFilter, reorder, drag }: {
   drag?(event: DragEvent): void;
   project: StartupProject; hostId: string; connectionColor?: ProjectColor; expanded: boolean; selected: boolean;
-  providerFilter?: string; providers?: readonly string[]; setProviderFilter?(provider: string | undefined): void;
+  providerFilter?: readonly string[]; providers?: readonly ModelProviderOption[]; setProviderFilter?(providers: string[]): void;
   connection?: { label: string; state: 'connected' | 'connecting' | 'reconnecting' | 'error' | 'offline'; error?: string; connect(): void };
   activity?: string;
   toggle(): void; start?: () => void; update(action: ProjectAction): Promise<void>;
@@ -119,7 +119,10 @@ export function SidebarProjectRow({ project, hostId, connectionColor, connection
   const pinLabel = project.pinned ? 'Unpin' : 'Pin';
   const PinIcon = project.pinned ? PinOff : Pin;
   const connectionLabel = connection && connection.label + ' · ' + connection.state;
-  const description = [connectionLabel, providerFilter && 'Showing only ' + providerFilter + ' chats', activity && 'Loaded chats: ' + activity].filter(Boolean).join('. ');
+  const selectedProviders = providerFilter ?? [];
+  const providerNames = selectedProviders.map(id => providers?.find(provider => provider.id.toLowerCase() === id.toLowerCase())?.name ?? id);
+  const providerSummary = providerNames.join(', ');
+  const description = [connectionLabel, providerSummary && 'Showing only ' + providerSummary + ' chats', activity && 'Loaded chats: ' + activity].filter(Boolean).join('. ');
   return <>
     <div ref={row} draggable={!!drag} onDragStart={drag} className="yard-source-project-group" data-app-action-sidebar-project-row=""
       data-app-action-sidebar-project-id={project.id} data-app-action-sidebar-project-label={project.label}
@@ -141,7 +144,8 @@ export function SidebarProjectRow({ project, hostId, connectionColor, connection
           <ProjectMarker appearance={project.appearance} variant={expanded ? undefined : 'closed'} /><Globe className="yard-sidebar-remote-icon" data-connection-color={connectionColor} size={9} aria-hidden="true" />
         </span> : <ProjectMarker appearance={project.appearance} variant={expanded ? undefined : 'closed'} />}
         <span dir="auto" className="yard-source-project-label">{project.label}</span>
-        {providerFilter && <span className="yard-source-project-filter" title={'Showing only ' + providerFilter + ' chats'}>{providerFilter}</span>}
+        {providerNames.length > 0 && <span className="yard-source-project-filter" title={'Showing only ' + providerSummary + ' chats'}>
+          {providerNames.length === 1 ? providerNames[0] : providerNames[0] + ' +' + (providerNames.length - 1)}</span>}
         {activity && <span className="yard-source-sidebar-activity" title={'Loaded chats: ' + activity} aria-hidden="true">{activity}</span>}
         {connection && <>
           <span dir="auto" className="yard-sidebar-remote-label" aria-hidden="true">{connection.label}</span>
@@ -170,13 +174,23 @@ export function SidebarProjectRow({ project, hostId, connectionColor, connection
             {sectionId && <ToolMenuItem onSelect={() => void locate(null).catch(showError)}>Remove from section</ToolMenuItem>}
             <ToolMenuItem onSelect={() => openSettings('section')}><WorkspaceIcon name="projectOpen" />New section…</ToolMenuItem>
           </ToolSubmenu>
-          {(providers?.length ?? 0) > 0 && <ToolSubmenu label="Provider" icon={<Filter size={15} aria-hidden="true" />}>
-            <ToolMenuItem onSelect={() => setProviderFilter?.(undefined)}>
-              All providers{!providerFilter && <Check size={14} aria-hidden="true" />}
+          {(providers?.length ?? 0) > 0 && <ToolSubmenu label={'Provider' + (selectedProviders.length ? ' (' + selectedProviders.length + ')' : '')} icon={<Filter size={15} aria-hidden="true" />}>
+            <ToolMenuItem onSelect={event => { event.preventDefault(); setProviderFilter?.([]); }}>
+              <span className="yard-source-provider-check">{selectedProviders.length === 0 && <Check size={14} aria-hidden="true" />}</span>
+              All providers
             </ToolMenuItem>
-            {providers!.map(provider => <ToolMenuItem key={provider} onSelect={() => setProviderFilter?.(provider)}>
-              {provider}{providerFilter === provider && <Check size={14} aria-hidden="true" />}
-            </ToolMenuItem>)}
+            {providers!.map(provider => {
+              const selected = selectedProviders.some(id => id.toLowerCase() === provider.id.toLowerCase());
+              return <ToolMenuItem key={provider.id} onSelect={event => {
+                event.preventDefault();
+                setProviderFilter?.(selected
+                  ? selectedProviders.filter(id => id.toLowerCase() !== provider.id.toLowerCase())
+                  : [...selectedProviders, provider.id]);
+              }}>
+                <span className="yard-source-provider-check">{selected && <Check size={14} aria-hidden="true" />}</span>
+                {provider.name}
+              </ToolMenuItem>;
+            })}
           </ToolSubmenu>}
           {hostId === 'local' && <ToolMenuItem onSelect={() => openSettings('files')}><WorkspaceIcon name="projectOpen" />Open in File Manager</ToolMenuItem>}
           <div role="separator" />

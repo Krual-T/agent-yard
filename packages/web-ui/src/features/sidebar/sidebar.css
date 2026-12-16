@@ -51,6 +51,7 @@
 .yard-source-project-row > .yard-sidebar-remote-mark { position: relative; display: flex; flex: none; overflow: visible; }
 .yard-sidebar-remote-mark > .yard-sidebar-remote-icon { position: absolute; inset-inline-end: -1px; inset-block-end: -2px; border-radius: 50%; background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-surface); }
 .yard-sidebar-remote-label { flex: 0 1 auto; margin-inline-start: auto; max-width: 48%; min-width: 0; color: var(--color-text-tertiary); font-size: var(--text-sm); }
+.yard-source-provider-check { display: inline-grid; place-items: center; flex: none; width: 14px; height: 14px; }
 .yard-source-project-row > .yard-source-project-filter { flex: none; margin-inline-start: 2px; padding: 0 5px; border-radius: 5px; background: var(--color-background-primary-ghost-hover); color: var(--color-text-tertiary); font-size: 11px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 88px; }
 .yard-sidebar-remote-status { display: inline-grid; place-items: center; flex: none; width: 12px; height: 12px; color: var(--color-text-tertiary); }
 .yard-sidebar-remote-status:empty::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
