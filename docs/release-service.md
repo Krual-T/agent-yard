@@ -33,7 +33,7 @@ YARD_FEED="$PWD" node yard/scripts/yard.ts setup
 ~/.local/bin/yard install
 ```
 
-YARD_FEED may instead name an HTTPS directory containing latest.json. Setup saves that choice. Keep local feeds available or refresh them with a newer pair of files. Add ~/.local/bin to PATH. Use `yard check`, `yard status`, `yard update --dry-run`, `yard update` and `yard rollback`. The Settings view reads locally available release metadata including the last check. Updates restart the service only when needed. No Git checkout or npm install is required by the consumer. Git-based development deployments remain under npm run service.
+YARD_FEED may instead name an HTTPS directory containing latest.json. Setup saves that choice. Keep local feeds available or refresh them with a newer pair of files. Add ~/.local/bin to PATH. Use `yard check`, `yard status`, `yard update --dry-run`, `yard download`, `yard apply`, `yard update` and `yard rollback`. `yard download` only fills `$XDG_DATA_HOME/agent-yard/releases`; `yard apply` switches and restarts when the release directory matches the remote manifest. `yard update` runs both. The Settings view reads locally available release metadata including the last check. No Git checkout or npm install is required by the consumer. Git-based development deployments remain under npm run service.
 
 ### WSL startup preflight
 
@@ -43,7 +43,7 @@ Both installers check PID 1 before downloading or changing services. Exit code 2
 
 After a stable vX.Y.Z tag is pushed to the standalone GitHub repository, CI checks the matching version and runs the tests before building a Linux x64 archive. The release job uploads the archive and latest.json together. Local commits never upload or install anything. The public download links are at https://github.com/Krual-T/agent-yard/releases/latest.
 
-New clients default to GitHub. Extract the verified distribution and run `node yard/scripts/yard.ts setup`, followed by `yard install`. Do not set YARD_FEED unless using a mirror. A saved feed or YARD_FEED overrides GitHub. Settings → General checks for releases on open and hourly while open. Manual checks bypass the 15-minute cache. `yard check` requests a fresh manifest. Upgrade on the host with `yard update` when a restart is convenient. The package URL is pinned to the reported version and the SHA-256 and package identity are checked before activation.
+New clients default to GitHub. Extract the verified distribution and run `node yard/scripts/yard.ts setup`, followed by `yard install`. Do not set YARD_FEED unless using a mirror. A saved feed or YARD_FEED overrides GitHub. Settings → General checks for releases on open and hourly while open. Manual checks bypass the 15-minute cache. `yard check` requests a fresh manifest. The sidebar update button and Settings offer download and restart as separate steps: download writes the verified release into `releases/v<version>-<node>` and shows a progress ring, then restart activates it only when that directory's manifest commit and version match the remote latest release. The same directory is where `npm run service -- prepare --tag vX.Y.Z` (or `--head`, matched by commit) builds locally, so a developer build skips the download step and enables restart directly. A release directory written by either path is recognized after reload. The package URL is pinned to the reported version and the SHA-256 and package identity are checked before activation.
 
 ### Update proxy
 

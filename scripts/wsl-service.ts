@@ -90,7 +90,7 @@ export function systemdGuide(config: string, distro: string, retry: string) {
 }
 
 export function readyForService(action: string, retry: string) {
-  if (!['install','deploy','update','doctor','status','start','restart','rollback'].includes(action)) return true;
+  if (!['install','deploy','update','apply','doctor','status','start','restart','rollback'].includes(action)) return true;
   const distro = process.env.WSL_DISTRO_NAME || '';
   if (!distro && !/microsoft|wsl/i.test(release())) return true;
   let message = '';
