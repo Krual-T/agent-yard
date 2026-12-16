@@ -1,7 +1,7 @@
 import { referenceFromPath, type ComposerReference } from './composer-references.ts';
 
 /** Internal references are distinct from files dragged in from the desktop. */
-export const composerReferenceMime = 'application/x-codex-yard-reference+json';
+export const composerReferenceMime = 'application/x-agent-yard-reference+json';
 
 export function droppedComposerReference(reference: ComposerReference, hostId: string) {
   return JSON.stringify({ hostId, reference });

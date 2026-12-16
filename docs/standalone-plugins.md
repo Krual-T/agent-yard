@@ -90,7 +90,7 @@ npm run artifacts:prepare -- \
   --source /absolute/path/to/original/codex-primary-runtime
 ```
 
-The default independent destination is `~/.local/share/codex-yard/artifact-runtime`. Use `--destination /absolute/private/directory` to select another new directory. Preparation validates platform/architecture, preserves relative symlinks and notices, stages the copy and renames it into place. It does not overwrite an existing destination. The source cache may then be unavailable; runtime operations use the copied tree.
+The default independent destination is `~/.local/share/agent-yard/artifact-runtime`; runtimes prepared at the old `~/.local/share/codex-yard/artifact-runtime` path are still read when the new path is absent. Use `--destination /absolute/private/directory` to select another new directory. Preparation validates platform/architecture, preserves relative symlinks and notices, stages the copy and renames it into place. It does not overwrite an existing destination. The source cache may then be unavailable; runtime operations use the copied tree.
 
 Each installed file plugin has `runtime.ts`, which returns `nodePath`, `pythonPath`, `nodeModulesPath`, `overrideBinDir` and `fallbackBinDir` from `runtime.json`. Run it with independent Node. For a custom destination, pass the manifest explicitly:
 
@@ -158,7 +158,7 @@ Set these in the WSL Yard service's `.env`, then open a new Yard conversation:
 ```dotenv
 YARD_COMPUTER_TARGET=windows
 YARD_WINDOWS_NODE="C:\Program Files\nodejs\node.exe"
-YARD_WINDOWS_SKY_PIPE=\\.\pipe\codex-yard-computer-use
+YARD_WINDOWS_SKY_PIPE=\\.\pipe\agent-yard-computer-use
 ```
 
 Do not also select `YARD_COMPUTER_DISPLAY`. WSL forwards the original helper protocol through the private named pipe. The Windows host owns the original helper, its Windows parent PID and input release. Disconnect cleanup waits for pending operations, sends the original `end_turn` and `close`, and reports cleanup failures. The Skill reads `sky.target` and chooses the original Windows reference before using its window/screenshot arguments.

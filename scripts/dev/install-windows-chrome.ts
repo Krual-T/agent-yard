@@ -22,7 +22,7 @@ async function install(): Promise<void> {
   }
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
   const source = join(root, 'plugins/chrome');
-  const destination = resolve(option('--destination') || join(process.env.LOCALAPPDATA || join(process.env.USERPROFILE!, 'AppData/Local'), 'CodexYard/Standalone/chrome-26.1103.60933'));
+  const destination = resolve(option('--destination') || join(process.env.LOCALAPPDATA || join(process.env.USERPROFILE!, 'AppData/Local'), 'AgentYard/Standalone/chrome-26.1103.60933'));
   const paths = {
     codexCliPath: option('--codex'), nodePath: option('--node') || process.execPath,
     nodeReplPath: option('--node-repl') || join(root, 'runtimes/computer-use/app-26.1117.3838.0/win32-x64/bin/node_repl.exe'),

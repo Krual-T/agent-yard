@@ -106,7 +106,7 @@ export async function createBrowserNotifications(options: NotificationOptions) {
   async function deliver(device: Device, payload: BrowserNotification) {
     try {
       const request = generateRequestDetails(device.subscription, JSON.stringify(payload), {
-        vapidDetails: { ...state.keys, subject: options.subject ?? 'https://github.com/Krual-T/codex-yard' },
+        vapidDetails: { ...state.keys, subject: options.subject ?? 'https://github.com/Krual-T/agent-yard' },
         TTL: 3600, urgency: payload.kind === 'waiting' ? 'high' : 'normal',
       });
       const response = await (options.fetch ?? fetch)(request.endpoint, { method: request.method,
