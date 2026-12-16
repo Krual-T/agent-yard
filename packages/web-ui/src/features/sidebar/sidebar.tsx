@@ -122,7 +122,7 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
   const [runtimeErrors, setRuntimeErrors] = useState(() => new Map<string, string | undefined>());
   const [undo, setUndo] = useState<ArchiveTarget & { pinned?: boolean; pending?: boolean }>();
   const turnRequests = useTurnRequests();
-  const loadedSources = [{ hostId: 'local', displayName: 'Local', data }, ...remotes].filter((source): source is typeof source & { data: StartupSidebar } => !!source.data);
+  const loadedSources = [{ hostId: 'local', displayName: 'Local', color: undefined, data }, ...remotes].filter((source): source is typeof source & { data: StartupSidebar } => !!source.data);
   const sectionThreads = useSidebarSectionThreads(customSections, loadedSources, {
     list: (hostId, params) => request('thread/list', params, { hostId }), subscribe: onSidebarChanged,
   });
@@ -372,7 +372,9 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
     const isRunning = !!thread.active && !needsApproval && !requests.some(isBlockingRequest) && thread.attention !== 'input';
     return <SidebarThreadRow key={hostId + ':' + thread.id} thread={thread} hostId={hostId} hostLabel={source?.displayName ?? hostId}
       projectLabel={source?.data.projects.find(project => project.id === thread.projectId)?.label}
-      selected={selected} inProject={section === 'project'} pinned={target.pinned} editing={editing === key} pending={!!pending}
+      selected={selected} inProject={section === 'project'} pinned={target.pinned} pinnedSection={section === 'pinned'}
+      connectionColor={hostId === 'local' ? undefined : source?.color}
+      editing={editing === key} pending={!!pending}
       menuOpen={menu?.key === key} needsApproval={needsApproval} needsInput={needsInput} running={isRunning}
       select={() => { closeMenu(); select(route); }} rename={name => rename(thread.id, name, hostId)} finishEdit={() => setEditing(undefined)}
       menu={(trigger, x, y) => setMenu({ ...target, x, y, trigger })} pin={trigger => void act('pin', target, trigger)} archive={trigger => void act('archive', target, trigger)}
@@ -436,13 +438,13 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
   function preview(threads: readonly HostedThread[], limit: number) {
     return visibleSidebarThreads(threads, limit, active, pendingIds, sidebarIdentity);
   }
-  function connectionControl(remote: Pick<StartupHost, 'hostId' | 'displayName'> & RemoteSidebar, compact = false) {
+  function connectionControl(remote: Pick<StartupHost, 'hostId' | 'displayName' | 'color'> & RemoteSidebar, compact = false) {
     if (remote.data && !remote.error) return null;
     const verb = remote.pending ? remote.error ? 'Reconnecting' : 'Connecting' : remote.error ? 'Retry' : 'Connect';
     return <>
       <button type="button" className="yard-source-action yard-sidebar-connect sidebar-item hover:bg-primary-ghost-hover"
         disabled={remote.pending} onClick={() => connect(remote.hostId)}>
-        {remote.pending ? <LoaderCircle size={14} className="yard-host-spinner" aria-hidden="true" /> : compact && <Monitor size={16} aria-hidden="true" />}
+        {remote.pending ? <LoaderCircle size={14} className="yard-host-spinner" aria-hidden="true" /> : compact && <Monitor size={16} className="yard-connection-icon" data-connection-color={remote.color} aria-hidden="true" />}
         <span>{compact ? verb + (remote.error ? ' ' : ' to ') + remote.displayName
           : remote.pending ? verb + '…' : remote.error ? 'Try again' : 'Connect'}</span>
       </button>
@@ -497,7 +499,7 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
         onDragOver={event => { if (canManage && event.dataTransfer.types.includes('application/x-yard-sidebar')) { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; } }}
         onDrop={canManage ? event => void dropOnProject(event, project.id) : undefined}>
         <SidebarProjectRow drag={canManage && !pending ? event => { event.dataTransfer.setData('application/x-yard-sidebar', JSON.stringify({ type: 'project', id: project.id, hostId })); } : undefined}
-            project={project} hostId={hostId} connection={connection} expanded={open}
+            project={project} hostId={hostId} connectionColor={remote?.color} connection={connection} expanded={open}
           activity={!open ? activity(projectRows(project)) : undefined}
           selected={selectedHomeProject?.hostId === hostId && selectedHomeProject.id === project.id}
           toggle={() => changePreference(projectExpandedKey(project.id), !open)}
@@ -641,7 +643,7 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
           {addProject}
         </GroupHeading>
         <SidebarFold id="yard-sidebar-connections" open={connectionsOpen}>{() =>
-          [...(data ? [{ hostId: 'local', displayName: 'Local', autoConnect: false, data }] : []), ...remotes].map(host => {
+          [...(data ? [{ hostId: 'local', displayName: 'Local', autoConnect: false, color: undefined, data }] : []), ...remotes].map(host => {
             const group = 'connection:' + host.hostId, open = preferences.collapsed[group] !== true;
             const threads = recents.filter(thread => thread.hostId === host.hostId);
             const source = sources.find(source => source.hostId === host.hostId);
@@ -650,7 +652,7 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
               <button type="button" className="yard-source-action yard-sidebar-host sidebar-item hover:bg-primary-ghost-hover"
                 aria-expanded={open} aria-controls={'yard-sidebar-' + group}
                 aria-description={summary ? 'Loaded chats: ' + summary : undefined} onClick={() => toggleGroup(group)}>
-                <Monitor size={16} aria-hidden="true" /><span dir="auto">{host.displayName}</span>
+                <Monitor size={16} className="yard-connection-icon" data-connection-color={host.color} aria-hidden="true" /><span dir="auto">{host.displayName}</span>
                 <SidebarActivity text={summary} /><ChevronDown size={13} aria-hidden="true" className="yard-sidebar-host-chevron" />
               </button>
               <SidebarFold id={'yard-sidebar-' + group} className="yard-sidebar-host-body" open={open} limit={recentLimits.get(group)}>{() => <>

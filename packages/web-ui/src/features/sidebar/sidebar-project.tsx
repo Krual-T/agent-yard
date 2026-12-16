@@ -1,20 +1,22 @@
 import { Archive, ArrowDown, ArrowUp, Check, Filter, Folder, Globe, LoaderCircle, List, MessageCircle, Pin, PinOff } from 'lucide-react';
 import { type DragEvent, lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { ProjectSection, ProjectSectionDestination } from '../../platform/browser-sidebar-sections.ts';
-import type { SidebarProjectDetails, StartupProject } from '@agent-yard/agent-core';
+import type { ProjectColor, SidebarProjectDetails, StartupProject } from '@agent-yard/agent-core';
 import { projectSections, readSidebarProject, type ProjectAction } from '../../platform/host.ts';
 import { ToolMenu, ToolMenuItem, ToolSubmenu } from '../../ui/new-tab-tools.tsx';
 import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
 import { ProjectMarker } from './project-marker.tsx';
 import { ProjectMarkerPicker } from './project-marker-picker.tsx';
+import { ConnectionColorDialog } from './connection-color.tsx';
+import { setConnectionColor } from './sidebar-host.ts';
 
 const ProjectSettings = lazy(() => import('../settings/project-settings.tsx'));
 const ProjectMenuDialog = lazy(() => import('./project-menu-dialog.tsx'));
-type ProjectDialog = 'edit' | 'remove' | 'section' | 'files' | 'archive';
+type ProjectDialog = 'edit' | 'remove' | 'section' | 'files' | 'archive' | 'connection';
 
-export function SidebarProjectRow({ project, hostId, connection, expanded, selected, activity, toggle, start, update, sections, setSections, onArchived, providerFilter, providers, setProviderFilter, reorder, drag }: {
+export function SidebarProjectRow({ project, hostId, connectionColor, connection, expanded, selected, activity, toggle, start, update, sections, setSections, onArchived, providerFilter, providers, setProviderFilter, reorder, drag }: {
   drag?(event: DragEvent): void;
-  project: StartupProject; hostId: string; expanded: boolean; selected: boolean;
+  project: StartupProject; hostId: string; connectionColor?: ProjectColor; expanded: boolean; selected: boolean;
   providerFilter?: string; providers?: readonly string[]; setProviderFilter?(provider: string | undefined): void;
   connection?: { label: string; state: 'connected' | 'connecting' | 'reconnecting' | 'error' | 'offline'; error?: string; connect(): void };
   activity?: string;
@@ -136,7 +138,7 @@ export function SidebarProjectRow({ project, hostId, connection, expanded, selec
           if (canOpen && event.key === 'ArrowRight') { event.preventDefault(); clear(); setCard('keyboard'); }
         }}>
         {connection ? <span className="yard-sidebar-remote-mark">
-          <ProjectMarker appearance={project.appearance} variant={expanded ? undefined : 'closed'} /><Globe className="yard-sidebar-remote-icon" size={9} aria-hidden="true" />
+          <ProjectMarker appearance={project.appearance} variant={expanded ? undefined : 'closed'} /><Globe className="yard-sidebar-remote-icon" data-connection-color={connectionColor} size={9} aria-hidden="true" />
         </span> : <ProjectMarker appearance={project.appearance} variant={expanded ? undefined : 'closed'} />}
         <span dir="auto" className="yard-source-project-label">{project.label}</span>
         {providerFilter && <span className="yard-source-project-filter" title={'Showing only ' + providerFilter + ' chats'}>{providerFilter}</span>}
@@ -154,6 +156,7 @@ export function SidebarProjectRow({ project, hostId, connection, expanded, selec
             onClick={dismiss}><WorkspaceIcon name="more" /></button>}>
           <ToolMenuItem onSelect={() => void pin()}><PinIcon size={15} aria-hidden="true" />{pinLabel}</ToolMenuItem>
           <ToolMenuItem onSelect={() => openSettings('edit')}><WorkspaceIcon name="gear" />Edit</ToolMenuItem>
+          {hostId !== 'local' && <ToolMenuItem onSelect={() => openSettings('connection')}><Globe size={15} aria-hidden="true" />Edit connection…</ToolMenuItem>}
           {reorder && <><ToolMenuItem onSelect={() => reorder(-1)}><ArrowUp size={15} />Move up</ToolMenuItem>
             <ToolMenuItem onSelect={() => reorder(1)}><ArrowDown size={15} />Move down</ToolMenuItem></>}
           <div role="separator" />
@@ -190,7 +193,10 @@ export function SidebarProjectRow({ project, hostId, connection, expanded, selec
     </div>
     {error && !card && <p role="alert" className="yard-source-sidebar-error">{error}</p>}
     {editing && <Suspense fallback={null}>
-      {editing === 'edit' || editing === 'remove' ?
+      {editing === 'connection' ?
+        <ConnectionColorDialog hostLabel={connection?.label ?? project.label} value={connectionColor} close={closeSettings}
+          save={async color => { await setConnectionColor(hostId, color); closeSettings(); }} /> :
+        editing === 'edit' || editing === 'remove' ?
         <ProjectSettings mode={editing} project={project} hostId={hostId} apply={update} close={closeSettings} /> :
         <ProjectMenuDialog mode={editing} project={project} hostId={hostId} createSection={name => locate({ name })}
           onArchived={onArchived} close={closeSettings} />}

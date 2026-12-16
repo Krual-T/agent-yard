@@ -1,17 +1,19 @@
 import { AlertCircle } from 'lucide-react';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import type { StartupThread } from '@agent-yard/agent-core';
+import type { ProjectColor, StartupThread } from '@agent-yard/agent-core';
 import { ThreadNameEditor } from './thread-title.tsx';
 import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
 
-export function SidebarThreadRow({ thread, hostId, hostLabel, projectLabel, selected, inProject, pinned, editing, pending,
-  menuOpen, needsApproval, needsInput, running, select, rename, finishEdit, menu, pin, archive }: {
+export function SidebarThreadRow({ thread, hostId, hostLabel, projectLabel, selected, inProject, pinned, pinnedSection, connectionColor,
+  editing, pending, menuOpen, needsApproval, needsInput, running, select, rename, finishEdit, menu, pin, archive }: {
   thread: StartupThread; hostId: string; hostLabel: string; projectLabel?: string; selected: boolean; inProject: boolean;
-  pinned: boolean; editing: boolean; pending: boolean; menuOpen: boolean; needsApproval: boolean; needsInput: boolean; running: boolean;
+  pinned: boolean; pinnedSection?: boolean; connectionColor?: ProjectColor;
+  editing: boolean; pending: boolean; menuOpen: boolean; needsApproval: boolean; needsInput: boolean; running: boolean;
   select(): void; rename(name: string): Promise<void>; finishEdit(): void;
   menu(trigger: HTMLElement, x: number, y: number): void; pin(trigger: HTMLElement): void; archive(trigger: HTMLElement): void;
 }) {
   const [card, setCard] = useState(false);
+  const [overflow, setOverflow] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const anchor = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
@@ -40,17 +42,25 @@ export function SidebarThreadRow({ thread, hostId, hostLabel, projectLabel, sele
       if (element.matches(':popover-open')) element.hidePopover();
     };
   }, [card]);
+  useLayoutEffect(() => {
+    const span = title.current;
+    if (!span) return;
+    const measure = () => {
+      const distance = Math.max(0, span.scrollWidth - span.clientWidth);
+      span.style.setProperty('--yard-title-overflow', '-' + distance + 'px');
+      setOverflow(distance > 0);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(span);
+    if (span.firstElementChild instanceof HTMLElement) observer.observe(span.firstElementChild);
+    return () => observer.disconnect();
+  }, [thread.title, editing]);
   const status = needsApproval ? 'Awaiting approval' : needsInput ? 'Needs input' : thread.error ? 'Error' : running ? 'Working' : thread.unread ? 'Unread' : 'Idle';
   return <div ref={anchor} className="yard-source-thread-group" data-in-project={inProject || undefined}
     draggable={false} onPointerEnter={event => {
       if (event.pointerType === 'touch' || menuOpen || editing) return;
       clear();
-      const span = title.current;
-      if (span) {
-        const distance = Math.max(0, span.scrollWidth - span.clientWidth);
-        span.style.setProperty('--yard-title-overflow', '-' + distance + 'px');
-        span.dataset.overflow = distance > 0 ? 'true' : 'false';
-      }
       timer.current = setTimeout(() => setCard(true), 450);
     }} onPointerLeave={() => { clear(); timer.current = setTimeout(() => setCard(false), 160); }}>
     {editing ? <ThreadNameEditor name={thread.title} rename={rename} finish={finishEdit} /> : <>
@@ -68,7 +78,8 @@ export function SidebarThreadRow({ thread, hostId, hostLabel, projectLabel, sele
           const trigger = event.currentTarget, box = trigger.getBoundingClientRect();
           if (!pending) menu(trigger, box.x, box.bottom);
         }}>
-        <span ref={title} dir="auto" className="yard-sidebar-thread-title"><span>{thread.title}</span></span>
+        {pinnedSection && <span className="yard-sidebar-pinned-leading" aria-hidden="true"><WorkspaceIcon name="pinnedChat" size={16} /></span>}
+        <span ref={title} dir="auto" className="yard-sidebar-thread-title" data-overflow={overflow ? 'true' : undefined}><span>{thread.title}</span></span>
         <span className="yard-sidebar-status-rail">
           {needsApproval ? <span className="yard-source-approval-badge">Awaiting approval</span>
             : needsInput ? <span className="yard-source-approval-badge" data-needs-input="">Needs input</span>
@@ -77,7 +88,7 @@ export function SidebarThreadRow({ thread, hostId, hostLabel, projectLabel, sele
             : thread.unread ? <span className="yard-source-unread" aria-label="Unread" /> : null}
           {needsInput && running && <span className="yard-source-pinned-spinner text-text/70" role="status" aria-label="Working">
             <WorkspaceIcon name="runningSpinner" className="motion-safe:animate-spin" /></span>}
-          {!inProject && hostId !== 'local' && <span className="yard-sidebar-remote-icon" title={hostLabel}>
+          {!inProject && hostId !== 'local' && <span className="yard-sidebar-remote-icon" data-connection-color={connectionColor} title={hostLabel}>
             <WorkspaceIcon name="project:globe" size={12} />
           </span>}
         </span>

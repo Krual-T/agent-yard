@@ -8,7 +8,7 @@ import { isWorkspacePageRoute, parseWorkspaceThreadRoute, sourceWorkspaceRoute, 
 import { compareStartupThreads, reconcileSidebarThread, sidebarActivity, visibleSidebarThreads } from '@agent-yard/agent-core';
 import type { StartupHost, StartupProject, StartupProjectSelection, StartupSidebar, StartupThread } from '@agent-yard/protocol';
 import { installMobileInput } from '../platform/mobile-input.ts';
-import { activeTurnBeforeArchive, archiveThread, browserAtoms, forkConversation, initialHistory, interruptTurn, olderSidebar, onSidebarChanged, onThreadName, readSidebarThread, remoteHosts, renameThread, selectLocalProject, sendExistingThread, sendHostMessage, sendNewThread, setThreadPinned, sidebar, sidechats, updateSidebarProject, WorkspaceRequestError, type SidebarChange } from '../platform/host.ts';
+import { activeTurnBeforeArchive, archiveThread, browserAtoms, forkConversation, initialHistory, interruptTurn, olderSidebar, onHostListChanged, onSidebarChanged, onThreadName, readSidebarThread, remoteHosts, renameThread, selectLocalProject, sendExistingThread, sendHostMessage, sendNewThread, setThreadPinned, sidebar, sidechats, updateSidebarProject, WorkspaceRequestError, type SidebarChange } from '../platform/host.ts';
 import { Composer, moveComposerDraft, type ComposerHandle } from '../features/composer/composer.tsx';
 import { threadDisplayTitle } from '../features/composer/composer-input.ts';
 import { AsyncQuestionsProvider } from '../features/tools/async-questions.tsx';
@@ -375,6 +375,12 @@ function App() {
     }, console.error);
     return () => { mounted = false; };
   }, [connect]);
+  useEffect(() => {
+    let live = true;
+    const refreshProfiles = () => { void remoteHosts().then(profiles => { if (live) setHosts(profiles); }, console.error); };
+    const unsubscribe = onHostListChanged(refreshProfiles);
+    return () => { live = false; unsubscribe(); };
+  }, []);
   const refreshRecent = useCallback((id: string, hostId: string) => {
     if (hostId === 'local' && unlistedThreads.current.has(id)) void refreshSidebar(hostId).catch(console.error);
   }, [refreshSidebar]);

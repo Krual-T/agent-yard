@@ -606,6 +606,17 @@ export function onSidebarChanged(update: (change: SidebarChange) => void) {
   });
 }
 
+// Remote connection profiles carry a per-host color from global state. The
+// host-server broadcasts those global-state writes, so the sidebar can recolor
+// every remote globe without waiting for a full reload.
+export function onHostListChanged(update: () => void) {
+  const keys = new Set(['codex-managed-remote-connections', 'remote-connection-auto-connect-by-host-id',
+    'remote-host-globe-color-by-host-id']);
+  return hostClient.subscribe(message => {
+    if (message.type === 'global-state-updated' && Array.isArray(message.keys) && message.keys.some(key => keys.has(String(key)))) update();
+  });
+}
+
 export async function sendNewThread(projectId: string | undefined, hostId: string, text: string,
   observe: (id: string) => void, permissionChoice?: string, attachments: readonly PromptAttachment[] = [], clientUserMessageId?: string,
   options?: SubmissionOptions) {

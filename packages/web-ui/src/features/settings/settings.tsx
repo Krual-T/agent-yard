@@ -6,7 +6,7 @@ import {
   Network, PawPrint, Puzzle, Search, Settings as SettingsIcon, Shield, Smile, Sun, Webhook, type LucideIcon,
 } from 'lucide-react';
 import type { ChromeWindow } from '../browser/browser-bridge.ts';
-import type { ChromeConnections } from '@agent-yard/protocol';
+import type { ChromeConnections, ProjectColor } from '@agent-yard/protocol';
 import { installModelProviders } from './model-provider-view.tsx';
 import { workspaceThreadRoute } from '../../platform/history-startup.ts';
 import { request, sendHostMessage, writeAtom } from '../../platform/host.ts';
@@ -19,6 +19,7 @@ import { FeishuSettings } from '../integrations/feishu/feishu-settings.tsx';
 import { CodeupSettings } from '../integrations/codeup/codeup-settings.tsx';
 import { NotificationSettings } from './notification-settings.tsx';
 import { PortForwardingSettings } from './port-forwarding-settings.tsx';
+import { ConnectionColorSwatches } from '../sidebar/connection-color.tsx';
 
 installModelProviders(React);
 const nativeSettings = window as unknown as Window & {
@@ -385,36 +386,49 @@ function ArchivedSettings({ hostId, navigate }: { hostId: string; navigate(route
   </PageSection>;
 }
 
-interface SshConnection { hostId: string; displayName: string; sshHost: string; sshAlias: string | null; sshPort: number | null; identity: null; autoConnect: boolean }
+interface SshConnection { hostId: string; displayName: string; sshHost: string; sshAlias: string | null; sshPort: number | null; identity: null; autoConnect: boolean; color?: ProjectColor }
 function ConnectionsSettings() {
   const read = useCallback(() => fetchHost<{ remoteConnections: SshConnection[] }>('refresh-remote-connections'), []);
   const data = usePageData(read);
   const [editor, setEditor] = useState<SshConnection>(), [deleting, setDeleting] = useState<SshConnection>();
   const [busy, setBusy] = useState(false), [error, setError] = useState('');
-  async function save(connections: SshConnection[]) {
+  async function writeColor(hostId: string, color: ProjectColor | null) {
+    const current = (await fetchHost<{ value?: unknown }>('get-global-state', { key: 'remote-host-globe-color-by-host-id' })).value;
+    const colors = current && typeof current === 'object' && !Array.isArray(current) ? { ...current as Record<string, unknown> } : {};
+    if (color) colors[hostId] = color; else delete colors[hostId];
+    await fetchHost('set-global-state', { key: 'remote-host-globe-color-by-host-id', value: Object.keys(colors).length ? colors : undefined });
+  }
+  async function save(connections: SshConnection[], colorHostId?: string) {
     if (busy) return; setBusy(true); setError('');
-    try { await fetchHost('save-codex-managed-remote-ssh-connections', { remoteConnections: connections }); setEditor(undefined); setDeleting(undefined); data.refresh(); }
+    try {
+      const changed = connections.find(connection => connection.hostId === colorHostId);
+      await fetchHost('save-codex-managed-remote-ssh-connections', { remoteConnections: connections });
+      if (colorHostId) await writeColor(colorHostId, changed?.color ?? null);
+      setEditor(undefined); setDeleting(undefined); data.refresh();
+    }
     catch (error) { setError(failureText(error)); } finally { setBusy(false); }
   }
   return <><PageSection title="SSH connections"><div className="yard-page-section-heading"><p>Connect to Codex on another host using your SSH configuration.</p>
     <button type="button" disabled={!data.value || busy} onClick={() => setEditor({ hostId: 'remote-ssh-' + crypto.randomUUID(), displayName: '', sshHost: '', sshAlias: null, sshPort: null, identity: null, autoConnect: false })}>Add SSH host</button></div>
     <PageError error={error || data.error} retry={data.refresh} />
     {data.value?.remoteConnections.length === 0 && <p>No SSH hosts configured.</p>}
-    {data.value?.remoteConnections.map(connection => <SettingRow key={connection.hostId} label={connection.displayName} description={connection.sshAlias ?? connection.sshHost}
+    {data.value?.remoteConnections.map(connection => <SettingRow key={connection.hostId} label={<span className="yard-connection-setting-label"><Globe size={14} className="yard-connection-icon" data-connection-color={connection.color} aria-hidden="true" />{connection.displayName}</span>} description={connection.sshAlias ?? connection.sshHost}
       control={<div className="yard-page-inline"><Toggle checked={connection.autoConnect} disabled={busy} ariaLabel={'Auto-connect ' + connection.displayName} onChange={autoConnect => {
         setBusy(true); setError(''); void fetchHost('set-remote-connection-auto-connect', { autoConnect }, connection.hostId)
           .catch(error => setError(failureText(error))).finally(() => { data.refresh(); setBusy(false); });
       }} /><button type="button" disabled={busy} onClick={() => setEditor(connection)}>Edit</button>
         <button type="button" disabled={busy} onClick={() => setDeleting(connection)}>Remove</button></div>} />)}
-    {editor && <PageDialog title="SSH host" close={() => setEditor(undefined)}><form onSubmit={event => {
-      event.preventDefault(); void save([...(data.value?.remoteConnections ?? []).filter(connection => connection.hostId !== editor.hostId), editor]);
+    {editor && <PageDialog title="Edit connection" close={() => setEditor(undefined)}><form onSubmit={event => {
+      event.preventDefault(); void save([...(data.value?.remoteConnections ?? []).filter(connection => connection.hostId !== editor.hostId), editor], editor.hostId);
     }}><fieldset disabled={busy}><label>Name<input required value={editor.displayName} onChange={event => setEditor({ ...editor, displayName: event.currentTarget.value })} /></label>
+      <div className="yard-connection-setting-color"><span>Color</span>
+        <ConnectionColorSwatches value={editor.color ?? 'black'} change={color => setEditor({ ...editor, color })} disabled={busy} /></div>
       <label>SSH host or alias<input required value={editor.sshAlias ?? editor.sshHost} onChange={event => setEditor({ ...editor, sshHost: event.currentTarget.value, sshAlias: null })} /></label>
       <label>Port (optional)<input type="number" min={1} max={65535} value={editor.sshPort ?? ''} onChange={event => setEditor({ ...editor, sshPort: event.currentTarget.value ? Number(event.currentTarget.value) : null })} /></label>
       <PageError error={error} /><footer><button type="button" onClick={() => setEditor(undefined)}>Cancel</button><button type="submit">Save SSH host</button></footer></fieldset></form></PageDialog>}
     {deleting && <PageDialog title="Remove SSH host?" close={() => setDeleting(undefined)}><p>Remove {deleting.displayName}? Active connections to this host will close.</p>
       <PageError error={error} /><footer><button type="button" onClick={() => setDeleting(undefined)}>Cancel</button><button type="button" disabled={busy}
-        onClick={() => void save(data.value!.remoteConnections.filter(connection => connection.hostId !== deleting.hostId))}>Remove</button></footer></PageDialog>}
+        onClick={() => void save(data.value!.remoteConnections.filter(connection => connection.hostId !== deleting.hostId), deleting.hostId)}>Remove</button></footer></PageDialog>}
   </PageSection><PortForwardingSettings /></>;
 }
 

@@ -135,8 +135,8 @@ export function createEndpoints({
       }
       case 'source-workspace-hosts': {
 
-        return remoteProfiles().map(({ hostId, displayName, autoConnect }) => ({
-          hostId, displayName, autoConnect, projects: startupSidebarProjects(globals, hostId),
+        return remoteProfiles().map(({ hostId, displayName, autoConnect, color }) => ({
+          hostId, displayName, autoConnect, color, projects: startupSidebarProjects(globals, hostId),
         }));
       }
       case 'source-sidebar-project': {

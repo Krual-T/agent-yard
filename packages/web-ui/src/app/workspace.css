@@ -194,6 +194,21 @@ input.yard-source-chat-title { border: 1px solid var(--color-ring, var(--color-b
 [data-theme="dark"] [data-marker-color="blue"] { color: #339cff; }
 [data-theme="dark"] [data-marker-color="purple"] { color: #ad7bf9; }
 [data-theme="dark"] [data-marker-color="pink"] { color: #ff8cc1; }
+[data-connection-color="black"] { --yard-connection-color: var(--app-color-text-accent, #1684ff); }
+[data-connection-color="red"] { --yard-connection-color: #fa423e; }
+[data-connection-color="orange"] { --yard-connection-color: #fb6a22; }
+[data-connection-color="yellow"] { --yard-connection-color: #ffc300; }
+[data-connection-color="green"] { --yard-connection-color: #04b84c; }
+[data-connection-color="blue"] { --yard-connection-color: #0285ff; }
+[data-connection-color="purple"] { --yard-connection-color: #924ff7; }
+[data-connection-color="pink"] { --yard-connection-color: #ff66ad; }
+[data-theme="dark"] [data-connection-color="red"] { --yard-connection-color: #ff6764; }
+[data-theme="dark"] [data-connection-color="orange"] { --yard-connection-color: #ff8549; }
+[data-theme="dark"] [data-connection-color="yellow"] { --yard-connection-color: #ffd240; }
+[data-theme="dark"] [data-connection-color="green"] { --yard-connection-color: #40c977; }
+[data-theme="dark"] [data-connection-color="blue"] { --yard-connection-color: #339cff; }
+[data-theme="dark"] [data-connection-color="purple"] { --yard-connection-color: #ad7bf9; }
+[data-theme="dark"] [data-connection-color="pink"] { --yard-connection-color: #ff8cc1; }
 .yard-project-marker-picker {
   position: fixed; inset: auto; margin: 0; padding: 8px 10px; width: min(360px, calc(100vw - 16px));
   max-height: min(350px, calc(100dvh - 16px)); overflow: auto; overscroll-behavior: contain;

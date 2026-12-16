@@ -1,5 +1,18 @@
 .yard-source-thread .yard-sidebar-thread-title { flex: 1 1 auto; min-width: 0; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
 .yard-sidebar-thread-title > span { display: inline-block; vertical-align: top; min-width: 100%; }
+.yard-source-thread .yard-sidebar-thread-title[data-overflow="true"] {
+  text-overflow: clip;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.15rem), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 1.15rem), transparent);
+  -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+}
+.yard-source-thread .yard-sidebar-thread-title[data-overflow="true"]:dir(rtl) {
+  -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 1.15rem), transparent);
+  mask-image: linear-gradient(to left, #000 calc(100% - 1.15rem), transparent);
+  -webkit-mask-position: 100% 0; mask-position: 100% 0;
+}
+.yard-sidebar-pinned-leading { display: flex; flex: none; align-items: center; justify-content: center; width: 24px; height: 24px; margin-inline-start: -2px; color: var(--yard-sidebar-label); }
 .yard-source-thread .yard-sidebar-status-rail { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex: 0 0 auto; margin-inline-start: auto; overflow: visible; }
 .yard-sidebar-status-rail .yard-source-pinned-spinner { margin-inline-start: 0; }
 .yard-sidebar-status-rail:empty { display: none; }
@@ -23,7 +36,18 @@
 }
 .yard-sidebar-section-heading .yard-source-projects-toggle { flex: 1; min-width: 0; }
 .yard-sidebar-section-heading .yard-source-projects-toggle > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.yard-sidebar-remote-icon { flex: none; color: var(--yard-connection-icon, var(--app-color-text-accent, #1684ff)); }
+.yard-sidebar-remote-icon, .yard-connection-icon { flex: none; color: var(--yard-connection-color, var(--yard-connection-icon, var(--app-color-text-accent, #1684ff))); }
+:is(.yard-source-archive-dialog, .yard-page-dialog) .yard-connection-colors > button {
+  display: grid; place-items: center; flex: 0 1 32px; width: min(32px, 100%); height: 32px; min-height: 32px; padding: 0; border: 0; border-radius: 50%; background: transparent;
+}
+:is(.yard-source-archive-dialog, .yard-page-dialog) .yard-connection-colors > button:last-child { background: transparent; color: inherit; }
+:is(.yard-source-archive-dialog, .yard-page-dialog) .yard-connection-colors > button:is(:hover, :focus-visible, [aria-pressed="true"]):not(:disabled) {
+  background: var(--color-background-primary-ghost-hover); outline-offset: -2px;
+}
+.yard-connection-colors { display: flex; justify-content: space-between; gap: 3px; margin-block: 12px 4px; }
+.yard-connection-colors > button { display: grid; place-items: center; flex: 0 1 32px; width: min(32px, 100%); height: 32px; border-radius: 50%; }
+.yard-connection-colors > button:is(:hover, :focus-visible, [aria-pressed="true"]) { background: var(--color-background-primary-ghost-hover); outline-offset: -2px; }
+.yard-connection-colors > button span { width: 24px; max-width: 100%; aspect-ratio: 1; border-radius: 50%; background: var(--yard-connection-color, currentColor); }
 .yard-source-project-row > .yard-sidebar-remote-mark { position: relative; display: flex; flex: none; overflow: visible; }
 .yard-sidebar-remote-mark > .yard-sidebar-remote-icon { position: absolute; inset-inline-end: -1px; inset-block-end: -2px; border-radius: 50%; background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-surface); }
 .yard-sidebar-remote-label { flex: 0 1 auto; margin-inline-start: auto; max-width: 48%; min-width: 0; color: var(--color-text-tertiary); font-size: var(--text-sm); }
@@ -53,9 +77,10 @@
 .yard-sidebar-undo button:hover { background: var(--color-background-primary-ghost-hover); }
 .yard-source-thread-group[draggable="true"], .yard-sidebar-project-container[draggable="true"] { cursor: default; }
 @keyframes yard-sidebar-title-scroll { 0%, 18% { transform: translateX(0); } 72%, 100% { transform: translateX(var(--yard-title-overflow)); } }
+@keyframes yard-sidebar-title-mask { 0%, 75% { mask-size: 100% 100%; } 100% { mask-size: calc(100% + 1.15rem) 100%; } }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .yard-source-thread-group:hover .yard-sidebar-thread-title[data-overflow="true"] { text-overflow: clip; }
   .yard-source-thread-group:hover .yard-sidebar-thread-title[data-overflow="true"] > span { animation: yard-sidebar-title-scroll 7s linear infinite alternate; }
+  .yard-source-thread-group:hover .yard-sidebar-thread-title[data-overflow="true"] { animation: yard-sidebar-title-mask 7s linear infinite alternate; }
 }
 [data-reduced-motion="true"] .yard-sidebar-thread-title > span { animation: none !important; }
 
@@ -107,3 +132,7 @@
   .yard-source-projects-toggle > svg, .yard-sidebar-host-chevron { transition: transform 150ms ease-out; }
 }
 .yard-sidebar-project-container > [data-sidebar-fold] > .yard-source-thread-group:first-child { margin-block-start: 1px; }
+.yard-connection-setting-label { display: inline-flex; align-items: center; gap: 6px; }
+.yard-connection-setting-color { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-block: 12px 4px; }
+.yard-connection-setting-color > span { font-size: 13px; font-weight: 500; }
+.yard-connection-setting-color .yard-connection-colors { flex: 1; max-width: 320px; margin: 0; }

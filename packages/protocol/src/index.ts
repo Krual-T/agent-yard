@@ -262,7 +262,7 @@ export interface StartupThread {
 }
 export interface StartupProject { id: string; label: string; pinned?: true; appearance?: ProjectAppearance; threadOrder?: string[] }
 export interface SidebarProjectDetails { roots: string[]; count: number; active: number; partial: boolean }
-export interface StartupHost { hostId: string; displayName: string; autoConnect: boolean; projects: StartupProject[] }
+export interface StartupHost { hostId: string; displayName: string; autoConnect: boolean; color?: ProjectColor; projects: StartupProject[] }
 export type StartupProjectSelection = { type: 'local'; projectId: string } | { type: 'unavailable' };
 export interface StartupSidebar {
   threads: StartupThread[]; projects: StartupProject[]; pinnedIds: string[]; pinnedThreads?: StartupThread[];

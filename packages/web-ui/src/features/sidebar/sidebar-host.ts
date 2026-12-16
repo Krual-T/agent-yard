@@ -1,4 +1,4 @@
-import type { ThreadResponse } from '@agent-yard/protocol';
+import type { ProjectColor, ThreadResponse } from '@agent-yard/protocol';
 import { requestHostFetch } from '../../platform/host-transport-browser.ts';
 import { record } from '@agent-yard/protocol';
 import { request, sendHostMessage } from '../../platform/host.ts';
@@ -25,4 +25,13 @@ export async function reorderSidebarProjects(ids: string[]) {
   const current = record(await fetch('get-global-state', { key: 'project-order' }));
   const previous = Array.isArray(current.value) ? current.value.filter((id): id is string => typeof id === 'string') : [];
   await fetch('set-global-state', { key: 'project-order', value: [...new Set([...ids, ...previous])] });
+}
+
+const connectionColorKey = 'remote-host-globe-color-by-host-id';
+
+export async function setConnectionColor(hostId: string, color: ProjectColor | null) {
+  const { value } = await fetch<{ value?: unknown }>('get-global-state', { key: connectionColorKey });
+  const colors = { ...record(value) };
+  if (color) colors[hostId] = color; else delete colors[hostId];
+  await fetch('set-global-state', { key: connectionColorKey, value: Object.keys(colors).length ? colors : undefined });
 }

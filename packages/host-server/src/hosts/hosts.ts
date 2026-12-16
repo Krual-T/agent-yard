@@ -2,7 +2,18 @@ import { glob, readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { record } from '@agent-yard/protocol';
+import type { ProjectColor } from '@agent-yard/protocol';
 import type { SshHost } from './ssh.ts';
+
+export const connectionColorKey = 'remote-host-globe-color-by-host-id';
+const connectionColors: readonly ProjectColor[] = ['black', 'red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink'];
+
+// The connection color is shared by every remote globe for a host. Unknown
+// values fall back to the default accent so a hand-edited state file is safe.
+export function connectionColorOf(globals: Record<string, unknown>, hostId: string): ProjectColor | undefined {
+  const value = record(globals[connectionColorKey])[hostId];
+  return typeof value === 'string' && (connectionColors as readonly string[]).includes(value) ? value as ProjectColor : undefined;
+}
 
 export interface RemoteProject { id: string; hostId: string; label: string; remotePath: string }
 export interface HostCatalog { hosts: SshHost[]; projects: RemoteProject[]; assignments: Record<string, unknown> }

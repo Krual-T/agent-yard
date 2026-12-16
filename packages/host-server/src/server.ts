@@ -28,7 +28,7 @@ import { createThreadPins } from './features/sidebar/thread-pins.ts';
 import { createBackendSidebarState } from './features/sidebar/backend-sidebar-state.ts';
 import { PrewarmedThreads } from './codex/prewarmed-threads.ts';
 import { loadConfigurationSnapshot } from './infrastructure/configuration-snapshot.ts';
-import { loadHostCatalog, publicHost, savedSshHosts } from './hosts/hosts.ts';
+import { connectionColorOf, loadHostCatalog, publicHost, savedSshHosts } from './hosts/hosts.ts';
 import type { HostCatalog } from './hosts/hosts.ts';
 import { createSshProxyStream } from './hosts/ssh.ts';
 import type { HostPaths } from './hosts/ssh.ts';
@@ -351,7 +351,8 @@ async function createServices(options: Options, getServer: () => import('node:ht
   const petAssets = createPetAssets(codexHome);
   function remoteProfiles() {
     const preferences = record(globals['remote-connection-auto-connect-by-host-id']);
-    return catalog.hosts.map(host => ({ ...publicHost(host), autoConnect: preferences[host.hostId] === true }));
+    return catalog.hosts.map(host => ({ ...publicHost(host), autoConnect: preferences[host.hostId] === true,
+      color: connectionColorOf(globals, host.hostId) }));
   }
   function projectRoots(hostId = 'local') {
     if (sidebar.supportsHost(hostId)) return sidebar.projects(hostId).flatMap(project => project.roots.map(root => root.path));
