@@ -13,9 +13,9 @@
 .yard-rail-update { position: relative; display: grid; place-items: center; flex: none; width: 34px; height: 34px; margin-top: auto; border: 0; color: var(--color-text-secondary); background: transparent; border-radius: 9px; cursor: pointer; }
 .yard-rail:has(> .yard-rail-update) > .yard-source-profile { margin-top: 0; }
 .yard-rail-update:hover { background: var(--color-background-primary-ghost-hover); }
-.yard-rail-update[data-state=available] { color: #f97316; }
-.yard-rail-update[data-state=downloaded] { color: #3b82f6; }
 .yard-rail-update i { position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.yard-rail-update[data-state=available] i { background: #f97316; }
+.yard-rail-update[data-state=downloaded] i { background: #3b82f6; }
 .yard-rail-progress { position: absolute; inset: 0; width: 34px; height: 34px; pointer-events: none; }
 .yard-rail-progress circle { fill: none; stroke-width: 2; }
 .yard-rail-progress-track { stroke: color-mix(in srgb, #3b82f6 22%, transparent); }
