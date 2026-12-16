@@ -1,5 +1,5 @@
 import { SidebarProfile } from './sidebar-profile.tsx';
-import { Blocks, CalendarClock, Download, GitPullRequest, House, LoaderCircle, Network, RotateCw, Send } from 'lucide-react';
+import { Blocks, CalendarClock, Download, GitPullRequest, House, Network, Send } from 'lucide-react';
 import * as React from 'react';
 import { boundFeishu, feishuRoute, feishuSettingsRoute, useFeishu } from '../integrations/feishu/feishu-connection.tsx';
 import { codeupRoute, codeupSettingsRoute, useCodeup } from '../integrations/codeup/codeup-connection.tsx';
@@ -121,8 +121,25 @@ export function ActivityRail({ page, chat, navigate }: { page?: string; chat: st
           <circle className="yard-rail-progress-value" cx="17" cy="17" r="15" pathLength="100" transform="rotate(-90 17 17)"
             strokeDasharray={(percent === undefined ? 26 : percent) + ' 100'} />
         </svg>
-        <LoaderCircle className="yard-rail-update-spin" size={16} strokeWidth={1.8} aria-hidden="true" />
-      </> : state === 'downloaded' ? <><RotateCw size={20} strokeWidth={1.7} aria-hidden="true" /><i aria-hidden="true" /></>
+        <svg className="yard-rail-update-arrow" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor"
+          strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <g className="yard-rail-update-drop">
+            <path d="M9 3.2v7.4" />
+            <path d="M6.2 7.8 9 10.6l2.8-2.8" />
+          </g>
+          <path d="M5 14.3h8" />
+        </svg>
+      </> : state === 'downloaded' ? <>
+        <svg className="yard-rail-rocket" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M12 2.5c2.6 1.9 4.3 4.8 4.3 8.5 0 2.6-.6 5-1.9 7.1L12 20.4l-2.4-2.3c-1.3-2.1-1.9-4.5-1.9-7.1 0-3.7 1.7-6.6 4.3-8.5Z" />
+          <path d="M8.5 14.2 5.3 16.5v3.9l3.3-1.7" />
+          <path d="M15.5 14.2l3.2 2.3v3.9l-3.3-1.7" />
+          <circle cx="12" cy="10" r="1.7" />
+          <path d="M10.5 20.6c.4.6.9 1.1 1.5 1.4.6-.3 1.1-.8 1.5-1.4" />
+        </svg>
+        <i aria-hidden="true" />
+      </>
         : <><Download size={20} strokeWidth={1.7} aria-hidden="true" /><i aria-hidden="true" /></>}
     </button>}
     {dialog && <dialog ref={dialogRef} className="yard-update-dialog" aria-labelledby="yard-update-title"
