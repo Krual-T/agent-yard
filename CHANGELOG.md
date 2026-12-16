@@ -1,3 +1,8 @@
+## v0.23.1
+
+- fix(yard): replace the download spinner with a falling arrow
+- fix(yard): draw the downloaded update icon as an upright rocket
+
 ## v0.23.0
 
 - feat(yard): split update downloads and restarts in the sidebar
