@@ -1,3 +1,7 @@
+## v0.22.1
+
+- fix(yard): label the new SSH connection dialog
+
 ## v0.22.0
 
 - feat(yard): match pinned chat icon, title fade and connection colors
