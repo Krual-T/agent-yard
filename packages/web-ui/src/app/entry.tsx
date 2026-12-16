@@ -154,6 +154,8 @@ function App() {
   const sidebarCursors = useRef(new Map<string, Set<string>>());
   const sidebarSizes = useRef(new Map<string, number>());
   const loadedSidebarHosts = useRef(new Set(['local']));
+  const sshReconnectTimers = useRef(new Map<string, number>());
+  const sshReconnectAttempts = useRef(new Map<string, number>());
   useEffect(() => {
     if (data) sidebarSizes.current.set('local', data.threads.length);
     for (const [hostId, snapshot] of snapshots) if (snapshot.data) sidebarSizes.current.set(hostId, snapshot.data.threads.length);
@@ -349,6 +351,45 @@ function App() {
       window.removeEventListener('online', foreground); document.removeEventListener('visibilitychange', foreground);
     };
   }, [refreshSidebar]);
+  useEffect(() => {
+    const unsubscribe = onSidebarChanged(({ hostId, disconnected }) => {
+      if (!hostId || hostId === 'local') return;
+      const profile = hosts.find(host => host.hostId === hostId);
+      if (!profile?.autoConnect) return;
+      const timers = sshReconnectTimers.current;
+      if (!disconnected) {
+        const timer = timers.get(hostId);
+        if (timer !== undefined) window.clearTimeout(timer);
+        timers.delete(hostId);
+        sshReconnectAttempts.current.delete(hostId);
+        return;
+      }
+      if (timers.has(hostId)) return;
+      const attempt = sshReconnectAttempts.current.get(hostId) ?? 0;
+      const delay = Math.min(30_000, 1_000 * 2 ** Math.min(attempt, 5));
+      const timer = window.setTimeout(() => {
+        timers.delete(hostId);
+        sshReconnectAttempts.current.set(hostId, attempt + 1);
+        void refreshSidebar(hostId).catch(() => {
+          // The next connection-state event schedules another attempt.
+          // Keep a fallback here for transports that report only the error.
+          if (!timers.has(hostId)) {
+            const retry = window.setTimeout(() => {
+              timers.delete(hostId);
+              void refreshSidebar(hostId).catch(() => {});
+            }, delay);
+            timers.set(hostId, retry);
+          }
+        });
+      }, delay);
+      timers.set(hostId, timer);
+    });
+    return () => {
+      unsubscribe();
+      for (const timer of sshReconnectTimers.current.values()) window.clearTimeout(timer);
+      sshReconnectTimers.current.clear();
+    };
+  }, [hosts, refreshSidebar]);
   const loadOlder = useCallback(async (hostId: string, cursor: string) => {
     const revision = sidebarRevisions.current.get(hostId);
     const page = await olderSidebar(hostId, cursor);
