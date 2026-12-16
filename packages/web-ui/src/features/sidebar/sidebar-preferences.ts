@@ -17,16 +17,23 @@ export function projectVisibility(atoms: Record<string, unknown>, projects: read
 
 export const providerFilterKey = 'sidebar-provider-filter-v1';
 
-/** Per-project model provider filter, stored as project route -> provider ID. */
-export function providerFilterFor(atoms: Record<string, unknown>, hostId: string, projectId: string) {
-  const selected = record(atoms[providerFilterKey])[workspaceThreadRoute(hostId, projectId)];
-  return typeof selected === 'string' && selected ? selected : undefined;
+function selectedProviders(value: unknown): string[] {
+  if (typeof value === 'string') return value ? [value] : [];
+  return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string' && entry !== '') : [];
+}
+
+/** Per-project model provider filter, stored as project route -> selected provider IDs.
+ * A single provider ID saved by the first version is read as a one-item selection. */
+export function providerFilterFor(atoms: Record<string, unknown>, hostId: string, projectId: string): string[] {
+  return selectedProviders(record(atoms[providerFilterKey])[workspaceThreadRoute(hostId, projectId)]);
 }
 
 export function matchesProviderFilter(filters: Record<string, unknown>, thread: { hostId: string; projectId: string | null; modelProvider?: string }) {
   if (!thread.projectId || !thread.modelProvider) return true;
-  const selected = filters[workspaceThreadRoute(thread.hostId, thread.projectId)];
-  return typeof selected !== 'string' || !selected || selected === thread.modelProvider;
+  const selected = selectedProviders(filters[workspaceThreadRoute(thread.hostId, thread.projectId)]);
+  if (!selected.length) return true;
+  const provider = thread.modelProvider.toLowerCase();
+  return selected.some(value => value.toLowerCase() === provider);
 }
 
 export type SidebarOrganization = 'project' | 'connection' | 'list';

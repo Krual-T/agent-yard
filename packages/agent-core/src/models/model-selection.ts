@@ -18,3 +18,18 @@ export function modelSelection(value: unknown): ModelSelection | null {
 
 export interface ProviderSummary { id: string; name: string; enabled: boolean; error?: string }
 export interface ProviderSnapshot { providers: ProviderSummary[] }
+
+export interface ModelProviderOption { id: string; name: string }
+/** Provider groups offered by the model picker: only providers with catalog
+ * models appear, in the order the model catalog lists them. */
+export function modelProviderOptions(
+  models: readonly { id: string; model?: string | null }[],
+  providers: readonly ProviderSummary[],
+): ModelProviderOption[] {
+  const ids = [...new Set(models.flatMap(model => {
+    const provider = modelSelection(model.model ?? model.id)?.provider;
+    return provider ? [provider] : [];
+  }))];
+  const names = new Map(providers.map(provider => [provider.id, provider.name]));
+  return ids.map(id => ({ id, name: names.get(id) ?? id }));
+}

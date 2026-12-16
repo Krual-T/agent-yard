@@ -2,8 +2,8 @@ import { hostClient as events } from '../../platform/host-transport-browser.ts';
 import { Check, ChevronDown, LoaderCircle, Monitor } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { workspaceThreadRoute } from '../../platform/history-startup.ts';
-import { sidebarActivity, visibleSidebarThreads, type StartupHost, type StartupProject, type StartupSidebar, type StartupThread } from '@agent-yard/agent-core';
-import { activeTurnBeforeArchive, archiveProjectTargets, archiveThread, browserAtoms, forkConversation, onSidebarChanged, projectSections, request, updateSidebarProject, writeAtom } from '../../platform/host.ts';
+import { modelProviderOptions, sidebarActivity, visibleSidebarThreads, type ModelProviderOption, type StartupHost, type StartupProject, type StartupSidebar, type StartupThread } from '@agent-yard/agent-core';
+import { activeTurnBeforeArchive, archiveProjectTargets, archiveThread, browserAtoms, composerModels, forkConversation, onSidebarChanged, projectSections, request, updateSidebarProject, writeAtom } from '../../platform/host.ts';
 import { DeleteChatConfirmation, SidebarThreadMenu, type ThreadAction } from './sidebar-thread-menu.tsx';
 import { isBlockingRequest, isInputRequest, useTurnRequests } from '../tools/turn-requests.tsx';
 import { SidebarFold } from './sidebar-fold.tsx';
@@ -71,6 +71,8 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
   deleted(hostId: string, ids: string[]): void;
 }) {
   const [atoms, setAtoms] = useState(browserAtoms);
+  const [modelProviders, setModelProviders] = useState<Record<string, ModelProviderOption[]>>({});
+  const [providerRevision, setProviderRevision] = useState(0);
   const preferences = sidebarPreferences(atoms);
   const [beforeEdit, setBeforeEdit] = useState<Set<string>>();
   const [leaving, setLeaving] = useState(false);
@@ -146,14 +148,6 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
   const loadedThreads = sortSidebarThreads(sources.flatMap(source => source.data.threads.map(thread => ({ ...thread, hostId: source.hostId }))).filter(t => visibility.visible(t.hostId, t.projectId)));
   const providerFilters = record(atoms[providerFilterKey]);
   const allThreads = loadedThreads.filter(thread => matchesProviderFilter(providerFilters, thread));
-  const projectProviders = new Map<string, string[]>();
-  for (const thread of loadedThreads) {
-    if (!thread.projectId || !thread.modelProvider) continue;
-    const key = workspaceThreadRoute(thread.hostId, thread.projectId);
-    const providers = projectProviders.get(key) ?? [];
-    if (!providers.includes(thread.modelProvider)) providers.push(thread.modelProvider);
-    projectProviders.set(key, providers);
-  }
   const threadsByKey = new Map(loadedThreads.map(thread => [sidebarIdentity(thread), thread]));
   for (const source of sources) for (const thread of source.data.pinnedThreads ?? []) {
     const key = workspaceThreadRoute(source.hostId, thread.id);
@@ -190,6 +184,7 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
           }
         }
       }
+      if (hostEvent.type === 'yard-model-providers-changed') { setProviderRevision(value => value + 1); return; }
       const key = hostEvent.key;
       if (hostEvent.type !== 'persisted-atom-updated' || typeof key !== 'string') return;
       setAtoms(previous => ({ ...previous, [key]: hostEvent.value }));
@@ -198,6 +193,16 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
     const unsubscribeHost = events.subscribe(receive);
     return () => unsubscribeHost();
   }, []);
+  const providerHostKey = ['local', ...remotes.filter(remote => remote.data).map(remote => remote.hostId)].join(',');
+  useEffect(() => {
+    let live = true;
+    for (const hostId of providerHostKey.split(',')) {
+      void composerModels(hostId).then(catalog => {
+        if (live) setModelProviders(previous => ({ ...previous, [hostId]: modelProviderOptions(catalog.models, catalog.providers) }));
+      }, () => {});
+    }
+    return () => { live = false; };
+  }, [providerHostKey, providerRevision]);
   useEffect(() => {
     let live = true;
     const load = () => void projectSections.load().then(next => { if (live) setCustomSections(next); }, error => { if (live) showError(error); });
@@ -484,8 +489,10 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
     function projectNode(project: HostedProject) {
       const key = sidebarIdentity(project), hostId = project.hostId;
       const providerFilter = providerFilterFor(atoms, hostId, project.id);
-      const providers = [...(projectProviders.get(key) ?? [])];
-      if (providerFilter && !providers.includes(providerFilter)) providers.push(providerFilter);
+      const catalogProviders = modelProviders[hostId] ?? [];
+      const providers = [...catalogProviders, ...providerFilter
+        .filter(id => !catalogProviders.some(provider => provider.id.toLowerCase() === id.toLowerCase()))
+        .map(id => ({ id, name: id }))];
       const open = atoms[projectExpandedKey(project.id)] !== false;
       const view = projectView(project);
       const remote = remotes.find(remote => remote.hostId === hostId);
@@ -504,10 +511,10 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
           start={canManage ? () => newChat(project) : undefined} update={action => updateProject(hostId, project.id, action)}
           sections={customSections} setSections={setCustomSections} onArchived={(ids, failed) => projectArchived(hostId, ids, failed)}
           providerFilter={providerFilter} providers={providers}
-          setProviderFilter={provider => {
-            const next = { ...record(atoms[providerFilterKey]) };
-            if (provider) next[key] = provider; else delete next[key];
-            changePreference(providerFilterKey, next);
+          setProviderFilter={next => {
+            const updated = { ...record(atoms[providerFilterKey]) };
+            if (next.length) updated[key] = next; else delete updated[key];
+            changePreference(providerFilterKey, updated);
           }}
           reorder={direction => void reorderProject(project.id, direction)} />
         <SidebarFold open={open} limit={projectLimits.get(key)}>{() => <>

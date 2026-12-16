@@ -3,7 +3,7 @@ import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
 import { useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode, type Ref, type RefObject } from 'react';
 import type { SessionConfig, SessionSettings } from '@agent-yard/protocol';
 import { sessionSettings, threadSettings } from '@agent-yard/protocol';
-import { modelIdentity, modelSelection } from '@agent-yard/agent-core';
+import { modelIdentity, modelProviderOptions, modelSelection } from '@agent-yard/agent-core';
 import { browserAtoms, composerModelPage, composerModels, composerPermissions, onThreadSettings, projectRoot, readComposerConfig, resumeThread,
   saveComposerModel, setConversationMode, updateComposerThread, WorkspaceRequestError, writeAtom, type ComposerModel, type ComposerPermission } from '../../platform/host.ts';
 import { ContextUsageIndicator, type ConversationUsageController } from '../conversation/conversation-usage.tsx';
@@ -301,11 +301,8 @@ function ModelPicker({ options, catalog, close }: { options: Options; catalog?: 
   const efforts = selection?.supportedReasoningEfforts ?? [];
   const persistentSupported = efforts.some(row => row.reasoningEffort === 'persistent');
   const sliderEfforts = efforts.filter(row => row.reasoningEffort !== 'persistent');
-  const groups = [...new Set(catalog?.models.flatMap(model => {
-    const provider = modelSelection(model.model ?? model.id)?.provider;
-    return provider ? [provider] : [];
-  }))];
-  const groupName = (id: string) => catalog?.providers.find(option => option.id === id)?.name ?? id;
+  const groups = modelProviderOptions(catalog?.models ?? [], catalog?.providers ?? []);
+  const groupName = (id: string) => groups.find(group => group.id === id)?.name ?? id;
   function select(model: ComposerModel, effort?: string) {
     const supported = model.supportedReasoningEfforts;
     const next = effort ?? supported?.find(row => row.reasoningEffort === currentEffort)?.reasoningEffort
@@ -333,9 +330,9 @@ function ModelPicker({ options, catalog, close }: { options: Options; catalog?: 
       if (provider) setProvider(undefined);
       else setPage('main');
     }}><ChevronLeft size={14} /><span>{provider ? groupName(provider) : 'Select model'}</span></button>
-    {!provider && groups.length > 1 ? groups.map(id =>
-      <button type="button" key={id} role="menuitem" className="yard-source-toolbar-row" onClick={() => setProvider(id)}>
-        <span>{groupName(id)}</span><ChevronRight size={14} />
+    {!provider && groups.length > 1 ? groups.map(group =>
+      <button type="button" key={group.id} role="menuitem" className="yard-source-toolbar-row" onClick={() => setProvider(group.id)}>
+        <span>{group.name}</span><ChevronRight size={14} />
       </button>) : catalog?.models.filter(model => !provider || modelSelection(model.model ?? model.id)?.provider === provider)
         .map(model => <button type="button" key={model.id} className="yard-source-toolbar-row"
           role="menuitemradio" aria-checked={model.id === selection?.id} onClick={() => select(model)}><span>{model.displayName ?? model.model ?? model.id}</span>

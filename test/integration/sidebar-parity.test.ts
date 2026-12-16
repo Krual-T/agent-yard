@@ -4,7 +4,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { CodexConnection } from '../../packages/host-server/src/codex/codex.ts';
 import { BrowserSidebarSections } from '../../packages/web-ui/src/platform/browser-sidebar-sections.ts';
 import { createBackendSidebarState } from '../../packages/host-server/src/features/sidebar/backend-sidebar-state.ts';
-import { sidebarActivity, startupSidebar, visibleSidebarThreads } from '@agent-yard/agent-core';
+import { modelIdentity, modelProviderOptions, sidebarActivity, startupSidebar, visibleSidebarThreads } from '@agent-yard/agent-core';
 import { hiddenProjectsKey, matchesProviderFilter, projectVisibility, projectExpandedKey, providerFilterFor, providerFilterKey, reorderSidebarItems, sidebarPreferences, sortSidebarThreads } from '../../packages/web-ui/src/features/sidebar/sidebar-preferences.ts';
 import { loadSidebarSectionThreads } from '../../packages/web-ui/src/features/sidebar/sidebar-section-threads.ts';
 import { createFakeCodex, fixtureThread } from '../helpers/fake-codex.ts';
@@ -35,20 +35,40 @@ test('sidebar errors survive metadata projection and blocking waits stop working
   assert.equal(sidebarActivity([thread('system'), thread('failure'), thread('blocking'), thread('approval'), thread('async')]), '1 working · 4 need attention');
 });
 
-test('per-project provider filters hide only mismatched project chats and keep other projects', () => {
-  const atoms = { [providerFilterKey]: { '/local/project': 'DashScope' } };
-  assert.equal(providerFilterFor(atoms, 'local', 'project'), 'DashScope');
-  assert.equal(providerFilterFor(atoms, 'local', 'other'), undefined);
-  assert.equal(providerFilterFor({}, 'local', 'project'), undefined);
+test('per-project provider filters combine providers and hide only mismatched project chats', () => {
+  const atoms = { [providerFilterKey]: { '/local/project': ['DashScope', 'DeepSeek'] } };
+  assert.deepEqual(providerFilterFor(atoms, 'local', 'project'), ['DashScope', 'DeepSeek']);
+  assert.deepEqual(providerFilterFor({ [providerFilterKey]: { '/local/project': 'DashScope' } }, 'local', 'project'), ['DashScope']);
+  assert.deepEqual(providerFilterFor(atoms, 'local', 'other'), []);
+  assert.deepEqual(providerFilterFor({}, 'local', 'project'), []);
   const threads = [
     { hostId: 'local', id: 'matching', projectId: 'project', modelProvider: 'DashScope' },
+    { hostId: 'local', id: 'second', projectId: 'project', modelProvider: 'deepseek' },
     { hostId: 'local', id: 'mismatched', projectId: 'project', modelProvider: 'OpenAI' },
     { hostId: 'local', id: 'unknown', projectId: 'project' },
     { hostId: 'local', id: 'other-project', projectId: 'other', modelProvider: 'OpenAI' },
     { hostId: 'local', id: 'recent', projectId: null, modelProvider: 'OpenAI' },
   ];
   assert.deepEqual(threads.filter(thread => matchesProviderFilter(atoms[providerFilterKey] as Record<string, unknown>, thread)).map(thread => thread.id),
-    ['matching', 'unknown', 'other-project', 'recent']);
+    ['matching', 'second', 'unknown', 'other-project', 'recent']);
+});
+
+test('provider filter choices come from the model picker catalog in catalog order', () => {
+  const models = [
+    { id: modelIdentity('OpenAI', 'gpt-5'), model: modelIdentity('OpenAI', 'gpt-5') },
+    { id: modelIdentity('DashScope', 'qwen3'), model: modelIdentity('DashScope', 'qwen3') },
+    { id: modelIdentity('DeepSeek', 'deepseek-v4.1-flash'), model: modelIdentity('DeepSeek', 'deepseek-v4.1-flash') },
+  ];
+  assert.deepEqual(modelProviderOptions(models, [
+    { id: 'DeepSeek', name: 'DeepSeek', enabled: true },
+    { id: 'OpenAI', name: 'OpenAI', enabled: true },
+    { id: 'DashScope', name: 'DashScope', enabled: true },
+  ]), [
+    { id: 'OpenAI', name: 'OpenAI' },
+    { id: 'DashScope', name: 'DashScope' },
+    { id: 'DeepSeek', name: 'DeepSeek' },
+  ]);
+  assert.deepEqual(modelProviderOptions(models, []).map(option => option.name), ['OpenAI', 'DashScope', 'DeepSeek']);
 });
 
 test('legacy chat sorting is ignored and project reordering preserves unloaded identities', () => {
