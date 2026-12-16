@@ -35,7 +35,7 @@ async function install(): Promise<void> {
   const runtime = join(destination, 'runtime-app-26.1117.3838.0');
   const configPath = join(destination, 'host.json');
   const config = { pipe, helper: join(runtime, 'lib/node_modules/@oai/sky/bin/windows/codex-computer-use.exe'), codex, codexHome };
-  const host = join(destination, 'packages/host-server/src/tools/computer/sky-windows-host.ts');
+  const host = join(destination, 'lib/sky-windows-host.ts');
   const taskNames = [...new Set([taskName, legacyTaskName])];
   const taskInfo = powershell(`$ErrorActionPreference='Stop';$ProgressPreference='SilentlyContinue';$found=@();foreach($n in @(${taskNames.map(quote).join(',')})){$t=Get-ScheduledTask -TaskName $n -ErrorAction SilentlyContinue;if($t){$found+=@{name=$n;state=[string]$t.State;xml=(Export-ScheduledTask -TaskName $n)}}};if($found.Count){$found|ConvertTo-Json -Compress}else{'[]'}`);
   const parsedTasks = JSON.parse(taskInfo) as { name: string; state: string; xml: string } | { name: string; state: string; xml: string }[];
@@ -74,7 +74,7 @@ async function install(): Promise<void> {
   await writeFile(rollbackPath, rollback);
   await writeFile(join(backup, 'restore.json'), JSON.stringify({ taskName, previousTaskName: previousTask?.name ?? null, previousTaskState: previousTask?.state ?? null, paths: restore }, null, 2) + '\n');
   await mkdir(join(destination, 'lib'), { recursive: true });
-  for (const name of ['sky-windows-host.ts', 'sky-windows-helper.ts', 'windows-paths.ts']) await cp(join(root, 'lib', name), join(destination, 'lib', name));
+  for (const name of ['sky-windows-host.ts', 'sky-windows-helper.ts', 'windows-paths.ts']) await cp(join(root, 'packages/host-server/src/tools/computer', name), join(destination, 'lib', name));
   await writeFile(join(destination, 'package.json'), '{"type":"module"}\n');
   await cp(join(root, 'runtimes/computer-use/app-26.1117.3838.0/win32-x64'), runtime, { recursive: true, verbatimSymlinks: true });
   await mkdir(codexHome, { recursive: true, mode: 0o700 });
