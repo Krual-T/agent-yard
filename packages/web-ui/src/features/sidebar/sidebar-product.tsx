@@ -1,5 +1,5 @@
 import { SidebarProfile } from './sidebar-profile.tsx';
-import { Blocks, CalendarClock, Download, GitPullRequest, House, LoaderCircle, Network, Send } from 'lucide-react';
+import { Blocks, CalendarClock, Download, GitPullRequest, House, Network, Send } from 'lucide-react';
 import * as React from 'react';
 import { boundFeishu, feishuRoute, feishuSettingsRoute, useFeishu } from '../integrations/feishu/feishu-connection.tsx';
 import { codeupRoute, codeupSettingsRoute, useCodeup } from '../integrations/codeup/codeup-connection.tsx';
@@ -121,7 +121,14 @@ export function ActivityRail({ page, chat, navigate }: { page?: string; chat: st
           <circle className="yard-rail-progress-value" cx="17" cy="17" r="15" pathLength="100" transform="rotate(-90 17 17)"
             strokeDasharray={(percent === undefined ? 26 : percent) + ' 100'} />
         </svg>
-        <LoaderCircle className="yard-rail-update-spin" size={16} strokeWidth={1.8} aria-hidden="true" />
+        <svg className="yard-rail-update-arrow" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor"
+          strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <g className="yard-rail-update-drop">
+            <path d="M9 3.2v7.4" />
+            <path d="M6.2 7.8 9 10.6l2.8-2.8" />
+          </g>
+          <path d="M5 14.3h8" />
+        </svg>
       </> : state === 'downloaded' ? <>
         <svg className="yard-rail-rocket" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
           strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
