@@ -94,8 +94,9 @@ async function requestUpdate(url:URL, proxy:ProxySetting, signal:AbortSignal, bu
     if (!match) throw Error();
     const status = Number(match[1]);
     return {status,location:match[2],data:status === 200 ? stdout : undefined};
-  } catch {
-    throw Error('Cannot reach the update server. Check ' + command + ' and the proxy settings.');
+  } catch (error) {
+    const code = error && typeof error === 'object' && 'code' in error ? String((error as {code?:unknown}).code) : '';
+    throw Error('Cannot reach the update server. Check ' + command + ' and the proxy settings.' + (code ? ' (' + code + ')' : ''));
   }
 }
 
@@ -104,8 +105,10 @@ export async function download(feed:string, name:string, version?:string, settin
   const proxy = setting ?? readProxy();
   const base = feed === github && version ? upstream + '/download/v' + version : feed;
   let url = new URL(name, base.replace(/\/?$/,'/'));
-  const signal = AbortSignal.timeout(version ? 30 * 60 * 1000 : 10000);
+  // A proxied manifest check crosses up to three GitHub hosts; keep the budget per hop.
+  const timeout = version ? 30 * 60 * 1000 : 30 * 1000;
   for (let i=0; i<5; i++) {
+    const signal = AbortSignal.timeout(timeout);
     const {status,location,data} = await requestUpdate(url,proxy,signal,!!version,systemFetch);
     if (data) return data;
     if (!location || status < 300 || status >= 400) throw Error('Update server HTTP '+status);
@@ -127,9 +130,9 @@ export async function downloadToFile(feed:string, name:string, target:string, ve
   }
   const base = feed === github && version ? upstream + '/download/v' + version : feed;
   let url = new URL(name, base.replace(/\/?$/,'/'));
-  const signal = AbortSignal.timeout(version ? 30 * 60 * 1000 : 10000);
+  const timeout = version ? 30 * 60 * 1000 : 30 * 1000;
   for (let i=0; i<5; i++) {
-    const response = await systemFetch(url,{redirect:'manual',signal});
+    const response = await systemFetch(url,{redirect:'manual',signal:AbortSignal.timeout(timeout)});
     if (response.ok && response.body) {
       const total = Number(response.headers.get('content-length')) || undefined;
       let received = 0;
@@ -183,5 +186,7 @@ export function checkUpdates(refresh=false, systemFetch:typeof fetch=fetch) {
     return {offline:true};
   });
   cache = {feed,expires:Date.now()+15*60*1000,result};
+  // Retry a failed check soon instead of hiding an available release for the full cache window.
+  void result.then(value => { if ('offline' in value && value.offline && cache?.result === result) cache.expires = Date.now()+60*1000; });
   return result;
 }
