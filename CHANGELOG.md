@@ -1,3 +1,8 @@
+## v0.22.2
+
+- fix(yard): keep legacy Windows pipe compatibility explicit
+- refactor(yard): rename codex-yard identifiers to agent-yard
+
 ## v0.22.1
 
 - fix(yard): label the new SSH connection dialog
