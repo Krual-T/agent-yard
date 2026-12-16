@@ -1,3 +1,7 @@
+## v0.23.2
+
+- fix(yard): read provider usage for base urls without /v1 and retry slow balance checks
+
 ## v0.23.1
 
 - fix(yard): replace the download spinner with a falling arrow
