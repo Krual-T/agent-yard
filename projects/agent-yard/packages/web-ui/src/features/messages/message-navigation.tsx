@@ -174,7 +174,7 @@ function MessageNavigationRail({ scope, markers, scroller, content, preview, rev
     if (!root || singleId === undefined) return;
     const prompt = anchorFor(content.current, singleId);
     if (!prompt) return;
-    const observer = new IntersectionObserver(([entry]) => setOffscreen(!entry!.isIntersecting), { root });
+    const observer = new IntersectionObserver(([entry]) => setOffscreen(entry!.intersectionRatio < 1), { root, threshold: [0, 1] });
     observer.observe(prompt);
     return () => observer.disconnect();
   }, [scope, singleId, scroller, content]);
