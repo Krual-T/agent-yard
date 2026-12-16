@@ -7,12 +7,14 @@ import type { HostServices } from '../../server.ts';
 type Dependencies = Pick<HostServices,
   'send' | 'serverVersion' | 'sidebar' | 'validHost' | 'sshHosts' |
   'socketPath' | 'options' | 'hostPaths' | 'workspace' | 'observeBackend' | 'liveReplies' |
-  'legacyTitleCalls' | 'callHostTool' | 'providerRouting'>;
+  'legacyTitleCalls' | 'callHostTool' | 'providerRouting'> & {
+  rateLimitsCache: import('../../codex/rate-limits-cache.ts').RateLimitsCache;
+};
 
 export function createConnections({
   send, serverVersion, sidebar, validHost, sshHosts,
   socketPath, options, hostPaths, workspace, observeBackend, liveReplies,
-  legacyTitleCalls, callHostTool, providerRouting
+  legacyTitleCalls, callHostTool, providerRouting, rateLimitsCache
 }: Dependencies) {
   function notifyConnection(client: WebSocket, hostId: string, connection: CodexConnection, isSnapshot = false) {
     send(client, { type: 'codex-app-server-connection-changed', hostId, transport: 'websocket', isSnapshot,
@@ -35,7 +37,7 @@ export function createConnections({
     connections.set(hostId, connection);
     const current = connection;
     const source = current.eventSource;
-    current.on('disconnected', () => liveReplies.detach(source));
+    current.on('disconnected', () => { liveReplies.detach(source); rateLimitsCache.invalidate(hostId); });
     current.on('message', message => liveReplies.observe(source, hostId, message.method, message.params));
     current.on('message', (message: { id?: string | number; method: string; params: unknown }) => observeBackend(hostId, message, () => {
       if (message.method === 'thread/readState/changed' || message.method === 'thread/status/changed') return;

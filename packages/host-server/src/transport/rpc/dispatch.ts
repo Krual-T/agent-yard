@@ -16,6 +16,7 @@ type Dependencies = Pick<HostServices,
   'files' | 'hostPaths' | 'unsupported' | 'serverVersion' | 'guardPrewarmDelete' |
   'workspace' | 'sessionToolsConfig' | 'prewarmedThreads' | 'plugins' | 'providerRouting' |
   'sidebar' | 'liveReplies' | 'notifications'> & {
+  rateLimitsCache: import('../../codex/rate-limits-cache.ts').RateLimitsCache;
   connectedFor: ReturnType<typeof createConnections>['connectedFor'];
   notifyConnection: ReturnType<typeof createConnections>['notifyConnection'];
   fetchHost: ReturnType<typeof createEndpoints>['fetchHost'];
@@ -25,7 +26,7 @@ export function createDispatch({
   petOverlay, send, validHost, automations, sharedObject,
   connectedFor, notifyConnection, files, hostPaths, unsupported,
   serverVersion, guardPrewarmDelete, workspace, sessionToolsConfig, prewarmedThreads,
-  plugins, providerRouting, sidebar, liveReplies, notifications, fetchHost
+  plugins, providerRouting, sidebar, liveReplies, notifications, fetchHost, rateLimitsCache
 }: Dependencies) {
   async function handle(message: HostMessage, client: WebSocket, connections: Map<string, CodexConnection>) {
     if (await petOverlay.handle(message, value => send(client, value))) return;
@@ -74,6 +75,10 @@ export function createDispatch({
         send(client, { type: 'mcp-response', hostId, message: { id, result } }); return;
       }
       const connection = await connectedFor(client, connections, hostId);
+      if (method === 'account/rateLimits/read') {
+        const result = await rateLimitsCache.read(hostId, connection);
+        send(client, { type: 'mcp-response', hostId, message: { id, result } }); return;
+      }
       if (!readMethods.has(method) && !writeMethods.has(method)) { unsupported.add(method); throw new Error('Web 宿主尚未接入：' + method); }
       if (method === 'thread/fork' && params.attachToSource === true && !supportsAttachedThreads(serverVersion(connection))) {
         throw new Error('保存侧边对话需要该主机运行 Codex CLI 0.169.1 或更新版本；请先更新后端进程。');

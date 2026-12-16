@@ -57,6 +57,7 @@ import { createHttpServer } from './transport/http/routes.ts';
 import { createConnections } from './transport/websocket/connections.ts';
 import { createEndpoints } from './transport/rpc/endpoints.ts';
 import { createDispatch } from './transport/rpc/dispatch.ts';
+import { RateLimitsCache } from './codex/rate-limits-cache.ts';
 import { registerSessions } from './transport/websocket/sessions.ts';
 
 interface Options { renderer?: string; sourceWorkspace?: boolean; port?: number; socketPath?: string; codexHome?: string; dataDir?: string; workspace?: string; adapterPath?: string; publicOrigin?: string; embeddingOrigins?: string[]; httpFetch?: typeof fetch; notificationFetch?: typeof fetch; notificationIntervalMs?: number; hostCatalog?: HostCatalog; sshConfigPath?: string; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand; chromeConnection?: ChromeConnection; feishu?: FeishuConfiguration | false; feishuFetch?: typeof fetch; codeupFetch?: typeof fetch }
@@ -242,6 +243,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
     '</head><body><div id="root"></div></body></html>',
   ].join(''));
   const clients = new Map<WebSocket, Map<string, CodexConnection>>();
+  const rateLimitsCache = new RateLimitsCache();
   const terminals = new Map<WebSocket, TerminalHost>();
   const browsers = new Map<WebSocket, ChromePanelRouter>();
   const chromeClients = new ClientChromeBroker({ configured: !!chromeConnection, label:
@@ -282,6 +284,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
   function broadcast(message: unknown) { for (const client of clients.keys()) send(client, message); }
   function observeBackend(hostId: string, message: Pick<RpcMessage, 'method' | 'params' | 'id'>, forward?: () => void) {
     const params = record(message.params);
+    if (message.method === 'account/rateLimits/updated') rateLimitsCache.apply(hostId, params.rateLimits);
     const deliver = () => { observeVisibleBackend(hostId, message); forward?.(); };
     if (message.method === 'thread/started') { prewarmedThreads.started(hostId, params.thread, deliver); return; }
     if (message.method === 'turn/started' && typeof params.threadId === 'string') prewarmedThreads.publish(hostId, params.threadId);
@@ -516,7 +519,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
     defaultAppLocale, workspaceLocale, settings, encodingQuality, send,
     sidebar, validHost, sshHosts, socketPath, hostPaths,
     observeBackend, liveReplies, legacyTitleCalls, callHostTool, providerRouting, plugins,
-    broadcast, developmentPreviews, modelProviders, prewarmedThreads, globals,
+    broadcast, developmentPreviews, modelProviders, prewarmedThreads, globals, rateLimitsCache,
     remoteProfiles, persist, toolConnection, portForwarding, browsers,
     terminals, threadProjects, threadPins, petAssets, getBrowser: () => iab,
     queuedSendLocks, petOverlay, dataDir, projectRoots, sharedObject,
