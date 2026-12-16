@@ -192,3 +192,25 @@ test('update proxy validates plain endpoints and persists only on save across cl
   run("u.saveProxy({mode:'direct'})");
   assert.equal(run('console.log(u.readProxy().mode)'),'direct');
 });
+
+test('package downloads use the saved update proxy setting', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'yard-download-proxy-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const bin = join(dir, 'bin');
+  mkdirSync(bin);
+  const log = join(dir, 'curl.log');
+  const target = join(dir, 'package.tar.gz');
+  writeFileSync(join(bin, 'curl'), '#!/bin/sh\nprintf \'%s\\n\' "$@" > "$CURL_LOG"\nprintf bundle\nprintf \'YARD:200:\\n\' >&2\n', { mode: 0o755 });
+  mkdirSync(join(dir, 'agent-yard'), { recursive: true });
+  writeFileSync(join(dir, 'agent-yard/update-proxy.json'), JSON.stringify({ mode: 'manual', location: 'local', address: 'http://127.0.0.1:7890' }));
+  const code = "import {downloadToFile,github} from './packages/host-server/src/infrastructure/updates.ts';"
+    + "globalThis.fetch=async()=>{throw new Error('direct fetch used')};"
+    + `await downloadToFile(github,'package.tar.gz',${JSON.stringify(target)},'1.2.3');`;
+  execFileSync(process.execPath, ['--input-type=module', '-e', code], {
+    env: { ...process.env, XDG_DATA_HOME: dir, PATH: bin + ':' + process.env.PATH, CURL_LOG: log },
+  });
+  assert.equal(readFileSync(target, 'utf8'), 'bundle');
+  const args = readFileSync(log, 'utf8');
+  assert.match(args, /--proxy\nhttp:\/\/127\.0\.0\.1:7890/);
+  assert.match(args, /package\.tar\.gz/);
+});

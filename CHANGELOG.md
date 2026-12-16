@@ -1,3 +1,7 @@
+## v0.22.4
+
+- fix(yard): honor update proxy for package downloads
+
 ## v0.22.3
 
 - fix(yard): install the packaged Windows computer host

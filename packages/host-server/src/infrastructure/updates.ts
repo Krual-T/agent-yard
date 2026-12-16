@@ -118,8 +118,9 @@ export async function download(feed:string, name:string, version?:string, settin
 
 export async function downloadToFile(feed:string, name:string, target:string, version?:string,
   setting?:ProxySetting, onProgress?:(received:number,total?:number)=>void, systemFetch:typeof fetch=fetch) {
-  if (!feed.startsWith('https://') || (setting && setting.mode !== 'system')) {
-    const data = await download(feed,name,version,setting,systemFetch);
+  const proxy = setting ?? readProxy();
+  if (!feed.startsWith('https://') || proxy.mode !== 'system') {
+    const data = await download(feed,name,version,proxy,systemFetch);
     await new Promise<void>((resolve,reject) => { const stream = createWriteStream(target); stream.on('error',reject).on('finish',resolve).end(data); });
     onProgress?.(data.byteLength, data.byteLength);
     return;
