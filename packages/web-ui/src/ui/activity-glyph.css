@@ -1,7 +1,7 @@
-/* Monochrome tool glyphs: the static SVG cross-fades to a spritesheet while
-   the tool is active. The strip is painted with `currentColor` through an
-   alpha mask and moved one frame at a time with steps(), matching the App's
-   sprite mechanism. */
+/* Monochrome tool glyphs: the static SVG cross-fades to the official
+   spritesheet while the tool is active. The strip is painted with
+   `currentColor` through an alpha mask and stepped by the same keyframes the
+   App's webview uses (26.1212.32238). */
 .yard-activity-glyph {
   position: relative;
   display: inline-flex;
@@ -35,6 +35,8 @@
   white-space: nowrap;
 }
 .yard-source-activity-summary > .yard-activity-glyph { margin-inline-end: 2px; }
+.yard-source-activity-summary .yard-activity-glyph .yard-activity-glyph-viewport,
+.yard-source-activity-summary .yard-activity-glyph-search { overflow: hidden; }
 
 .yard-activity-glyph-viewport {
   display: block;
@@ -42,15 +44,11 @@
   height: 100%;
   overflow: hidden;
 }
-.yard-source-activity-summary .yard-activity-glyph .yard-activity-glyph-viewport { overflow: hidden; }
 .yard-activity-glyph-rows {
   display: block;
   width: 100%;
   height: calc(100% * var(--activity-rows, 1));
-  animation: yard-activity-down var(--activity-loop-duration, 1s) steps(var(--activity-rows, 1), end) infinite;
-  animation-play-state: paused;
 }
-.yard-activity-glyph[data-rows="1"] .yard-activity-glyph-rows { animation: none; }
 .yard-activity-glyph-frames {
   display: block;
   width: calc(100% * var(--activity-columns, 1));
@@ -65,42 +63,130 @@
   animation: yard-activity-across var(--activity-row-duration, 1s) steps(var(--activity-columns, 1), end) infinite;
   animation-play-state: paused;
 }
-.yard-activity-glyph[data-active]:not([data-paused]) .yard-activity-glyph-frames,
-.yard-activity-glyph[data-active]:not([data-paused]) .yard-activity-glyph-rows {
-  animation-play-state: running;
-}
-.yard-activity-glyph[data-paused] .yard-activity-glyph-frames,
-.yard-activity-glyph[data-paused] .yard-activity-glyph-rows {
-  animation-play-state: paused !important;
-}
 
-/* Reading plays once and settles on the last frame instead of looping. */
+/* Per-icon cadence from the webview's activity CSS. */
+.yard-activity-glyph[data-activity-alternate="code-thinking"] .yard-activity-glyph-frames {
+  animation-name: yard-activity-hold-code-thinking;
+  animation-duration: var(--activity-loop-duration, 1.66667s);
+  animation-timing-function: step-end;
+}
+.yard-activity-glyph[data-activity-alternate="computer"] .yard-activity-glyph-frames {
+  animation-name: yard-activity-hold-computer;
+  animation-duration: var(--activity-loop-duration, 3s);
+  animation-timing-function: step-end;
+}
+.yard-activity-glyph[data-activity-alternate="memory"] .yard-activity-glyph-frames {
+  animation-name: yard-activity-hold-memory;
+  animation-duration: var(--activity-loop-duration, 1.5s);
+  animation-timing-function: step-end;
+}
 .yard-activity-glyph[data-activity-alternate="reading"] .yard-activity-glyph-frames {
-  animation-name: yard-activity-reading;
-  animation-timing-function: steps(var(--activity-columns, 1), jump-none);
-  animation-iteration-count: 1;
-  animation-fill-mode: forwards;
+  animation-name: yard-activity-reading-turn;
+  animation-timing-function: step-end;
   animation-delay: -243ms;
 }
 
+.yard-activity-glyph[data-active]:not([data-paused]) .yard-activity-glyph-frames,
+.yard-activity-glyph[data-active]:not([data-paused]) .yard-activity-search-strip {
+  animation-play-state: running;
+}
+.yard-activity-glyph[data-paused] .yard-activity-glyph-frames,
+.yard-activity-glyph[data-paused] .yard-activity-search-strip {
+  animation-play-state: paused !important;
+}
+
+/* `search` has no WebP strip: the original glyph is followed by ten inline
+   SVG lens frames and the strip steps one 16px cell at a time. */
+.yard-activity-glyph-search { overflow: hidden; }
+.yard-activity-glyph-search .yard-activity-glyph-animated {
+  justify-content: flex-start;
+  align-items: center;
+  overflow: hidden;
+}
+.yard-activity-search-strip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 100%;
+  animation: yard-activity-lens-turn .4s steps(10, end) infinite;
+  animation-play-state: paused;
+}
+.yard-activity-search-lens {
+  flex: none;
+  width: calc(var(--activity-icon-size, 16px) * 10);
+  height: var(--activity-icon-size, 16px);
+}
+
 @keyframes yard-activity-across {
-  from { transform: translateX(0); }
-  to { transform: translateX(-100%); }
+  to { transform: translate(-100%); }
 }
-@keyframes yard-activity-reading {
-  from { transform: translateX(0); }
-  to { transform: translateX(var(--activity-last-frame)); }
+@keyframes yard-activity-hold-code-thinking {
+  0% { animation-timing-function: steps(2, end); transform: translate(0%); }
+  2% { transform: translate(-2%); }
+  4% { transform: translate(-4%); }
+  8% { transform: translate(-8%); }
+  12% { transform: translate(-12%); }
+  16% { transform: translate(-16%); }
+  28% { animation-timing-function: steps(11, end); transform: translate(-28%); }
+  39% { transform: translate(-39%); }
+  43% { animation-timing-function: steps(10, end); transform: translate(-43%); }
+  53% { transform: translate(-53%); }
+  58% { animation-timing-function: steps(10, end); transform: translate(-58%); }
+  68% { transform: translate(-68%); }
+  to { transform: translate(0%); }
 }
-@keyframes yard-activity-down {
-  from { transform: translateY(0); }
-  to { transform: translateY(-100%); }
+@keyframes yard-activity-hold-computer {
+  0% { animation-timing-function: steps(43, end); transform: translate(0%); }
+  23.8889% { transform: translate(-47.7778%); }
+  26.6667% { animation-timing-function: steps(40, end); transform: translate(-53.3333%); }
+  48.8889% { transform: translate(-97.7778%); }
+  50% { transform: translateY(-50%); }
+  52.7778% { animation-timing-function: steps(77, end); transform: translate(-5.55556%, -50%); }
+  95.5556% { transform: translate(-91.1111%, -50%); }
+  to { transform: translate(0%); }
+}
+@keyframes yard-activity-hold-memory {
+  0% { animation-timing-function: steps(79, end); transform: translate(0%); }
+  87.7778% { transform: translate(-87.7778%); }
+  to { transform: translate(0%); }
+}
+@keyframes yard-activity-reading-turn {
+  0%, to { transform: translate(-18.8889%); }
+  6.08866% { transform: translate(-20%); }
+  11.5706% { transform: translate(-21.1111%); }
+  16.3386% { transform: translate(-22.2222%); }
+  19.8114% { transform: translate(-23.3333%); }
+  23.6224% { transform: translate(-24.4444%); }
+  29.3289% { transform: translate(-25.5556%); }
+  35.2272% { transform: translate(-26.6667%); }
+  40.4347% { transform: translate(-27.7778%); }
+  43.8057% { transform: translate(-28.8889%); }
+  47.1533% { transform: translate(-30%); }
+  50.5095% { transform: translate(-31.1111%); }
+  53.7779% { transform: translate(-32.2222%); }
+  56.9688% { transform: translate(-33.3333%); }
+  60.249% { transform: translate(-34.4444%); }
+  63.1912% { transform: translate(-35.5556%); }
+  66.184% { transform: translate(-36.6667%); }
+  69.1816% { transform: translate(-37.7778%); }
+  72.2419% { transform: translate(-38.8889%); }
+  75.3325% { transform: translate(-40%); }
+  78.5519% { transform: translate(-41.1111%); }
+  82.1871% { transform: translate(-42.2222%); }
+  85.9013% { transform: translate(-43.3333%); }
+  89.6785% { transform: translate(-44.4444%); }
+  93.7312% { transform: translate(-45.5556%); }
+}
+@keyframes yard-activity-lens-turn {
+  0%, 8.3333%, 91.6667%, to { transform: translate(0); }
+  50% { transform: translate(calc(var(--activity-icon-size, 16px) * -10)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .yard-activity-glyph-frames,
-  .yard-activity-glyph-rows { animation: none !important; }
+  .yard-activity-search-strip { animation: none !important; }
 }
 :root[data-reduced-motion="true"] .yard-activity-glyph-frames,
-:root[data-reduced-motion="true"] .yard-activity-glyph-rows {
+:root[data-reduced-motion="true"] .yard-activity-search-strip {
   animation: none !important;
 }
