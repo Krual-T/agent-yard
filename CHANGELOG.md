@@ -1,3 +1,8 @@
+## v0.25.0
+
+- feat(usage): add local Codex usage analytics dashboard with charts
+- test(clipboard): isolate verification backends
+
 ## v0.24.2
 
 - fix(conversation): align message model and rendering with Codex App
