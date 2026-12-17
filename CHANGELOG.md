@@ -1,3 +1,8 @@
+## v0.28.0
+
+- fix(activity): render tool icon alternates with CSS mask spritesheets
+- feat(activity): align tool icon animations and compaction glyph
+
 ## v0.27.0
 
 - feat(transcript): complete Codex App transcript alignment
