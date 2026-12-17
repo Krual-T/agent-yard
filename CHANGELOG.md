@@ -1,3 +1,7 @@
+## v0.24.2
+
+- fix(conversation): align message model and rendering with Codex App
+
 ## v0.24.1
 
 - fix(yard): keep proxied release checks alive across redirect hops
