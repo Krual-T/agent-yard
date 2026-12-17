@@ -6,7 +6,7 @@ import { homedir } from 'node:os';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium, type Browser, type Locator, type Page } from 'playwright-core';
-import type { ThreadItemSummary } from '@agent-yard/protocol';
+import type { AppServerItem } from '@agent-yard/protocol';
 import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
 import { attachedPrompt } from '../../packages/web-ui/src/features/composer/composer-input.ts';
 import { attachmentUrl } from '../../packages/web-ui/src/features/outputs/output-types.ts';
@@ -300,7 +300,7 @@ try {
   function fixture(name: string, active = false): Fixture {
     const id = '11111111-2222-4333-8444-' + String(++nextThread).padStart(12, '0');
     const imageIds = [name + '-wide', name + '-tall'] as const, answer = 'Pictures ready for ' + name;
-    const generation = (id: string, extra: Record<string, unknown>): ThreadItemSummary => ({ id, type: 'imageGeneration', status: 'completed',
+    const generation = (id: string, extra: Record<string, unknown>): AppServerItem => ({ id, type: 'imageGeneration', status: 'completed',
       revisedPrompt: null, generationId: null, failure: null, ...extra });
     const turn = { ...fixtureTurn(name + '-generated-turn', [
       { id: name + '-initial-input', type: 'userMessage', content: [{ type: 'text', text: 'Generate two fixture pictures.', text_elements: [] }] },
@@ -579,7 +579,7 @@ try {
   assert.equal(calls('turn/start', steer.id).length, 0); assert.equal(calls('turn/interrupt', steer.id).length, 0); await assertDraft('Preserve the active draft.');
   steerGate.release(); await delay(30);
   const active = fake.threads.get(steer.id)!.turns.at(-1)!;
-  const acknowledged: ThreadItemSummary = { id: 'active-steer-ack', type: 'userMessage', clientId: steerCall.params.clientUserMessageId, content: inputOf(steerCall) };
+  const acknowledged: AppServerItem = { id: 'active-steer-ack', type: 'userMessage', clientId: steerCall.params.clientUserMessageId, content: inputOf(steerCall) };
   active.items.push(acknowledged);
   for (let duplicate = 0; duplicate < 2; duplicate++) fake.broadcast({ method: 'item/completed', params: { threadId: steer.id, turnId: active.id, item: acknowledged } });
   checks.activeSteer = { params: steerCall.params, beforeAckAndDedup: await assertDeduplicated(backgroundPrompt), interrupts: 0 };

@@ -1,10 +1,10 @@
 import { CodeXml, LoaderCircle, X } from 'lucide-react';
 import { useId, useRef, useState, type ReactNode } from 'react';
-import type { ThreadItemSummary } from '@agent-yard/protocol';
+import type { AppServerItem } from '@agent-yard/protocol';
 import { record } from '@agent-yard/protocol';
 import { MessageCopy } from '../messages/message-copy.tsx';
 
-function rawResult(item: ThreadItemSummary) {
+function rawResult(item: AppServerItem) {
   const raw = item.result;
   const result = record(raw);
   if (item.error != null) return { type: 'error', kind: 'protocol', error: record(item.error).message,
@@ -34,7 +34,7 @@ function JsonCode({ text }: { text: string }) {
   return <code>{body}</code>;
 }
 
-export function McpRawOutput({ item }: { item: ThreadItemSummary }) {
+export function McpRawOutput({ item }: { item: AppServerItem }) {
   const modal = useRef<HTMLDialogElement>(null);
   const title = useId();
   const [rawOpen, setRawOpen] = useState(false);
@@ -60,7 +60,7 @@ export function McpRawOutput({ item }: { item: ThreadItemSummary }) {
   </>;
 }
 
-export function McpCallOutput({ item, preferStructured = false }: { item: ThreadItemSummary; preferStructured?: boolean }) {
+export function McpCallOutput({ item, preferStructured = false }: { item: AppServerItem; preferStructured?: boolean }) {
   const result = record(item.result), error = record(item.error);
   const content = Array.isArray(result.content) ? result.content.map(record) : [];
   const structured = result.structuredContent != null;

@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import type { Page } from 'playwright-core';
 import { CodexConnection } from '../../packages/host-server/src/codex/codex.ts';
-import type { RpcMessage } from '../../packages/host-server/src/codex/codex.ts';
+import type { AppServerRpcMessage } from '../../packages/host-server/src/codex/codex.ts';
 import { record } from '@agent-yard/protocol';
 import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
 import { projectRoot } from '../../packages/host-server/src/infrastructure/app-resources.ts';
@@ -33,7 +33,7 @@ const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 function waitForCompletion(label: string, timeoutMs: number) {
   const pending = new Promise<void>((resolve, reject) => {
     const timer = setTimeout(() => { stopCompletionWait(); reject(new Error(`${label} did not complete`)); }, timeoutMs);
-    const listener = (message: RpcMessage) => {
+    const listener = (message: AppServerRpcMessage) => {
       const params = record(message.params), turn = record(params.turn);
       if (message.method !== 'turn/completed' || params.threadId !== threadId) return;
       stopCompletionWait();

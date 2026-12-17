@@ -5,7 +5,7 @@ import { access, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { CodexConnection } from '../../packages/host-server/src/codex/codex.ts';
-import type { RpcMessage, ThreadSummary } from '@agent-yard/protocol';
+import type { AppServerRpcMessage, AppServerThread } from '@agent-yard/protocol';
 import { record } from '@agent-yard/protocol';
 import { readHookRun } from '@agent-yard/agent-core';
 import { createCliResponsesFixture } from '../../test/helpers/cli-responses-fixture.ts';
@@ -45,7 +45,7 @@ const child = spawn(process.env.AGENTS_TEST_CODEX_BIN ?? 'codex', ['app-server',
   cwd: root, env: { PATH: process.env.PATH, CODEX_HOME: codexHome, LANG: 'C.UTF-8' }, stdio: ['ignore', 'pipe', 'pipe'],
 });
 let log = ''; for (const stream of [child.stdout, child.stderr]) stream.on('data', chunk => { log = (log + chunk).slice(-16000); });
-const connection = new CodexConnection(socketPath, { cwd: root }), events: RpcMessage[] = [];
+const connection = new CodexConnection(socketPath, { cwd: root }), events: AppServerRpcMessage[] = [];
 connection.on('message', message => events.push(message));
 const report: Record<string, unknown> = {};
 async function until(check: () => boolean, name: string) {
@@ -63,7 +63,7 @@ try {
   await connection.request('config/batchWrite', { reloadUserConfig: true, edits: hooks.map(hook => ({
     keyPath: 'hooks.state.' + JSON.stringify(hook.key) + '.trusted_hash', value: hook.currentHash, mergeStrategy: 'upsert',
   })) }, { mutating: true });
-  const { thread } = await connection.request<{ thread: ThreadSummary }>('thread/start', { cwd: root, historyMode: 'paginated' }, { mutating: true });
+  const { thread } = await connection.request<{ thread: AppServerThread }>('thread/start', { cwd: root, historyMode: 'paginated' }, { mutating: true });
   await connection.request('turn/start', { threadId: thread.id,
     input: [{ type: 'text', text: 'REAL_HOOK_FIXTURE', text_elements: [] }] }, { mutating: true });
   await until(() => events.some(message => message.method === 'turn/completed' && record(message.params).threadId === thread.id), 'completed fixture turn');

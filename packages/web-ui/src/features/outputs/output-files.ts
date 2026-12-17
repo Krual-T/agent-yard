@@ -1,6 +1,6 @@
 import { decodeHTML } from 'entities';
 import { Lexer, Marked, walkTokens, type Token, type TokenizerExtension, type Tokens, type TokensList } from 'marked';
-import type { TurnSummary } from '@agent-yard/protocol';
+import type { AppServerTurn } from '@agent-yard/protocol';
 import { outputFromLink, type OutputFile } from './output-types.ts';
 import { citationFile, legacyCitationExtension, messageDirectiveExtensions, type MessageDirective } from '../messages/message-directives.ts';
 import { messageLinkTarget } from '../composer/composer-references.ts';
@@ -108,7 +108,7 @@ export function latestReasoningHeading(summary: string): string | null {
   return null;
 }
 
-export function linkedWorkspaceOutputs(turns: readonly TurnSummary[], cwd: string) {
+export function linkedWorkspaceOutputs(turns: readonly AppServerTurn[], cwd: string) {
   const directory = cwd.startsWith('/') && cwd !== '/' ? cwd.replace(/\/+$/, '') + '/' : undefined;
   const found = new Map<string, OutputFile>();
   for (let i = turns.length - 1; i >= 0; i--) {

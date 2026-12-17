@@ -10,7 +10,7 @@ import { once } from 'node:events';
 import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
 import type { AutomationRun } from '../../packages/host-server/src/features/automations/automations.ts';
 import { CodexConnection } from '../../packages/host-server/src/codex/codex.ts';
-import type { RpcMessage, TurnSummary, Page } from '@agent-yard/protocol';
+import type { AppServerRpcMessage, AppServerTurn, Page } from '@agent-yard/protocol';
 import { record } from '@agent-yard/protocol';
 
 const root = await mkdtemp('/tmp/yard-schedule-cli-'), codexHome = join(root, 'codex'), dataDir = join(root, 'data');
@@ -81,7 +81,7 @@ try {
   await app.close(); app = await createNativeWorkbench(appOptions);
   await app.automations.tick();
   assert.equal((await history())[0].id, run.id);
-  const turns = await app.control.request<Page<TurnSummary>>('thread/turns/list', { threadId: run.threadId, itemsView: 'summary' });
+  const turns = await app.control.request<Page<AppServerTurn>>('thread/turns/list', { threadId: run.threadId, itemsView: 'summary' });
   assert.equal(turns.data.length, 1);
   assert.ok(turns.data[0].items.some(item => item.type === 'userMessage' && item.clientId === run.id));
   checks.push('CLI preserves the run client message ID and restart does not resend');
@@ -107,7 +107,7 @@ try {
   checks.push('Without a browser, inbox and external CLI clients share receipts, archive and unarchive');
   const approvalTask = await app.automations.fetch('automation-create', { params: { name: 'Approval fixture', prompt: 'APPROVAL_FIXTURE',
     rrule: 'FREQ=DAILY', status: 'PAUSED', timeZone: 'UTC' } }) as { item: { id: string } };
-  const backgroundRequests: RpcMessage[] = [];
+  const backgroundRequests: AppServerRpcMessage[] = [];
   app.control.on('message', message => { if (message.id != null) backgroundRequests.push(message); });
   await app.automations.fetch('automation-run-now', { id: approvalTask.item.id });
   await waitUntil(async () => backgroundRequests, list => list.some(m => /requestApproval|requestUserInput/.test(m.method)));
@@ -116,7 +116,7 @@ try {
   report.backgroundRequest = { method: original.method, params: original.params };
   checks.push('Actual CLI pauses for approval with no browser connected');
   await app.close(); app = await createNativeWorkbench(appOptions);
-  pageConnection = new CodexConnection(socketPath); const replay: RpcMessage[] = [];
+  pageConnection = new CodexConnection(socketPath); const replay: AppServerRpcMessage[] = [];
   pageConnection.on('message', message => { if (message.id != null) replay.push(message); });
   await pageConnection.connect();
   await pageConnection.request('thread/resume', { threadId: run.threadId, excludeTurns: true }, { mutating: true });

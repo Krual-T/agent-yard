@@ -32,7 +32,8 @@ export function reduceMessage(state: MessageState | undefined, action: MessageAc
   switch (action.type) {
     case 'queue': return { ...state, delivery: 'queued', updatedAt: action.at };
     case 'accepted': return { ...state, delivery: 'accepted', ...(action.turnId ? { turnId: action.turnId } : {}), updatedAt: action.at };
-    case 'unknown': return { ...state, delivery: 'unknown', ...(action.deliveryUnknown ? { deliveryUnknown: action.deliveryUnknown } : {}), updatedAt: action.at };
+    case 'unknown': return { ...state, delivery: 'unknown',
+      ...(action.deliveryUnknown && state.deliveryUnknown !== 'creation' ? { deliveryUnknown: action.deliveryUnknown } : {}), updatedAt: action.at };
     case 'reject': return { ...state, delivery: 'rejected', updatedAt: action.at };
     case 'cancel': return { ...state, delivery: 'cancelled', updatedAt: action.at };
     default: return state;

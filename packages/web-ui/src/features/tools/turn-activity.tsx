@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { LoaderCircle } from 'lucide-react';
-import type { ThreadItemSummary, ThreadSummary, TurnSummary } from '@agent-yard/protocol';
+import type { AppServerItem, AppServerThread, AppServerTurn } from '@agent-yard/protocol';
 import { record } from '@agent-yard/protocol';
 import { readTurnActivity } from '../../platform/host.ts';
 import { MessageBody } from '../messages/message-body.tsx';
@@ -14,9 +14,8 @@ import { citationFile } from '../messages/message-directives.ts';
 import { useFileContextMenu } from '../files/file-context-menu.tsx';
 import { AgentLink, collectTurnAgents, emptySubagents, receivers, subagentTitle, type OpenSubagent } from './turn-agents.tsx';
 import type { Elicitation } from './turn-elicitation.tsx';
-import { insertRequestActivity, isPendingActivity, isRequestActivity, readRequestActivity, subscribeRequestActivity } from '@agent-yard/agent-core';
-import { isActivity } from '@agent-yard/agent-core';
-import type { TurnStream, WorkspaceTurn } from '@agent-yard/agent-core';
+import { displayItemEntries, hasDisplayContent, insertRequestActivity, isActivity, isDisplayBubble, isDisplayCommentary, isDisplayReadableReply, isPendingActivity, isRequestActivity, readRequestActivity, subscribeRequestActivity } from '@agent-yard/agent-core';
+import type { DisplayItemEntry, TurnStream, WorkspaceTurn } from '@agent-yard/agent-core';
 import { ActivityShimmer } from '../../ui/activity-shimmer.tsx';
 import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
 import { loadMessageReader } from '../conversation/load-message-reader.ts';
@@ -24,7 +23,7 @@ import { ConversationImages } from '../conversation/conversation-images.tsx';
 import { activityRange } from '@agent-yard/agent-core';
 import { ApprovalReviewActivity } from './turn-state-notices.tsx';
 
-function activityLabel(turn: TurnSummary, foldedPrompts: number) {
+function activityLabel(turn: AppServerTurn, foldedPrompts: number, displayEntries?: ReadonlyMap<string, DisplayItemEntry>) {
   const stopped = turn.status === 'interrupted';
   if (typeof turn.durationMs === 'number' && Number.isFinite(turn.durationMs) && (turn.durationMs > 0 || stopped)) {
     const seconds = Math.max(stopped ? 0 : 1, Math.round(turn.durationMs / 1000));
@@ -33,9 +32,14 @@ function activityLabel(turn: TurnSummary, foldedPrompts: number) {
       (minutes ? minutes + 'm' + (seconds % 60 ? ' ' + seconds % 60 + 's' : '') : seconds + 's');
   }
   if (stopped) return 'You stopped';
-  const messages = foldedPrompts + turn.items.filter(item => isActivity(item) &&
-    !['reasoning', 'imageGeneration', 'plan', 'modelRerouted'].includes(item.type) &&
-    !(item.type === 'automaticApprovalReview' && item.status === 'approved')).length;
+  const foldedCount = displayEntries
+    ? [...displayEntries.values()].filter(entry => entry.layout === 'fold' && !entry.hidden &&
+        !['reasoning', 'imageGeneration', 'plan', 'modelRerouted'].includes(entry.item.type) &&
+        !(entry.item.type === 'automaticApprovalReview' && entry.item.status === 'approved')).length
+    : turn.items.filter(item => isActivity(item) &&
+        !['reasoning', 'imageGeneration', 'plan', 'modelRerouted'].includes(item.type) &&
+        !(item.type === 'automaticApprovalReview' && item.status === 'approved')).length;
+  const messages = foldedPrompts + foldedCount;
   if (!messages) return 'Work';
   return messages + (messages === 1 ? ' previous message' : ' previous messages');
 }
@@ -101,7 +105,7 @@ function displayedCommand(command: string) {
   return argument;
 }
 
-function ShellOutput({ item, command }: { item: ThreadItemSummary; command: string }) {
+function ShellOutput({ item, command }: { item: AppServerItem; command: string }) {
   const [commandExpanded, setCommandExpanded] = useState(false);
   const output = typeof item.aggregatedOutput === 'string' ? item.aggregatedOutput : '';
   const hasOutput = /\S/.test(output);
@@ -153,7 +157,7 @@ function humanize(value: unknown) {
 
 function sentence(text: string) { return text.charAt(0).toUpperCase() + text.slice(1); }
 
-function ToolResult({ item }: { item: ThreadItemSummary }) {
+function ToolResult({ item }: { item: AppServerItem }) {
   const result = record(item.result), error = record(item.error);
   const content = item.contentItems;
   return <>
@@ -169,11 +173,11 @@ function ToolResult({ item }: { item: ThreadItemSummary }) {
   </>;
 }
 
-function commandAction(item: ThreadItemSummary) {
+function commandAction(item: AppServerItem) {
   return Array.isArray(item.commandActions) && item.commandActions.length === 1 ? record(item.commandActions[0]) : {};
 }
 
-function toolHeading(item: ThreadItemSummary, status = item.status): ActivityHeading {
+function toolHeading(item: AppServerItem, status = item.status): ActivityHeading {
   if (item.type === 'commandExecution' && typeof item.command === 'string') {
     const verb = status === 'inProgress' ? 'Running ' : status === 'declined' ? 'Declined ' :
       status === 'interrupted' ? 'Stopped ' : 'Ran ';
@@ -211,7 +215,7 @@ function toolHeading(item: ThreadItemSummary, status = item.status): ActivityHea
   return { title: sentence(humanize(item.tool)), icon: item.type === 'mcpToolCall' ? <WorkspaceIcon name="toolMcp" /> : undefined, status };
 }
 
-function ToolContent({ item }: { item: ThreadItemSummary }) {
+function ToolContent({ item }: { item: AppServerItem }) {
   if (item.type === 'commandExecution' && typeof item.command === 'string') {
     return <ShellOutput item={item} command={displayedCommand(item.command)} />;
   }
@@ -235,9 +239,9 @@ function ToolContent({ item }: { item: ThreadItemSummary }) {
   return item.type === 'mcpToolCall' ? <McpCallOutput item={item} /> : <ToolResult item={item} />;
 }
 
-function ActivityItem({ item, live, threadId, hostId, subagents, openSubagent }: {
-  item: ThreadItemSummary; live: boolean; threadId: string; hostId: string;
-  subagents: ReadonlyMap<string, ThreadSummary>; openSubagent?: OpenSubagent;
+function ActivityItem({ item, live, threadId, hostId, subagents, openSubagent, displayText }: {
+  item: AppServerItem; live: boolean; threadId: string; hostId: string;
+  subagents: ReadonlyMap<string, AppServerThread>; openSubagent?: OpenSubagent; displayText?: string;
 }) {
   if (item.type === 'imageView') {
     const paths = Array.isArray(item.imagePaths) ? item.imagePaths.filter((path): path is string => typeof path === 'string')
@@ -273,8 +277,8 @@ function ActivityItem({ item, live, threadId, hostId, subagents, openSubagent }:
       </div>}
     </ActivityDetails>;
   }
-  if (item.type === 'agentMessage' && typeof item.text === 'string') return <article>
-    <h4 className="sr-only">ChatGPT said:</h4><MessageBody text={item.text} streaming={live} />
+  if (item.type === 'agentMessage' && (displayText !== undefined || typeof item.text === 'string')) return <article>
+    <h4 className="sr-only">ChatGPT said:</h4><MessageBody text={displayText ?? String(item.text ?? '')} normalized={displayText !== undefined} streaming={live} />
   </article>;
   if (item.type === 'contextCompaction') {
     const complete = item.completed !== false;
@@ -304,10 +308,10 @@ function ActivityItem({ item, live, threadId, hostId, subagents, openSubagent }:
 }
 
 const groupedTools = new Set(['commandExecution', 'fileChange', 'mcpToolCall', 'dynamicToolCall', 'webSearch']);
-type ActivityBlock = { key: string; item: ThreadItemSummary; appUri?: string } | { key: string; tools: ThreadItemSummary[] };
+type ActivityBlock = { key: string; item: AppServerItem; appUri?: string } | { key: string; tools: AppServerItem[] };
 
-function groupImageViews(items: readonly ThreadItemSummary[]) {
-  const grouped: ThreadItemSummary[] = [];
+function groupImageViews(items: readonly AppServerItem[]) {
+  const grouped: AppServerItem[] = [];
   for (const item of items) {
     const previous = grouped.at(-1);
     if (item.type === 'imageView' && previous?.type === 'imageView') {
@@ -317,7 +321,7 @@ function groupImageViews(items: readonly ThreadItemSummary[]) {
   }
   return grouped;
 }
-function activityBlocks(items: readonly ThreadItemSummary[], live: boolean) {
+function activityBlocks(items: readonly AppServerItem[], live: boolean) {
   const blocks: ActivityBlock[] = [];
   for (const item of items) {
     const tail = blocks.at(-1);
@@ -338,7 +342,7 @@ const SummaryHeading = lazy(async () => {
   } catch { return { default: () => <ActivityShimmer text="Thinking" /> }; }
 });
 
-function SummaryCaption({ item }: { item: ThreadItemSummary }) {
+function SummaryCaption({ item }: { item: AppServerItem }) {
   const summary = Array.isArray(item.summary)
     ? item.summary.filter((line): line is string => typeof line === 'string').join('\n\n').trim() : '';
   return <Suspense fallback={<ActivityShimmer text="Thinking" />}><SummaryHeading summary={summary} /></Suspense>;
@@ -357,7 +361,7 @@ function ReadFileRow({ path, name, cwd }: { path: string; name: string; cwd?: st
   </div>;
 }
 
-function ActivityTool({ item, onInspect }: { item: ThreadItemSummary; onInspect(): void }) {
+function ActivityTool({ item, onInspect }: { item: AppServerItem; onInspect(): void }) {
   const heading = toolHeading(item);
   const action = item.type === 'commandExecution' ? commandAction(item) : undefined;
   if (item.status === 'completed' && action?.type === 'read' && typeof action.name === 'string' && typeof action.path === 'string') {
@@ -370,7 +374,7 @@ function ActivityTool({ item, onInspect }: { item: ThreadItemSummary; onInspect(
   </ActivityDetails>;
 }
 
-function repeatableMcpKey(item: ThreadItemSummary) {
+function repeatableMcpKey(item: AppServerItem) {
   if (item.type !== 'mcpToolCall' || item.status !== 'completed' || item.error != null ||
     typeof item.server !== 'string' || !item.server || item.server === 'computer-use' ||
     typeof item.tool !== 'string' || !item.tool) return;
@@ -383,8 +387,8 @@ function repeatableMcpKey(item: ThreadItemSummary) {
   return JSON.stringify([item.server, item.tool, item.pluginId, app.connectorId, app.linkId, app.actionName]);
 }
 
-function ActivityToolRows({ items, onInspect }: { items: ThreadItemSummary[]; onInspect(): void }) {
-  const runs: ThreadItemSummary[][] = [];
+function ActivityToolRows({ items, onInspect }: { items: AppServerItem[]; onInspect(): void }) {
+  const runs: AppServerItem[][] = [];
   let previous: string | undefined;
   for (const item of items) {
     const key = repeatableMcpKey(item);
@@ -406,10 +410,10 @@ function ActivityToolRows({ items, onInspect }: { items: ThreadItemSummary[]; on
 }
 
 function ActivityGroup({ items, phase, thinkingCaption, onInspect }: {
-  items: ThreadItemSummary[]; phase: 'active' | 'thinking' | 'summary'; thinkingCaption?: ThreadItemSummary; onInspect(): void;
+  items: AppServerItem[]; phase: 'active' | 'thinking' | 'summary'; thinkingCaption?: AppServerItem; onInspect(): void;
 }) {
   const first = items[0]!;
-  let running: ThreadItemSummary | undefined;
+  let running: AppServerItem | undefined;
   if (phase !== 'summary') for (let index = items.length - 1; index >= 0; index--) {
     if (items[index]!.status === 'inProgress') { running = items[index]; break; }
   }
@@ -443,7 +447,7 @@ function ActivityGroup({ items, phase, thinkingCaption, onInspect }: {
   </ActivityDetails>;
 }
 
-function groupHeading(items: ThreadItemSummary[]): ActivityHeading {
+function groupHeading(items: AppServerItem[]): ActivityHeading {
   const filePaths = new Set(items.flatMap(item => item.type === 'fileChange' && Array.isArray(item.changes) ?
     item.changes.flatMap(change => typeof record(change).path === 'string' ? [record(change).path] : []) : []));
   const edited = items.some(item => item.type === 'fileChange');
@@ -505,18 +509,19 @@ function useWorkTransition(open: boolean, manual: boolean, persistent: boolean) 
 }
 
 export function TurnActivity({ stream, turn, range, restorePrompts, disclosure, foldedPrompts = 0, showHeader = true, toolInspected, awaitingEdit, pendingRequest, waitingForInput, externalInput,
-  subagents = emptySubagents, openSubagent }: {
+  displayProjection, subagents = emptySubagents, openSubagent }: {
   stream: TurnStream; turn: WorkspaceTurn; toolInspected: boolean; awaitingEdit?: string; pendingRequest?: boolean;
-  restorePrompts?(items: ThreadItemSummary[]): void;
-  range?: { after?: string; before?: string };
+  displayProjection?: readonly DisplayItemEntry[];
+  restorePrompts?(items: AppServerItem[]): void;
+  range?: { after?: string; before?: string; itemIds?: string[] };
   disclosure?: { expanded?: boolean; change(expanded: boolean): void }; foldedPrompts?: number; showHeader?: boolean;
-  waitingForInput?: boolean; externalInput?: Elicitation; subagents?: ReadonlyMap<string, ThreadSummary>; openSubagent?: OpenSubagent;
+  waitingForInput?: boolean; externalInput?: Elicitation; subagents?: ReadonlyMap<string, AppServerThread>; openSubagent?: OpenSubagent;
 }) {
   const { threadId } = stream;
   const bodyId = useId();
   const [localExpanded, setExpanded] = useState<boolean>();
   const expanded = disclosure?.expanded ?? localExpanded;
-  const [snapshot, setSnapshot] = useState<ThreadItemSummary[]>();
+  const [snapshot, setSnapshot] = useState<AppServerItem[]>();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
   const loading = useRef(false);
@@ -534,16 +539,31 @@ export function TurnActivity({ stream, turn, range, restorePrompts, disclosure, 
     if (appItems.length) turnItems = [...turnItems, ...appItems];
   }
   const ordered = insertRequestActivity(turnItems, receipts);
-  const sourceItems = groupImageViews(range ? activityRange(ordered, range.after, range.before) : ordered);
+  const ranged = range ? range.itemIds && (full || snapshot)
+    ? ordered.filter(item => range.itemIds!.includes(item.id))
+    : activityRange(ordered, range.after, range.before) : ordered;
+  const sourceItems = groupImageViews(ranged);
   const agents = collectTurnAgents(sourceItems, threadId);
-  const displayedMessages = new Set(turn.items.filter(item => item.type === 'agentMessage' && !isActivity(item)).map(item => item.id));
+  // Reuse the transcript projection for the turn; only a full Work read that
+  // differs from turn.items needs its own projection.
+  const baseEntries = displayProjection ?? displayItemEntries(turn.items, { streaming: ongoing, turnStatus: turn.status });
+  const displayEntries = turnItems === turn.items
+    ? new Map(baseEntries.map(entry => [entry.item.id, entry]))
+    : new Map(displayItemEntries(turnItems, { streaming: ongoing, turnStatus: turn.status }).map(entry => [entry.item.id, entry]));
+  // The transcript renders from turn.items (a summary until restored), so a
+  // full Work read can surface earlier answers that the summary omitted.
+  const displayedMessages = new Set(baseEntries
+    .filter(entry => isDisplayReadableReply(entry)).map(entry => entry.item.id));
   const items = sourceItems.filter(item => {
     if (item.id === awaitingEdit) return false;
     // Full Work reads include earlier final answers omitted by the summary.
     // Keep those messages here without duplicating replies already in the transcript.
-    if (item.type === 'agentMessage') return (isActivity(item) || !displayedMessages.has(item.id)) &&
-      typeof item.text === 'string' && !!item.text.trim();
-    if (!isActivity(item)) return false;
+    if (item.type === 'agentMessage') {
+      const entry = displayEntries.get(item.id);
+      if (entry?.hidden) return false;
+      if (displayedMessages.has(item.id)) return false;
+      return entry ? entry.displayText.trim().length > 0 : hasDisplayContent(item);
+    }
     if (item.type === 'contextCompaction') return true;
     if (item.type === 'automaticApprovalReview') return item.status !== 'approved';
     if (item.type === 'reasoning') return Array.isArray(item.summary) && item.summary.some(Boolean);
@@ -551,10 +571,10 @@ export function TurnActivity({ stream, turn, range, restorePrompts, disclosure, 
     if (isRequestActivity(item)) return true;
     if (item.type === 'collabAgentToolCall') return item.senderThreadId === threadId &&
       ['spawnAgent', 'resumeAgent', 'closeAgent', 'interruptAgent', 'sendInput', 'sendMessage', 'followupTask'].includes(String(item.tool));
+    if (!isActivity(item)) return false;
     return groupedTools.has(item.type);
   });
-  const hasAnswer = sourceItems.some(item => item.type === 'agentMessage' && !isActivity(item) &&
-    typeof item.text === 'string' && item.text.trim());
+  const hasAnswer = sourceItems.some(item => item.type === 'agentMessage' && displayedMessages.has(item.id));
   const trackThought = live && !hasAnswer;
   const latestThought = trackThought ? items.filter(item => item.type === 'reasoning').at(-1) : undefined;
   // The pinned default transcript uses reasoning only for its live fallback
@@ -564,14 +584,21 @@ export function TurnActivity({ stream, turn, range, restorePrompts, disclosure, 
   const toolThought = latestThought && tail && 'tools' in tail &&
     items.indexOf(latestThought) > items.indexOf(tail.tools.at(-1)!) ? latestThought : undefined;
   const hasApp = blocks.some(block => 'appUri' in block && !!block.appUri);
-  const persistentReplies = new Set(items.filter(item => item.type === 'agentMessage' && !isActivity(item)).map(item => item.id));
+  // Folded intermediate updates (including phase-less DeepSeek commentary) belong
+  // inside Work; only un-folded replies surfaced by a full read stay persistent.
+  const persistentReplies = new Set(items.filter(item => {
+    if (item.type !== 'agentMessage') return false;
+    const entry = displayEntries.get(item.id);
+    return entry ? entry.layout === 'readable-reply' : !isDisplayCommentary(item);
+  }).map(item => item.id));
   const showThought = latestThought && (!tail || 'item' in tail) && !items.some(item => item.status === 'inProgress' && groupedTools.has(item.type)) &&
     !pendingRequest && !waitingForInput && !turn.retryMessage;
   let lastToolIndex = blocks.length - 1;
   while (lastToolIndex >= 0) {
     const block = blocks[lastToolIndex]!;
     if ('tools' in block) break;
-    if (block.item.type !== 'agentMessage' || block.item.phase !== 'commentary') {
+    const entry = displayEntries.get(block.item.id);
+    if (block.item.type !== 'agentMessage' || !(entry ? entry.layout === 'fold' : isDisplayCommentary(block.item))) {
       lastToolIndex = -1;
       break;
     }
@@ -588,7 +615,7 @@ export function TurnActivity({ stream, turn, range, restorePrompts, disclosure, 
   const failed = turn.status === 'failed', stopped = turn.status === 'interrupted';
   const hasActivity = items.some(item => !isRequestActivity(item) || !isPendingActivity(item)) || agents.size > 0 ||
     live && sourceItems.some(item => item.type === 'imageGeneration' && (item.status === 'inProgress' || item.status === 'in_progress'));
-  const hasPrompt = turn.items.some(item => item.type === 'userMessage');
+  const hasPrompt = turn.items.some(isDisplayBubble);
   const pendingActivity = sourceItems.filter(isRequestActivity).filter(isPendingActivity);
   const hasPendingInput = pendingActivity.some(item => item.type === 'yardInputRequest');
   const hasPendingMcp = pendingActivity.some(item => item.type === 'yardMcpRequest' && item.serverName === externalInput?.serverName);
@@ -607,7 +634,7 @@ export function TurnActivity({ stream, turn, range, restorePrompts, disclosure, 
   // activity yet.
   const thinking = live && hasPrompt && !hasActivity && !pendingRequest;
   const foldedProgress = live && !transition.visible && !hasAnswer
-    ? items.filter(item => item.type === 'agentMessage' && item.phase === 'commentary').at(-1) : undefined;
+    ? items.filter(item => item.type === 'agentMessage' && (displayEntries.get(item.id)?.layout === 'fold' || isDisplayCommentary(item))).at(-1) : undefined;
   const load = useCallback(async () => {
     if (loading.current || snapshot || full || ongoing) return;
     loading.current = true;
@@ -616,7 +643,7 @@ export function TurnActivity({ stream, turn, range, restorePrompts, disclosure, 
       const saved = await stream.readActivity(turn.id, readTurnActivity);
       // A paginated summary can omit steers. Only the transcript can restore
       // their bubbles and split Work at their original positions.
-      if (restorePrompts && saved.some(item => item.type === 'userMessage' && !turn.items.some(old => old.id === item.id))) {
+      if (restorePrompts && saved.some(item => (item.type === 'userMessage' || item.type === 'steered') && !turn.items.some(old => old.id === item.id))) {
         restorePrompts(saved);
       } else setSnapshot(saved);
     }
@@ -644,7 +671,7 @@ export function TurnActivity({ stream, turn, range, restorePrompts, disclosure, 
           onInspect={inspectTool} phase={toolFollowup && index === lastToolIndex ? 'thinking' :
           live && !hasAnswer && index === blocks.length - 1 ? 'active' : 'summary'} /> :
         <ActivityItem key={block.key} item={block.item} live={live} threadId={threadId} hostId={stream.hostId}
-          subagents={subagents} openSubagent={openSubagent} />;
+          subagents={subagents} openSubagent={openSubagent} displayText={displayEntries.get(block.item.id)?.displayText} />;
     })}
     {open && agents.size > 0 && <div className="yard-source-agent-task">
       {[...agents].map(([id, status]) => <AgentLink key={id} id={id} name={subagentTitle(subagents.get(id))}
@@ -658,7 +685,7 @@ export function TurnActivity({ stream, turn, range, restorePrompts, disclosure, 
   if (failed) return hasActivity || turn.retryMessage || pending || error ?
     <div className="yard-source-turn-activity-body yard-source-terminal-activity" aria-busy={pending}>{body}</div> : null;
   const label = ongoing ? typeof turn.startedAt === 'number' && Number.isFinite(turn.startedAt)
-    ? <WorkingLabel startedAt={turn.startedAt} /> : 'Working' : activityLabel(turn, foldedPrompts);
+    ? <WorkingLabel startedAt={turn.startedAt} /> : 'Working' : activityLabel(turn, foldedPrompts, displayEntries);
   const header = thinking && !turn.retryMessage ? null
     : failed || stopped && !hasActivity && !turn.retryMessage && full ? <p className="yard-source-turn-activity-toggle">{label}</p>
     : live && !hasActivity && (!waitingForInput || externalInput !== undefined) ?
@@ -671,7 +698,8 @@ export function TurnActivity({ stream, turn, range, restorePrompts, disclosure, 
     {showHeader && header && <div className="yard-source-turn-activity-header">{header}</div>}
     {thinking && !turn.retryMessage && <p className="yard-source-thinking" role="status"><ActivityShimmer text="Thinking" /></p>}
     {foldedProgress && <div className="yard-source-turn-activity-body">
-      <ActivityItem item={foldedProgress} live={live} threadId={threadId} hostId={stream.hostId} subagents={subagents} />
+      <ActivityItem item={foldedProgress} live={live} threadId={threadId} hostId={stream.hostId} subagents={subagents}
+        displayText={displayEntries.get(foldedProgress.id)?.displayText} />
       {!pendingRequest && !turn.retryMessage && <p className="yard-source-thinking" role="status"><ActivityShimmer text="Thinking" /></p>}
     </div>}
     {(transition.visible || persistent) && <div ref={transition.body} id={bodyId} className="yard-source-turn-activity-body"

@@ -1,13 +1,13 @@
-import type { Page, TurnSummary } from '@agent-yard/protocol';
+import type { Page, AppServerTurn } from '@agent-yard/protocol';
 import { promptPresentation } from '../composer/composer-input.ts';
-import { questionReplies } from '@agent-yard/agent-core';
+import { displayItemEntries, isDisplayReadableReply, questionReplies } from '@agent-yard/agent-core';
 
 export type MessageLocation = { turnId: string; pageCursor: string | null; offset: number };
 export type MessageMarker = {
   id: string; turnId: string; itemId?: string; kind?: 'plan'; prompt: string; response: string; attachments: string[];
 };
-export type NavigationWindow = { turns: TurnSummary[]; before: boolean; after: boolean };
-type TurnPage = Page<TurnSummary> & { backwardsCursor?: string | null };
+export type NavigationWindow = { turns: AppServerTurn[]; before: boolean; after: boolean };
+type TurnPage = Page<AppServerTurn> & { backwardsCursor?: string | null };
 export type FetchNavigationTurns = (params: Record<string, unknown>) => Promise<TurnPage>;
 const directories = new Map<string, MessageNavigationHistory>();
 
@@ -27,10 +27,11 @@ const clip = (text: string) => {
   return characters.length > 240 ? characters.slice(0, 239).join('') + '…' : text.trim();
 };
 
-export function turnMessageMarkers(turn: TurnSummary): MessageMarker[] {
+export function turnMessageMarkers(turn: AppServerTurn): MessageMarker[] {
   const result: MessageMarker[] = [];
   let prompt: MessageMarker | undefined;
-  for (const item of turn.items) {
+  for (const entry of displayItemEntries(turn.items, { turnStatus: turn.status })) {
+    const item = entry.item;
     if (item.type === 'userMessage') {
       const attachments: string[] = [], text: string[] = [];
       const answers = questionReplies(item);
@@ -50,15 +51,15 @@ export function turnMessageMarkers(turn: TurnSummary): MessageMarker[] {
       const title = item.text.trim().split('\n')[0]!.replace(/^#{1,6}\s+/, '').trim();
       result.push({ id: messageNavigationId(turn.id, item.id), turnId: turn.id, itemId: item.id,
         kind: 'plan', prompt: clip(title) || 'Plan', response: clip(item.text), attachments: [] });
-    } else if (item.type === 'agentMessage' && typeof item.text === 'string' && prompt) {
-      prompt.response = clip(item.text);
+    } else if (isDisplayReadableReply(entry) && entry.displayText && prompt) {
+      prompt.response = clip(entry.displayText);
     }
   }
   return result;
 }
 
-export function messageMarkers(locations: readonly MessageLocation[], known: readonly TurnSummary[],
-  previews: ReadonlyMap<string, TurnSummary>): MessageMarker[] {
+export function messageMarkers(locations: readonly MessageLocation[], known: readonly AppServerTurn[],
+  previews: ReadonlyMap<string, AppServerTurn>): MessageMarker[] {
   const turns = new Map(known.filter(turn => !turn.id.startsWith('preparing:')).map(turn => [turn.id, turn]));
   const order = [...new Set([...locations.map(location => location.turnId), ...turns.keys()])];
   return order.flatMap(turnId => {
@@ -78,10 +79,10 @@ export class NavigationTargetChanged extends Error {
 export class MessageNavigationHistory {
   locations: MessageLocation[] = [];
   complete = false;
-  readonly previews = new Map<string, TurnSummary>();
+  readonly previews = new Map<string, AppServerTurn>();
   private readonly fetchTurns: FetchNavigationTurns;
   private readonly cursors = new Map<string, string | null>();
-  private readonly pending = new Map<string, Promise<TurnSummary>>();
+  private readonly pending = new Map<string, Promise<AppServerTurn>>();
   private indexing?: Promise<void>;
   private indexedAt?: number;
   private revision = 0;
@@ -140,7 +141,7 @@ export class MessageNavigationHistory {
     return page.nextCursor;
   }
 
-  preview(turnId: string, signal: AbortSignal): Promise<TurnSummary> {
+  preview(turnId: string, signal: AbortSignal): Promise<AppServerTurn> {
     const cached = this.previews.get(turnId);
     if (cached) return Promise.resolve(cached);
     const pending = this.pending.get(turnId);

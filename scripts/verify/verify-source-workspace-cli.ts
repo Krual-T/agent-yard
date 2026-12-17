@@ -8,7 +8,7 @@ import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
 import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
-import type { Page, RpcMessage, ThreadSummary, TurnSummary } from '@agent-yard/protocol';
+import type { Page, AppServerRpcMessage, AppServerThread, AppServerTurn } from '@agent-yard/protocol';
 import { record } from '@agent-yard/protocol';
 import { deepseekModels } from '../../packages/host-server/src/features/providers/deepseek-models.ts';
 import { savedSidechatInstructions } from '@agent-yard/agent-core';
@@ -186,7 +186,7 @@ for await (const line of createInterface({input: process.stdin})) {
         async function seedTurn(input: readonly unknown[]) {
           const seeded = new Promise<void>((resolve, reject) => {
             const timer = setTimeout(() => { app.control.off('message', listener); reject(new Error('Seed turn timed out.')); }, 20_000);
-            function listener(message: RpcMessage) {
+            function listener(message: AppServerRpcMessage) {
               const params = record(message.params);
               if (message.method !== 'turn/completed' || params.threadId !== thread.id) return;
               clearTimeout(timer);
@@ -197,7 +197,7 @@ for await (const line of createInterface({input: process.stdin})) {
             app.control.on('message', listener);
           });
           const [, { turn }] = await Promise.all([seeded,
-            app.control.request<{ turn: TurnSummary }>('turn/start', { threadId: thread.id, input }, { mutating: true })]);
+            app.control.request<{ turn: AppServerTurn }>('turn/start', { threadId: thread.id, input }, { mutating: true })]);
           return turn;
         }
         const initialTurn = await seedTurn(composerInput(previewOnly ? previewPrompt : 'Prepare an existing conversation.'));
@@ -293,7 +293,7 @@ for await (const line of createInterface({input: process.stdin})) {
               input: composerInput('Hold this synchronization turn.') }, { mutating: true });
             await page.getByText(reentryPrefix, { exact: true }).waitFor({ timeout: 12_000 });
             await page.getByRole('button', { name: /^Working for / }).waitFor({ timeout: 5_000 });
-            const active = await app.control.request<Page<TurnSummary>>('thread/turns/list', {
+            const active = await app.control.request<Page<AppServerTurn>>('thread/turns/list', {
               threadId: thread.id, sortDirection: 'desc', itemsView: 'summary', limit: 1,
             });
             const startedAt = active.data[0]?.startedAt;
@@ -354,7 +354,7 @@ for await (const line of createInterface({input: process.stdin})) {
             await frame.getByText('Sample details loaded', { exact: true }).waitFor();
             await frame.locator('body[data-display-mode="inline"]').waitFor();
             assert.equal(await editor.textContent(), draft);
-            const { data } = await app.control.request<Page<TurnSummary>>('thread/turns/list', {
+            const { data } = await app.control.request<Page<AppServerTurn>>('thread/turns/list', {
               threadId: thread.id, limit: 1, sortDirection: 'desc', itemsView: 'full',
             });
             const item = data[0]?.items.find(item => item.type === 'mcpToolCall' && item.tool === 'inspect_sample');
@@ -386,7 +386,7 @@ for await (const line of createInterface({input: process.stdin})) {
             await page.getByRole('button', { name: 'Send', exact: true }).click();
             await page.locator('[data-turn-status="completed"]').getByText(revisedReply, { exact: true }).waitFor();
             await page.getByText(originalReply, { exact: true }).waitFor({ state: 'hidden' });
-            const { data } = await app.control.request<Page<TurnSummary>>('thread/turns/list', {
+            const { data } = await app.control.request<Page<AppServerTurn>>('thread/turns/list', {
               threadId: thread.id, sortDirection: 'desc', itemsView: 'summary', limit: 3,
             });
             assert.equal(data.length, 2);
@@ -725,7 +725,7 @@ for await (const line of createInterface({input: process.stdin})) {
             assert.equal(await page.getByText(reentryPrefix, { exact: true }).count(), 0);
             reentryEnd.release();
             for (let attempts = 0; attempts < 40; attempts++) {
-              const latest = await app.control.request<Page<TurnSummary>>('thread/turns/list', { threadId: thread.id,
+              const latest = await app.control.request<Page<AppServerTurn>>('thread/turns/list', { threadId: thread.id,
                 sortDirection: 'desc', itemsView: 'summary', limit: 1 });
               if (latest.data[0]?.id === external.turn.id && latest.data[0]?.status === 'completed') break;
               assert.ok(attempts < 39, 'The external turn must persist.');
@@ -858,7 +858,7 @@ for await (const line of createInterface({input: process.stdin})) {
             await childEditor.fill(sidechatPrompt);
             await child.getByRole('button', { name: 'Send message' }).click({ timeout: 12_000 });
             await child.locator('[data-turn-status="inProgress"]').getByText(sidechatPrefix, { exact: true }).waitFor({ timeout: 12_000 });
-            const { data: children } = await app.control.request<Page<ThreadSummary>>('thread/list', {
+            const { data: children } = await app.control.request<Page<AppServerThread>>('thread/list', {
               attachedToThreadId: thread.id, limit: 10,
             });
             assert.equal(children.length, 1);
@@ -875,7 +875,7 @@ for await (const line of createInterface({input: process.stdin})) {
             assert.equal(await editor.textContent(), 'Keep the parent draft.');
             sidechatEnd.release();
             for (let attempts = 0; attempts < 40; attempts++) {
-              const latest = await app.control.request<Page<TurnSummary>>('thread/turns/list', {
+              const latest = await app.control.request<Page<AppServerTurn>>('thread/turns/list', {
                 threadId: childId, sortDirection: 'desc', itemsView: 'summary', limit: 1,
               });
               if (latest.data[0]?.items.some(item => item.type === 'agentMessage' && item.text === sidechatAnswer)) break;
@@ -1104,7 +1104,7 @@ for await (const line of createInterface({input: process.stdin})) {
             await page.getByRole('menuitem', { name: 'Unpin', exact: true }).click();
             await pinned.waitFor({ state: 'hidden' });
             await chatRow.first().waitFor();
-            const originalHistory = await app.control.request<Page<TurnSummary>>('thread/turns/list', {
+            const originalHistory = await app.control.request<Page<AppServerTurn>>('thread/turns/list', {
               threadId: thread.id, sortDirection: 'asc', itemsView: 'summary', limit: 10,
             });
             assert.ok(originalHistory.data.length > 1);
@@ -1131,7 +1131,7 @@ for await (const line of createInterface({input: process.stdin})) {
             const branched = await app.control.request('thread/read', { threadId: branchId, includeTurns: false });
             assert.equal(branched.thread.forkedFromId, thread.id);
             assert.ok(!branched.thread.attachedToThreadId && !branched.thread.ephemeral);
-            const branchHistory = await app.control.request<Page<TurnSummary>>('thread/turns/list', {
+            const branchHistory = await app.control.request<Page<AppServerTurn>>('thread/turns/list', {
               threadId: branchId, sortDirection: 'asc', itemsView: 'summary', limit: 10,
             });
             assert.equal(branchHistory.data.length, 1);
@@ -1153,7 +1153,7 @@ for await (const line of createInterface({input: process.stdin})) {
               return !!to?.startsWith('/local/') && to !== '/local/' + thread.id && to !== '/local/' + branchId;
             });
             const wholeBranchId = new URL(page.url()).searchParams.get('initialRoute')!.slice('/local/'.length);
-            const wholeBranchHistory = await app.control.request<Page<TurnSummary>>('thread/turns/list', {
+            const wholeBranchHistory = await app.control.request<Page<AppServerTurn>>('thread/turns/list', {
               threadId: wholeBranchId, sortDirection: 'asc', itemsView: 'summary', limit: 10,
             });
             assert.equal(wholeBranchHistory.data.length, originalHistory.data.length);
@@ -1165,14 +1165,14 @@ for await (const line of createInterface({input: process.stdin})) {
             await page.getByRole('menuitem', { name: 'Archive', exact: true }).click();
             await page.waitForURL(url => url.pathname === '/' && !url.searchParams.has('initialRoute'));
             await chatRow.first().waitFor({ state: 'detached' });
-            const archived = await app.control.request<Page<ThreadSummary>>('thread/list', { archived: true, useStateDbOnly: true });
+            const archived = await app.control.request<Page<AppServerThread>>('thread/list', { archived: true, useStateDbOnly: true });
             assert.ok(archived.data.some(chat => chat.id === thread.id));
           } catch (error) {
             await writeFile(join(output, 'failure.json'), JSON.stringify({ errors, failedRequests, text: await page.locator('body').innerText() }, null, 2));
             throw error;
           }
           assert.equal(provider.requests, 9);
-          const history = await app.control.request<Page<TurnSummary>>('thread/turns/list', { threadId: thread.id, sortDirection: 'desc', itemsView: 'summary', limit: 3 });
+          const history = await app.control.request<Page<AppServerTurn>>('thread/turns/list', { threadId: thread.id, sortDirection: 'desc', itemsView: 'summary', limit: 3 });
           assert.equal(history.data.length, 3);
           assert.equal(history.data[0]?.status, 'completed');
           assert.ok(history.data[2]?.items.some(item => item.type === 'agentMessage' && item.text === answer));

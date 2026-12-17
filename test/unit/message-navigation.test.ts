@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { TurnSummary } from '@agent-yard/protocol';
+import type { AppServerTurn } from '@agent-yard/protocol';
 import { MessageNavigationHistory, messageNavigationHistory, NavigationTargetChanged, messageMarkers, messageNavigationId, turnMessageMarkers } from '../../packages/web-ui/src/features/messages/message-navigation-history.ts';
 import { agentItem, fixtureTurn } from '../helpers/fake-codex.ts';
 
@@ -103,7 +103,7 @@ test('placeholder identity survives hydration and known live turns supersede cac
   const { history, turns } = fixture(5); await history.index(signal());
   const before = messageMarkers(history.locations, [], history.previews);
   await history.preview('turn-0', signal());
-  const known: TurnSummary = { ...turns[0]!, items: [user('prompt-0', 'Live updated')] };
+  const known: AppServerTurn = { ...turns[0]!, items: [user('prompt-0', 'Live updated')] };
   const after = messageMarkers(history.locations, [known], history.previews);
   assert.equal(before[0]?.id, after[0]?.id); assert.equal(after[0]?.prompt, 'Live updated');
 });

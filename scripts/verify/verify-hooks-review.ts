@@ -8,7 +8,7 @@ import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
 import type { Browser, Page } from 'playwright-core';
-import type { RpcMessage, ThreadSummary } from '@agent-yard/protocol';
+import type { AppServerRpcMessage, AppServerThread } from '@agent-yard/protocol';
 import { record } from '@agent-yard/protocol';
 import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
 import { createCliResponsesFixture } from '../../test/helpers/cli-responses-fixture.ts';
@@ -68,11 +68,11 @@ try {
   app = await createNativeWorkbench({ port: 0, dataDir, codexHome, workspace: root, socketPath,
     hostCatalog: { hosts: [], projects: [], assignments: {} }, httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
   report.cli = app.control.server?.userAgent;
-  const { thread } = await app.control.request<{ thread: ThreadSummary }>('thread/start', { cwd: root, historyMode: 'paginated' }, { mutating: true });
+  const { thread } = await app.control.request<{ thread: AppServerThread }>('thread/start', { cwd: root, historyMode: 'paginated' }, { mutating: true });
   await app.control.request('thread/name/set', { threadId: thread.id, name: 'Hooks review fixture' }, { mutating: true });
   const completed = new Promise<void>((resolve, reject) => {
     const timer = setTimeout(() => { app!.control.off('message', listener); reject(new Error('CLI turn timed out')); }, 20000);
-    const listener = (message: RpcMessage) => {
+    const listener = (message: AppServerRpcMessage) => {
       if (message.method === 'turn/completed' && record(message.params).threadId === thread.id) {
         clearTimeout(timer); app!.control.off('message', listener); resolve();
       }

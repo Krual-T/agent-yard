@@ -1,4 +1,4 @@
-import { TurnStream, type FrameScheduler, type StreamMessage } from '@agent-yard/agent-core';
+import { TurnStream, type AppServerTransportMessage, type FrameScheduler } from '@agent-yard/agent-core';
 import { hostClient } from '../../platform/host-transport-browser.ts';
 
 type BrowserTarget = Window & { requestAnimationFrame?: typeof requestAnimationFrame; cancelAnimationFrame?: typeof cancelAnimationFrame };
@@ -17,7 +17,7 @@ export function schedulerFor(target: BrowserTarget): FrameScheduler {
 }
 
 export function connectTurnStream(stream: TurnStream, target: BrowserTarget = window) {
-  const subscribeFromWindow = (receive: (message: StreamMessage) => void) => {
+  const subscribeFromWindow = (receive: (message: AppServerTransportMessage) => void) => {
     const listener = (event: MessageEvent) => receive({ source: event.source, origin: event.origin, data: event.data });
     target.addEventListener('message', listener);
     return () => target.removeEventListener('message', listener);
@@ -25,7 +25,7 @@ export function connectTurnStream(stream: TurnStream, target: BrowserTarget = wi
   // HostClient already scopes events to its own socket. Only window messages need origin checks.
   const direct = typeof document !== 'undefined' && target === window;
   const subscribe = direct
-    ? (receive: (message: StreamMessage) => void) => hostClient.subscribe(message => receive({ data: message }))
+    ? (receive: (message: AppServerTransportMessage) => void) => hostClient.subscribe(message => receive({ data: message }))
     : subscribeFromWindow;
   const origin = typeof location === 'undefined' ? undefined : location.origin;
   stream.connect(subscribe, schedulerFor(target), direct ? undefined : target, direct ? undefined : origin);

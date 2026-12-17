@@ -1,17 +1,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import type { ThreadItemSummary, TurnSummary } from '@agent-yard/protocol';
+import type { AppServerItem, AppServerTurn } from '@agent-yard/protocol';
 import { composerInput } from '../../packages/web-ui/src/features/composer/composer-input.ts';
 import { conversationSources } from '@agent-yard/agent-core';
 import { pluginMentionMarkup, pluginMentionSegments } from '../../packages/web-ui/src/features/outputs/output-types.ts';
 
-const mcp = (id: string, server = 'fixture'): ThreadItemSummary => ({
+const mcp = (id: string, server = 'fixture'): AppServerItem => ({
   id, type: 'mcpToolCall', server, tool: 'inspect_sample',
 });
-const web = (id: string, action: Record<string, unknown>): ThreadItemSummary => ({
+const web = (id: string, action: Record<string, unknown>): AppServerItem => ({
   id, type: 'webSearch', query: 'default', action, results: [{ url: 'https://sample.test/not-opened' }],
 });
-const turn = (id: string, items: ThreadItemSummary[], itemsView = 'summary'): TurnSummary =>
+const turn = (id: string, items: AppServerItem[], itemsView = 'summary'): AppServerTurn =>
   ({ id, status: 'completed', itemsView, items });
 
 test('Sources deduplicates attachments and pages without losing repeated MCP invocations', () => {

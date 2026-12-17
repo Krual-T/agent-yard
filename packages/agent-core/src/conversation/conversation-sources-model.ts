@@ -1,8 +1,8 @@
-import type { ThreadItemSummary, TurnSummary } from '@agent-yard/protocol';
+import type { AppServerItem, AppServerTurn } from '@agent-yard/protocol';
 import { record } from '@agent-yard/protocol';
 import type { PromptAttachment } from '../messaging/attachment-envelope.ts';
 
-type SourceCall = { id: string; item: ThreadItemSummary };
+type SourceCall = { id: string; item: AppServerItem };
 export type SourceIntegration = {
   id: string; name: string; tools: { id: string; name: string; calls: SourceCall[] }[];
 };
@@ -13,14 +13,14 @@ export type ConversationSources = {
   web: { searchCount: number; queries: string[]; pages: SourceWebPage[] };
   history?: { loading: boolean; initialLoading: boolean; error?: string; scannedTurns: number; totalTurns: number; retry(): void };
 };
-export type SourceItemsByTurn = ReadonlyMap<string, readonly ThreadItemSummary[]>;
+export type SourceItemsByTurn = ReadonlyMap<string, readonly AppServerItem[]>;
 
 function label(value: string) {
   const words = value.replace(/[_-]+/g, ' ').trim();
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-function attachments(item: ThreadItemSummary): PromptAttachment[] {
+function attachments(item: AppServerItem): PromptAttachment[] {
   const content = item.type === 'userMessage' ? item.content : item.type === 'steeringUserMessage' ? item.input : undefined;
   if (!Array.isArray(content)) return [];
   return content.flatMap(part => {
@@ -42,7 +42,7 @@ function attachments(item: ThreadItemSummary): PromptAttachment[] {
   });
 }
 
-export function isSourceItem(item: ThreadItemSummary) {
+export function isSourceItem(item: AppServerItem) {
   if (item.type === 'mcpToolCall') return typeof item.server === 'string' && !!item.server && item.server !== 'plugin-runtime' &&
     typeof item.tool === 'string' && !!item.tool;
   if (item.type === 'webSearch') return true;
@@ -59,7 +59,7 @@ function webPage(value: unknown): SourceWebPage | undefined {
   return { url: value, label: host + (path === '/' ? '' : path) + (match[4] ?? '') + (match[5] ?? '') };
 }
 
-export function conversationSources(turns: readonly TurnSummary[], known: SourceItemsByTurn): ConversationSources {
+export function conversationSources(turns: readonly AppServerTurn[], known: SourceItemsByTurn): ConversationSources {
   const byTurn = new Map(turns.map(turn => [turn.id, turn]));
   const ids = [...new Set([...byTurn.keys(), ...known.keys()])].reverse();
   const files = new Map<string, PromptAttachment>();

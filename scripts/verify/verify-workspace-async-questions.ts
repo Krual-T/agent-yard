@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
-import type { ThreadItemSummary } from '@agent-yard/protocol';
+import type { AppServerItem } from '@agent-yard/protocol';
 import { questionReplies } from '@agent-yard/agent-core';
 import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
 import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../../test/helpers/fake-codex.ts';
@@ -53,7 +53,7 @@ const panel = page.locator('[data-source-async-question]');
 const reply = panel.getByRole('textbox');
 const transcript = page.getByRole('region', { name: 'Conversation', exact: true });
 let passed = false;
-function finish(item: ThreadItemSummary) {
+function finish(item: AppServerItem) {
   const turn = thread.turns.at(-1)!;
   turn.items.push(item);
   fake.broadcast({ method: 'item/started', params: { threadId, turnId: turn.id, item } });

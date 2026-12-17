@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
-import type { ThreadItemSummary } from '@agent-yard/protocol';
+import type { AppServerItem } from '@agent-yard/protocol';
 import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
 import { composerInput } from '../../packages/web-ui/src/features/composer/composer-input.ts';
 import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../../test/helpers/fake-codex.ts';
@@ -16,7 +16,7 @@ const root = await mkdtemp('/tmp/yard-summary-');
 const fake = await createFakeCodex(root);
 const threadId = '00000000-0000-4000-8000-000000000216';
 const turnId = 'summary-turn';
-const attachment = (index: number): ThreadItemSummary => ({ id: 'attachment-' + index, type: 'userMessage',
+const attachment = (index: number): AppServerItem => ({ id: 'attachment-' + index, type: 'userMessage',
   content: [...composerInput('Inspect source ' + index + '.', [{ name: 'sample-' + index + '.md', path: join(root, 'sample-' + index + '.md'), image: false }])] });
 for (let index = 1; index <= 40; index++) await writeFile(join(root, 'sample-' + index + '.md'), 'Synthetic source ' + index + '.');
 const turn = fixtureTurn(turnId, [attachment(1), attachment(2), agentItem('summary-answer', 'Inspecting the summary fixture.')], 'inProgress');

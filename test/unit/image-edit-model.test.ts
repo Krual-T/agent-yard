@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { ThreadItemSummary } from '@agent-yard/protocol';
+import type { AppServerItem } from '@agent-yard/protocol';
 import { extractGeneratedImages, generatedImageId, imageCommentPrompt, imageEditPrompt,
   type EditableImage, type ImageEditAction } from '../../packages/web-ui/src/features/images/image-edit-model.ts';
 
@@ -51,7 +51,7 @@ test('generated image extraction preserves the gallery source precedence and pat
     { result: ' https://example.com/generated.png ' },
     { result: 'aW1hZ2U=' },
   ];
-  const items: ThreadItemSummary[] = values.map((value, index) => ({ type: 'imageGeneration', id: 'image-' + index, ...value }));
+  const items: AppServerItem[] = values.map((value, index) => ({ type: 'imageGeneration', id: 'image-' + index, ...value }));
   const images = extractGeneratedImages(items, 'turn-1', 0);
   assert.deepEqual(images.map(({ image }) => image), [
     { path: '/fixture/saved.png', name: 'generated-image.png' },
@@ -69,7 +69,7 @@ test('generated image extraction preserves the gallery source precedence and pat
 });
 
 test('unavailable image results and other item types do not create editable images', () => {
-  const items: ThreadItemSummary[] = [
+  const items: AppServerItem[] = [
     { type: 'agentMessage', id: 'answer', result: '/fixture/not-generated.png' },
     { type: 'imageGeneration', id: 'pending', status: 'inProgress', result: null },
     { type: 'imageGeneration', id: 'blank', result: ' ' },

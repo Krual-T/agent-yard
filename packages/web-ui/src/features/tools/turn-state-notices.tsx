@@ -1,7 +1,7 @@
 import { ChevronRight, CircleAlert, LoaderCircle, ShieldCheck } from 'lucide-react';
 import { useId } from 'react';
 import { record } from '@agent-yard/protocol';
-import type { ThreadItemSummary } from '@agent-yard/protocol';
+import type { AppServerItem } from '@agent-yard/protocol';
 import { PageDialog } from '../../app/page-controls.tsx';
 import type { ObservedHookRun, WorkspaceTurn } from '@agent-yard/agent-core';
 import './turn-state.css';
@@ -74,7 +74,7 @@ function reviewAction(value: unknown): string | undefined {
   if (action.type === 'requestPermissions' && typeof action.reason === 'string') return action.reason;
 }
 
-export function ApprovalReviewActivity({ item, active }: { item: ThreadItemSummary; active: boolean }) {
+export function ApprovalReviewActivity({ item, active }: { item: AppServerItem; active: boolean }) {
   if (item.status === 'approved') return null;
   const ongoing = item.status === 'inProgress' && active;
   const label = ongoing ? 'Reviewing approval' : item.status === 'denied' ? 'Automatic approval review rejected this action'

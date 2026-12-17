@@ -1,11 +1,11 @@
-import { TurnStreams } from '@agent-yard/agent-core';
+import { appServerNotification, appServerRequest, TurnStreams } from '@agent-yard/agent-core';
 import { schedulerFor } from '../features/tools/turn-stream-runtime.ts';
 import { record, type HostMessage, type ProjectAppearance, type SidebarProject, type SidebarProjectDetails,
   type StartupHost, type StartupSidebar } from '@agent-yard/protocol';
 import { HostRequestError as WorkspaceRequestError } from '@agent-yard/agent-core';
 import type { IabPanelRequest, IabPanelState } from '@agent-yard/protocol';
 import { sidechatInstructions, BrowserSidechatThreads } from '@agent-yard/agent-core';
-import type { ModelSummary, Page, RpcId, SessionConfig, ThreadItemSummary, ThreadResponse, ThreadSettingsResponse, ThreadSummary, TurnSummary } from '@agent-yard/protocol';
+import type { ModelSummary, Page, RpcId, SessionConfig, AppServerItem, ThreadResponse, ThreadSettingsResponse, AppServerThread, AppServerTurn } from '@agent-yard/protocol';
 type PublicPermission = { id: string; label: string; description: string; allowed: boolean; disabledReason: string; fullAccess: boolean; permissionProfileId?: string; sandboxMode?: string; approvalPolicy?: unknown; approvalsReviewer?: string };
 import { modelIdentity, modelSelection, type ProviderSnapshot } from '@agent-yard/agent-core';
 import { composerInput, type PromptAttachment } from '../features/composer/composer-input.ts';
@@ -15,7 +15,7 @@ import { conversationScope, pendingMessages } from '../features/composer/pending
 import { browserFiles, hostClient, projectSections } from './host-transport-browser.ts';
 export { projectSections } from './host-transport-browser.ts';
 
-type WorkspaceHistory = { thread?: ThreadResponse['thread']; turns: TurnSummary[]; nextCursor: string | null; readState?: ThreadResponse['readState'] };
+type WorkspaceHistory = { thread?: ThreadResponse['thread']; turns: AppServerTurn[]; nextCursor: string | null; readState?: ThreadResponse['readState'] };
 export type FollowUpMode = 'queue' | 'steer';
 export interface QueuedSubmission { id: string; clientUserMessageId: string; input: unknown[]; responsesapiClientMetadata?: Record<string, string> | null; }
 export { WorkspaceRequestError };
@@ -81,8 +81,10 @@ const eventUnsubscribe = hostClient.subscribe(message => {
     }
     queueMicrotask(() => value?.reconnect(id => resumeThread(id, hostId)));
   }
-  if (message.type === 'mcp-notification') value?.observe(message);
-  if (message.type === 'mcp-request') value?.observe(record(message.request));
+  const notification = appServerNotification(message);
+  if (notification) value?.observe(message);
+  const request = appServerRequest(message);
+  if (request) value?.observe(record(message.request));
   if (message.type === 'persisted-atom-updated' && ['composer-prompt-drafts-v1', 'yard-recovered-composer-files-v1'].includes(String(message.key))) {
     for (const cache of subscriptions.values()) cache.refresh();
   }
@@ -127,15 +129,15 @@ export function searchWorkspaceFiles(root: string, query: string, cancellationTo
 export const sidechats = sidechatThreads;
 
 export function listSidechats(params: Record<string, unknown>, hostId = 'local') {
-  return request<Page<ThreadSummary>>('thread/list', params, { hostId });
+  return request<Page<AppServerThread>>('thread/list', params, { hostId });
 }
 
 export async function listSubagents(parentId: string, hostId: string) {
-  const rows = new Map<string, ThreadSummary>();
+  const rows = new Map<string, AppServerThread>();
   const seen = new Set<string>();
   let cursor: string | null = null;
   do {
-    const page: Page<ThreadSummary> = await request('thread/list', {
+    const page: Page<AppServerThread> = await request('thread/list', {
       ancestorThreadId: parentId, modelProviders: [], sourceKinds: ['subAgentThreadSpawn'], limit: 50, cursor,
       sortKey: 'created_at', sortDirection: 'asc',
     }, { hostId });
@@ -189,7 +191,7 @@ export async function listComposerPlugins(cwd: string | undefined, hostId: strin
 }
 
 export function history(threadId: string, cursor: string | null = null, hostId = 'local') {
-  return Promise.all([cursor ? Promise.resolve(undefined) : hostClient.request<ThreadResponse>('thread/read', { threadId, includeTurns: false }, { hostId }), hostClient.request<Page<TurnSummary>>('thread/turns/list', { threadId, cursor, limit: 2, sortDirection: 'desc', itemsView: 'summary' }, { hostId })]).then(([thread, page]) => ({ thread: thread?.thread, turns: page.data.slice().reverse(), nextCursor: page.nextCursor, ...(thread?.readState ? { readState: thread.readState } : {}) }));
+  return Promise.all([cursor ? Promise.resolve(undefined) : hostClient.request<ThreadResponse>('thread/read', { threadId, includeTurns: false }, { hostId }), hostClient.request<Page<AppServerTurn>>('thread/turns/list', { threadId, cursor, limit: 2, sortDirection: 'desc', itemsView: 'summary' }, { hostId })]).then(([thread, page]) => ({ thread: thread?.thread, turns: page.data.slice().reverse(), nextCursor: page.nextCursor, ...(thread?.readState ? { readState: thread.readState } : {}) }));
 }
 
 export function markThreadRead(threadId: string, expectedRevision: string, hostId: string) {
@@ -202,10 +204,10 @@ export function initialHistory(threadId: string, hostId: string) {
 
 export async function readTranscriptTurns(threadId: string, hostId: string) {
   const seen = new Set<string>();
-  const turns = new Map<string, TurnSummary>();
+  const turns = new Map<string, AppServerTurn>();
   let cursor: string | null = null;
   do {
-    const page: Page<TurnSummary> = await request('thread/turns/list', {
+    const page: Page<AppServerTurn> = await request('thread/turns/list', {
       threadId, cursor, limit: 50, sortDirection: 'desc', itemsView: 'summary',
     }, { hostId });
     for (const turn of page.data) if (!turns.has(turn.id)) turns.set(turn.id, turn);
@@ -219,9 +221,9 @@ export async function readTranscriptTurns(threadId: string, hostId: string) {
 export async function readTurnActivity(threadId: string, turnId: string, hostId = 'local') {
   let cursor: string | null = null;
   const seen = new Set<string>();
-  const items = new Map<string, ThreadItemSummary>();
+  const items = new Map<string, AppServerItem>();
   do {
-    const page: Page<{ turnId: string; item: ThreadItemSummary }> = await request('thread/items/list', {
+    const page: Page<{ turnId: string; item: AppServerItem }> = await request('thread/items/list', {
       threadId, turnId, cursor, limit: 100, sortDirection: 'asc',
     }, { hostId });
     for (const entry of page.data) if (entry.turnId === turnId) items.set(entry.item.id, entry.item);
@@ -327,9 +329,9 @@ export function updateComposerThread(threadId: string, settings: { model?: strin
 
 export function onThreadSettings(threadId: string, update: (settings: ThreadSettingsResponse) => void, hostId = 'local') {
   return hostClient.subscribe(message => {
-    const params = record(message.params);
-    if (message.type === 'mcp-notification' && message.hostId === hostId && message.method === 'thread/settings/updated' &&
-        params.threadId === threadId && params.threadSettings) update(params.threadSettings as ThreadSettingsResponse);
+    const event = appServerNotification(message);
+    if (event?.hostId === hostId && event.method === 'thread/settings/updated' &&
+        event.params.threadId === threadId && event.params.threadSettings) update(event.params.threadSettings as ThreadSettingsResponse);
   });
 }
 
@@ -388,7 +390,7 @@ async function startTurn(threadId: string, text: string, attachments: readonly P
   const resume = options?.turnTrigger === 'resume_interrupted_task';
   const input = resume ? [] : composerInput(text, attachments);
   await requireAudioModel(input, threadId, hostId);
-  return request<{ turn: TurnSummary }>('turn/start', {
+  return request<{ turn: AppServerTurn }>('turn/start', {
     threadId, clientUserMessageId,
     input,
     ...(options?.turnTrigger ? { turnTrigger: options.turnTrigger } : {}),
@@ -408,7 +410,7 @@ export async function replaceLatestMessage(threadId: string, turnId: string, inp
   if (thread.id !== threadId || thread.ephemeral || thread.status.type === 'active') {
     throw new Error('The latest message is no longer available to edit.');
   }
-  const { data } = await request<Page<TurnSummary>>('thread/turns/list', {
+  const { data } = await request<Page<AppServerTurn>>('thread/turns/list', {
     threadId, cursor: null, limit: 1, sortDirection: 'desc', itemsView: 'notLoaded',
   }, { hostId });
   check();
@@ -429,7 +431,7 @@ export async function replaceLatestMessage(threadId: string, turnId: string, inp
   // Finish the explicitly submitted edit on the same resumed thread, even if
   // the page navigates after the revert. The daemon owns model and permissions.
   try {
-    return await request<{ turn: TurnSummary }>('turn/start', {
+    return await request<{ turn: AppServerTurn }>('turn/start', {
       threadId, input, clientUserMessageId, turnTrigger: 'edit_user_message',
     }, { hostId });
   } catch (error) {
@@ -523,7 +525,7 @@ export function deleteQueuedSubmission(threadId: string, queuedSubmissionId: str
 
 export async function submitTransferredInput(threadId: string, item: QueuedSubmission, hostId: string) {
   await requireAudioModel(item.input, threadId, hostId);
-  return request<{ turn: TurnSummary }>('turn/start', { threadId, input: item.input,
+  return request<{ turn: AppServerTurn }>('turn/start', { threadId, input: item.input,
     clientUserMessageId: item.clientUserMessageId, responsesapiClientMetadata: item.responsesapiClientMetadata,
   }, { hostId });
 }
@@ -538,7 +540,7 @@ export async function startQueuedSubmission(threadId: string, queuedSubmissionId
   await requireAudioModel(input, threadId, hostId);
   const { thread } = await resumeThread(threadId, hostId);
   if (thread.id !== threadId || !stillSelected()) throw new Error('The conversation changed before the message was sent.');
-  return request<{ turn: TurnSummary }>('thread/queue/start', { threadId, queuedSubmissionId }, { hostId });
+  return request<{ turn: AppServerTurn }>('thread/queue/start', { threadId, queuedSubmissionId }, { hostId });
 }
 
 export function renameThread(threadId: string, name: string, hostId = 'local') {
@@ -557,7 +559,7 @@ export function archiveThread(threadId: string, hostId = 'local') {
 export async function activeTurnBeforeArchive(threadId: string, hostId: string) {
   const { thread } = await request<ThreadResponse>('thread/read', { threadId, includeTurns: false }, { hostId });
   if (thread.status.type !== 'active') return;
-  const { data } = await request<Page<TurnSummary>>('thread/turns/list', {
+  const { data } = await request<Page<AppServerTurn>>('thread/turns/list', {
     threadId, limit: 1, sortDirection: 'desc', itemsView: 'summary',
   }, { hostId });
   const turn = data[0];
@@ -571,9 +573,11 @@ export function respondToServerRequest(id: RpcId, result: unknown, hostId = 'loc
 
 export function onThreadName(update: (threadId: string, name: string, hostId: string) => void) {
   return hostClient.subscribe(message => {
-    const params = record(message.params);
-    if (message.type === 'mcp-notification' && typeof message.hostId === 'string' && message.method === 'thread/name/updated' &&
-        typeof params.threadId === 'string' && typeof params.threadName === 'string') update(params.threadId, params.threadName, message.hostId);
+    const event = appServerNotification(message);
+    if (event?.hostId && event.method === 'thread/name/updated' &&
+        typeof event.params.threadId === 'string' && typeof event.params.threadName === 'string') {
+      update(event.params.threadId, event.params.threadName, event.hostId);
+    }
   });
 }
 
@@ -585,21 +589,23 @@ export function onSidebarChanged(update: (change: SidebarChange) => void) {
   const keys = new Set(['local-projects', 'remote-projects', 'project-order', 'project-appearances',
     'sidebar-project-thread-orders', 'pinned-project-ids', 'pinned-thread-ids', 'thread-project-assignments']);
   return hostClient.subscribe(message => {
-    if (message.type === 'mcp-notification' && typeof message.hostId === 'string' && methods.has(String(message.method))) {
-      const params = record(message.params);
-      update({ hostId: message.hostId, threadId: typeof params.threadId === 'string' ? params.threadId : undefined,
-        removed: message.method === 'thread/archived' || message.method === 'thread/deleted',
+    const notification = appServerNotification(message);
+    if (notification?.hostId && methods.has(notification.method)) {
+      const { params } = notification;
+      update({ hostId: notification.hostId, threadId: typeof params.threadId === 'string' ? params.threadId : undefined,
+        removed: notification.method === 'thread/archived' || notification.method === 'thread/deleted',
         reconcile: ['thread/status/changed', 'thread/readState/changed', 'turn/started', 'turn/completed',
-          'serverRequest/resolved', 'thread/closed'].includes(String(message.method)),
-        active: message.method === 'thread/status/changed' ? record(params.status).type === 'active'
-          : message.method === 'turn/started' ? true : message.method === 'turn/completed' ? false : undefined });
-    } else if (message.type === 'mcp-request' && typeof message.hostId === 'string') {
-      const request = record(message.request), params = record(request.params);
-      if (typeof params.threadId === 'string' && typeof request.method === 'string' &&
+          'serverRequest/resolved', 'thread/closed'].includes(notification.method),
+        active: notification.method === 'thread/status/changed' ? record(params.status).type === 'active'
+          : notification.method === 'turn/started' ? true : notification.method === 'turn/completed' ? false : undefined });
+    } else {
+      const request = appServerRequest(message);
+      if (request?.hostId && typeof request.params.threadId === 'string' &&
           /(?:requestApproval|requestUserInput|requestPermissions|elicitation\/request)$/.test(request.method)) {
-        update({ hostId: message.hostId, threadId: params.threadId, reconcile: true });
+        update({ hostId: request.hostId, threadId: request.params.threadId, reconcile: true });
       }
-    } else if (message.type === 'codex-app-server-connection-changed') {
+    }
+    if (message.type === 'codex-app-server-connection-changed') {
       update({ hostId: typeof message.hostId === 'string' ? message.hostId : undefined, disconnected: message.state !== 'connected' });
     } else if (message.type === 'pinned-threads-updated' || message.type === 'thread-project-memberships-updated' ||
         message.type === 'global-state-updated' && Array.isArray(message.keys) && message.keys.some(key => keys.has(String(key)))) update({});
@@ -635,10 +641,10 @@ export async function sendNewThread(projectId: string | undefined, hostId: strin
 
 export function onConversationHistoryChanged(threadId: string, refresh: (reverted: boolean, reattach?: boolean) => void, hostId = 'local') {
   return hostClient.subscribe(message => {
-    const params = record(message.params);
     if (message.hostId !== hostId) return;
     if (message.type === 'codex-app-server-connection-changed' && message.state === 'connected') refresh(false, true);
-    if (message.type === 'mcp-notification' && params.threadId === threadId && ['turn/started', 'turn/completed', 'thread/reverted'].includes(String(message.method))) refresh(message.method === 'thread/reverted');
+    const event = appServerNotification(message);
+    if (event?.params.threadId === threadId && ['turn/started', 'turn/completed', 'thread/reverted'].includes(event.method)) refresh(event.method === 'thread/reverted');
   });
 }
 

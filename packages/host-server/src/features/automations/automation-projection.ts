@@ -1,21 +1,21 @@
 import type { CodexConnection } from '../../codex/codex.ts';
 import { errorMessage, isRecord } from '@agent-yard/protocol';
-import type { Page, ThreadReadState, ThreadResponse, TurnSummary } from '@agent-yard/protocol';
+import type { Page, ThreadReadState, ThreadResponse, AppServerTurn } from '@agent-yard/protocol';
 
 export interface AutomationThread {
   thread: ThreadResponse['thread'];
   readState: ThreadReadState | null;
-  turns: TurnSummary[];
-  turn: TurnSummary | undefined;
+  turns: AppServerTurn[];
+  turn: AppServerTurn | undefined;
 }
 
 /** Read the scheduled turn by its durable client ID if its write reply was lost. */
 export async function readAutomationThread(connection: CodexConnection, run: { id: string; threadId: string; turnId: string | null }): Promise<AutomationThread> {
   const { thread, readState } = await connection.request('thread/read', { threadId: run.threadId, includeTurns: false });
-  const turns: TurnSummary[] = [], cursors = new Set<string>();
+  const turns: AppServerTurn[] = [], cursors = new Set<string>();
   let cursor: string | null = null;
   do {
-    const page: Page<TurnSummary> = await connection.request('thread/turns/list', { threadId: run.threadId,
+    const page: Page<AppServerTurn> = await connection.request('thread/turns/list', { threadId: run.threadId,
       limit: 100, sortDirection: 'asc', itemsView: 'summary', ...(cursor ? { cursor } : {}) });
     turns.push(...page.data); cursor = page.nextCursor;
     if (cursor && cursors.has(cursor)) throw new Error('会话分页游标未前进。');
@@ -26,7 +26,7 @@ export async function readAutomationThread(connection: CodexConnection, run: { i
   return { thread, readState: readState ?? null, turns, turn };
 }
 
-export function automationTurnResult(turn: TurnSummary, waiting = false) {
+export function automationTurnResult(turn: AppServerTurn, waiting = false) {
   return {
     status: turn.status === 'inProgress' ? waiting ? 'waiting' as const : 'running' as const
       : turn.status === 'completed' ? 'completed' as const : 'failed' as const,

@@ -7,7 +7,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
-import type { RpcMessage, ThreadSummary } from '@agent-yard/protocol';
+import type { AppServerRpcMessage, AppServerThread } from '@agent-yard/protocol';
 import { deepseekModels } from '../../packages/host-server/src/features/providers/deepseek-models.ts';
 import { record } from '@agent-yard/protocol';
 import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
@@ -49,12 +49,12 @@ try {
     sourceWorkspace: true, hostCatalog: { hosts: [], projects: [], assignments: {} },
     httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
   report.cli = app.control.server?.userAgent;
-  const { thread } = await app.control.request<{ thread: ThreadSummary }>('thread/start', { cwd: root, historyMode: 'paginated' }, { mutating: true });
+  const { thread } = await app.control.request<{ thread: AppServerThread }>('thread/start', { cwd: root, historyMode: 'paginated' }, { mutating: true });
   for (let turn = 0; turn < 8; turn++) {
     const control = app.control;
     const complete = new Promise<void>((resolve, reject) => {
       const timer = setTimeout(() => { control.off('message', listener); reject(new Error('CLI turn timed out')); }, 20000);
-      function listener(message: RpcMessage) {
+      function listener(message: AppServerRpcMessage) {
         const params = record(message.params);
         if (message.method !== 'turn/completed' || params.threadId !== thread.id) return;
         clearTimeout(timer); control.off('message', listener);

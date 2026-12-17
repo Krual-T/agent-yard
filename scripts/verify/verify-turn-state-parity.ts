@@ -5,7 +5,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
-import type { ThreadItemSummary } from '@agent-yard/protocol';
+import type { AppServerItem } from '@agent-yard/protocol';
 import { record } from '@agent-yard/protocol';
 import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
 import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../../test/helpers/fake-codex.ts';
@@ -16,7 +16,7 @@ const root = await mkdtemp('/tmp/yard-turn-state-');
 await mkdir(output, { recursive: true });
 const fake = await createFakeCodex(root);
 const threadId = '00000000-0000-4000-8000-000000000318';
-const prompt = (id: string, text: string): ThreadItemSummary => ({ id, type: 'userMessage', content: [{ type: 'text', text, text_elements: [] }] });
+const prompt = (id: string, text: string): AppServerItem => ({ id, type: 'userMessage', content: [{ type: 'text', text, text_elements: [] }] });
 let turn = fixtureTurn('initial-active', [prompt('initial-prompt', 'Synthetic turn state fixture')], 'inProgress');
 const thread = fixtureThread(threadId, root, { name: 'Isolated turn state parity', status: { type: 'active', activeFlags: [] },
   path: join(root, threadId + '.jsonl'), turns: [turn] });
@@ -78,7 +78,7 @@ const controls = page.locator('[data-source-plan-implementation]');
 function notify(method: string, params: Record<string, unknown> = {}) {
   fake.broadcast({ method, params: { threadId, turnId: turn.id, ...params } });
 }
-function finish(item: ThreadItemSummary) {
+function finish(item: AppServerItem) {
   turn.items.push(item);
   notify('item/started', { item }); notify('item/completed', { item });
 }

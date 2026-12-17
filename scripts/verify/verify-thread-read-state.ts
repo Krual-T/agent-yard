@@ -10,7 +10,7 @@ import { chromium } from 'playwright-core';
 import type { BrowserContext, Locator, Page } from 'playwright-core';
 import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
 import { record } from '@agent-yard/protocol';
-import type { Page as RpcPage, RpcMessage, ThreadReadState, ThreadSummary, TurnSummary } from '@agent-yard/protocol';
+import type { Page as RpcPage, AppServerRpcMessage, ThreadReadState, AppServerThread, AppServerTurn } from '@agent-yard/protocol';
 import { createCliResponsesFixture } from '../../test/helpers/cli-responses-fixture.ts';
 
 const source = process.argv.includes('--source');
@@ -56,14 +56,14 @@ try {
   report.cli = app.control.server?.userAgent;
   const ids: string[] = [], names = ['Older unread', 'Active task', 'Latest read'];
   for (let i = 0; i < names.length; i++) {
-    const started: { thread: ThreadSummary } = await app.control.request<{ thread: ThreadSummary }>('thread/start', { cwd: root, historyMode: 'paginated' }, { mutating: true });
-    const thread: ThreadSummary = started.thread;
+    const started: { thread: AppServerThread } = await app.control.request<{ thread: AppServerThread }>('thread/start', { cwd: root, historyMode: 'paginated' }, { mutating: true });
+    const thread: AppServerThread = started.thread;
     ids.push(thread.id);
     await app.control.request('thread/name/set', { threadId: thread.id, name: names[i] }, { mutating: true });
     for (let turn = 0; turn < (source && i === 0 ? 4 : 1); turn++) {
       const completed = i === 1 ? Promise.resolve() : new Promise<void>((resolve, reject) => {
         const timer = setTimeout(() => reject(new Error('CLI turn timed out')), 15000);
-        const listener = (message: RpcMessage) => {
+        const listener = (message: AppServerRpcMessage) => {
           if (message.method === 'turn/completed' && record(message.params).threadId === thread.id) {
             clearTimeout(timer); app!.control.off('message', listener); resolve();
           }
@@ -84,7 +84,7 @@ try {
   }
   if (source) {
     const { readState } = await app.control.request<{ readState: ThreadReadState }>('thread/read', { threadId: ids[0], includeTurns: false });
-    const latest = await app.control.request<RpcPage<TurnSummary>>('thread/turns/list', {
+    const latest = await app.control.request<RpcPage<AppServerTurn>>('thread/turns/list', {
       threadId: ids[0], limit: 2, sortDirection: 'desc', itemsView: 'summary',
     });
     assert.equal(latest.data.length, 2);

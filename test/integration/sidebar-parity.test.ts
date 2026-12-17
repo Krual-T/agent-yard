@@ -8,7 +8,7 @@ import { modelIdentity, modelProviderOptions, sidebarActivity, startupSidebar, v
 import { hiddenProjectsKey, matchesProviderFilter, projectVisibility, projectExpandedKey, providerFilterFor, providerFilterKey, reorderSidebarItems, sidebarPreferences, sortSidebarThreads } from '../../packages/web-ui/src/features/sidebar/sidebar-preferences.ts';
 import { loadSidebarSectionThreads } from '../../packages/web-ui/src/features/sidebar/sidebar-section-threads.ts';
 import { createFakeCodex, fixtureThread } from '../helpers/fake-codex.ts';
-import type { ThreadSummary } from '@agent-yard/protocol';
+import type { AppServerThread } from '@agent-yard/protocol';
 
 function storage() {
   const values = new Map<string, string>();
@@ -145,7 +145,7 @@ test('section commands preserve backend members, mixed projects and collapsed ch
 
 test('off-page section metadata uses filtered list pages, excludes ephemeral rows and never reads transcripts', async () => {
   const calls: Record<string, unknown>[] = [];
-  const summary = (id: string, overrides: Partial<ThreadSummary> = {}): ThreadSummary => ({ id, name: id, cwd: '/tmp', turns: [], status: { type: 'idle' }, ...overrides });
+  const summary = (id: string, overrides: Partial<AppServerThread> = {}): AppServerThread => ({ id, name: id, cwd: '/tmp', turns: [], status: { type: 'idle' }, ...overrides });
   const threads = await loadSidebarSectionThreads([{ hostId: 'remote', id: 'section', memberIds: ['one', 'old', 'hidden'] }], async (_host, params) => {
     calls.push(params);
     return params.cursor ? { data: [summary('old', { name: 'Old section chat', projectId: 'project' }),

@@ -6,7 +6,7 @@ import { Duplex, Readable, Writable } from 'node:stream';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import { CodexConnection, RpcError } from '../../packages/host-server/src/codex/codex.ts';
-import type { RpcMessage } from '../../packages/host-server/src/codex/codex.ts';
+import type { AppServerRpcMessage } from '../../packages/host-server/src/codex/codex.ts';
 import { createFakeCodex, NO_REPLY } from '../helpers/fake-codex.ts';
 
 async function fixture(t: TestContext, duplex = false) {
@@ -33,7 +33,7 @@ for (const duplex of [false, true]) {
     assert.equal(peer.calls('initialize').length, 1);
     assert.equal(peer.calls('model/list').length, 0);
     assert.equal(connection.socket?.extensions, '', 'compression must remain disabled even when the server supports it');
-    const events: RpcMessage[] = [];
+    const events: AppServerRpcMessage[] = [];
     connection.on('message', message => events.push(message));
     peer.handlers.set('fixture/cursor', (_params, { message, send }) => {
       send({ method: 'fixture/before', params: { n: 1 } });

@@ -1,7 +1,8 @@
 import { hostClient } from './host-transport-browser.ts';
 import type { ReactElement } from 'react';
 import { record } from '@agent-yard/protocol';
-import type { HostMessage } from '@agent-yard/protocol';
+import type { HostMessage, AppServerItem } from '@agent-yard/protocol';
+import { appServerNotification, displayItemEntries, isDisplayAnswer } from '@agent-yard/agent-core';
 import { writeClipboardText } from './browser-clipboard.ts';
 
 export const progressWaitMs = 120_000;
@@ -29,17 +30,18 @@ export class TurnProgress {
       if (!this.disconnected) this.lastProgressAt = now;
       return;
     }
-    if (message.type !== 'mcp-notification') return;
-    const params = record(message.params);
+    const event = appServerNotification(message);
+    if (!event) return;
+    const { params } = event;
     if (params.threadId !== this.threadId || params.turnId != null && params.turnId !== this.turnId) return;
-    if (message.method === 'turn/completed') {
+    if (event.method === 'turn/completed') {
       if (record(params.turn).id === this.turnId) this.finished = true;
-    } else if (message.method === 'error' && params.turnId === this.turnId) {
+    } else if (event.method === 'error' && params.turnId === this.turnId) {
       this.retrying = params.willRetry === true;
       if (!this.retrying) this.finished = true; // The native terminal error owns recovery.
-    } else if (message.method === 'item/started' || message.method === 'item/completed'
-      || typeof message.method === 'string' && message.method.startsWith('item/')
-        && (message.method.endsWith('Delta') || message.method.endsWith('/delta'))) {
+    } else if (event.method === 'item/started' || event.method === 'item/completed'
+      || event.method.startsWith('item/')
+        && (event.method.endsWith('Delta') || event.method.endsWith('/delta'))) {
       this.lastProgressAt = now;
       this.retrying = false;
     }
@@ -78,9 +80,13 @@ export function continuationPrompt(value: unknown, threadId: string, turnId: str
     }
   }
   const completed = turns.find(turn => turn.id !== turnId && turn.status === 'completed');
-  const previous = (Array.isArray(completed?.items) ? completed.items.map(record) : [])
-    .filter(item => item.type === 'agentMessage' && item.phase !== 'commentary' && typeof item.text === 'string')
-    .map(item => withoutImageData(item.text as string)).join('\n\n');
+  const previousItems = Array.isArray(completed?.items) ? completed.items.map((item, index) => {
+    const value = record(item);
+    return typeof value.type === 'string' ? { ...value, id: typeof value.id === 'string' ? value.id : 'previous:' + index } : null;
+  }).filter((item): item is { id: string; type: string } & Record<string, unknown> => item !== null) : [];
+  const previous = displayItemEntries(previousItems as AppServerItem[])
+    .filter(entry => isDisplayAnswer(entry.item) && entry.displayText.trim().length > 0)
+    .map(entry => withoutImageData(entry.displayText)).join('\n\n');
   if (!requests.length) throw new Error('未读到本轮请求，请先核对原对话。');
   const bound = (text: string) => text.length > 16_000 ? text.slice(0, 16_000) + '\n[内容较长，其余信息请按需查看原对话。]' : text;
   return `继续处理以下任务。执行主机：${hostId}。来源对话：${threadId}。执行前先检查文件当前内容和已有产物，避免重复操作。按需读取附件原文件。\n\n`

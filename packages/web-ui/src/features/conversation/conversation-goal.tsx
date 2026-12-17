@@ -5,6 +5,7 @@ import { EditorView } from 'prosemirror-view';
 import { requestHostFetch } from '../../platform/host-transport-browser.ts';
 import { record } from '@agent-yard/protocol';
 import { request, sendHostMessage } from '../../platform/host.ts';
+import { appServerNotification } from '@agent-yard/agent-core';
 import { goalDuration, goalElapsedSeconds, goalLabels, nextGoalStatus, readThreadGoal, type ThreadGoal } from './conversation-metrics.ts';
 import { GoalIcon } from './conversation-goal-icons.tsx';
 import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
@@ -26,12 +27,13 @@ function publish(key: string, next: GoalSnapshot) {
 function update(key: string, patch: Partial<GoalSnapshot>) { publish(key, { ...snapshot(key), ...patch }); }
 
 events.subscribe(hostEvent => {
-  const message = record(hostEvent), params = record(message.params);
-  if (message.type !== 'mcp-notification' || typeof message.hostId !== 'string' || typeof params.threadId !== 'string') return;
-  const key = scope(message.hostId, params.threadId), current = snapshot(key);
+  const message = appServerNotification(hostEvent);
+  if (!message?.hostId || typeof message.params.threadId !== 'string') return;
+  const { params } = message, threadId = params.threadId as string;
+  const key = scope(message.hostId, threadId), current = snapshot(key);
   if (message.method === 'thread/goal/updated') {
     const goal = readThreadGoal(params.goal);
-    if (goal?.threadId === params.threadId) publish(key, { ...current, goal, loading: false, error: null, revision: current.revision + 1 });
+    if (goal?.threadId === threadId) publish(key, { ...current, goal, loading: false, error: null, revision: current.revision + 1 });
   } else if (message.method === 'thread/goal/cleared') {
     publish(key, { ...current, goal: null, loading: false, error: null, revision: current.revision + 1 });
   }

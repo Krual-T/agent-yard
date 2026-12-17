@@ -5,11 +5,12 @@ import WebSocket from 'ws';
 import { permissionCatalog } from './permissions.ts';
 import type { PermissionCatalogOptions } from './permissions.ts';
 import { errorMessage, isRecord } from '@agent-yard/protocol';
-import type { InitializeResponse, ModelSummary, PermissionProfile, RequestOptions, RpcId, RpcMessage, RpcResponses,
+import type { InitializeResponse, ModelSummary, PermissionProfile, RequestOptions, RpcId, AppServerRpcMessage, RpcResponses,
   RpcResult } from '@agent-yard/protocol';
 import { sessionSettings } from './session-settings.ts';
+import { appServerRpcMessage, readAppServerEvent } from '@agent-yard/agent-core';
 export { sessionSettings, threadSettings } from './session-settings.ts';
-export type { RequestOptions, RpcMessage, RpcResponses, RpcResult } from '@agent-yard/protocol';
+export type { RequestOptions, AppServerRpcMessage, RpcResponses, RpcResult } from '@agent-yard/protocol';
 
 interface RpcErrorOptions { code?: string | number; data?: unknown; status?: number; uncertain?: boolean }
 export class RpcError extends Error {
@@ -34,7 +35,7 @@ interface PendingRequest {
   timer: ReturnType<typeof setTimeout>;
   mutating: boolean;
 }
-export class CodexConnection extends EventEmitter<{ message: [RpcMessage]; status: []; disconnected: [] }> {
+export class CodexConnection extends EventEmitter<{ message: [AppServerRpcMessage]; status: []; disconnected: [] }> {
   readonly eventSource = Symbol();
   readonly socketPath: string;
   readonly timeout: number;
@@ -156,8 +157,8 @@ export class CodexConnection extends EventEmitter<{ message: [RpcMessage]; statu
     }
     if (typeof message.method === 'string') {
       this.eventCursor += 1;
-      this.emit('message', { ...message, method: message.method, params: message.params,
-        id: typeof message.id === 'string' || typeof message.id === 'number' ? message.id : undefined, seq: this.eventCursor });
+      const event = readAppServerEvent({ ...message, seq: this.eventCursor });
+      if (event) this.emit('message', appServerRpcMessage(event));
     }
   }
 

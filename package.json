@@ -18,6 +18,7 @@
     "check": "npm run check:version && npm run typecheck && npm test",
     "build": "npm run build:host",
     "build:host": "node scripts/build/build-host.ts",
+    "generate:protocol": "bash scripts/build/generate-protocol.sh",
     "typecheck": "node scripts/build/check-boundaries.ts && tsc -p packages/protocol/tsconfig.json --noEmit && tsc -p packages/agent-core/tsconfig.json --noEmit && tsc -p packages/web-ui/tsconfig.json --noEmit && tsc -p packages/host-server/tsconfig.json --noEmit && tsc --noEmit",
     "backend:forward": "node scripts/dev/forward-shared-backend.ts",
     "pretest:attachments:ui": "npm run build:host",

@@ -1,4 +1,4 @@
-import type { Page, ThreadItemSummary, TurnSummary } from '@agent-yard/protocol';
+import type { Page, AppServerItem, AppServerTurn } from '@agent-yard/protocol';
 import { conversationSources, isSourceItem, type ConversationSources, type SourceItemsByTurn } from '@agent-yard/agent-core';
 import type { OutputFile } from '../outputs/output-types.ts';
 
@@ -13,17 +13,17 @@ export type ConversationAssetsSnapshot = {
   error?: string;
 };
 type Reader = {
-  list(cursor: string | null): Promise<Page<TurnSummary>>;
-  activity(turnId: string): Promise<ThreadItemSummary[]>;
-  outputs(turns: readonly TurnSummary[], cwd: string): Promise<OutputFile[]>;
+  list(cursor: string | null): Promise<Page<AppServerTurn>>;
+  activity(turnId: string): Promise<AppServerItem[]>;
+  outputs(turns: readonly AppServerTurn[], cwd: string): Promise<OutputFile[]>;
   exists(file: OutputFile): Promise<boolean>;
 };
-const relevant = (item: ThreadItemSummary) => isSourceItem(item) || item.type === 'agentMessage' || item.type === 'imageGeneration';
+const relevant = (item: AppServerItem) => isSourceItem(item) || item.type === 'agentMessage' || item.type === 'imageGeneration';
 
 /** A disposable client projection, rebuilt from the daemon after a page reload.
  * Transcript windows never own this collection or its activity hydration. */
 export class ConversationAssets {
-  private readonly turns = new Map<string, TurnSummary>();
+  private readonly turns = new Map<string, AppServerTurn>();
   private order: string[] = [];
   private readonly full = new Set<string>();
   private readonly dirty = new Set<string>();
@@ -50,7 +50,7 @@ export class ConversationAssets {
     return () => { this.listeners.delete(listener); };
   };
 
-  observe(incoming: readonly TurnSummary[], known?: SourceItemsByTurn, cwd = this.cwd) {
+  observe(incoming: readonly AppServerTurn[], known?: SourceItemsByTurn, cwd = this.cwd) {
     let changed = false;
     if (cwd !== this.cwd) {
       this.cwd = cwd;
@@ -60,7 +60,7 @@ export class ConversationAssets {
     for (const turn of incoming) {
       const previous = this.turns.get(turn.id);
       const authoritative = turn.itemsView === 'full' && turn.status !== 'inProgress';
-      const items = authoritative ? new Map<string, ThreadItemSummary>() : new Map(previous?.items.map(item => [item.id, item]));
+      const items = authoritative ? new Map<string, AppServerItem>() : new Map(previous?.items.map(item => [item.id, item]));
       for (const item of turn.items) if (relevant(item)) items.set(item.id, item);
       if (!authoritative) for (const item of known?.get(turn.id) ?? []) if (isSourceItem(item)) items.set(item.id, item);
       const next = [...items.values()];

@@ -4,7 +4,7 @@ import { mkdir, mkdtemp } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { CodexConnection } from '../../codex/codex.ts';
 import { errorMessage, isRecord } from '@agent-yard/protocol';
-import type { Page, RpcMessage, ThreadResponse, TurnSummary } from '@agent-yard/protocol';
+import type { Page, AppServerRpcMessage, ThreadResponse, AppServerTurn } from '@agent-yard/protocol';
 import type { NativeAppToolsOptions, NativeProject } from '../../tools/native-app-tools.ts';
 import { validateModel } from '../../../../../runtimes/app-tools/26.1013.40934/portable-tools.mjs';
 import type { AvailableModel } from '../../../../../runtimes/app-tools/26.1013.40934/portable-tools.mjs';
@@ -238,7 +238,7 @@ export function createAutomations(options: Options) {
       changeRun(run, { threadId: thread.id });
       await options.setMembership(thread.id, item.hostId, project, cwd, thread);
       await connection.request('thread/name/set', { threadId: thread.id, name: item.name }, { mutating: true });
-      const { turn } = await modelRequest<{ turn: TurnSummary }>(connection, item, 'turn/start', {
+      const { turn } = await modelRequest<{ turn: AppServerTurn }>(connection, item, 'turn/start', {
         threadId: thread.id, clientUserMessageId: run.id, input: [{ type: 'text', text: item.prompt, text_elements: [] }],
         ...(item.model ? { model: item.model } : {}), ...(item.reasoningEffort ? { effort: item.reasoningEffort } : {}),
       }, true);
@@ -247,7 +247,7 @@ export function createAutomations(options: Options) {
       changeRun(run, { phase: isRecord(error) && error.uncertain === true ? 'uncertain' : 'failed', failure: errorMessage(error) });
     }
   }
-  function applyTurn(run: StoredRun, turn: TurnSummary, waiting = false) {
+  function applyTurn(run: StoredRun, turn: AppServerTurn, waiting = false) {
     const result = automationTurnResult(turn, waiting);
     const view = { ...fallback(run), ...result, turnId: turn.id };
     projections.set(run.id, view);
@@ -575,7 +575,7 @@ export function createAutomations(options: Options) {
   }
   return {
     fetch: (endpoint: string, input: Record<string, unknown>) => track(() => fetchOperation(endpoint, input)), tick, threadArchived,
-    observe(hostId: string, message: Pick<RpcMessage, 'method' | 'params' | 'id'>) {
+    observe(hostId: string, message: Pick<AppServerRpcMessage, 'method' | 'params' | 'id'>) {
       if (closing) return;
       if (!['thread/readState/changed', 'thread/status/changed', 'turn/started', 'turn/completed', 'thread/archived', 'thread/unarchived', 'thread/deleted', 'thread/reverted'].includes(message.method)) return;
       const params = record(message.params);

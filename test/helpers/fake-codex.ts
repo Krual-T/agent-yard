@@ -4,9 +4,9 @@ import { once } from 'node:events';
 import { join } from 'node:path';
 import { WebSocket, WebSocketServer } from 'ws';
 import { record } from '@agent-yard/protocol';
-import type { RpcId, ThreadItemSummary, ThreadReadState, TurnSummary } from '@agent-yard/protocol';
+import type { RpcId, AppServerItem, ThreadReadState, AppServerTurn } from '@agent-yard/protocol';
 
-interface FixtureTurn extends TurnSummary { [key: string]: unknown }
+interface FixtureTurn extends AppServerTurn { [key: string]: unknown }
 interface FixtureThread {
   id: string; sessionId: string; forkedFromId: string | null; parentThreadId: string | null;
   preview: string; ephemeral: boolean; name: string | null; cwd: string;
@@ -24,20 +24,20 @@ interface QueuedSubmission { id: string; input: unknown[]; clientUserMessageId: 
 
 export const NO_REPLY = Symbol('intentionally missing RPC response');
 
-export function agentItem(id: string, text: string): ThreadItemSummary {
+export function agentItem(id: string, text: string): AppServerItem {
   return { id, type: 'agentMessage', text, phase: null, memoryCitation: null, delivery: null, questions: null };
 }
 
-export function fixtureTurn(id: string, items: ThreadItemSummary[] = [], status: TurnSummary['status'] = 'completed'): FixtureTurn {
+export function fixtureTurn(id: string, items: AppServerItem[] = [], status: AppServerTurn['status'] = 'completed'): FixtureTurn {
   return { id, rootTurnId: id, items, itemsView: 'full', status, error: null,
     startedAt: null, completedAt: null, durationMs: null };
 }
 
-export function itemEntry(turnId: string, item: ThreadItemSummary) {
+export function itemEntry(turnId: string, item: AppServerItem) {
   return { turnId, item, startedAtMs: null, completedAtMs: null };
 }
 
-export function commandItem(id: string, aggregatedOutput: string, cwd: string): ThreadItemSummary {
+export function commandItem(id: string, aggregatedOutput: string, cwd: string): AppServerItem {
   return { id, type: 'commandExecution', pluginId: null, scriptPath: null, command: 'fixture-command', cwd,
     processId: null, source: 'agent', status: 'completed', commandActions: [], aggregatedOutput, exitCode: 0, durationMs: 1 };
 }

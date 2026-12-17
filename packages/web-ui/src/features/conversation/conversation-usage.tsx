@@ -2,6 +2,7 @@ import { hostClient as events } from '../../platform/host-transport-browser.ts';
 import { Fragment, useCallback, useEffect, useId, useRef, useSyncExternalStore } from 'react';
 import { record } from '@agent-yard/protocol';
 import { browserAtoms, request } from '../../platform/host.ts';
+import { appServerNotification } from '@agent-yard/agent-core';
 import { usePreference } from '../../platform/preferences.ts';
 import { ToolMenu, ToolSubmenu } from '../../ui/new-tab-tools.tsx';
 import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
@@ -30,8 +31,9 @@ function subscribe(map: Map<string, Set<() => void>>, key: string, notify: () =>
 // Subscribe at module load, before thread/resume can broadcast the latest
 // request's usage. Lifetime token totals must not fill the context donut.
 events.subscribe(hostEvent => {
-  const message = record(hostEvent), params = record(message.params);
-  if (message.type !== 'mcp-notification' || typeof message.hostId !== 'string') return;
+  const message = appServerNotification(hostEvent);
+  if (!message?.hostId) return;
+  const { params } = message;
   if (message.method === 'thread/tokenUsage/updated' && typeof params.threadId === 'string') {
     const value = record(params.tokenUsage), last = record(value.last), total = record(value.total);
     if (typeof last.totalTokens !== 'number' || typeof total.totalTokens !== 'number') return;

@@ -9,7 +9,7 @@ import { Fragment, Schema, Slice, type MarkSpec, type Node } from 'prosemirror-m
 import { liftListItem, sinkListItem, splitListItem } from 'prosemirror-schema-list';
 import { EditorState, Plugin, Selection, TextSelection } from 'prosemirror-state';
 import { Decoration, DecorationSet, EditorView, type DirectEditorProps } from 'prosemirror-view';
-import type { TurnSummary } from '@agent-yard/protocol';
+import type { AppServerTurn } from '@agent-yard/protocol';
 import type { StartupProject } from '@agent-yard/agent-core';
 import { record } from '@agent-yard/protocol';
 import { browserAtoms, deleteQueuedSubmission, enqueueMessage, interruptTurn, reorderQueuedSubmissions, startQueuedSubmission, steerTurn,
@@ -605,7 +605,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
   stream?: TurnStream;
   draftSource?: TurnStream;
   draftHostId?: string;
-  historyTurns?: TurnSummary[];
+  historyTurns?: AppServerTurn[];
   onSend?: (text: string, permissionChoice: string | undefined, attachments: readonly PromptAttachment[], clientUserMessageId: string,
     options?: SubmissionOptions) => Promise<void | (() => void | Promise<void>)>;
   openQueuedSidechat?(item: QueuedSubmission): Promise<void>;

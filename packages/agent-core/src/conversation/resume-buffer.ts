@@ -1,6 +1,7 @@
-import { record, type TurnSummary } from '@agent-yard/protocol';
+import { record, type AppServerTurn } from '@agent-yard/protocol';
+import type { AppServerEventEnvelope } from './app-server-event-model.ts';
 
-type Delivery = Record<string, unknown>;
+type Delivery = AppServerEventEnvelope;
 const agent = 'item/agentMessage/delta';
 const command = 'item/commandExecution/outputDelta';
 const key = (turn: unknown, id: unknown) => JSON.stringify([turn, id]);
@@ -12,7 +13,7 @@ export class ResumeBuffer {
 
   push(event: Delivery) { this.events.push(event); }
 
-  replay(history: readonly TurnSummary[], deliver: (event: Delivery) => void) {
+  replay(history: readonly AppServerTurn[], deliver: (event: Delivery) => void) {
     const saved = new Map<string, string>();
     for (const turn of history) for (const item of turn.items) {
       const text = item.type === 'agentMessage' ? item.text :
@@ -38,7 +39,7 @@ export class ResumeBuffer {
       if (saved.get(id)?.endsWith(parts.join(''))) covered.add(id);
     }
     for (const event of this.events) {
-      if (event.type === 'mcp-request' && resolved.has(record(event.request).id)) continue;
+      if (event.source === 'request' && resolved.has(event.id)) continue;
       const p = record(event.params);
       if (event.method === agent || event.method === command) {
         const id = key(p.turnId, p.itemId);

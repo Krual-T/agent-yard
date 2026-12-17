@@ -1,6 +1,8 @@
-// Host-consumed projections of codex-cli 0.163.0's exported app-server protocol
+// Host-consumed projections of the Codex App Server protocol
 // (InitializeResponse, v2/{Config,ConfigRequirements,Thread,Turn,...}). Extra
-// protocol fields stay opaque; this is not a replacement for the renderer SDK.
+// protocol fields stay opaque, while the names below follow the App Server
+// model so transport and renderer code can share the same vocabulary.
+import type { RequestId } from './generated/index.ts';
 export type RpcId = string | number;
 export type ApprovalPolicy = 'untrusted' | 'on-request' | 'never' | {
   granular: { sandbox_approval: boolean; rules: boolean; skill_approval: boolean;
@@ -62,18 +64,30 @@ export interface ThreadSettingsResponse {
   activePermissionProfile?: { id: string } | null;
   collaborationMode?: string | { mode: string } | null;
 }
-export interface ThreadItemSummary extends Record<string, unknown> { id: string; type: string }
-export interface TurnSummary {
+/** Official App Server names re-exported as types only. */
+export type * as CodexProtocol from './generated/index.ts';
+export type * as CodexV2 from './generated/v2/index.ts';
+export type * from './generated/v2/index.ts';
+export type {
+  ClientNotification, ClientRequest, MessagePhase, RequestId, ServerNotification, ServerRequest,
+} from './generated/index.ts';
+/** Canonical item shape used by the Codex App Server conversation model. */
+export interface AppServerItem extends Record<string, unknown> { id: string; type: string }
+export type AgentMessageItem = Extract<import('./generated/v2/ThreadItem.ts').ThreadItem, { type: 'agentMessage' }> & {
+  persistent?: boolean;
+  structuredOutput?: unknown;
+};
+export interface AppServerTurn {
   id: string;
-  items: ThreadItemSummary[];
+  items: AppServerItem[];
   status: 'completed' | 'interrupted' | 'failed' | 'inProgress';
   itemsView?: string;
   startedAt?: number | null;
   completedAt?: number | null;
   durationMs?: number | null;
-  error?: { message: string; codexErrorInfo?: unknown; additionalDetails?: string | null } | null;
+  error?: { message: string; codexErrorType?: unknown; codexErrorInfo?: unknown; additionalDetails?: string | null } | null;
 }
-export interface ThreadSummary {
+export interface AppServerThread {
   id: string;
   name: string | null;
   preview?: string;
@@ -82,10 +96,9 @@ export interface ThreadSummary {
   forkedFromId?: string | null;
   parentThreadId?: string | null;
   agentNickname?: string | null;
-  /** Experimental in CLI 0.169.1; independent of subagent parentThreadId. */
   attachedToThreadId?: string | null;
   cwd: string;
-  turns: TurnSummary[];
+  turns: AppServerTurn[];
   status: { type: 'idle' | 'notLoaded' | 'systemError' } | { type: 'active'; activeFlags: string[] };
   createdAt?: number;
   updatedAt?: number;
@@ -93,11 +106,12 @@ export interface ThreadSummary {
   projectId?: string | null;
   section?: { id: string; name: string; appearance?: { icon: string | null; color: string | null } | null } | null;
 }
+
 export interface ThreadReadState {
   firstUnread: { type: 'threadStart' } | { type: 'turn'; turnId: string } | null;
   revision: string;
 }
-export interface ThreadListResponse extends Page<ThreadSummary> {
+export interface ThreadListResponse extends Page<AppServerThread> {
   readStates?: Record<string, ThreadReadState> | null;
   backwardsCursor?: string | null;
 }
@@ -109,7 +123,7 @@ export function supportsAttachedThreads(version: string | null | undefined): boo
   const [major, minor, patch] = match.slice(1).map(Number) as [number, number, number];
   return major > 0 || minor > 169 || minor === 169 && patch >= 1;
 }
-export interface ThreadResponse extends ThreadSettingsResponse { thread: ThreadSummary; readState?: ThreadReadState | null }
+export interface ThreadResponse extends ThreadSettingsResponse { thread: AppServerThread; readState?: ThreadReadState | null }
 
 // Declaration merging may add host-specific methods. Dynamic forwarding remains
 // unknown, and callers of newer methods can supply an explicit response type.
@@ -128,10 +142,19 @@ export interface RpcResponses {
   'thread/loaded/list': Page<string>;
   'thread/name/set': Record<string, never>;
   'thread/archive': Record<string, never>;
-  'turn/start': { turn: TurnSummary };
+  'turn/start': { turn: AppServerTurn };
   'turn/interrupt': Record<string, never>;
 }
-export interface RpcMessage { id?: RpcId; method: string; params: unknown; seq: number }
+/** Canonical wire RPC frame after the host transport envelope is removed. */
+export interface AppServerRpcMessage { id?: RpcId; method: string; params: unknown; seq: number }
+/** Canonical App Server event after transport-specific envelopes are removed. */
+export type AppServerNotification =
+  | import('./generated/index.ts').ServerNotification
+  | { method: string; params: ObjectValue };
+export type AppServerRequest =
+  | import('./generated/index.ts').ServerRequest
+  | { id: RpcId; method: string; params: ObjectValue };
+export type AppServerEvent = AppServerNotification | AppServerRequest;
 export interface RpcResult<T> { result: T; eventCursor: number }
 export interface RequestOptions { mutating?: boolean; timeoutMs?: number }
 
@@ -143,7 +166,6 @@ export function errorMessage(error: unknown): string {
 }
 
 export type ObjectValue = Record<string, unknown>;
-export type RequestId = string | number;
 export interface RpcRequest { id: RequestId; method: string; params?: ObjectValue | null }
 export interface RpcReply { id: RequestId; result?: unknown; error?: { code: number; message: string; data?: unknown } }
 export interface SidebarBootstrap {
@@ -295,7 +317,7 @@ export interface ModelSelection { provider: string; model: string }
 export interface ProviderSummary { id: string; name: string; enabled: boolean; error?: string }
 export interface ProviderSnapshot { providers: ProviderSummary[] }
 export interface SidechatBranch {
-  children: readonly ThreadSummary[]; parentId: string | null; loaded: boolean; loading: boolean;
+  children: readonly AppServerThread[]; parentId: string | null; loaded: boolean; loading: boolean;
   nextCursor: string | null; error: string | null;
 }
 export type ListSidechats = (params: ObjectValue) => Promise<unknown>;
@@ -312,3 +334,5 @@ export * from './plugins.ts';
 export * from './terminal-protocol.ts';
 export const mcpAppSandboxPath = '/api/workspace/mcp-app-sandbox';
 export * from './app-tools.ts';
+export * from './client-items.ts';
+export type { ProcessSpawnParams } from './terminal-protocol.ts';

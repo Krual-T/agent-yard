@@ -17,6 +17,7 @@ import { hiddenProjectsKey, matchesProviderFilter, projectVisibility, projectExp
 import { markSidebarThread, moveSidebarThreadProject, permanentlyDeleteSidebarThread, reorderSidebarProjects } from './sidebar-host.ts';
 import { copyChat } from './thread-copy.ts';
 import { record } from '@agent-yard/protocol';
+import { appServerNotification } from '@agent-yard/agent-core';
 import { sectionAtom, type ProjectSection } from '../../platform/browser-sidebar-sections.ts';
 import { useSidebarSectionThreads } from './sidebar-section-threads.ts';
 import './sidebar.css';
@@ -171,14 +172,14 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
   }
   useEffect(() => {
     const receive = (hostEvent: import('@agent-yard/protocol').HostMessage) => {
-      const message = record(hostEvent), params = record(message.params);
-      const turn = record(params.turn), threadId = params.threadId;
-      if (message.type === 'mcp-notification' && typeof message.hostId === 'string' && typeof threadId === 'string') {
-        const key = workspaceThreadRoute(message.hostId, threadId);
-        if (message.method === 'turn/started' || message.method === 'turn/completed' || message.method === 'thread/status/changed') {
-          const status = record(params.status);
+      const message = record(hostEvent), event = appServerNotification(message);
+      const params = event?.params, turn = record(params?.turn), threadId = params?.threadId;
+      if (event?.hostId && typeof threadId === 'string') {
+        const key = workspaceThreadRoute(event.hostId, threadId);
+        if (event.method === 'turn/started' || event.method === 'turn/completed' || event.method === 'thread/status/changed') {
+          const status = record(params?.status);
           const error = record(turn.error).message;
-          if (message.method !== 'thread/status/changed' || status.type === 'systemError' || status.type === 'active') {
+          if (event.method !== 'thread/status/changed' || status.type === 'systemError' || status.type === 'active') {
             setRuntimeErrors(previous => new Map(previous).set(key, typeof error === 'string' ? error
               : status.type === 'systemError' ? 'This chat encountered a system error.' : undefined));
           }

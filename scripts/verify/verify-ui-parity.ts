@@ -140,23 +140,24 @@ try {
   const mainEditor = main.getByRole('textbox', { name: 'Work with Codex', exact: true, includeHidden: true });
   await mainEditor.fill('MAIN_DRAFT_SURVIVES_TABS');
   await summary.getByRole('button', { name: 'report.md', exact: true }).click();
-  const pane = page.getByRole('complementary', { name: 'Output preview', exact: true });
-  await pane.getByRole('heading', { name: 'Synthetic report', exact: true }).waitFor();
-  await pane.getByRole('button', { name: 'Enter full screen', exact: true }).click();
-  const mainTab = pane.getByRole('tab', { name: parent.name!, exact: true });
-  await mainTab.waitFor(); assert.equal(await mainEditor.isVisible(), true);
-  assert.equal(await mainEditor.innerText(), 'MAIN_DRAFT_SURVIVES_TABS');
-  assert.equal(await mainEditor.evaluate(e => e.closest('[inert]') !== null), false);
-  await mainTab.click(); assert.equal(await transcript.isVisible(), true);
-  assert.equal(await mainEditor.innerText(), 'MAIN_DRAFT_SURVIVES_TABS');
-  await mainTab.press('ArrowRight');
-  assert.equal(await pane.getByRole('tab', { name: 'report.md', exact: true }).getAttribute('aria-selected'), 'true');
-  assert.equal(await transcript.isVisible(), false); assert.equal(await mainEditor.isVisible(), true);
+  const documentPane = page.locator('.yard-document:visible');
+  await documentPane.getByRole('heading', { name: 'Synthetic report', exact: true }).waitFor();
+  assert.equal(await page.locator('[data-app-shell-frame]').getAttribute('data-document'), 'true');
+  assert.equal(await transcript.isVisible(), false);
+  assert.equal(await mainEditor.isVisible(), false);
   await capture('02-full-file-main-tab-and-composer');
-  await pane.getByRole('button', { name: 'Exit full screen', exact: true }).click();
-  await page.getByRole('button', { name: 'Close report.md tab', exact: true }).click();
-  await page.waitForFunction(() => !document.querySelector('.yard-source-sidechat')?.getAnimations().length);
-  report.fullWidth = 'main tab and keyboard navigation reuse the original transcript and draft; full file retains composer';
+  await page.locator('.yard-tabs').getByRole('button', { name: parent.name!, exact: true }).click();
+  assert.equal(await transcript.isVisible(), true);
+  assert.equal(await mainEditor.isVisible(), true);
+  assert.equal(await mainEditor.innerText(), 'MAIN_DRAFT_SURVIVES_TABS');
+  assert.equal(await documentPane.count(), 0);
+  await page.locator('.yard-tabs').getByRole('button', { name: 'report.md', exact: true }).click();
+  await documentPane.getByRole('heading', { name: 'Synthetic report', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Close report.md', exact: true }).click();
+  assert.equal(await documentPane.count(), 0);
+  assert.equal(await transcript.isVisible(), true);
+  assert.equal(await mainEditor.innerText(), 'MAIN_DRAFT_SURVIVES_TABS');
+  report.fullWidth = 'workspace document tab reuses the original transcript and draft; closing it returns to the chat with the draft intact';
   report.motion = { open: await panelFrames(() => page.getByRole('button', { name: 'Open right sidebar', exact: true }).click()),
     close: await panelFrames(() => page.getByRole('button', { name: 'Close right sidebar', exact: true }).click()) };
   for (const key of ['open', 'close']) {
@@ -215,13 +216,15 @@ try {
     await sideEditor.waitFor();
   }
   async function openKnownChild(id: string) {
-    const group = summary.getByRole('button', { name: 'Side chats', exact: true });
-    if (await group.getAttribute('aria-expanded') === 'false') await group.click();
-    await summary.locator('[data-attached-thread-id="' + id + '"]').click();
+    const row = summary.locator('[data-attached-thread-id="' + id + '"]');
+    await row.waitFor({ state: 'attached' });
+    if (!(await row.isVisible())) await summary.getByRole('button', { name: 'Side chats', exact: true }).click();
+    await row.click();
   }
   async function headerSidechat() {
     await page.locator('.yard-tabs .yard-source-chat-title').click({ button: 'right' });
-    await page.getByRole('menuitem', { name: 'New side chat', exact: true }).click();
+    // Reopen inside the tab's close animation without waiting for menu motion.
+    await page.getByRole('menuitem', { name: 'New side chat', exact: true }).dispatchEvent('click');
   }
   const draftScope = 'sidechat-draft:local:' + parentId;
   async function seedAttachment() {

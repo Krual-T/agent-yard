@@ -1,6 +1,7 @@
-import type { ThreadItemSummary } from '@agent-yard/protocol';
+import type { AppServerItem } from '@agent-yard/protocol';
 import { record } from '@agent-yard/protocol';
 import type { HookEntry, HookRun, ObservedHookRun, PlanStep, TurnPlan, WorkspaceTurn } from './turn-types.ts';
+import { appServerRetainedItemTypes } from './turn-display-model.ts';
 
 export function lastMatching<T>(values: Iterable<T>, match: (value: T) => boolean): T | undefined {
   let latest: T | undefined;
@@ -61,7 +62,7 @@ export function upsertHookRun(previous: readonly ObservedHookRun[] = [], run: Ho
 /** CLI 0.169 renamed autoApprovalReview to guardianApprovalReview. Both
  * notifications carry the same review payload; receiving one proves that the
  * backend's configured reviewer actually ran. No review is inferred from tools. */
-export function reviewEvent(method: string, params: Record<string, unknown>, previous?: ThreadItemSummary): ThreadItemSummary | undefined {
+export function reviewEvent(method: string, params: Record<string, unknown>, previous?: AppServerItem): AppServerItem | undefined {
   if (!/^item\/(?:autoApprovalReview|guardianApprovalReview)\/(?:started|completed)$/.test(method)) return;
   const review = record(params.review);
   if (typeof params.reviewId !== 'string' || !params.reviewId ||
@@ -74,10 +75,16 @@ export function reviewEvent(method: string, params: Record<string, unknown>, pre
   };
 }
 
-export function retainedStateItem(item: ThreadItemSummary) {
-  return item.type === 'plan' || item.type === 'contextCompaction' || item.type === 'modelRerouted' || item.type === 'automaticApprovalReview';
+export function retainedStateItem(item: AppServerItem) {
+  return appServerRetainedItemTypes.has(item.type);
 }
 
-export function notificationStateItem(item: ThreadItemSummary) {
-  return item.type === 'modelRerouted' || item.type === 'automaticApprovalReview';
+export function notificationStateItem(item: AppServerItem) {
+  return notificationStateTypes.has(item.type);
 }
+
+const notificationStateTypes = new Set([
+  'automaticApprovalReview', 'forkedFromConversation', 'modelChanged',
+  'modelRerouted', 'personalityChanged', 'remoteTaskCreated',
+  'steeringUserMessage', 'worktreeInit', 'contextCompaction',
+]);

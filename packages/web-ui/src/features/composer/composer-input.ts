@@ -1,4 +1,4 @@
-import type { ThreadItemSummary } from '@agent-yard/protocol';
+import type { AppServerItem } from '@agent-yard/protocol';
 import { record } from '@agent-yard/protocol';
 import { diffChars } from 'diff';
 import { composerReferences, referenceTextElements } from './composer-references.ts';
@@ -169,7 +169,7 @@ function positionedTextElements(fullText: string, request: string, requestFrom: 
   });
 }
 
-export function editablePrompt(item: ThreadItemSummary) {
+export function editablePrompt(item: AppServerItem) {
   if (!Array.isArray(item.content)) return;
   const content = item.content, parts = content.map(record);
   const texts = parts.filter(part => part.type === 'text');

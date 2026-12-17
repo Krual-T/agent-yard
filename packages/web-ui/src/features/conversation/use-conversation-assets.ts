@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
-import type { Page, TurnSummary } from '@agent-yard/protocol';
+import type { Page, AppServerTurn } from '@agent-yard/protocol';
 import { ConversationAssets } from './conversation-assets.ts';
 import { onConversationHistoryChanged, readTurnActivity, request } from '../../platform/host.ts';
 import { loadMessageReader } from './load-message-reader.ts';
@@ -9,13 +9,13 @@ import type { SourceItemsByTurn } from '@agent-yard/agent-core';
 
 export type ConversationAssetsScope = { hostId: string; threadId: string; cwd?: string; enabled?: boolean };
 const caches = new Map<string, ConversationAssets>();
-const emptyTurns: readonly TurnSummary[] = [];
+const emptyTurns: readonly AppServerTurn[] = [];
 const emptySources: SourceItemsByTurn = new Map();
 const noSubscription = () => () => {};
 const readEmptyTurns = () => emptyTurns;
 const readEmptySources = () => emptySources;
 
-export function useConversationAssets(turns: readonly TurnSummary[] | undefined, stream: TurnStream | undefined,
+export function useConversationAssets(turns: readonly AppServerTurn[] | undefined, stream: TurnStream | undefined,
   scope: ConversationAssetsScope) {
   const { hostId, threadId, cwd, enabled = true } = scope;
   const cache = useMemo(() => {
@@ -28,11 +28,11 @@ export function useConversationAssets(turns: readonly TurnSummary[] | undefined,
   const known = useSyncExternalStore(stream?.subscribe ?? noSubscription, stream?.readSources ?? readEmptySources);
   const snapshot = useSyncExternalStore(cache.subscribe, cache.read);
   const reader = useMemo(() => ({
-    list: (cursor: string | null) => request<Page<TurnSummary>>('thread/turns/list', {
+    list: (cursor: string | null) => request<Page<AppServerTurn>>('thread/turns/list', {
       threadId, cursor, limit: 50, sortDirection: 'desc', itemsView: 'summary',
     }, { hostId }),
     activity: (turnId: string) => stream ? stream.readActivity(turnId, readTurnActivity) : readTurnActivity(threadId, turnId, hostId),
-    outputs: async (saved: readonly TurnSummary[], root: string) => (await loadMessageReader()).linkedWorkspaceOutputs(saved, root),
+    outputs: async (saved: readonly AppServerTurn[], root: string) => (await loadMessageReader()).linkedWorkspaceOutputs(saved, root),
     exists: async (file: Parameters<typeof outputFileUrl>[0]) => {
       const response = await fetch(outputFileUrl(file, 'content', hostId), { method: 'HEAD', signal: AbortSignal.timeout(15_000) });
       if (response.status === 404 || response.status === 410) return false;

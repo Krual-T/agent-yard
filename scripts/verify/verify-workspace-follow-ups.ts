@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium, type Locator } from 'playwright-core';
-import type { ThreadItemSummary } from '@agent-yard/protocol';
+import type { AppServerItem } from '@agent-yard/protocol';
 import { questionReplies } from '@agent-yard/agent-core';
 import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
 import { agentItem, commandItem, createFakeCodex, fixtureThread, fixtureTurn } from '../../test/helpers/fake-codex.ts';
@@ -140,7 +140,7 @@ try {
       'A canonical client ID replaces the optimistic bubble exactly once, before the RPC reply');
   }
   const turn = thread.turns.at(-1)!;
-  const finish = (item: ThreadItemSummary) => {
+  const finish = (item: AppServerItem) => {
     turn.items.push(item);
     fake.broadcast({ method: 'item/started', params: { threadId, turnId: turn.id, item } });
     fake.broadcast({ method: 'item/completed', params: { threadId, turnId: turn.id, item } });

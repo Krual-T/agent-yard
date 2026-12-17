@@ -10,7 +10,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
 import type { Browser, Page as BrowserPage } from 'playwright-core';
 import { CodexConnection } from '../../packages/host-server/src/codex/codex.ts';
-import type { Page, RpcMessage, ThreadItemSummary, ThreadSummary, TurnSummary } from '@agent-yard/protocol';
+import type { Page, AppServerRpcMessage, AppServerItem, AppServerThread, AppServerTurn } from '@agent-yard/protocol';
 import { record } from '@agent-yard/protocol';
 import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
 import { createCliResponsesFixture } from '../../test/helpers/cli-responses-fixture.ts';
@@ -72,7 +72,7 @@ child.on('error', error => { spawnError = error; });
 for (const stream of [child.stdout, child.stderr]) stream.on('data', chunk => { log = (log + String(chunk)).slice(-64000); });
 let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined, browser: Browser | undefined, page: BrowserPage | undefined;
 let threadId = '', turnId = '';
-const cliEvents: RpcMessage[] = [], browserRequests: { method: string; params: Record<string, unknown>; at: number; phase: unknown }[] = [];
+const cliEvents: AppServerRpcMessage[] = [], browserRequests: { method: string; params: Record<string, unknown>; at: number; phase: unknown }[] = [];
 const browserNotifications: unknown[] = [], checks: string[] = [], errors: string[] = [];
 const report: Record<string, unknown> = { renderer: 'React source workspace', appReference: '26.1013.40934', checks, errors };
 async function until(check: () => boolean, name: string) {
@@ -132,17 +132,17 @@ async function assertAnswers(text: string) {
   assert.equal(await answers.filter({ hasText: commentary }).count(), 0, 'commentary belongs to Work');
 }
 async function historySnapshot(name: string) {
-  const summary = await app!.control.request<Page<TurnSummary>>('thread/turns/list', {
+  const summary = await app!.control.request<Page<AppServerTurn>>('thread/turns/list', {
     threadId, itemsView: 'summary', limit: 5, sortDirection: 'desc',
   });
-  const full = await app!.control.request<Page<TurnSummary>>('thread/turns/list', {
+  const full = await app!.control.request<Page<AppServerTurn>>('thread/turns/list', {
     threadId, itemsView: 'full', limit: 5, sortDirection: 'desc',
   });
-  const items: ThreadItemSummary[] = [];
+  const items: AppServerItem[] = [];
   let cursor: string | null = null;
   const seen = new Set<string>();
   do {
-    const page: Page<{ turnId: string; item: ThreadItemSummary }> = await app!.control.request('thread/items/list', {
+    const page: Page<{ turnId: string; item: AppServerItem }> = await app!.control.request('thread/items/list', {
       threadId, turnId, cursor, limit: 100, sortDirection: 'asc',
     });
     items.push(...page.data.filter(entry => entry.turnId === turnId).map(entry => entry.item));
@@ -233,7 +233,7 @@ try {
   await app.control.request('config/batchWrite', { reloadUserConfig: true, edits: hooks.map(hook => ({
     keyPath: 'hooks.state.' + JSON.stringify(hook.key) + '.trusted_hash', value: hook.currentHash, mergeStrategy: 'upsert',
   })) }, { mutating: true });
-  const { thread } = await app.control.request<{ thread: ThreadSummary }>('thread/start', { cwd: root, historyMode: 'paginated' }, { mutating: true });
+  const { thread } = await app.control.request<{ thread: AppServerThread }>('thread/start', { cwd: root, historyMode: 'paginated' }, { mutating: true });
   threadId = thread.id;
   await app.control.request('thread/name/set', { threadId, name: 'Streamed messages fixture' }, { mutating: true });
   browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM ?? join(homedir(), '.cache/ms-playwright/chromium-1228/chrome-linux64/chrome'),
@@ -312,7 +312,8 @@ try {
   const summaryToggle = page.getByRole('button', { name: 'Summary', exact: true });
   if (await summaryToggle.getAttribute('aria-expanded') === 'true') await summaryToggle.click();
   await page.evaluate(() => { const state = (window as MonitoredWindow).streamMonitor; if (state) state.enabled = false; });
-  await page.getByRole('button', { name: 'New chat', exact: true }).click();
+  await page.locator('[data-app-action-sidebar-project-row]').filter({ hasText: 'Streamed messages fixture' }).hover();
+  await page.getByRole('button', { name: 'Start new chat in Streamed messages fixture', exact: true }).click();
   await page.locator('.yard-source-agent-message').first().waitFor({ state: 'hidden' });
   const beforeReentryReads = browserRequests.length;
   await page.locator('[data-app-action-sidebar-thread-id="local:' + threadId + '"]:visible').first().click();

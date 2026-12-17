@@ -1,7 +1,8 @@
-import type { ThreadSummary } from '@agent-yard/protocol';
+import type { AppServerThread } from '@agent-yard/protocol';
 import { supportsAttachedThreads } from '@agent-yard/protocol';
 import { record } from '@agent-yard/protocol';
 import type { HostMessage, ObjectValue } from '@agent-yard/protocol';
+import { appServerNotification } from './app-server-event-model.ts';
 
 export const savedSidechatInstructions = 'This side chat is saved under its parent chat. Closing its panel preserves its history and any running task. You may rename this side conversation with the available set_thread_title tool. Use a title the user specifies; otherwise, once this side conversation\'s topic is clear, use one marker, one ordinary space, and a short task statement, following the user\'s marker and language conventions. Side chats omit the separate project field and field separator. The parent main chat keeps its own title format. Omit threadId so the tool targets this side conversation. Update an automatically chosen title when the topic materially changes.';
 
@@ -37,7 +38,7 @@ External tools may be available according to this thread's current permissions. 
 Do not modify files, source, git state, permissions, configuration, or workspace state unless the user explicitly asks for that mutation after this boundary. Do not request escalated permissions or broader sandbox access unless the user explicitly asks for a mutation that requires it. If the user explicitly requests a mutation, keep it minimal, local to the request, and avoid disrupting the main thread.`;
 
 export interface SidechatBranch {
-  children: readonly ThreadSummary[];
+  children: readonly AppServerThread[];
   parentId: string | null;
   loaded: boolean;
   loading: boolean;
@@ -48,7 +49,7 @@ interface Entry {
   value: SidechatBranch;
   listeners: Set<() => void>;
   pending?: Promise<void>;
-  updates?: Map<string, ThreadSummary | null>;
+  updates?: Map<string, AppServerThread | null>;
   generation: number;
 }
 export type ListSidechats = (params: ObjectValue) => Promise<unknown>;
@@ -84,7 +85,7 @@ export class BrowserSidechatThreads {
     if (entry.pending) return entry.pending;
     if (!this.supportsHost(hostId) || more && !entry.value.nextCursor) return Promise.resolve();
     const generation = ++entry.generation;
-    const updates = new Map<string, ThreadSummary | null>();
+    const updates = new Map<string, AppServerThread | null>();
     entry.updates = updates;
     this.update(entry, { loading: true, error: null });
     const operation = Promise.resolve().then(async () => {
@@ -94,7 +95,7 @@ export class BrowserSidechatThreads {
         if (entry.generation !== generation) return;
         const rows = new Map((more ? entry.value.children : []).map(child => [child.id, child]));
         for (const value of Array.isArray(result.data) ? result.data : []) {
-          const child = record(value) as unknown as ThreadSummary;
+          const child = record(value) as unknown as AppServerThread;
           if (child.attachedToThreadId !== id || typeof child.id !== 'string' || child.ephemeral) continue;
           this.parents.set(key(hostId, child.id), id);
           rows.set(child.id, child);
@@ -127,15 +128,16 @@ export class BrowserSidechatThreads {
       const { method, params } = request.request, result = record(record(message.message).result);
       this.observeResult(hostId, method, params ?? {}, result);
     }
-    if (message.type !== 'mcp-notification') return;
-    const params = record(message.params);
-    if (message.method === 'thread/started') this.receive(hostId, params.thread);
-    if (message.method === 'thread/name/updated') this.rename(hostId, String(params.threadId), String(params.threadName ?? params.name ?? ''));
-    if (message.method === 'thread/archived' || message.method === 'thread/deleted') this.remove(hostId, String(params.threadId));
-    if (message.method === 'thread/status/changed' || message.method === 'thread/readState/changed') {
+    const event = appServerNotification(message);
+    if (!event) return;
+    const params = event.params;
+    if (event.method === 'thread/started') this.receive(hostId, params.thread);
+    if (event.method === 'thread/name/updated') this.rename(hostId, String(params.threadId), String(params.threadName ?? params.name ?? ''));
+    if (event.method === 'thread/archived' || event.method === 'thread/deleted') this.remove(hostId, String(params.threadId));
+    if (event.method === 'thread/status/changed' || event.method === 'thread/readState/changed') {
       const parent = this.parents.get(key(hostId, String(params.threadId)));
       const child = parent && this.entry(hostId, parent).value.children.find(child => child.id === params.threadId);
-      if (child) this.receive(hostId, message.method === 'thread/status/changed' ? { ...child, status: params.status } : child);
+      if (child) this.receive(hostId, event.method === 'thread/status/changed' ? { ...child, status: params.status } : child);
     }
   }
 
@@ -162,7 +164,7 @@ export class BrowserSidechatThreads {
     for (const listener of entry.listeners) listener();
   }
   private receive(hostId: string, value: unknown) {
-    const child = record(value) as unknown as ThreadSummary;
+    const child = record(value) as unknown as AppServerThread;
     if (typeof child.id !== 'string' || typeof child.attachedToThreadId !== 'string' || child.ephemeral) return;
     this.parents.set(key(hostId, child.id), child.attachedToThreadId);
     const ownEntry = this.entry(hostId, child.id);

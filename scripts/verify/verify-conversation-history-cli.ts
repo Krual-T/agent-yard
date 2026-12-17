@@ -10,7 +10,7 @@ import { once } from 'node:events';
 import { chromium } from 'playwright-core';
 import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
 import { record } from '@agent-yard/protocol';
-import type { ThreadSummary, TurnSummary, Page, RpcMessage } from '@agent-yard/protocol';
+import type { AppServerThread, AppServerTurn, Page, AppServerRpcMessage } from '@agent-yard/protocol';
 
 const root = await mkdtemp('/tmp/yard-history-cli-');
 const codexHome = join(root, 'codex'), dataDir = join(root, 'data');
@@ -102,13 +102,13 @@ try {
   report.cli = app.control.server?.userAgent;
   const ids: string[] = [];
   for (let index = 0; index < 2; index++) {
-    const { thread } = await app.control.request<{ thread: ThreadSummary }>('thread/start', { cwd: root, historyMode: 'paginated' }, { mutating: true });
+    const { thread } = await app.control.request<{ thread: AppServerThread }>('thread/start', { cwd: root, historyMode: 'paginated' }, { mutating: true });
     ids.push(thread.id);
     await app.control.request('thread/name/set', { threadId: thread.id, name: index ? 'CLI switch fixture' : 'CLI history fixture' }, { mutating: true });
     for (let turn = 0; turn < 4; turn++) {
       const completed = new Promise<void>((resolve, reject) => {
         const timer = setTimeout(() => { app!.control.off('message', listener); reject(new Error('CLI turn timed out')); }, 20000);
-        const listener = (message: RpcMessage) => {
+        const listener = (message: AppServerRpcMessage) => {
           const params = record(message.params);
           if (message.method === 'turn/completed' && params.threadId === thread.id) {
             clearTimeout(timer); app!.control.off('message', listener);
@@ -118,7 +118,7 @@ try {
         };
         app!.control.on('message', listener);
       });
-      const started = await app.control.request<{ turn: TurnSummary }>('turn/start', { threadId: thread.id,
+      const started = await app.control.request<{ turn: AppServerTurn }>('turn/start', { threadId: thread.id,
         input: [{ type: 'text', text: `HISTORY_COMMAND. Then reply CLI response ${index}/${turn}`, text_elements: [] }] }, { mutating: true });
       if (index === 0 && turn === 3) {
         await app.control.request('turn/steer', { threadId: thread.id, expectedTurnId: started.turn.id,
@@ -127,8 +127,8 @@ try {
       await completed;
     }
   }
-  const summary = await app.control.request<Page<TurnSummary>>('thread/turns/list', { threadId: ids[0], itemsView: 'summary', limit: 2, sortDirection: 'desc' });
-  const full = await app.control.request<Page<TurnSummary>>('thread/turns/list', { threadId: ids[0], itemsView: 'full', limit: 2, sortDirection: 'desc' });
+  const summary = await app.control.request<Page<AppServerTurn>>('thread/turns/list', { threadId: ids[0], itemsView: 'summary', limit: 2, sortDirection: 'desc' });
+  const full = await app.control.request<Page<AppServerTurn>>('thread/turns/list', { threadId: ids[0], itemsView: 'full', limit: 2, sortDirection: 'desc' });
   assert.equal(summary.data.length, 2); assert.ok(summary.nextCursor);
   assert.ok(summary.data.every(turn => !turn.items.some(item => item.type === 'commandExecution')));
   assert.ok(full.data.every(turn => turn.items.some(item => item.type === 'commandExecution')));
@@ -222,7 +222,7 @@ try {
   await app.control.request('turn/start', { threadId: ids[0],
     input: [{ type: 'text', text: 'HISTORY_COMMAND HISTORY_REENTER', text_elements: [] }] }, { mutating: true });
   await Promise.race([activeWaiting, delay(20000, undefined, { ref: false }).then(() => { throw new Error('Active CLI fixture did not reach its response gate'); })]);
-  const activeSummary = await app.control.request<Page<TurnSummary>>('thread/turns/list', {
+  const activeSummary = await app.control.request<Page<AppServerTurn>>('thread/turns/list', {
     threadId: ids[0], itemsView: 'summary', limit: 1, sortDirection: 'desc' });
   const activeTurn = activeSummary.data[0];
   assert.equal(activeTurn.status, 'inProgress');
@@ -251,7 +251,7 @@ try {
   await switchTo('CLI switch fixture');
   await expectText('CLI response 1/3');
   const received = new Promise<void>(resolve => {
-    app!.control.on('message', function listener(message: RpcMessage) {
+    app!.control.on('message', function listener(message: AppServerRpcMessage) {
       if (message.method !== 'item/agentMessage/delta' || record(message.params).delta !== 'final ') return;
       app!.control.off('message', listener);
       resolve();
@@ -284,7 +284,7 @@ try {
   assert.equal(connections, previous + 1);
   checks.push('Narrow page retries a lost foreground resume after ten seconds on the reconnected socket');
   const completedReply = new Promise<void>(resolve => {
-    app!.control.on('message', function listener(message: RpcMessage) {
+    app!.control.on('message', function listener(message: AppServerRpcMessage) {
       if (message.method !== 'turn/completed' || record(message.params).threadId !== ids[0]) return;
       app!.control.off('message', listener);
       resolve();

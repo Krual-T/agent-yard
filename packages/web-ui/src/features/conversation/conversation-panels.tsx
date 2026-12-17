@@ -3,7 +3,7 @@ import { AtSign, ChevronDown, Diff, Folders, MessageSquare, MessageSquarePlus } 
 import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
 import { lazy, Suspense, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { Ref, RefObject } from 'react';
-import type { ThreadSummary, TurnSummary } from '@agent-yard/protocol';
+import type { AppServerThread, AppServerTurn } from '@agent-yard/protocol';
 import { mergeSidechats } from '../../platform/sidechat-thread-view.ts';
 import { Composer, moveComposerDraft, persistUnknownDelivery, recoverQueuedDraft, type ComposerHandle, type ComposerImageAttachments } from '../composer/composer.tsx';
 import { Transcript, useConversation } from './conversation.tsx';
@@ -45,8 +45,8 @@ import { ScopedComposerContext } from '../composer/composer-context.tsx';
 import type { ComposerReference } from '../composer/composer-references.ts';
 
 const GeneratedImageEditor = lazy(() => import('../images/generated-image-editor.tsx'));
-type ImageEditorTarget = { composer(): ComposerHandle | null; stream: TurnStream; turns?: readonly TurnSummary[];
-  readHistory?(): readonly TurnSummary[] | undefined; title?: string; ownerTabId?: string };
+type ImageEditorTarget = { composer(): ComposerHandle | null; stream: TurnStream; turns?: readonly AppServerTurn[];
+  readHistory?(): readonly AppServerTurn[] | undefined; title?: string; ownerTabId?: string };
 type ImageEditorTool = { kind: 'image-editor'; target: ImageEditorTarget; images: readonly EditableImage[]; selectedId: string };
 const emptyImageAttachments: ComposerImageAttachments = { images: [], comments: [] };
 
@@ -242,9 +242,9 @@ export function ConversationPanels({ openDocument, ref, parentId, hostId, title,
   appendPrompt(text: string): void;
   insertReference?(reference: ComposerReference): void;
   cwd?: string;
-  turns?: TurnSummary[];
+  turns?: AppServerTurn[];
   stream?: TurnStream;
-  subagents: ReadonlyMap<string, ThreadSummary>;
+  subagents: ReadonlyMap<string, AppServerThread>;
   openBottomTerminal(): void;
 }) {
   const summaryId = useId(), tabId = useId();

@@ -1,4 +1,4 @@
-import type { ThreadItemSummary } from '@agent-yard/protocol';
+import type { AppServerItem } from '@agent-yard/protocol';
 import type { PromptImage } from '../composer/composer-input.ts';
 
 export type EditableImage = { id: string; image: PromptImage; label: string; turnId?: string; startedAt?: number };
@@ -41,7 +41,7 @@ export function imageCommentPrompt(groups: readonly ImageCommentGroup[], prompt:
 
 // Pinned L3t/R3t. Keep the existing gallery's saved-path preference and source
 // normalization when moving extraction into this pure model.
-function generatedImage(item: ThreadItemSummary): PromptImage | undefined {
+function generatedImage(item: AppServerItem): PromptImage | undefined {
   const name = 'generated-image.png';
   const path = typeof item.savedPath === 'string' ? item.savedPath.trim() : '';
   if (path) return { path, name };
@@ -57,7 +57,7 @@ function generatedImage(item: ThreadItemSummary): PromptImage | undefined {
   if (/^[a-z\d+/]+={0,2}$/i.test(result)) return { url: 'data:image/png;base64,' + result, name };
 }
 
-export function extractGeneratedImages(items: readonly ThreadItemSummary[], turnId?: string, startedAt?: number): EditableImage[] {
+export function extractGeneratedImages(items: readonly AppServerItem[], turnId?: string, startedAt?: number): EditableImage[] {
   const images: EditableImage[] = [];
   for (const item of items) {
     if (item.type !== 'imageGeneration') continue;

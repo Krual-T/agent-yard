@@ -2,6 +2,7 @@ import { hostClient as events } from '../../platform/host-transport-browser.ts';
 import { CornerDownRight, ListEnd, MessageSquarePlus, Pencil, Play, Send, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { record } from '@agent-yard/protocol';
+import { appServerNotification } from '@agent-yard/agent-core';
 import { recoverableQueuedPrompt } from './composer-input.ts';
 import { followUpMode, listQueuedSubmissions, type FollowUpMode, type QueuedSubmission } from '../../platform/host.ts';
 import { ToolMenu, ToolMenuItem } from '../../ui/new-tab-tools.tsx';
@@ -24,7 +25,8 @@ export function useQueuedMessages(threadId: string | undefined, hostId: string) 
       const message = record(hostEvent);
       if (message.hostId !== hostId) return;
       if (message.type === 'codex-app-server-connection-changed' && message.state !== 'connected') reading.current = false;
-      if (message.type === 'mcp-notification' && message.method === 'thread/queue/changed' && record(message.params).threadId === threadId ||
+      const event = appServerNotification(message);
+      if (event?.method === 'thread/queue/changed' && event.params.threadId === threadId ||
           message.type === 'codex-app-server-connection-changed' && message.state === 'connected' && !reading.current) setRevision(value => value + 1);
     };
     const unsubscribeHost = events.subscribe(receive);
