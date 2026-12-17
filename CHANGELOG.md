@@ -1,3 +1,7 @@
+## v0.27.0
+
+- feat(transcript): complete Codex App transcript alignment
+
 ## v0.26.0
 
 - feat(transcript): align turn transcript pipeline with Codex App
