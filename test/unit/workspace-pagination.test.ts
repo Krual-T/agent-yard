@@ -88,12 +88,12 @@ test('workspace paint does not release a directly opened history conversation', 
 
 test('settings, scheduling and plugin routes use the source workspace without becoming conversation routes', () => {
   for (const route of ['/settings', '/settings/general-settings', '/settings/appearance?tab=theme',
-    '/plugins', '/plugins/example', '/skills', '/automations', '/automations?filter=active']) {
+    '/plugins', '/plugins/example', '/skills', '/automations', '/automations?filter=active', '/usage', '/usage?tab=sessions']) {
     assert.ok(!usesPinnedToolRenderer(route), route);
     assert.ok(isWorkspacePageRoute(route), route);
     assert.equal(parseWorkspaceThreadRoute(route), undefined, route);
   }
-  for (const route of ['/', '/local/conversation', '/remote-ssh-fixture/plugins', '/settings-preview', '/automations-preview', '//plugins/other']) {
+  for (const route of ['/', '/local/conversation', '/remote-ssh-fixture/plugins', '/settings-preview', '/automations-preview', '/usage-preview', '//plugins/other']) {
     assert.ok(!usesPinnedToolRenderer(route), route);
   }
   assert.ok(usesPinnedToolRenderer('/avatar-overlay?initialRoute=%2Favatar-overlay'));

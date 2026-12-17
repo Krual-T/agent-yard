@@ -5,7 +5,7 @@ export function workspaceThreadRoute(hostId: string, threadId: string) {
   return '/' + encodeURIComponent(hostId) + '/' + encodeURIComponent(threadId);
 }
 export function isWorkspacePageRoute(route: string) {
-  return /^\/(?:settings|plugins|skills|automations|feishu|codeup)(?:[/?#]|$)/.test(route);
+  return /^\/(?:settings|plugins|skills|automations|feishu|codeup|usage)(?:[/?#]|$)/.test(route);
 }
 export function parseWorkspaceThreadRoute(route: string) {
   if (isWorkspacePageRoute(route)) return;

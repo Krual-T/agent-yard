@@ -14,6 +14,7 @@ import type { TerminalOperation } from '@agent-yard/protocol';
 import type { ConnectionRequest } from '@agent-yard/protocol';
 import type { ChromeRequest } from '@agent-yard/protocol';
 import { automationEndpoints } from '../../features/automations/automations.ts';
+import { usageEndpoints } from '../../features/usage/usage.ts';
 import { sidebarProjectRoots, sidebarThreadProject, startupProjectSelection, startupSidebar, startupSidebarProjects } from '@agent-yard/agent-core';
 import type { SidebarProjectDetails } from '@agent-yard/agent-core';
 import { readProjectAppearance } from '@agent-yard/agent-core';
@@ -23,7 +24,7 @@ import type { createConnections } from '../websocket/connections.ts';
 import type { HostServices } from '../../server.ts';
 
 type Dependencies = Pick<HostServices,
-  'validHost' | 'sidebar' | 'files' | 'automations' | 'plugins' |
+  'validHost' | 'sidebar' | 'files' | 'automations' | 'usage' | 'plugins' |
   'broadcast' | 'hostPaths' | 'developmentPreviews' | 'workspace' | 'modelProviders' |
   'control' | 'prewarmedThreads' | 'workspaceLocale' | 'settings' | 'globals' |
   'remoteProfiles' | 'persist' | 'toolConnection' | 'portForwarding' | 'notifications' |
@@ -37,7 +38,7 @@ type Dependencies = Pick<HostServices,
 };
 
 export function createEndpoints({
-  validHost, sidebar, files, automations, plugins,
+  validHost, sidebar, files, automations, usage, plugins,
   broadcast, connectedFor, hostPaths, developmentPreviews, workspace,
   modelProviders, control, prewarmedThreads, workspaceLocale, settings,
   globals, remoteProfiles, persist, toolConnection, connectionFor,
@@ -54,6 +55,10 @@ export function createEndpoints({
       .filter(id => sidebar.supportsHost(id));
     if (fileEndpoints.has(endpoint)) return files.fetch(endpoint, params);
     if (automationEndpoints.has(endpoint)) return automations.fetch(endpoint, params);
+    if (usageEndpoints.has(endpoint)) {
+      if (hostId !== 'local') throw new Error('Usage 分析仅支持本机会话。');
+      return usage.fetch(endpoint, params);
+    }
     switch (endpoint) {
       case 'plugin-network': {
         if (params.operation !== 'save') return plugins.settings();

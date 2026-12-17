@@ -44,6 +44,7 @@ import { ChromePanelRouter } from './tools/browser/panel-router.ts';
 import { ClientChromeBroker } from './tools/browser/client-broker.ts';
 import type { ChromeConnection } from './tools/browser/chrome-mcp.ts';
 import { createAutomations } from './features/automations/automations.ts';
+import { createUsage } from './features/usage/usage.ts';
 import { PortForwarding } from './hosts/port-forwarding.ts';
 import { DevelopmentPreviews } from './features/previews/development-previews.ts';
 import { createBrowserNotifications, notificationRoute } from './features/notifications/notifications.ts';
@@ -460,6 +461,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
         url: run.threadId ? notificationRoute(run.hostId, run.threadId) : '/?initialRoute=%2Fautomations' }).catch(() => {});
     },
   });
+  const usage = createUsage({ codexHome });
   const nativeTools = createNativeAppToolHost({ ...taskHost, hostIds: () => ['local', ...sshHosts.keys()], globals, pins: sidebar.pins });
   const hostTools = await createAppTools({ adapterPath: options.adapterPath, socketPath: join(dataDir, 'app-tools.sock'),
     tools: nativeTools.tools, callTool: nativeTools.callTool,
@@ -511,6 +513,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
     () => providerBalance(codexHome, network.route('usage')));
   const services = {
     readBalance: () => balanceCache.read(),
+    usage,
     publicOrigin, embeddingOrigins, port, documentHost, feishuConfiguration,
     mime, sandboxHtml, notifications, documentOrigin, feishu,
     network, codeup, files, httpRequests, options, snapshotBody,

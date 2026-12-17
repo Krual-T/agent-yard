@@ -1,0 +1,91 @@
+.yard-usage-page > header,
+.yard-usage-page .yard-page-section { width:min(1180px,100%); }
+.yard-usage-page > header { margin-bottom:20px; }
+.yard-usage-page h1 code,
+.yard-usage-page h2 code { font-size:12px; font-weight:500; padding:2px 6px; border-radius:5px; background:var(--color-background-primary-ghost-hover); }
+.yard-usage-filters { display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px 18px; padding-top:18px; }
+.yard-usage-filters > label { display:grid; gap:5px; font-size:12px; color:var(--color-text-secondary); min-width:130px; }
+.yard-usage-filters > label input { min-width:0; }
+.yard-usage-filters .yard-page-segments { align-self:center; }
+.yard-usage-filters .yard-usage-check { display:flex; align-items:center; gap:7px; min-height:34px; color:var(--color-text-primary); }
+.yard-usage-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+.yard-usage-kpi { display:grid; gap:3px; padding:14px 16px; border:1px solid var(--color-border-light); border-radius:11px;
+  background:color-mix(in srgb,var(--color-surface-secondary) 55%,transparent); min-width:0; }
+.yard-usage-kpi span { font-size:12px; color:var(--color-text-secondary); }
+.yard-usage-kpi strong { font-size:20px; font-weight:650; letter-spacing:-.02em; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.yard-usage-kpi small { font-size:11.5px; color:var(--color-text-secondary); overflow-wrap:anywhere; }
+.yard-usage-kpis-compact { margin-top:16px; }
+.yard-usage-sources { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+.yard-usage-source { display:grid; gap:2px; padding:8px 12px; border:1px solid var(--color-border-light); border-radius:8px; font-size:12px; }
+.yard-usage-source strong { font-weight:600; color:var(--color-text-primary); }
+.yard-usage-source span { color:var(--color-text-secondary); font-variant-numeric:tabular-nums; }
+.yard-usage-tabs { width:min(1180px,100%); margin:0 auto 4px; }
+.yard-usage-table-wrap { width:100%; overflow-x:auto; border:1px solid var(--color-border-light); border-radius:10px; }
+.yard-usage-scroll { max-height:460px; overflow-y:auto; }
+.yard-usage-table { width:100%; border-collapse:collapse; font-size:12.5px; }
+.yard-usage-table th { position:sticky; top:0; z-index:1; background:var(--color-surface); color:var(--color-text-secondary);
+  font-weight:600; font-size:11.5px; text-align:left; padding:8px 10px; border-bottom:1px solid var(--color-border-light); white-space:nowrap; }
+.yard-usage-table td { padding:7px 10px; border-bottom:1px solid var(--color-border-light); vertical-align:top; }
+.yard-usage-table tr:last-child td { border-bottom:0; }
+.yard-usage-table tbody tr:hover { background:var(--color-background-primary-ghost-hover); }
+.yard-usage-table tbody tr.yard-usage-selected { background:var(--color-background-primary-ghost-hover); }
+.yard-usage-table .yard-usage-num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.yard-usage-wrap { max-width:380px; overflow-wrap:anywhere; }
+.yard-usage-cmd { max-width:420px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11.5px; line-height:1.45; }
+.yard-usage-table small { color:var(--color-text-secondary); }
+.yard-usage-link { border:0; padding:0; min-height:0; background:transparent; color:var(--app-color-text-accent); font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+.yard-usage-link:hover:not(:disabled) { text-decoration:underline; background:transparent; }
+.yard-usage-chart-wrap { padding:14px; border:1px solid var(--color-border-light); border-radius:10px; background:var(--color-surface); }
+.yard-usage-chart { display:block; width:100%; height:auto; max-height:260px; }
+.yard-usage-grid { stroke:var(--color-border-light); stroke-width:1; }
+.yard-usage-axis { fill:var(--color-text-secondary); font-size:10px; font-variant-numeric:tabular-nums; }
+.yard-usage-area { fill:color-mix(in srgb,var(--app-color-text-accent) 13%,transparent); }
+.yard-usage-line { fill:none; stroke:var(--app-color-text-accent); stroke-width:2; stroke-linejoin:round; stroke-linecap:round; }
+.yard-usage-compaction { stroke:#d9534f; stroke-width:1; stroke-dasharray:3 3; opacity:.7; }
+.yard-usage-compaction-dot { fill:#d9534f; }
+.yard-usage-chart-legend { display:flex; flex-wrap:wrap; gap:6px 18px; margin-top:10px; font-size:11.5px; color:var(--color-text-secondary); }
+.yard-usage-chart-legend span { display:inline-flex; align-items:center; gap:6px; }
+.yard-usage-line-swatch { width:14px; height:2px; background:var(--app-color-text-accent); display:inline-block; }
+.yard-usage-compaction-swatch { width:8px; height:8px; border-radius:50%; background:#d9534f; display:inline-block; }
+.yard-usage-custom-controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px 16px; margin-bottom:14px; }
+.yard-usage-custom-controls label { display:grid; gap:5px; font-size:12px; color:var(--color-text-secondary); }
+.yard-usage-custom-controls label select,
+.yard-usage-custom-controls label input { min-width:0; width:100%; }
+.yard-usage-filter-field { display:grid; gap:6px; font-size:12px; color:var(--color-text-secondary); margin-bottom:12px; }
+.yard-usage-filter-field textarea { width:100%; resize:vertical; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; }
+.yard-usage-filter-field code { color:var(--color-text-primary); }
+.yard-usage-actions { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px; }
+.yard-usage-page button.yard-usage-link { display:inline; border:0; background:transparent; }
+.yard-usage-details { margin-top:14px; }
+.yard-usage-details > summary { cursor:pointer; padding:6px 0; color:var(--color-text-secondary); font-size:12px; }
+.yard-usage-details[open] > summary { margin-bottom:8px; }
+.yard-usage-bars { display:grid; gap:8px; }
+.yard-usage-bar-row { display:grid; grid-template-columns:minmax(110px,200px) minmax(0,1fr) minmax(160px,auto); align-items:center; gap:10px; font-size:12px; }
+.yard-usage-bar-label { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.yard-usage-bar-label small { color:var(--color-text-secondary); margin-left:4px; font-size:11px; }
+.yard-usage-bar-track { height:16px; display:flex; border-radius:4px; overflow:hidden; background:var(--color-background-primary-ghost-hover); }
+.yard-usage-bar-actual,.yard-usage-bar-fill { display:block; height:100%; background:var(--app-color-text-accent); }
+.yard-usage-bar-saved { display:block; height:100%; background:#d99a2b; opacity:.75; }
+.yard-usage-bar-fill.ok { background:var(--app-color-text-accent); }
+.yard-usage-bar-fill.warn { background:#d99a2b; }
+.yard-usage-bar-fill.danger { background:#d9534f; }
+.yard-usage-bar-detail { color:var(--color-text-secondary); text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.yard-usage-source-chart { display:grid; gap:12px; }
+.yard-usage-stack { display:flex; height:22px; border-radius:6px; overflow:hidden; background:var(--color-background-primary-ghost-hover); }
+.yard-usage-stack span { display:block; height:100%; min-width:2px; }
+.yard-usage-source-legend { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:6px 18px; font-size:12px; }
+.yard-usage-source-item { display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
+.yard-usage-source-item i { width:10px; height:10px; border-radius:3px; flex:none; }
+.yard-usage-source-item strong { font-weight:600; }
+.yard-usage-source-item span { color:var(--color-text-secondary); font-variant-numeric:tabular-nums; }
+.yard-usage-trend-actual { fill:var(--app-color-text-accent); }
+.yard-usage-trend-saved { fill:#d99a2b; opacity:.75; }
+.yard-usage-trend-calls { fill:none; stroke:#2f8f6f; stroke-width:1.8; stroke-linejoin:round; }
+.yard-usage-trend-dot { fill:#2f8f6f; }
+.yard-usage-actual-swatch { width:12px; height:8px; background:var(--app-color-text-accent); display:inline-block; border-radius:2px; }
+.yard-usage-saved-swatch { width:12px; height:8px; background:#d99a2b; opacity:.8; display:inline-block; border-radius:2px; }
+.yard-usage-calls-swatch { width:12px; height:2px; background:#2f8f6f; display:inline-block; }
+@media (max-width: 760px) {
+  .yard-usage-bar-row { grid-template-columns:minmax(80px,120px) minmax(0,1fr); }
+  .yard-usage-bar-detail { grid-column:2 / -1; text-align:left; }
+}
