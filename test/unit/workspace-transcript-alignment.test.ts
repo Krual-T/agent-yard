@@ -179,6 +179,35 @@ test('raw tool rows derive concrete activity labels and immediate priorities', (
   assert.notEqual(transcriptActivityLabel({ kind: 'tool-status', labelKey: 'python:running' }), 'Working');
 });
 
+test('raw tool rows carry the webview icon pair and animation alternate', () => {
+  const iconsFor = (value: AppServerItem) =>
+    buildTurnTranscriptRows([value], { streaming: true, turnStatus: 'inProgress' })[0]!.activity?.icons;
+  assert.deepEqual(iconsFor(item('read', 'commandExecution', { status: 'inProgress', command: 'cat a', commandActions: [{ type: 'read', name: 'a' }] })),
+    { original: 'readFile', alternate: 'reading' });
+  assert.deepEqual(iconsFor(item('list', 'commandExecution', { status: 'inProgress', command: 'ls', commandActions: [{ type: 'listFiles' }] })),
+    { original: 'listFiles', alternate: 'code-searching' });
+  assert.deepEqual(iconsFor(item('search', 'commandExecution', { status: 'inProgress', command: 'rg', commandActions: [{ type: 'search', query: 'x' }] })),
+    { original: 'searchFiles', alternate: 'search' });
+  assert.deepEqual(iconsFor(item('run', 'commandExecution', { status: 'inProgress', command: 'pytest' })),
+    { original: 'runCommand', alternate: 'code-thinking' });
+  assert.deepEqual(iconsFor(item('stop', 'commandExecution', { status: 'interrupted', command: 'sleep 10' })),
+    { original: 'stopCommand', alternate: null });
+  assert.deepEqual(iconsFor(item('edit', 'fileChange', { status: 'inProgress', changes: [] })),
+    { original: 'editFiles', alternate: null });
+  assert.deepEqual(iconsFor(item('web', 'webSearch', { status: 'inProgress', action: { type: 'search' } })),
+    { original: 'webSearchActivity', alternate: 'search' });
+  assert.deepEqual(iconsFor(item('browser', 'mcpToolCall', { status: 'inProgress', server: 'browser', tool: 'navigate' })),
+    { original: 'useBrowser', alternate: 'computer' });
+  assert.deepEqual(iconsFor(item('browser-source', 'mcpToolCall', { status: 'inProgress', server: 'fixture', tool: 'navigate', source: { kind: 'browserUse' } })),
+    { original: 'useBrowser', alternate: 'computer' });
+  assert.deepEqual(iconsFor(item('computer', 'mcpToolCall', { status: 'inProgress', server: 'computer-use', tool: 'click' })),
+    { original: 'useComputer', alternate: 'computer' });
+  assert.deepEqual(iconsFor(item('compact', 'contextCompaction', { status: 'inProgress' })),
+    { original: 'contextCompaction', alternate: null });
+  assert.equal(iconsFor(item('mcp', 'mcpToolCall', { status: 'inProgress', server: 'fixture', tool: 'lookup' })), undefined);
+  assert.equal(iconsFor(item('dynamic', 'dynamicToolCall', { status: 'inProgress', tool: 'send_async_message' })), undefined);
+});
+
 test('immediate activities resist steering direction while other live activities accept it', () => {
   const immediate = buildTurnTranscriptRows([
     item('cmd', 'commandExecution', { status: 'inProgress', command: 'sleep 1' }),

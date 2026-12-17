@@ -4,6 +4,41 @@ import { record } from '@agent-yard/protocol';
 /** WSJu row activity. `label` is the user-facing string already resolved by
  * the webview; `labelPriority` controls whether an activity can be replaced by
  * a steering direction. */
+export type ActivityIconKey =
+  | 'runCommand'
+  | 'stopCommand'
+  | 'searchFiles'
+  | 'listFiles'
+  | 'readFile'
+  | 'readSkill'
+  | 'readInternalKnowledge'
+  | 'editFiles'
+  | 'webSearchActivity'
+  | 'searchWeb'
+  | 'useComputer'
+  | 'useBrowser'
+  | 'memory'
+  | 'visualize'
+  | 'contextCompaction';
+
+export type ActivityAlternateIcon =
+  | 'code-thinking'
+  | 'search'
+  | 'code-searching'
+  | 'reading'
+  | 'internal-knowledge'
+  | 'web-search'
+  | 'computer'
+  | 'memory';
+
+/** Original tool glyph plus the loop it swaps to while the tool is active.
+ * Mirrors the webview's `{ original, alternate }` icon table; the UI renders
+ * the animation without depending on an installed App asset. */
+export interface ActivityIconPair {
+  original: ActivityIconKey;
+  alternate: ActivityAlternateIcon | null;
+}
+
 export interface TranscriptActivityStatus {
   kind: 'starting' | 'thinking' | 'wait' | 'live' | 'tool-status' | (string & {});
   label?: string;
@@ -12,6 +47,7 @@ export interface TranscriptActivityStatus {
   action?: string;
   active?: boolean;
   animateIcon?: boolean;
+  icons?: ActivityIconPair;
   [key: string]: unknown;
 }
 
@@ -82,6 +118,59 @@ function pythonActivity(item: AppServerItem, state: ActivityItemState): Transcri
     labelPriority: state.running ? undefined : 'immediate', label, active: state.running };
 }
 
+function mcpIcons(item: AppServerItem): ActivityIconPair | undefined {
+  const source = record(record(item).source);
+  const result = record(record(item).result);
+  const meta = record(result._meta);
+  const server = text(item.server);
+  if (source.kind === 'browserUse' || server === 'browser' ||
+      record(meta['codex/toolSurface']).kind === 'browserUse' || meta.browser_use != null) {
+    return { original: 'useBrowser', alternate: 'computer' };
+  }
+  if (source.kind === 'computerUse' || server === 'computer-use') {
+    return { original: 'useComputer', alternate: 'computer' };
+  }
+  if (server === 'codex') return { original: 'runCommand', alternate: 'code-thinking' };
+  return undefined;
+}
+
+/** Derive the animated tool glyph pair from one raw item. The mapping follows
+ * the webview icon table: commands inspect their parsed action, patches use the
+ * edit glyph, web search and MCP sources pick their own static glyph and loop. */
+export function activityIconsForItem(item: AppServerItem): ActivityIconPair | undefined {
+  switch (item.type) {
+    case 'commandExecution':
+    case 'exec': {
+      if (item.status === 'interrupted') return { original: 'stopCommand', alternate: null };
+      const action = commandAction(item);
+      if (action.type === 'read') return { original: 'readFile', alternate: 'reading' };
+      if (action.type === 'listFiles') return { original: 'listFiles', alternate: 'code-searching' };
+      if (action.type === 'search') return { original: 'searchFiles', alternate: 'search' };
+      return { original: 'runCommand', alternate: 'code-thinking' };
+    }
+    case 'fileChange':
+    case 'patch': {
+      const visualization = item.visualizationActivities;
+      const changes = Array.isArray(item.changes) ? item.changes : [];
+      if (Array.isArray(visualization) && visualization.length > 0 && changes.length === 0) {
+        return { original: 'visualize', alternate: null };
+      }
+      return { original: 'editFiles', alternate: null };
+    }
+    case 'webSearch':
+    case 'web-search':
+      return { original: 'webSearchActivity', alternate: 'search' };
+    case 'mcpToolCall':
+    case 'mcp-tool-call':
+      return mcpIcons(item);
+    case 'contextCompaction':
+    case 'context-compaction':
+      return { original: 'contextCompaction', alternate: null };
+    default:
+      return undefined;
+  }
+}
+
 function toolActivity(item: AppServerItem, state: ActivityItemState): TranscriptActivityStatus | undefined {
   const running = state.running;
   switch (item.type) {
@@ -137,7 +226,10 @@ function toolActivity(item: AppServerItem, state: ActivityItemState): Transcript
 
 /** Derive the WSJu row activity for one raw tool item. */
 export function activityForItem(item: AppServerItem, state: ActivityItemState): TranscriptActivityStatus | undefined {
-  return toolActivity(item, state);
+  const status = toolActivity(item, state);
+  if (!status) return undefined;
+  const icons = activityIconsForItem(item);
+  return icons ? { ...status, icons } : status;
 }
 
 /** Consistent status wording for the transcript header and live row. Keeping

@@ -1,0 +1,98 @@
+/* Monochrome activity glyphs. The webview swaps a static icon for a sprite
+   animation and moves the strip with steps(); Yard draws the same motion with
+   SVG shapes and currentColor so every theme keeps the icon ink. */
+.yard-activity-glyph {
+  flex: none;
+  vertical-align: middle;
+  overflow: visible;
+}
+.yard-activity-glyph [class^="yard-glyph-"],
+.yard-activity-glyph [class*=" yard-glyph-"] {
+  transform-box: view-box;
+  transform-origin: center;
+  animation-play-state: running;
+}
+.yard-activity-glyph[data-paused] [class^="yard-glyph-"],
+.yard-activity-glyph[data-paused] [class*=" yard-glyph-"] {
+  animation-play-state: paused !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .yard-activity-glyph [class^="yard-glyph-"],
+  .yard-activity-glyph [class*=" yard-glyph-"] { animation: none !important; }
+}
+:root[data-reduced-motion="true"] .yard-activity-glyph [class^="yard-glyph-"],
+:root[data-reduced-motion="true"] .yard-activity-glyph [class*=" yard-glyph-"] { animation: none !important; }
+
+.yard-activity-glyph-code-thinking .yard-glyph-cursor {
+  animation: yard-glyph-blink 1.66667s steps(2, end) infinite;
+}
+@keyframes yard-glyph-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: .25; }
+}
+
+.yard-activity-glyph-search .yard-glyph-lens {
+  animation: yard-glyph-lens .4s steps(10, end) infinite;
+}
+@keyframes yard-glyph-lens {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(-2.2px, 0); }
+  75% { transform: translate(2.2px, 0); }
+}
+
+.yard-activity-glyph-code-searching .yard-glyph-scan {
+  animation: yard-glyph-list-scan 1.2s steps(3, end) infinite;
+  opacity: .45;
+}
+@keyframes yard-glyph-list-scan {
+  from { transform: translateY(0); }
+  to { transform: translateY(5.2px); }
+}
+
+.yard-activity-glyph-reading .yard-glyph-scan {
+  animation: yard-glyph-read-scan .6s steps(5, end) -243ms infinite;
+  opacity: .5;
+}
+@keyframes yard-glyph-read-scan {
+  from { transform: translateY(0); }
+  to { transform: translateY(8.8px); }
+}
+
+.yard-activity-glyph-internal-knowledge .yard-glyph-scan {
+  animation: yard-glyph-list-scan 1.2s steps(5, end) infinite;
+  opacity: .45;
+}
+.yard-activity-glyph-internal-knowledge .yard-glyph-pulse {
+  animation: yard-glyph-pulse 1.2s steps(2, end) infinite;
+}
+@keyframes yard-glyph-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .2; }
+}
+
+.yard-activity-glyph-web-search .yard-glyph-orbit {
+  animation: yard-glyph-orbit 1.66667s steps(12, end) infinite;
+  transform-origin: 8px 8px;
+}
+@keyframes yard-glyph-orbit {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.yard-activity-glyph-computer .yard-glyph-pointer {
+  animation: yard-glyph-pointer 1.5s steps(4, end) infinite;
+}
+@keyframes yard-glyph-pointer {
+  0%, 100% { transform: translate(-1.4px, -1.2px); opacity: .65; }
+  50% { transform: translate(1.6px, 1.1px); opacity: 1; }
+}
+
+.yard-activity-glyph-memory .yard-glyph-dot {
+  animation: yard-glyph-memory 1.5s steps(2, end) infinite;
+}
+.yard-activity-glyph-memory .yard-glyph-dot-2 { animation-delay: .25s; }
+.yard-activity-glyph-memory .yard-glyph-dot-3 { animation-delay: .5s; }
+@keyframes yard-glyph-memory {
+  0%, 100% { opacity: .25; }
+  50% { opacity: 1; }
+}

@@ -1,5 +1,4 @@
 import { lazy, Suspense, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { LoaderCircle } from 'lucide-react';
 import type { AppServerItem, AppServerThread, AppServerTurn } from '@agent-yard/protocol';
 import { record } from '@agent-yard/protocol';
 import { readTurnActivity } from '../../platform/host.ts';
@@ -14,9 +13,10 @@ import { citationFile } from '../messages/message-directives.ts';
 import { useFileContextMenu } from '../files/file-context-menu.tsx';
 import { AgentLink, collectTurnAgents, emptySubagents, receivers, subagentTitle, type OpenSubagent } from './turn-agents.tsx';
 import type { Elicitation } from './turn-elicitation.tsx';
-import { displayItemEntries, hasDisplayContent, insertRequestActivity, isActivity, isDisplayBubble, isDisplayReadableReply, isPendingActivity, isRequestActivity, keepsMcpItem, readRequestActivity, subscribeRequestActivity, transcriptActivityLabel } from '@agent-yard/agent-core';
+import { activityIconsForItem, displayItemEntries, hasDisplayContent, insertRequestActivity, isActivity, isDisplayBubble, isDisplayReadableReply, isPendingActivity, isRequestActivity, keepsMcpItem, readRequestActivity, subscribeRequestActivity, transcriptActivityLabel } from '@agent-yard/agent-core';
 import type { DisplayItemEntry, TurnStream, WorkspaceTurn } from '@agent-yard/agent-core';
 import { ActivityShimmer } from '../../ui/activity-shimmer.tsx';
+import { ActivityGlyph } from '../../ui/activity-glyph.tsx';
 import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
 import { loadMessageReader } from '../conversation/load-message-reader.ts';
 import { ConversationImages } from '../conversation/conversation-images.tsx';
@@ -168,6 +168,12 @@ function commandAction(item: AppServerItem) {
   return Array.isArray(item.commandActions) && item.commandActions.length === 1 ? record(item.commandActions[0]) : {};
 }
 
+function toolIcon(item: AppServerItem): ReactNode {
+  const icons = activityIconsForItem(item);
+  if (!icons) return item.type === 'mcpToolCall' ? <WorkspaceIcon name="toolMcp" /> : undefined;
+  return <ActivityGlyph key={item.id} icons={icons} active={item.status === 'inProgress'} />;
+}
+
 function toolHeading(item: AppServerItem, status = item.status): ActivityHeading {
   if (item.type === 'commandExecution' && typeof item.command === 'string') {
     const verb = status === 'inProgress' ? 'Running ' : status === 'declined' ? 'Declined ' :
@@ -175,17 +181,16 @@ function toolHeading(item: AppServerItem, status = item.status): ActivityHeading
     const action = commandAction(item), live = status === 'inProgress';
     if (live || status === 'completed') {
       if (action.type === 'read' && typeof action.name === 'string') return {
-        title: (live ? 'Reading ' : 'Read ') + action.name, icon: <WorkspaceIcon name="toolRead" />, status };
+        title: (live ? 'Reading ' : 'Read ') + action.name, icon: toolIcon(item), status };
       if (action.type === 'listFiles') return {
         title: (live ? 'Listing files' : 'Listed files') + (typeof action.path === 'string' && action.path ? ' in ' + action.path : ''),
-        icon: <WorkspaceIcon name="project:folder" />, status };
+        icon: toolIcon(item), status };
       if (action.type === 'search') return {
         title: (live ? 'Searching for ' : 'Searched for ') + (typeof action.query === 'string' && action.query || 'files') +
           (typeof action.path === 'string' && action.path ? ' in ' + action.path : ''),
-        icon: <WorkspaceIcon name="toolFind" />, status };
+        icon: toolIcon(item), status };
     }
-    return { title: verb + item.command, openTitle: verb + 'command',
-      icon: <WorkspaceIcon name={status === 'interrupted' ? 'toolStop' : 'toolCommand'} />, status };
+    return { title: verb + item.command, openTitle: verb + 'command', icon: toolIcon(item), status };
   }
   if (item.type === 'fileChange') {
     const changes = Array.isArray(item.changes) ? item.changes : [];
@@ -193,7 +198,7 @@ function toolHeading(item: AppServerItem, status = item.status): ActivityHeading
     const file = rejected.length === 1 ? fileChangeSummary(String(rejected[0]!.path), rejected[0]!.diff) : undefined;
     const title = item.status === 'declined' ? (file ? <>Rejected <span className="yard-source-edit-name">{file.name}</span> +{file.added} -{file.removed}</> :
       'Rejected file changes') : item.status === 'inProgress' ? 'Editing files' : item.status === 'failed' ? 'File changes failed' : 'Changed files';
-    return { title, icon: <WorkspaceIcon name="project:edit" />, status };
+    return { title, icon: toolIcon(item), status };
   }
   if (item.type === 'webSearch') {
     const action = record(item.action), running = status === 'inProgress';
@@ -201,9 +206,9 @@ function toolHeading(item: AppServerItem, status = item.status): ActivityHeading
     const title = action.type === 'openPage' ? (running ? 'Opening page' : 'Opened page') :
       action.type === 'findInPage' ? (running ? 'Finding in page' : 'Searched within page') :
         (running ? 'Searching the web' : 'Searched the web') + (query ? ' for ' + query : '');
-    return { title, icon: <WorkspaceIcon name="project:globe" />, status };
+    return { title, icon: toolIcon(item), status };
   }
-  return { title: sentence(humanize(item.tool)), icon: item.type === 'mcpToolCall' ? <WorkspaceIcon name="toolMcp" /> : undefined, status };
+  return { title: sentence(humanize(item.tool)), icon: item.type === 'mcpToolCall' ? toolIcon(item) : undefined, status };
 }
 
 function ToolContent({ item }: { item: AppServerItem }) {
@@ -280,7 +285,7 @@ function ActivityItem({ item, live, threadId, hostId, subagents, openSubagent, d
     const title = complete ? item.source === 'manual' ? 'Context compacted' : 'Context automatically compacted'
       : live ? 'Compacting context' : 'Context compaction interrupted';
     return <p className="yard-source-waiting-activity" role="status" data-source-context-compaction="">
-      {complete ? <WorkspaceIcon name="toolSuccess" size={14} /> : <LoaderCircle size={14} className={live ? 'yard-source-state-spinner' : undefined} aria-hidden="true" />}{title}
+      <WorkspaceIcon name="contextCompaction" size={14} />{title}
     </p>;
   }
   if (item.type === 'automaticApprovalReview') return <ApprovalReviewActivity item={item} active={live} />;
