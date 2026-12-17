@@ -1,4 +1,5 @@
-// Contours adapted from Codex App 26.1013.40934. See THIRD_PARTY.md.
+// Contours adapted from Codex App 26.1013.40934; contextCompaction, toolComputer
+// and toolBrowser follow the 26.1212.32238 reference. See THIRD_PARTY.md.
 // Keep the native grids: fractional pixel rounding depends on the viewBox.
 import type { ReactNode } from 'react';
 

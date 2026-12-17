@@ -74,6 +74,108 @@ function commandAction(item: AppServerItem) {
   return Array.isArray(item.commandActions) && item.commandActions.length === 1 ? record(item.commandActions[0]) : {};
 }
 
+const webSearchHttpMethod = /(?:^|\s)(?:-X\s*|--request(?:=|\s+))(?:POST|PUT|PATCH|DELETE)\b/i;
+const webSearchBody = /(?:^|\s)(?:--data(?:-[^\s=]+)?|--json|--form|--upload-file)(?:=|\s|$)/;
+const webSearchShortBody = /(?:^|\s)-(?:d|F|T)(?:=|\s|$)/;
+
+/** V._ from the webview: a plain curl GET to a non-loopback URL counts as a
+ * web search command, while mutation/upload requests stay ordinary commands. */
+function isWebSearchCommand(command: string) {
+  if (!/^\s*curl(?:\s|$)/.test(command) || webSearchHttpMethod.test(command) ||
+      webSearchBody.test(command) || webSearchShortBody.test(command)) return false;
+  const urls = command.match(/\bhttps?:\/\/[^\s'"<>]+/gi);
+  return urls != null && urls.some(value => {
+    const host = /^https?:\/\/(?:[^/?#@]*@)?(\[[^\]]+\]|[^:/?#]+)/i.exec(value)?.[1]?.toLowerCase() ?? '';
+    return host !== '' && host !== 'localhost' && !host.startsWith('127.');
+  });
+}
+
+function normalizePath(value: string) {
+  return value.trim().replace(/^\.\/+/, '').replace(/\\/g, '/');
+}
+
+function resolveReadPath(cwd: unknown, value: unknown) {
+  if (typeof value !== 'string') return null;
+  const normalized = normalizePath(value);
+  if (!normalized) return null;
+  const absoluteValue = normalized.startsWith('/') || /^[A-Za-z]:\//.test(normalized);
+  const joined = absoluteValue || typeof cwd !== 'string' || !cwd.trim()
+    ? normalized : `${normalizePath(cwd)}/${normalized}`;
+  const drive = /^([A-Za-z]):\//.exec(joined)?.[1] ?? '';
+  const absolute = drive !== '' || joined.startsWith('/');
+  const rest = drive ? joined.slice(3) : joined;
+  const segments: string[] = [];
+  for (const segment of rest.split('/')) {
+    if (!segment || segment === '.') continue;
+    if (segment === '..') {
+      if (segments.length && segments.at(-1) !== '..') segments.pop();
+      else if (!absolute) segments.push('..');
+      continue;
+    }
+    segments.push(segment);
+  }
+  const prefix = drive ? `${drive}:/` : absolute ? '/' : '';
+  return prefix + segments.join('/');
+}
+
+interface SkillPathInfo {
+  skillId: string;
+  pluginId: string | null;
+  isSystem: boolean;
+  isSkillDefinitionFile: boolean;
+}
+
+/** pNUK.F: recognise SKILL.md paths under `.codex/skills`, `.agents/skills`
+ * and plugin caches. Only skill definition files trigger the skill glyphs. */
+function skillPathInfo(path: string | null): SkillPathInfo | null {
+  if (!path) return null;
+  const segments = path.split('/').filter(Boolean);
+  if (!segments.length) return null;
+  const lower = segments.map(segment => segment.toLowerCase());
+  const isDefinition = (relative: string[]) =>
+    relative.length === 1 && relative[0]!.toLowerCase() === 'skill.md';
+  for (let index = 0; index < segments.length; index++) {
+    if ((lower[index] !== '.codex' && lower[index] !== '.agents') || lower[index + 1] !== 'skills') continue;
+    const skillSegment = segments[index + 2];
+    if (!skillSegment) return null;
+    const skillLower = skillSegment.toLowerCase();
+    const afterSkill = index + (skillLower === '_import' || skillLower === '.system' ? 3 : 2);
+    const skillIndex = lower.at(-1) === 'skill.md' && segments.length - 2 >= afterSkill
+      ? segments.length - 2 : afterSkill;
+    const skillId = segments[skillIndex];
+    if (!skillId) return null;
+    const relative = segments.slice(skillIndex + 1);
+    return {
+      skillId,
+      pluginId: null,
+      isSystem: skillLower === '.system' && skillIndex === afterSkill,
+      isSkillDefinitionFile: isDefinition(relative),
+    };
+  }
+  for (let index = 0; index < segments.length; index++) {
+    if (lower[index] !== 'plugins') continue;
+    const cache = lower[index + 1] === 'cache';
+    const pluginIndex = index + (cache ? 3 : 1);
+    const pluginId = segments[pluginIndex];
+    if (!pluginId) continue;
+    const afterPlugin = pluginIndex + (cache ? 1 : 0);
+    const skillsIndex = lower.findIndex((segment, position) => position > afterPlugin && segment === 'skills');
+    const noSkills = skillsIndex < 0;
+    const skillIndex = noSkills ? afterPlugin : skillsIndex + 1;
+    const skillId = noSkills ? pluginId : segments[skillIndex] ?? null;
+    const relative = segments.slice(skillIndex + 1);
+    if (skillId && (!noSkills || isDefinition(relative))) {
+      return { skillId, pluginId, isSystem: false, isSkillDefinitionFile: isDefinition(relative) };
+    }
+  }
+  return null;
+}
+
+function isInternalKnowledge(info: SkillPathInfo | null) {
+  return info?.isSkillDefinitionFile === true && info.isSystem && info.pluginId == null &&
+    info.skillId === 'internal-knowledge';
+}
+
 function commandActivity(item: AppServerItem, state: ActivityItemState): TranscriptActivityStatus {
   const action = commandAction(item);
   const running = state.running;
@@ -141,11 +243,23 @@ export function activityIconsForItem(item: AppServerItem): ActivityIconPair | un
   switch (item.type) {
     case 'commandExecution':
     case 'exec': {
-      if (item.status === 'interrupted') return { original: 'stopCommand', alternate: null };
       const action = commandAction(item);
-      if (action.type === 'read') return { original: 'readFile', alternate: 'reading' };
-      if (action.type === 'listFiles') return { original: 'listFiles', alternate: 'code-searching' };
+      if (action.type === 'read') {
+        const path = resolveReadPath(item.cwd, action.path ?? action.name);
+        const skill = skillPathInfo(path);
+        if (skill?.isSkillDefinitionFile) {
+          return isInternalKnowledge(skill)
+            ? { original: 'readInternalKnowledge', alternate: 'internal-knowledge' }
+            : { original: 'readSkill', alternate: 'reading' };
+        }
+        return { original: 'readFile', alternate: 'reading' };
+      }
       if (action.type === 'search') return { original: 'searchFiles', alternate: 'search' };
+      if (action.type === 'listFiles') return { original: 'listFiles', alternate: 'code-searching' };
+      if (item.status === 'interrupted') return { original: 'stopCommand', alternate: null };
+      if (typeof item.command === 'string' && isWebSearchCommand(item.command)) {
+        return { original: 'searchWeb', alternate: 'web-search' };
+      }
       return { original: 'runCommand', alternate: 'code-thinking' };
     }
     case 'fileChange':

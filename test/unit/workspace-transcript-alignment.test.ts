@@ -184,16 +184,40 @@ test('raw tool rows carry the webview icon pair and animation alternate', () => 
     buildTurnTranscriptRows([value], { streaming: true, turnStatus: 'inProgress' })[0]!.activity?.icons;
   assert.deepEqual(iconsFor(item('read', 'commandExecution', { status: 'inProgress', command: 'cat a', commandActions: [{ type: 'read', name: 'a' }] })),
     { original: 'readFile', alternate: 'reading' });
+  assert.deepEqual(iconsFor(item('skill', 'commandExecution', { status: 'inProgress', cwd: '/repo', command: 'cat .codex/skills/review/SKILL.md',
+    commandActions: [{ type: 'read', name: 'SKILL.md', path: '.codex/skills/review/SKILL.md' }] })),
+    { original: 'readSkill', alternate: 'reading' });
+  assert.deepEqual(iconsFor(item('skill-plugin', 'commandExecution', { status: 'inProgress', cwd: '/repo',
+    command: 'cat .agents/skills/review/SKILL.md',
+    commandActions: [{ type: 'read', name: 'SKILL.md', path: '.agents/skills/review/SKILL.md' }] })),
+    { original: 'readSkill', alternate: 'reading' });
+  assert.deepEqual(iconsFor(item('internal', 'commandExecution', { status: 'inProgress', cwd: '/repo',
+    command: 'cat /home/u/.codex/skills/.system/internal-knowledge/SKILL.md',
+    commandActions: [{ type: 'read', name: 'SKILL.md', path: '/home/u/.codex/skills/.system/internal-knowledge/SKILL.md' }] })),
+    { original: 'readInternalKnowledge', alternate: 'internal-knowledge' });
+  assert.deepEqual(iconsFor(item('plain-skill', 'commandExecution', { status: 'inProgress', cwd: '/repo', command: 'cat SKILL.md',
+    commandActions: [{ type: 'read', name: 'SKILL.md', path: '/repo/SKILL.md' }] })),
+    { original: 'readFile', alternate: 'reading' });
   assert.deepEqual(iconsFor(item('list', 'commandExecution', { status: 'inProgress', command: 'ls', commandActions: [{ type: 'listFiles' }] })),
     { original: 'listFiles', alternate: 'code-searching' });
   assert.deepEqual(iconsFor(item('search', 'commandExecution', { status: 'inProgress', command: 'rg', commandActions: [{ type: 'search', query: 'x' }] })),
     { original: 'searchFiles', alternate: 'search' });
   assert.deepEqual(iconsFor(item('run', 'commandExecution', { status: 'inProgress', command: 'pytest' })),
     { original: 'runCommand', alternate: 'code-thinking' });
+  assert.deepEqual(iconsFor(item('curl', 'commandExecution', { status: 'inProgress', command: 'curl https://example.com/docs' })),
+    { original: 'searchWeb', alternate: 'web-search' });
+  assert.deepEqual(iconsFor(item('curl-local', 'commandExecution', { status: 'inProgress', command: 'curl http://localhost:3000/health' })),
+    { original: 'runCommand', alternate: 'code-thinking' });
+  assert.deepEqual(iconsFor(item('curl-post', 'commandExecution', { status: 'inProgress', command: 'curl -X POST https://example.com/api' })),
+    { original: 'runCommand', alternate: 'code-thinking' });
+  assert.deepEqual(iconsFor(item('curl-body', 'commandExecution', { status: 'inProgress', command: 'curl --json {} https://example.com/api' })),
+    { original: 'runCommand', alternate: 'code-thinking' });
   assert.deepEqual(iconsFor(item('stop', 'commandExecution', { status: 'interrupted', command: 'sleep 10' })),
     { original: 'stopCommand', alternate: null });
   assert.deepEqual(iconsFor(item('edit', 'fileChange', { status: 'inProgress', changes: [] })),
     { original: 'editFiles', alternate: null });
+  assert.deepEqual(iconsFor(item('visualize', 'fileChange', { status: 'inProgress', changes: [], visualizationActivities: [{ path: 'a.png' }] })),
+    { original: 'visualize', alternate: null });
   assert.deepEqual(iconsFor(item('web', 'webSearch', { status: 'inProgress', action: { type: 'search' } })),
     { original: 'webSearchActivity', alternate: 'search' });
   assert.deepEqual(iconsFor(item('browser', 'mcpToolCall', { status: 'inProgress', server: 'browser', tool: 'navigate' })),

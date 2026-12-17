@@ -168,10 +168,10 @@ function commandAction(item: AppServerItem) {
   return Array.isArray(item.commandActions) && item.commandActions.length === 1 ? record(item.commandActions[0]) : {};
 }
 
-function toolIcon(item: AppServerItem): ReactNode {
+function toolIcon(item: AppServerItem, active = item.status === 'inProgress'): ReactNode {
   const icons = activityIconsForItem(item);
   if (!icons) return item.type === 'mcpToolCall' ? <WorkspaceIcon name="toolMcp" /> : undefined;
-  return <ActivityGlyph key={item.id} icons={icons} active={item.status === 'inProgress'} />;
+  return <ActivityGlyph key={item.id} icons={icons} active={active} />;
 }
 
 function toolHeading(item: AppServerItem, status = item.status): ActivityHeading {
@@ -181,16 +181,16 @@ function toolHeading(item: AppServerItem, status = item.status): ActivityHeading
     const action = commandAction(item), live = status === 'inProgress';
     if (live || status === 'completed') {
       if (action.type === 'read' && typeof action.name === 'string') return {
-        title: (live ? 'Reading ' : 'Read ') + action.name, icon: toolIcon(item), status };
+        title: (live ? 'Reading ' : 'Read ') + action.name, icon: toolIcon(item, status === 'inProgress'), status };
       if (action.type === 'listFiles') return {
         title: (live ? 'Listing files' : 'Listed files') + (typeof action.path === 'string' && action.path ? ' in ' + action.path : ''),
-        icon: toolIcon(item), status };
+        icon: toolIcon(item, status === 'inProgress'), status };
       if (action.type === 'search') return {
         title: (live ? 'Searching for ' : 'Searched for ') + (typeof action.query === 'string' && action.query || 'files') +
           (typeof action.path === 'string' && action.path ? ' in ' + action.path : ''),
-        icon: toolIcon(item), status };
+        icon: toolIcon(item, status === 'inProgress'), status };
     }
-    return { title: verb + item.command, openTitle: verb + 'command', icon: toolIcon(item), status };
+    return { title: verb + item.command, openTitle: verb + 'command', icon: toolIcon(item, status === 'inProgress'), status };
   }
   if (item.type === 'fileChange') {
     const changes = Array.isArray(item.changes) ? item.changes : [];
@@ -198,7 +198,7 @@ function toolHeading(item: AppServerItem, status = item.status): ActivityHeading
     const file = rejected.length === 1 ? fileChangeSummary(String(rejected[0]!.path), rejected[0]!.diff) : undefined;
     const title = item.status === 'declined' ? (file ? <>Rejected <span className="yard-source-edit-name">{file.name}</span> +{file.added} -{file.removed}</> :
       'Rejected file changes') : item.status === 'inProgress' ? 'Editing files' : item.status === 'failed' ? 'File changes failed' : 'Changed files';
-    return { title, icon: toolIcon(item), status };
+    return { title, icon: toolIcon(item, status === 'inProgress'), status };
   }
   if (item.type === 'webSearch') {
     const action = record(item.action), running = status === 'inProgress';
@@ -206,9 +206,9 @@ function toolHeading(item: AppServerItem, status = item.status): ActivityHeading
     const title = action.type === 'openPage' ? (running ? 'Opening page' : 'Opened page') :
       action.type === 'findInPage' ? (running ? 'Finding in page' : 'Searched within page') :
         (running ? 'Searching the web' : 'Searched the web') + (query ? ' for ' + query : '');
-    return { title, icon: toolIcon(item), status };
+    return { title, icon: toolIcon(item, status === 'inProgress'), status };
   }
-  return { title: sentence(humanize(item.tool)), icon: item.type === 'mcpToolCall' ? toolIcon(item) : undefined, status };
+  return { title: sentence(humanize(item.tool)), icon: item.type === 'mcpToolCall' ? toolIcon(item, status === 'inProgress') : undefined, status };
 }
 
 function ToolContent({ item }: { item: AppServerItem }) {
