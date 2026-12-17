@@ -1,6 +1,7 @@
 import type { MessagePhase, AppServerItem } from '@agent-yard/protocol';
 import { record } from '@agent-yard/protocol';
 import { normalizeAssistantMessage, normalizedAssistantText, type NormalizedAssistantMessage } from './message-normalization.ts';
+import { projectHostItems } from './host-item-projection.ts';
 
 /** The transcript roles used by the Codex App before layout is applied. */
 export type TurnDisplayRole = 'bubble' | 'commentary' | 'final' | 'work' | 'keep';
@@ -50,7 +51,9 @@ const keepConnectors = new Set([
 const keepAppTools = new Set(['slackbot.send_message', 'teamsbot.send_message']);
 
 export function textOf(item: AppServerItem) {
-  return typeof item.text === 'string' ? item.text : '';
+  if (typeof item.text === 'string') return item.text;
+  if (item.type === 'assistant-message' && typeof item.content === 'string') return item.content;
+  return '';
 }
 
 export function steeringText(item: AppServerItem) {
@@ -230,7 +233,8 @@ export function appServerItemRole(item: AppServerItem, options: DisplayItemEntry
   }
   if (appServerRetainedItemTypes.has(item.type)) return 'keep';
   switch (item.type) {
-    case 'agentMessage': {
+    case 'agentMessage':
+    case 'assistant-message': {
       const raw = textOf(item);
       if (item.renderAsSpokenReplyBubble === true) return 'keep';
       const persistent = persistentAgentMessage(item);
@@ -293,7 +297,8 @@ export function displayItemRole(item: AppServerItem, options: DisplayItemEntryOp
 }
 
 export function isDisplayAnswer(item: AppServerItem) {
-  return item.type === 'agentMessage' && (item.phase == null || item.phase === 'final_answer') && item.delivery == null;
+  return (item.type === 'agentMessage' || item.type === 'assistant-message') &&
+    (item.phase == null || item.phase === 'final_answer') && item.delivery == null;
 }
 
 export function isDisplayBubble(item: AppServerItem) {
@@ -328,7 +333,7 @@ export function streamingTailIndex(items: readonly AppServerItem[], includeAsync
 }
 
 export function itemDisplayText(item: AppServerItem, options: DisplayItemEntryOptions & { isStreaming?: boolean }, _role: TurnDisplayRole) {
-  if (item.type !== 'agentMessage') {
+  if (item.type !== 'agentMessage' && item.type !== 'assistant-message') {
     if (item.type === 'steeringUserMessage') return steeringText(item);
     if (item.type === 'hookPrompt') return hookPromptText(item);
     if (item.type === 'userMessage') {
@@ -367,7 +372,8 @@ export function completedEmptyCommentary(item: AppServerItem, options: DisplayIt
  * starts a new slice. Within a slice only the latest readable reply remains
  * top-level; earlier replies and work fold into the activity section.
  */
-export function displayItemEntries(items: readonly AppServerItem[], options: DisplayItemEntryOptions = {}): DisplayItemEntry[] {
+export function displayItemEntries(rawItems: readonly AppServerItem[], options: DisplayItemEntryOptions = {}): DisplayItemEntry[] {
+  const items = projectHostItems(rawItems);
   const entries: DisplayItemEntry[] = [];
   const baseOptions: DisplayItemEntryOptions = options.hasBrowserActivity === undefined
     ? { ...options, hasBrowserActivity: hasBrowserToolActivity(items) }
@@ -394,7 +400,8 @@ export function displayItemEntries(items: readonly AppServerItem[], options: Dis
       continue;
     }
     if (sliceIndex < 0) sliceIndex = 0;
-    const normalized = item.type === 'agentMessage' ? normalizedAgentMessage(item, itemOptions) : undefined;
+    const normalized = item.type === 'agentMessage' || item.type === 'assistant-message'
+      ? normalizedAgentMessage(item, itemOptions) : undefined;
     const rawDisplayText = normalized
       ? (normalized.hidden ? '' : normalizedAssistantText(normalized))
       : itemDisplayText(item, itemOptions, role);
@@ -433,7 +440,7 @@ export function displaySlices(items: readonly AppServerItem[], options: DisplayI
 }
 
 export function isDisplayReadableReply(entry: Pick<DisplayItemEntry, 'layout' | 'item' | 'displayText'> & { displayText?: string }) {
-  if (entry.layout !== 'readable-reply' || entry.item.type !== 'agentMessage') return false;
+  if (entry.layout !== 'readable-reply' || (entry.item.type !== 'agentMessage' && entry.item.type !== 'assistant-message')) return false;
   const text = entry.displayText ?? textOf(entry.item);
   return text.trim().length > 0;
 }

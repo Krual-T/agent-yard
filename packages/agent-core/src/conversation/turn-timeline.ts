@@ -5,7 +5,7 @@ import {
 } from './turn-transcript.ts';
 
 export type TurnBlock =
-  | { kind: 'prompt' | 'question' | 'plan'; key: string; item: AppServerItem; sectionKey?: string }
+  | { kind: 'prompt' | 'question' | 'plan' | 'todo-list'; key: string; item: AppServerItem; sectionKey?: string }
   | { kind: 'answer'; key: string; item: AppServerItem; displayText: string; sectionKey?: string }
   | { kind: 'images'; key: string; items: AppServerItem[]; sectionKey?: string }
   | { kind: 'status'; key: string; status: unknown; sectionKey?: string }
@@ -236,7 +236,7 @@ export function turnTranscriptBlocks(
     });
   }
 
-  function pushRow(entry: Extract<TurnTranscript['entries'][number], { kind: 'row' }>, sectionKey: string | undefined, beforeItem?: AppServerItem) {
+  function pushRow(entry: Extract<TurnTranscript['entries'][number], { kind: 'row' }>, sectionKey: string | undefined, beforeItem?: AppServerItem, footer = false) {
     const { row } = entry;
     const item = row.item;
     if (row.preparing && isPromptRow(row)) {
@@ -247,6 +247,10 @@ export function turnTranscriptBlocks(
     if (entry.hidden) return;
     if (item.type === 'plan' && typeof item.text === 'string' && item.text.trim()) {
       pushBoundary({ kind: 'plan', key: item.id, item, ...(sectionKey ? { sectionKey } : {}) }, item);
+      return;
+    }
+    if (footer && (item.type === 'todo-list' || item.type === 'todoList')) {
+      pushBoundary({ kind: 'todo-list', key: item.id, item, ...(sectionKey ? { sectionKey } : {}) }, item);
       return;
     }
     if (item.type === 'agentMessage' && item.delivery === 'async' && Array.isArray(item.questions) && item.questions.length) {
@@ -317,7 +321,7 @@ export function turnTranscriptBlocks(
   // Footer rows are independent of the transcript (for example a todo list)
   // and render after the response tail.
   for (const entry of transcript.footer) {
-    pushRow(entry, entry.sectionKey);
+    pushRow(entry, entry.sectionKey, undefined, true);
   }
 
   flushPending();

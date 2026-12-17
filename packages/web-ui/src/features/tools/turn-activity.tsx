@@ -14,7 +14,7 @@ import { citationFile } from '../messages/message-directives.ts';
 import { useFileContextMenu } from '../files/file-context-menu.tsx';
 import { AgentLink, collectTurnAgents, emptySubagents, receivers, subagentTitle, type OpenSubagent } from './turn-agents.tsx';
 import type { Elicitation } from './turn-elicitation.tsx';
-import { displayItemEntries, hasDisplayContent, insertRequestActivity, isActivity, isDisplayBubble, isDisplayReadableReply, isPendingActivity, isRequestActivity, keepsMcpItem, readRequestActivity, subscribeRequestActivity } from '@agent-yard/agent-core';
+import { displayItemEntries, hasDisplayContent, insertRequestActivity, isActivity, isDisplayBubble, isDisplayReadableReply, isPendingActivity, isRequestActivity, keepsMcpItem, readRequestActivity, subscribeRequestActivity, transcriptActivityLabel } from '@agent-yard/agent-core';
 import type { DisplayItemEntry, TurnStream, WorkspaceTurn } from '@agent-yard/agent-core';
 import { ActivityShimmer } from '../../ui/activity-shimmer.tsx';
 import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
@@ -526,13 +526,7 @@ function recapNode(value: unknown): ReactNode {
 }
 
 function activityStatusLabel(status: unknown) {
-  const value = record(status);
-  if (typeof value.label === 'string' && value.label.trim()) return value.label;
-  if (value.labelKey === 'starting' || value.kind === 'starting') return 'Starting';
-  if (value.kind === 'thinking') return 'Thinking';
-  if (value.kind === 'wait') return 'Working';
-  if (value.kind === 'live' || value.kind === 'tool-status') return 'Working';
-  return undefined;
+  return transcriptActivityLabel(status);
 }
 
 export function TurnActivity({ stream, turn, range, restorePrompts, disclosure, showHeader = true, toolInspected, awaitingEdit, pendingRequest, waitingForInput, externalInput,

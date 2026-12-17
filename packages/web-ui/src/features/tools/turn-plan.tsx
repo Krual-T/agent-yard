@@ -1,4 +1,4 @@
-import { Check, ChevronDown, Circle, ClipboardList, Download, LoaderCircle, Maximize2, X } from 'lucide-react';
+import { Check, ChevronDown, Circle, ClipboardList, Download, ListTodo, LoaderCircle, Maximize2, X } from 'lucide-react';
 import { useId, useRef, useState, useSyncExternalStore } from 'react';
 import type { AppServerItem, AppServerTurn } from '@agent-yard/protocol';
 import { MessageBody } from '../messages/message-body.tsx';
@@ -9,6 +9,7 @@ import { WorkspaceRequestError } from '../../platform/host.ts';
 import { mergeLiveTurns, type TurnStream } from '@agent-yard/agent-core';
 import { latestPlanProposal } from '@agent-yard/agent-core';
 import type { TurnPlan } from '@agent-yard/agent-core';
+import { latestTodoListItem, planStatusFromTodo, turnPlanFromTodoItem } from '@agent-yard/agent-core';
 export { latestPlanProposal } from '@agent-yard/agent-core';
 import './turn-state.css';
 const unknownPlanDelivery = 'Delivery is unknown. Check the conversation before sending again.';
@@ -39,31 +40,59 @@ export function PlanCard({ item, active, navigationId }: { item: AppServerItem; 
   </article>;
 }
 
+function normalizedPlanSteps(plan: TurnPlan) {
+  return plan.steps.map(({ step, status }) => ({
+    step,
+    status: planStatusFromTodo(status) ?? 'pending',
+  }));
+}
+
 export function PlanProgress({ plan }: { plan: TurnPlan }) {
   const bodyId = useId();
   const [expanded, setExpanded] = useState(false);
-  const completed = plan.steps.filter(step => step.status === 'completed').length;
-  const active = plan.steps.findIndex(step => step.status === 'inProgress');
-  const step = active >= 0 ? active + 1 : Math.min(completed + 1, plan.steps.length);
-  if (!plan.steps.length) return null;
+  const steps = normalizedPlanSteps(plan);
+  if (!steps.length) return null;
+  const completed = steps.filter(step => step.status === 'completed').length;
+  const active = steps.findIndex(step => step.status === 'inProgress');
+  const step = active >= 0 ? active + 1 : Math.min(completed + 1, steps.length);
+  const percent = Math.round(completed / steps.length * 100);
   return <div className="yard-source-plan-progress" onPointerEnter={event => { if (event.pointerType === 'mouse') setExpanded(true); }}
     onPointerLeave={event => {
       if (event.pointerType === 'mouse' && !event.currentTarget.contains(document.activeElement)) setExpanded(false);
     }}
     onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setExpanded(false); }}>
     <button type="button" aria-expanded={expanded} aria-controls={bodyId} onClick={() => setExpanded(value => !value)}>
-      <progress value={completed} max={plan.steps.length} aria-label="Completed plan steps" />
-      <span aria-live="polite">Step {step} / {plan.steps.length}</span><ChevronDown size={13} aria-hidden="true" />
+      <svg className="yard-source-plan-ring" viewBox="0 0 24 24" role="img" aria-label={`${percent}% completed`}>
+        <circle cx="12" cy="12" r="9" fill="none" strokeWidth="2.5" />
+        <circle cx="12" cy="12" r="9" fill="none" strokeWidth="2.5" pathLength="100"
+          strokeDasharray={`${percent} 100`} strokeLinecap="round" transform="rotate(-90 12 12)" />
+      </svg>
+      <span aria-live="polite">Step {step} / {steps.length}</span><ChevronDown size={13} aria-hidden="true" />
     </button>
     {expanded && <section id={bodyId} aria-label="Plan progress" className="yard-source-plan-steps">
       {plan.explanation && <p dir="auto">{plan.explanation}</p>}
-      <ol>{plan.steps.map(({ step, status }, index) => <li key={index} data-status={status}>
+      <ol>{steps.map(({ step, status }, index) => <li key={index} data-status={status}>
         {status === 'completed' ? <Check size={14} aria-hidden="true" /> : status === 'inProgress'
           ? <LoaderCircle className="yard-source-state-spinner" size={14} aria-hidden="true" /> : <Circle size={13} aria-hidden="true" />}
         <span dir="auto">{step}</span><span className="sr-only">{status === 'inProgress' ? 'In progress' : status === 'completed' ? 'Completed' : 'Pending'}</span>
       </li>)}</ol>
     </section>}
   </div>;
+}
+
+/** Stopped plan footer. The App appends it only when an interrupted turn still
+ * has an in_progress step; completed and running plans never enter transcript. */
+export function TodoListCard({ item }: { item: AppServerItem }) {
+  const plan = turnPlanFromTodoItem(item);
+  if (!plan?.steps.length) return null;
+  return <article className="yard-source-todo-list" data-source-todo-list="">
+    <header><ListTodo size={15} aria-hidden="true" /><span>{plan.explanation || 'Stopped plan'}</span></header>
+    <ol>{plan.steps.map(({ step, status }, index) => <li key={index} data-status={status}>
+      {status === 'completed' ? <Check size={14} aria-hidden="true" /> : status === 'inProgress'
+        ? <LoaderCircle className="yard-source-state-spinner" size={14} aria-hidden="true" /> : <Circle size={13} aria-hidden="true" />}
+      <span dir="auto">{step}</span>
+    </li>)}</ol>
+  </article>;
 }
 
 /** The caller owns the existing send and settings-write lifecycle. An
@@ -79,8 +108,10 @@ export function TurnPlanControls(props: PlanControlsProps) {
     .some(message => message.deliveryUnknown);
   const turns = mergeLiveTurns(historyTurns, live);
   const latest = turns.at(-1);
+  const latestTodo = latest ? latestTodoListItem(latest.items) : undefined;
+  const activePlan = latest?.plan ?? (latestTodo ? turnPlanFromTodoItem(latestTodo) : undefined);
   const proposal = latestPlanProposal(turns);
-  if (latest?.status === 'inProgress' && latest.plan) return blocked ? null : <PlanProgress key={latest.id} plan={latest.plan} />;
+  if (latest?.status === 'inProgress' && activePlan) return blocked ? null : <PlanProgress key={latest.id} plan={activePlan} />;
   // Composer also blocks while this proposal is being sent. Preserve the
   // mounted request so its feedback, rejection and unknown-delivery lock survive.
   return proposal && showProposal ? <PlanImplementation key={proposal.turnId + ':' + proposal.itemId}

@@ -8,7 +8,11 @@
 .yard-source-plan-dialog h2 { margin: 0; font-size: 16px; }
 .yard-source-plan-progress { position: relative; width: fit-content; max-width: 100%; margin: 0 auto 6px; font-size: 13px; color: var(--color-text-secondary); }
 .yard-source-plan-progress > button { display: flex; align-items: center; gap: 8px; padding: 5px 10px; border-radius: 18px; background: var(--color-surface-elevated-secondary, var(--color-surface)); border: 1px solid var(--color-border); }
-.yard-source-plan-progress progress { width: 24px; height: 5px; accent-color: var(--color-text-primary); }
+.yard-source-plan-ring { width: 20px; height: 20px; flex: none; }
+.yard-source-plan-ring circle:first-child { stroke: var(--color-border); }
+.yard-source-plan-ring circle:last-child { stroke: var(--color-text-primary); transition: stroke-dasharray .2s ease; }
+.yard-source-plan-progress > button > svg:last-child { transition: rotate .15s ease; }
+.yard-source-plan-progress > button[aria-expanded="true"] > svg:last-child { rotate: 180deg; }
 .yard-source-plan-steps { position: absolute; z-index: 20; bottom: calc(100% + 6px); left: 50%; translate: -50% 0; width: min(380px, calc(100vw - 48px)); max-height: 280px; overflow: auto; padding: 14px; border: 1px solid var(--color-border); border-radius: 16px; box-shadow: var(--shadow-dropdown-overlay); background: var(--color-surface-elevated-secondary, var(--color-surface)); }
 .yard-source-plan-steps p { margin-block-end: 10px; overflow-wrap: anywhere; }
 .yard-source-plan-steps ol { list-style: none; display: grid; gap: 10px; margin: 0; padding: 0; }
@@ -62,3 +66,11 @@
   .yard-source-plan-feedback > button { margin-inline-start: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .yard-source-state-spinner { animation: none; } }
+
+.yard-source-todo-list { width: min(100%, 736px); margin: 8px auto 0; padding: 12px 14px; border: 1px solid var(--color-border); border-radius: 14px; color: var(--color-text-secondary); font-size: 13px; }
+.yard-source-todo-list > header { display: flex; align-items: center; gap: 7px; margin-block-end: 8px; color: var(--color-text-primary); font-weight: 500; }
+.yard-source-todo-list ol { list-style: none; display: grid; gap: 7px; margin: 0; padding: 0; }
+.yard-source-todo-list li { display: flex; align-items: flex-start; gap: 8px; }
+.yard-source-todo-list li > svg { flex: none; margin-block-start: 2px; }
+.yard-source-todo-list li[data-status="pending"] { color: var(--color-text-tertiary); }
+.yard-source-todo-list li[data-status="inProgress"] { color: var(--color-text-primary); }
