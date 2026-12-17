@@ -1,4 +1,5 @@
 export * from './conversation/turn-types.ts';
+export * from './conversation/activity-status.ts';
 export * from './conversation/turn-item-events.ts';
 export * from './conversation/turn-state-events.ts';
 export * from './conversation/turn-request-activity.ts';
@@ -7,6 +8,7 @@ export * from './conversation/turn-changes.ts';
 export * from './conversation/turn-timeline.ts';
 export * from './conversation/turn-transcript.ts';
 export * from './conversation/turn-display-model.ts';
+export * from './conversation/host-item-projection.ts';
 export * from './conversation/message-normalization.ts';
 export * from './conversation/app-server-event-model.ts';
 export * from './conversation/transcript-store.ts';

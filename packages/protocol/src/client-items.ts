@@ -25,7 +25,12 @@ export interface ModelChangedItem extends ClientItemBase { type: 'modelChanged' 
 export interface ModelReroutedItem extends ClientItemBase { type: 'modelRerouted'; fromModel: string; toModel: string; reason: string }
 export interface PersonalityChangedItem extends ClientItemBase { type: 'personalityChanged' }
 export interface RemoteTaskCreatedItem extends ClientItemBase { type: 'remoteTaskCreated' }
-export interface TodoListItem extends ClientItemBase { type: 'todo-list' }
+export type TodoStepStatus = 'pending' | 'in_progress' | 'inProgress' | 'completed';
+export interface TodoListItem extends ClientItemBase {
+  type: 'todo-list';
+  explanation?: string | null;
+  plan: Array<{ step: string; status: TodoStepStatus }>;
+}
 export interface PlanItem extends ClientItemBase { type: 'plan'; text: string }
 export interface PlanImplementationItem extends ClientItemBase { type: 'planImplementation' }
 export interface ErrorItem extends ClientItemBase { type: 'error'; message?: string; willRetry?: boolean }

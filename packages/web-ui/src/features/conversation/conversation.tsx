@@ -20,6 +20,7 @@ import { MessageCopy } from '../messages/message-copy.tsx';
 import { MessageBody } from '../messages/message-body.tsx';
 import { MessageActions } from '../messages/message-actions.tsx';
 import { ToolMenu, ToolMenuItem } from '../../ui/new-tab-tools.tsx';
+import { ExternalDeliveryStatus } from '../messages/external-delivery-status.tsx';
 import { PromptEdit } from '../composer/prompt-edit.tsx';
 import { TurnActivity } from '../tools/turn-activity.tsx';
 import { isActivity } from '@agent-yard/agent-core';
@@ -32,9 +33,9 @@ import { sectionCollapsed, turnTranscriptBlocks } from '@agent-yard/agent-core';
 import { conversationScope, pendingMessages, usePendingMessages, withPendingMessages } from '../composer/pending-messages.ts';
 import { useMessageNavigation } from '../messages/message-navigation.tsx';
 import { messageNavigationId } from '../messages/message-navigation-history.ts';
-import { PlanCard } from '../tools/turn-plan.tsx';
+import { PlanCard, TodoListCard } from '../tools/turn-plan.tsx';
 import { HookStatsDialog, TurnStateNotices } from '../tools/turn-state-notices.tsx';
-import { finishedHookRuns } from '@agent-yard/agent-core';
+import { finishedHookRuns, transcriptActivityLabel } from '@agent-yard/agent-core';
 import type { ObservedHookRun } from '@agent-yard/agent-core';
 
 let messageDate: Intl.DateTimeFormat | undefined;
@@ -42,11 +43,7 @@ let messageTime: Intl.DateTimeFormat | undefined;
 let replyTime: Intl.DateTimeFormat | undefined;
 const TurnProgress = createTurnProgressSurface(React);
 function turnStatusLabel(status: unknown) {
-  const value = record(status);
-  if (typeof value.label === 'string' && value.label.trim()) return value.label;
-  if (value.labelKey === 'starting' || value.kind === 'starting') return 'Starting';
-  if (value.kind === 'thinking') return 'Thinking';
-  return 'Working';
+  return transcriptActivityLabel(status) ?? 'Working';
 }
 const GeneratedImages = React.lazy(() => import('../images/generated-images.tsx'));
 const promptSeparatorGap = 3600; // seconds
@@ -98,14 +95,15 @@ function ReplyTime({ seconds }: { seconds: number }) {
   return <time className="yard-source-reply-time" dateTime={time.toISOString()}>{replyTime.format(time)}</time>;
 }
 
-const AssistantMessage = memo(function AssistantMessage({ messageId, text, active, turnId, branch, changes, completedAt, hookRuns, onFollowup }: {
+const AssistantMessage = memo(function AssistantMessage({ messageId, text, active, turnId, branch, changes, completedAt, hookRuns, externalDelivery, onFollowup }: {
   messageId: string; text: string; active: boolean; turnId: string; branch?: (turnId: string) => Promise<void>; changes?: ReactNode; completedAt?: number | null;
-  hookRuns?: readonly ObservedHookRun[]; onFollowup?(text: string): void;
+  hookRuns?: readonly ObservedHookRun[]; externalDelivery?: unknown; onFollowup?(text: string): void;
 }) {
   const deferred = useDeferredValue(text);
   const content = active ? deferred : text;
   return <article className="yard-source-agent-message" data-response-id={messageId}>
     <h4 className="sr-only">ChatGPT said:</h4>
+    <ExternalDeliveryStatus delivery={externalDelivery} />
     <MessageBody text={content} normalized streaming={active} onFollowup={onFollowup} />
     {changes}
     {!active && <MessageActions>
@@ -667,8 +665,10 @@ export function Transcript({ positions, page, stream, more, branch, openChanges,
           </React.Suspense>;
           const { item } = block;
           if (block.kind === 'plan') return <PlanCard key={block.key} item={item} active={active} navigationId={messageNavigationId(turn.id, item.id)} />;
+          if (block.kind === 'todo-list') return <TodoListCard key={block.key} item={item} />;
           if (block.kind === 'question') return <AsyncQuestionMessage key={block.key} item={item} active={active} />;
           if (block.kind === 'answer') return <AssistantMessage messageId={item.id} key={block.key} text={block.displayText} active={active} turnId={turn.id}
+            externalDelivery={item.externalDelivery}
             onFollowup={active ? undefined : onFollowup}
             completedAt={item === lastAnswer?.item ? turn.completedAt : undefined}
             hookRuns={item === lastAnswer?.item ? hookRuns : undefined}

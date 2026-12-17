@@ -1,6 +1,6 @@
 import type { AppServerItem } from '@agent-yard/protocol';
 import { record } from '@agent-yard/protocol';
-import type { HookEntry, HookRun, ObservedHookRun, PlanStep, TurnPlan, WorkspaceTurn } from './turn-types.ts';
+import { planStatusFromTodo, todoStatusFromPlan, type HookEntry, type HookRun, type ObservedHookRun, type PlanStep, type TurnPlan, type WorkspaceTurn } from './turn-types.ts';
 import { appServerRetainedItemTypes } from './turn-display-model.ts';
 
 export function lastMatching<T>(values: Iterable<T>, match: (value: T) => boolean): T | undefined {
@@ -21,10 +21,45 @@ export function readTurnPlan(params: Record<string, unknown>): TurnPlan | undefi
   const steps: PlanStep[] = [];
   for (const value of params.plan) {
     const { step, status } = record(value);
-    if (typeof step !== 'string' || !step.trim() || !['pending', 'inProgress', 'completed'].includes(String(status))) return;
-    steps.push({ step, status: status as PlanStep['status'] });
+    const normalized = planStatusFromTodo(status);
+    if (typeof step !== 'string' || !step.trim() || normalized == null) return;
+    steps.push({ step, status: normalized });
   }
   return { explanation: typeof params.explanation === 'string' ? params.explanation : null, steps };
+}
+
+/** Host turn/plan/updated pushes one todo-list item into the turn. The latest
+ * update replaces the earlier item for that turn instead of accumulating. */
+export function todoListItemFromPlan(turnId: string, plan: TurnPlan) {
+  return {
+    id: `todo-list:${turnId}`,
+    type: 'todo-list' as const,
+    explanation: plan.explanation,
+    plan: plan.steps.map(step => ({ step: step.step, status: todoStatusFromPlan(step.status) })),
+  };
+}
+
+/** Read the latest non-empty todo-list item in a turn. */
+export function latestTodoListItem(items: readonly AppServerItem[]): AppServerItem | undefined {
+  for (let index = items.length - 1; index >= 0; index--) {
+    const item = items[index]!;
+    if (item.type !== 'todo-list' && item.type !== 'todoList') continue;
+    if (Array.isArray(item.plan) && item.plan.length > 0) return item;
+  }
+  return undefined;
+}
+
+/** Convert a todo-list item back to the yard plan state. */
+export function turnPlanFromTodoItem(item: AppServerItem): TurnPlan | undefined {
+  if (!Array.isArray(item.plan)) return;
+  const steps: PlanStep[] = [];
+  for (const value of item.plan) {
+    const { step, status } = record(value);
+    const normalized = planStatusFromTodo(status);
+    if (typeof step !== 'string' || !step.trim() || normalized == null) return;
+    steps.push({ step, status: normalized });
+  }
+  return { explanation: typeof item.explanation === 'string' ? item.explanation : null, steps };
 }
 
 export function readHookRun(value: unknown): HookRun | undefined {

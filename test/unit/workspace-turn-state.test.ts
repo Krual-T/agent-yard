@@ -63,7 +63,7 @@ test('structured plan progress and independent plan cards survive terminal summa
   flush();
   const merged = mergeLiveTurns([summary], stream.read());
   assert.equal(merged[0]?.plan?.steps[1]?.status, 'inProgress');
-  assert.deepEqual(merged[0]?.items.map(item => item.id), ['prompt', 'proposal']);
+  assert.deepEqual(merged[0]?.items.map(item => item.id), ['prompt', 'todo-list:turn', 'proposal']);
   assert.equal(latestPlanProposal(merged)?.text, plan.text);
   assert.deepEqual(turnTimeline(merged[0]!.items, false).map(block => block.kind), ['prompt', 'plan']);
   stream.resolvePlan('turn'); flush();
@@ -71,6 +71,19 @@ test('structured plan progress and independent plan cards survive terminal summa
   notify('turn/plan/updated', { plan: [{ step: 'Late stale plan', status: 'pending' }] }); flush();
   assert.equal(stream.read()[0]?.status, 'completed');
   assert.equal(stream.read()[0]?.plan?.steps[1]?.status, 'inProgress');
+});
+
+test('turn/plan/updated keeps one latest todo-list item per turn and uses original snake_case statuses', context => {
+  const { stream, flush, notify } = fixture(context);
+  notify('turn/started', { turn: { id: 'turn', status: 'inProgress', items: [] } });
+  notify('turn/plan/updated', { plan: [{ step: 'First', status: 'in_progress' }] });
+  notify('turn/plan/updated', { explanation: 'Updated', plan: [{ step: 'First', status: 'completed' }, { step: 'Second', status: 'in_progress' }] });
+  flush();
+  const turn = stream.read()[0]!;
+  const todos = turn.items.filter(item => item.type === 'todo-list');
+  assert.equal(todos.length, 1);
+  assert.deepEqual(todos[0]?.plan, [{ step: 'First', status: 'completed' }, { step: 'Second', status: 'in_progress' }]);
+  assert.equal(turn.plan?.steps[1]?.status, 'inProgress');
 });
 
 test('plan parsers reject invalid states and a later turn retires the implementation prompt', () => {

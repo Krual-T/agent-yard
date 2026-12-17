@@ -7,6 +7,10 @@ import {
   type DisplayItemEntryOptions, type TurnDisplayLayout, type TurnDisplayRole,
 } from './turn-display-model.ts';
 import { normalizedAssistantText } from './message-normalization.ts';
+import { latestTodoListItem, turnPlanFromTodoItem } from './turn-state-events.ts';
+import { projectHostItems } from './host-item-projection.ts';
+import { activityForItem, type TranscriptActivityStatus } from './activity-status.ts';
+export { transcriptActivityLabel, type TranscriptActivityStatus } from './activity-status.ts';
 
 /**
  * Port of the pinned Codex App transcript pipeline (26.1212.32238):
@@ -65,17 +69,6 @@ export type TurnRegionStatus = 'inline' | {
   text?: string;
   content?: unknown;
 };
-
-export interface TranscriptActivityStatus {
-  kind: string;
-  label?: string;
-  labelKey?: string;
-  labelPriority?: string;
-  action?: string;
-  active?: boolean;
-  animateIcon?: boolean;
-  [key: string]: unknown;
-}
 
 export interface TurnTranscriptRow {
   key: string;
@@ -191,7 +184,8 @@ const runningWorkExcluded = new Set([
 ]);
 
 const runningWorkCompleted = new Set([
-  'agentMessage', 'assistant-message', 'dilReasoning', 'dil-reasoning',
+  'agentMessage', 'assistant-message', 'chatgpt-python-execution', 'pythonExecution', 'python-execution',
+  'dilReasoning', 'dil-reasoning',
   'dynamicToolCall', 'dynamic-tool-call', 'mcpServerElicitation', 'mcp-server-elicitation',
   'mcpToolCall', 'mcp-tool-call', 'permissionRequest', 'permission-request',
   'plan', 'proposed-plan', 'reasoning', 'userInputResponse', 'user-input-response',
@@ -294,7 +288,8 @@ export function buildTurnTranscriptRows(items: readonly AppServerItem[], options
       continue;
     }
     const role = displayItemRole(item, itemOptions);
-    const normalized = item.type === 'agentMessage' ? normalizedAgentMessage(item, itemOptions) : undefined;
+    const normalized = item.type === 'agentMessage' || item.type === 'assistant-message'
+      ? normalizedAgentMessage(item, itemOptions) : undefined;
     const rawDisplayText = normalized
       ? (normalized.hidden ? '' : normalizedAssistantText(normalized))
       : itemDisplayText(item, itemOptions, role);
@@ -306,10 +301,13 @@ export function buildTurnTranscriptRows(items: readonly AppServerItem[], options
     const preparing = item.preparing === true;
     // WSJu.T row contract: any assistant message classified as work is the
     // pending-answer placeholder, except the preparing user placeholder.
-    const pendingAnswer = item.type === 'agentMessage' && role === 'work' && !preparing;
+    const pendingAnswer = (item.type === 'agentMessage' || item.type === 'assistant-message') && role === 'work' && !preparing;
     const completed = itemCompleted(item, sourceIndex, liveTailIndex, streaming);
     const compacting = item.type === 'contextCompaction' &&
       (item.completed === false || item.status === 'inProgress');
+    const commandRow = role === 'work' && (item.type === 'commandExecution' || item.type === 'exec' || isProcessMcpTool(item));
+    const runningWork = isRunningWorkItem(item, sourceIndex, liveTailIndex, streaming);
+    const activity = activityForItem(item, { running: runningWork, completed, commandRow });
     rows.push({
       ...baseRow,
       role,
@@ -318,11 +316,13 @@ export function buildTurnTranscriptRows(items: readonly AppServerItem[], options
       pendingAnswer,
       userBubble: isUserBubbleItem(item) || item.userBubble === true,
       startsSlice: role === 'bubble',
-      streamingCommentary: role === 'commentary' && item.type === 'agentMessage' && !completed,
+      streamingCommentary: role === 'commentary' && (item.type === 'agentMessage' || item.type === 'assistant-message') && !completed,
       // I3PO.T: a work command row contains exec or a process MCP tool.
-      commandRow: role === 'work' && (item.type === 'commandExecution' || item.type === 'exec' || isProcessMcpTool(item)),
-      runningWork: isRunningWorkItem(item, sourceIndex, liveTailIndex, streaming),
+      commandRow,
+      runningWork,
       compacting,
+      acceptsDirection: baseRow.acceptsDirection || (runningWork && role === 'work'),
+      ...(activity ? { activity } : {}),
     });
   }
   return rows;
@@ -430,7 +430,7 @@ export function hasAnsweringReply(items: readonly AppServerItem[], status: strin
     if (item.type === 'reasoning' && !itemCompleted(item, index, liveTailIndex, true)) return false;
     if ((item.type === 'userMessage' || item.type === 'steeringUserMessage' || item.type === 'hookPrompt') &&
         displayItemRole(item) === 'bubble') return false;
-    if (item.type === 'agentMessage' && item.delivery !== 'async' && item.requestUserInputAsync == null) {
+    if ((item.type === 'agentMessage' || item.type === 'assistant-message') && item.delivery !== 'async' && item.requestUserInputAsync == null) {
       return classifyAgentMessageRole({
         content: itemDisplayText(item, { streaming: false }, 'final'),
         phase: typeof item.phase === 'string' ? item.phase as MessagePhase : null,
@@ -1051,6 +1051,22 @@ export function buildTurnTranscriptEntries(rows: readonly TurnTranscriptRow[], o
   return { entries: transcript, tail, footer, sections };
 }
 
+/** The App appends a stopped plan to the footer only when the turn is
+ * interrupted and the latest todo still has an in_progress step. */
+export function stoppedPlanFooterRow(items: readonly AppServerItem[]): TurnTranscriptRow | undefined {
+  const todo = latestTodoListItem(items);
+  if (!todo) return;
+  const plan = turnPlanFromTodoItem(todo);
+  if (!plan?.steps.some(step => step.status === 'inProgress')) return;
+  return {
+    key: `stopped-plan:${todo.id}`, role: 'keep', item: todo, displayText: '',
+    hidden: false, preparing: false, pendingAnswer: false, boundaryOnly: false,
+    completedToolOutput: false, canOwnLatestTurnFollowContent: false, userBubble: false,
+    startsSlice: false, sourceIndex: -1, streamingCommentary: false, commandRow: false,
+    runningWork: false, compacting: false, acceptsDirection: false, ownsActivityGroup: false,
+  };
+}
+
 export interface TurnTranscriptOptions extends DisplayItemEntryOptions, TurnTranscriptResponseOptions {
   phase?: TurnPhase;
   canPresent?: boolean;
@@ -1085,9 +1101,10 @@ export interface TurnTranscript {
 
 /** Complete App transcript projection for one turn. */
 export function turnTranscript(items: readonly AppServerItem[], options: TurnTranscriptOptions = {}): TurnTranscript {
-  const rows = buildTurnTranscriptRows(items, options);
+  const projected = projectHostItems(items);
+  const rows = buildTurnTranscriptRows(projected, options);
   const status = options.turnStatus ?? (options.streaming ? 'inProgress' : 'completed');
-  const phase = options.phase ?? turnPhase(status, hasAnsweringReply(items, status));
+  const phase = options.phase ?? turnPhase(status, hasAnsweringReply(projected, status));
   const readableKeys = readableReplyKeys(rows);
   const canPresent = options.canPresent ?? (phase === 'working' && options.streaming === true);
   const collapsedRows = collapseTranscriptRows(rows, {
@@ -1098,7 +1115,9 @@ export function turnTranscript(items: readonly AppServerItem[], options: TurnTra
   const computed = options.response
     ? { slice: options.slice ?? sliceOf(collapsedRows), response: options.response }
     : transcriptResponse(collapsedRows, phase, options);
-  const { entries, tail, footer, sections } = buildTurnTranscriptEntries(collapsedRows, {
+  const stoppedFooter = phase === 'interrupted' ? stoppedPlanFooterRow(projected) : undefined;
+  const footer = stoppedFooter ? [...(options.footer ?? []), stoppedFooter] : options.footer;
+  const { entries, tail, footer: footerEntries, sections } = buildTurnTranscriptEntries(collapsedRows, {
     phase,
     continuationSection: options.continuationSection,
     collapsed: options.collapsed,
@@ -1109,12 +1128,12 @@ export function turnTranscript(items: readonly AppServerItem[], options: TurnTra
     reserveBefore: options.reserveBefore,
     summarized: options.summarized,
     response: computed.response,
-    footer: options.footer,
+    footer,
     neighbors: options.neighbors,
     slice: computed.slice,
   });
   return {
-    phase, rows: collapsedRows, entries, tail, footer, sections, readableKeys,
+    phase, rows: collapsedRows, entries, tail, footer: footerEntries, sections, readableKeys,
     response: computed.response, slice: computed.slice,
     nextActivity: 'nextActivity' in computed ? computed.nextActivity : undefined,
     timer: 'timer' in computed ? computed.timer : undefined,

@@ -9,7 +9,7 @@ import { TranscriptStore } from './transcript-store.ts';
 import { placeRequestActivity } from './turn-request-activity.ts';
 import { mcpAppUri } from './mcp-app-model.ts';
 import { conversationScope, pendingMessages } from '../messaging/pending-messages-store.ts';
-import { lastMatching, notificationStateItem, readHookRun, readTurnPlan, retainedStateItem, reviewEvent, upsertHookRun } from './turn-state-events.ts';
+import { lastMatching, notificationStateItem, readHookRun, readTurnPlan, retainedStateItem, reviewEvent, todoListItemFromPlan, upsertHookRun } from './turn-state-events.ts';
 import type { WorkspaceTurn } from './turn-types.ts';
 export type { WorkspaceTurn } from './turn-types.ts';
 
@@ -344,7 +344,7 @@ export class TurnStream {
     const current = this.turns.get(params.turnId);
     if (message.method === 'turn/plan/updated' && (!current || current.status === 'inProgress')) {
       const plan = readTurnPlan(params);
-      if (plan) this.patchTurn({ id: params.turnId, status: 'inProgress', items: [], plan });
+      if (plan) this.patchTurn({ id: params.turnId, status: 'inProgress', items: [todoListItemFromPlan(params.turnId, plan)], plan });
       return;
     }
     if (message.method === 'model/rerouted' && typeof params.fromModel === 'string' && typeof params.toModel === 'string' && typeof params.reason === 'string') {

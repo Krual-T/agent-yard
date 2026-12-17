@@ -1,6 +1,6 @@
 # 会话转录与原版 App 的行为对齐
 
-本文说明 agent-yard 的 turn transcript 为什么曾经把工具块挪到回复上方，以及现在如何按原版 App（参考基线：Codex App `26.1212.32238`）的数据流对齐。`AGENTS.md` 目前写的比对版本仍是 `26.1013.40934`，两者需要在使用前统一；本文的行为结论来自 `26.1212.32238` 的混淆代码逆向与 probe，不代表对 `26.1013.40934` 的逐版本保证。
+本文说明 agent-yard 的 turn transcript 为什么曾经把工具块挪到回复上方，以及现在如何按原版 App 的数据流对齐。行为比对基线是本机安装的 Codex App `26.1212.32238`（版本见 `/usr/lib/chatgpt/resources/linux-package-metadata.json`，`AGENTS.md` 已同步）。仓库内打包的运行时快照（例如 `runtimes/app-tools/26.1013.40934/`、固定界面资源与校验脚本）仍记录在各自版本上；本文的行为结论以 `26.1212.32238` 的逆向与 unit fixture 为准。
 
 ## 1. 问题根因：折叠被做成了“移动”
 
@@ -212,7 +212,9 @@ type TurnBlock =
   - `automation_update` 和 `send_async_message` 这类 dynamic tool 在原版 Webview 里按 `keep` 行原位渲染，而不是折叠成 Work；对应的 Host 保留表在 `isHostRetainedMcpItem` 中单独保留，不混进 `keepsMcpItem`。
 - **Webview 角色层**：`keepsMcpItem` 只保留 `E1qr.O` 的三个条件（MCP app URI、automatic approval reviews、approval-never 错误）；`commandExecution` 永远是 `work`，运行状态由 `runningWork` 标志决定，不再靠 role 区分。
 - 未识别类型的 `currentAssistantMessage` 行为是**保留**（原版 `!0 !== r[type]`），不是清空；`todo-list`、`subagent-activity`、`user-input-response` 等都为保留项。
-- `todo-list` 在原版属于 footer 行数据，不是 transcript 内的普通 row；Yard 的 core 已经支持 `footer` 选项和 tail 之后的渲染，但当前 `turnTranscriptBlocks` 的调用方没有传 footer（Yard 还没有 todo list 专用 UI）。这是已记录的适配边界，不影响本轮的问题修复。
+- **Host 外部消息投影**（`host-item-projection.ts`）：Orbit `send_message` / `send_voice_memo`、Slackbot / Teamsbot `send_message`、legacy Aeon/Orbit ChatGPT、legacy iMessage/Messages、`async_message.send_async_message` 按原版 Host 规则转换成 `assistant-message`，保留原始行位置；其中 Slackbot/Teamsbot 替换原始 MCP 行，其余在原行之后追加外部消息。转换结果带 `externalDelivery`（provider、state、channel、attachmentCount）或 `aeonImessageAction` / `nativeMessage`，由 `external-delivery-status.tsx` 渲染投递状态。
+- **`todo-list` 数据流**：`turn/plan/updated` 同时写入最新 `todo-list` item；同一 turn 固定使用 `todo-list:<turnId>`，`patchTurn` 合并后只保留最新一份。只有 turn 为 `interrupted` 且最新 todo 仍有 `inProgress` 步骤时，才由 `stoppedPlanFooterRow()` 作为 footer 追加到 response tail 之后（`TodoListCard`）；运行中和已完成状态下 todo 不进 transcript，输入框上方由 `TurnPlanControls` 根据 `latest.plan` / 最新 `todo-list` 展示环形进度。
+- **工具 activity 状态**（`activity-status.ts`）：`buildTurnTranscriptRows` 为原始工具行生成 `TranscriptActivityStatus`，覆盖命令读取/列目录/搜索、文件变更、网页搜索、MCP 与 dynamic tool、subagent、上下文压缩和 Python 执行；`transcriptActivityLabel()` 统一 core 与 UI 的文案，`tool-status immediate` 和 `live` 保持各自优先级，不再在 React 层压成 "Working"。
 
 ## 5. 开发原则：怎样写“对齐原版”的代码
 
@@ -237,9 +239,11 @@ type TurnBlock =
 npm run typecheck
 npm test
 node --test --test-reporter=spec \
+  test/unit/workspace-transcript-alignment.test.ts \
   test/unit/workspace-turn-display.test.ts \
   test/unit/workspace-turn-timeline.test.ts \
-  test/unit/workspace-turn-transcript.test.ts
+  test/unit/workspace-turn-transcript.test.ts \
+  test/unit/workspace-turn-state.test.ts
 ```
 
 重点回归用例：
@@ -249,4 +253,9 @@ node --test --test-reporter=spec \
 - summary 展开后从 `disclosure` 切换到 `recap:initial`，`workOpen` 的 turn 级 override 保持展开；
 - `currentAssistantMessage` 的 `MJjm` 清空规则、steering bookkeeping、空 hook 与非可见 `functionCallOutput`；
 - `isRunningWorkItem` 的 `eCUJ.X` 别名与 subagent group；
-- keep 行原位置渲染、footer 位于 tail 之后、折叠 section 只隐藏 body。
+- keep 行原位置渲染、footer 位于 tail 之后、折叠 section 只隐藏 body；
+- `todo-list` 只保留最新项，`in_progress` 兼容，interrupted + in_progress 才进入 footer；
+- Orbit / Slackbot / Teamsbot / Aeon / iMessage / async message 投影保持原行序，Slack receipt 只在聚合后指向同一 channel/team/thread 时暴露链接；
+- 工具 activity 文案与 `immediate` 优先级按原始 item 推导。
+
+仍需与运行中的原版 App 逐项做视觉对比的部分：运行中工具状态文案和图标动画节奏、`externalDelivery` 状态行在深色/窄屏下的排版、环形进度与 stopped plan footer 的具体间距。
