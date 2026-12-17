@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { AppServerItem } from '@agent-yard/protocol';
 import {
-  activityForItem, buildTurnTranscriptRows, projectHostItems, projectOrbitMcpCall, stoppedPlanFooterRow,
+  activityForItem, activityIconsForToolIcons, buildTurnTranscriptRows, projectHostItems, projectOrbitMcpCall, stoppedPlanFooterRow,
   transcriptActivityLabel, transcriptResponse, turnPlanFromTodoItem, turnTranscript, turnTranscriptBlocks,
 } from '@agent-yard/agent-core';
 
@@ -230,6 +230,21 @@ test('raw tool rows carry the webview icon pair and animation alternate', () => 
     { original: 'contextCompaction', alternate: null });
   assert.equal(iconsFor(item('mcp', 'mcpToolCall', { status: 'inProgress', server: 'fixture', tool: 'lookup' })), undefined);
   assert.equal(iconsFor(item('dynamic', 'dynamicToolCall', { status: 'inProgress', tool: 'send_async_message' })), undefined);
+});
+
+test('reasoning tool_icons resolve to the webview activity pairs, including memory', () => {
+  assert.deepEqual(activityIconsForToolIcons(['book-open']), [{ original: 'memory', alternate: 'memory' }]);
+  assert.deepEqual(activityIconsForToolIcons([' /images/ecosystem/apps/personal_context/icon.png ']),
+    [{ original: 'memory', alternate: 'memory' }]);
+  assert.deepEqual(activityIconsForToolIcons(['globe', 'code']), [
+    { original: 'searchWeb', alternate: 'web-search' },
+    { original: 'runCommand', alternate: 'code-thinking' },
+  ]);
+  assert.deepEqual(activityIconsForToolIcons(['unknown', 'computer', 'stop', 'edit-files']), [
+    { original: 'useComputer', alternate: 'computer' },
+    { original: 'stopCommand', alternate: null },
+  ]);
+  assert.deepEqual(activityIconsForToolIcons('not-an-array'), []);
 });
 
 test('immediate activities resist steering direction while other live activities accept it', () => {

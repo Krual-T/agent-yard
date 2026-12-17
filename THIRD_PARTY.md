@@ -11,12 +11,15 @@ Yard renders the glyphs with React. Neither the build nor the client reads a ren
 `packages/web-ui/src/ui/activity-sprites.ts` references the activity spritesheets
 in `public/activity/` copied from the Codex App **26.1212.32238** `webview.asar`:
 `code-searching.fade018155.webp`, `code-thinking.7b4edd406a.webp`,
-`computer.a9bac71475.webp`, `internal-knowledge.c7b7053610.webp`,
-`memory.e803e1f77a.webp` and `web-search.4a0a14a1ff.webp`. The copied images
-retain upstream copyrights and terms and are excluded from this project's MIT
-grant. The `search` lens frames and the CSS timings adapt the same reference.
-The files are checked in with the source; the build and client still do not
-read an installed App or `webview.asar`.
+`computer.a9bac71475.webp`, `deep-research.9983e01080.webp`,
+`history.5597dcd753.webp`, `image-generation.cd27d84510.webp`,
+`image-scanning.a22d32ccff.webp`, `internal-knowledge.c7b7053610.webp`,
+`memory.e803e1f77a.webp`, `navigate.7cdafb310a.webp` and
+`web-search.4a0a14a1ff.webp`. The copied images retain upstream copyrights and
+terms and are excluded from this project's MIT grant. The `search` lens frames
+and the CSS timings adapt the same reference. The files are checked in with the
+source; the build and client still do not read an installed App or
+`webview.asar`.
 
 The project-authored New tab surface in `src/native/new-tab-view.tsx` follows the
 layout and action composition inspected in App **26.1111.21308** (Windows package

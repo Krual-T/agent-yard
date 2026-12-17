@@ -29,7 +29,12 @@ export type ActivityAlternateIcon =
   | 'internal-knowledge'
   | 'web-search'
   | 'computer'
-  | 'memory';
+  | 'deep-research'
+  | 'history'
+  | 'image-generation'
+  | 'image-scanning'
+  | 'memory'
+  | 'navigate';
 
 /** Original tool glyph plus the loop it swaps to while the tool is active.
  * Mirrors the webview's `{ original, alternate }` icon table; the UI renders
@@ -218,6 +223,36 @@ function pythonActivity(item: AppServerItem, state: ActivityItemState): Transcri
     status === 'completed' ? 'Completed Python' : 'Starting Python';
   return { kind: 'tool-status', labelKey: `python:${status}`, action: state.running ? 'python' : undefined,
     labelPriority: state.running ? undefined : 'immediate', label, active: state.running };
+}
+
+/** Webview tool-icon strings (reasoning `metadata.tool_icons`) mapped to the
+ * same `{ original, alternate }` pairs as the App's icon table. Entries the
+ * App renders as plugin/app logos rather than activity glyphs stay unresolved.
+ * At most two leading icons are shown, matching the webview's `slice(0, 2)`. */
+const toolIconPairs = new Map<string, ActivityIconPair>([
+  ['book-open', { original: 'memory', alternate: 'memory' }],
+  ['/images/ecosystem/apps/personal_context/icon.png', { original: 'memory', alternate: 'memory' }],
+  ['brush-stroke', { original: 'visualize', alternate: null }],
+  ['code', { original: 'runCommand', alternate: 'code-thinking' }],
+  ['run-command', { original: 'runCommand', alternate: 'code-thinking' }],
+  ['code-searching', { original: 'searchFiles', alternate: 'search' }],
+  ['computer', { original: 'useComputer', alternate: 'computer' }],
+  ['edit-files', { original: 'editFiles', alternate: null }],
+  ['globe', { original: 'searchWeb', alternate: 'web-search' }],
+  ['list-files', { original: 'listFiles', alternate: 'code-searching' }],
+  ['stop', { original: 'stopCommand', alternate: null }],
+]);
+
+export function activityIconsForToolIcons(toolIcons: unknown): ActivityIconPair[] {
+  if (!Array.isArray(toolIcons)) return [];
+  const pairs: ActivityIconPair[] = [];
+  for (const value of toolIcons) {
+    if (typeof value !== 'string') continue;
+    const pair = toolIconPairs.get(value.trim());
+    if (pair) pairs.push(pair);
+    if (pairs.length === 2) break;
+  }
+  return pairs;
 }
 
 function mcpIcons(item: AppServerItem): ActivityIconPair | undefined {

@@ -2,6 +2,12 @@
    spritesheet while the tool is active. The strip is painted with
    `currentColor` through an alpha mask and stepped by the same keyframes the
    App's webview uses (26.1212.32238). */
+.yard-activity-tool-icons {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
 .yard-activity-glyph {
   position: relative;
   display: inline-flex;
@@ -75,6 +81,21 @@
   animation-duration: var(--activity-loop-duration, 3s);
   animation-timing-function: step-end;
 }
+.yard-activity-glyph[data-activity-alternate="image-generation"] .yard-activity-glyph-frames {
+  animation-name: yard-activity-hold-image-generation;
+  animation-duration: var(--activity-loop-duration, 4s);
+  animation-timing-function: step-end;
+}
+.yard-activity-glyph[data-activity-alternate="image-scanning"] .yard-activity-glyph-frames {
+  animation-name: yard-activity-hold-image-scanning;
+  animation-duration: var(--activity-loop-duration, 1.66667s);
+  animation-timing-function: step-end;
+}
+.yard-activity-glyph[data-activity-alternate="navigate"] .yard-activity-glyph-frames {
+  animation-name: yard-activity-hold-navigate;
+  animation-duration: var(--activity-loop-duration, 1.5s);
+  animation-timing-function: step-end;
+}
 .yard-activity-glyph[data-activity-alternate="memory"] .yard-activity-glyph-frames {
   animation-name: yard-activity-hold-memory;
   animation-duration: var(--activity-loop-duration, 1.5s);
@@ -145,9 +166,39 @@
   95.5556% { transform: translate(-91.1111%, -50%); }
   to { transform: translate(0%); }
 }
+@keyframes yard-activity-hold-image-generation {
+  0% { transform: translate(0%); }
+  12.75% { animation-timing-function: steps(47, end); transform: translate(-51%); }
+  24.5% { transform: translate(-98%); }
+  25.25% { animation-timing-function: steps(49, end); transform: translate(-1%, -25%); }
+  37.5% { transform: translate(-50%, -25%); }
+  50% { transform: translateY(-50%); }
+  52% { transform: translate(-8%, -50%); }
+  62.75% { animation-timing-function: steps(47, end); transform: translate(-51%, -50%); }
+  74.5% { transform: translate(-98%, -50%); }
+  75.5% { animation-timing-function: steps(48, end); transform: translate(-2%, -75%); }
+  87.5% { transform: translate(-50%, -75%); }
+  to { transform: translate(0%); }
+}
+@keyframes yard-activity-hold-image-scanning {
+  0% { animation-timing-function: steps(2, end); transform: translate(0%); }
+  2% { transform: translate(-2%); }
+  4% { animation-timing-function: steps(43, end); transform: translate(-4%); }
+  47% { transform: translate(-47%); }
+  54% { animation-timing-function: steps(43, end); transform: translate(-54%); }
+  97% { transform: translate(-97%); }
+  to { transform: translate(0%); }
+}
 @keyframes yard-activity-hold-memory {
   0% { animation-timing-function: steps(79, end); transform: translate(0%); }
   87.7778% { transform: translate(-87.7778%); }
+  to { transform: translate(0%); }
+}
+@keyframes yard-activity-hold-navigate {
+  0% { animation-timing-function: steps(33, end); transform: translate(0%); }
+  36.6667% { transform: translate(-36.6667%); }
+  46.6667% { animation-timing-function: steps(47, end); transform: translate(-46.6667%); }
+  98.8889% { transform: translate(-98.8889%); }
   to { transform: translate(0%); }
 }
 @keyframes yard-activity-reading-turn {

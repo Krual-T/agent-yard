@@ -27,6 +27,22 @@ export const activitySprites: Record<ActivitySpriteIcon, ActivitySpriteSpec> = {
     columns: 90, rows: 2, rowDuration: '1.5s', loopDuration: '3s',
     url: '/activity/computer.a9bac71475.webp',
   },
+  'deep-research': {
+    columns: 100, rows: 1, rowDuration: '1s', loopDuration: '1s',
+    url: '/activity/deep-research.9983e01080.webp',
+  },
+  history: {
+    columns: 90, rows: 1, rowDuration: '1.5s', loopDuration: '1.5s',
+    url: '/activity/history.5597dcd753.webp',
+  },
+  'image-generation': {
+    columns: 100, rows: 4, rowDuration: '1s', loopDuration: '4s',
+    url: '/activity/image-generation.cd27d84510.webp',
+  },
+  'image-scanning': {
+    columns: 100, rows: 1, rowDuration: '1.66667s', loopDuration: '1.66667s',
+    url: '/activity/image-scanning.a22d32ccff.webp',
+  },
   'internal-knowledge': {
     columns: 120, rows: 1, rowDuration: '1.2s', loopDuration: '1.2s',
     url: '/activity/internal-knowledge.c7b7053610.webp',
@@ -34,6 +50,10 @@ export const activitySprites: Record<ActivitySpriteIcon, ActivitySpriteSpec> = {
   memory: {
     columns: 90, rows: 1, rowDuration: '1.5s', loopDuration: '1.5s',
     url: '/activity/memory.e803e1f77a.webp',
+  },
+  navigate: {
+    columns: 90, rows: 1, rowDuration: '1.5s', loopDuration: '1.5s',
+    url: '/activity/navigate.7cdafb310a.webp',
   },
   reading: {
     columns: 90, rows: 1, rowDuration: '.6s', loopDuration: '.6s',
