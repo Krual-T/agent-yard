@@ -4,6 +4,41 @@ import { record } from '@agent-yard/protocol';
 /** WSJu row activity. `label` is the user-facing string already resolved by
  * the webview; `labelPriority` controls whether an activity can be replaced by
  * a steering direction. */
+export type ActivityIconKey =
+  | 'runCommand'
+  | 'stopCommand'
+  | 'searchFiles'
+  | 'listFiles'
+  | 'readFile'
+  | 'readSkill'
+  | 'readInternalKnowledge'
+  | 'editFiles'
+  | 'webSearchActivity'
+  | 'searchWeb'
+  | 'useComputer'
+  | 'useBrowser'
+  | 'memory'
+  | 'visualize'
+  | 'contextCompaction';
+
+export type ActivityAlternateIcon =
+  | 'code-thinking'
+  | 'search'
+  | 'code-searching'
+  | 'reading'
+  | 'internal-knowledge'
+  | 'web-search'
+  | 'computer'
+  | 'memory';
+
+/** Original tool glyph plus the loop it swaps to while the tool is active.
+ * Mirrors the webview's `{ original, alternate }` icon table; the UI renders
+ * the animation without depending on an installed App asset. */
+export interface ActivityIconPair {
+  original: ActivityIconKey;
+  alternate: ActivityAlternateIcon | null;
+}
+
 export interface TranscriptActivityStatus {
   kind: 'starting' | 'thinking' | 'wait' | 'live' | 'tool-status' | (string & {});
   label?: string;
@@ -12,6 +47,7 @@ export interface TranscriptActivityStatus {
   action?: string;
   active?: boolean;
   animateIcon?: boolean;
+  icons?: ActivityIconPair;
   [key: string]: unknown;
 }
 
@@ -36,6 +72,108 @@ function humanizeTool(value: unknown) {
 
 function commandAction(item: AppServerItem) {
   return Array.isArray(item.commandActions) && item.commandActions.length === 1 ? record(item.commandActions[0]) : {};
+}
+
+const webSearchHttpMethod = /(?:^|\s)(?:-X\s*|--request(?:=|\s+))(?:POST|PUT|PATCH|DELETE)\b/i;
+const webSearchBody = /(?:^|\s)(?:--data(?:-[^\s=]+)?|--json|--form|--upload-file)(?:=|\s|$)/;
+const webSearchShortBody = /(?:^|\s)-(?:d|F|T)(?:=|\s|$)/;
+
+/** V._ from the webview: a plain curl GET to a non-loopback URL counts as a
+ * web search command, while mutation/upload requests stay ordinary commands. */
+function isWebSearchCommand(command: string) {
+  if (!/^\s*curl(?:\s|$)/.test(command) || webSearchHttpMethod.test(command) ||
+      webSearchBody.test(command) || webSearchShortBody.test(command)) return false;
+  const urls = command.match(/\bhttps?:\/\/[^\s'"<>]+/gi);
+  return urls != null && urls.some(value => {
+    const host = /^https?:\/\/(?:[^/?#@]*@)?(\[[^\]]+\]|[^:/?#]+)/i.exec(value)?.[1]?.toLowerCase() ?? '';
+    return host !== '' && host !== 'localhost' && !host.startsWith('127.');
+  });
+}
+
+function normalizePath(value: string) {
+  return value.trim().replace(/^\.\/+/, '').replace(/\\/g, '/');
+}
+
+function resolveReadPath(cwd: unknown, value: unknown) {
+  if (typeof value !== 'string') return null;
+  const normalized = normalizePath(value);
+  if (!normalized) return null;
+  const absoluteValue = normalized.startsWith('/') || /^[A-Za-z]:\//.test(normalized);
+  const joined = absoluteValue || typeof cwd !== 'string' || !cwd.trim()
+    ? normalized : `${normalizePath(cwd)}/${normalized}`;
+  const drive = /^([A-Za-z]):\//.exec(joined)?.[1] ?? '';
+  const absolute = drive !== '' || joined.startsWith('/');
+  const rest = drive ? joined.slice(3) : joined;
+  const segments: string[] = [];
+  for (const segment of rest.split('/')) {
+    if (!segment || segment === '.') continue;
+    if (segment === '..') {
+      if (segments.length && segments.at(-1) !== '..') segments.pop();
+      else if (!absolute) segments.push('..');
+      continue;
+    }
+    segments.push(segment);
+  }
+  const prefix = drive ? `${drive}:/` : absolute ? '/' : '';
+  return prefix + segments.join('/');
+}
+
+interface SkillPathInfo {
+  skillId: string;
+  pluginId: string | null;
+  isSystem: boolean;
+  isSkillDefinitionFile: boolean;
+}
+
+/** pNUK.F: recognise SKILL.md paths under `.codex/skills`, `.agents/skills`
+ * and plugin caches. Only skill definition files trigger the skill glyphs. */
+function skillPathInfo(path: string | null): SkillPathInfo | null {
+  if (!path) return null;
+  const segments = path.split('/').filter(Boolean);
+  if (!segments.length) return null;
+  const lower = segments.map(segment => segment.toLowerCase());
+  const isDefinition = (relative: string[]) =>
+    relative.length === 1 && relative[0]!.toLowerCase() === 'skill.md';
+  for (let index = 0; index < segments.length; index++) {
+    if ((lower[index] !== '.codex' && lower[index] !== '.agents') || lower[index + 1] !== 'skills') continue;
+    const skillSegment = segments[index + 2];
+    if (!skillSegment) return null;
+    const skillLower = skillSegment.toLowerCase();
+    const afterSkill = index + (skillLower === '_import' || skillLower === '.system' ? 3 : 2);
+    const skillIndex = lower.at(-1) === 'skill.md' && segments.length - 2 >= afterSkill
+      ? segments.length - 2 : afterSkill;
+    const skillId = segments[skillIndex];
+    if (!skillId) return null;
+    const relative = segments.slice(skillIndex + 1);
+    return {
+      skillId,
+      pluginId: null,
+      isSystem: skillLower === '.system' && skillIndex === afterSkill,
+      isSkillDefinitionFile: isDefinition(relative),
+    };
+  }
+  for (let index = 0; index < segments.length; index++) {
+    if (lower[index] !== 'plugins') continue;
+    const cache = lower[index + 1] === 'cache';
+    const pluginIndex = index + (cache ? 3 : 1);
+    const pluginId = segments[pluginIndex];
+    if (!pluginId) continue;
+    const afterPlugin = pluginIndex + (cache ? 1 : 0);
+    const skillsIndex = lower.findIndex((segment, position) => position > afterPlugin && segment === 'skills');
+    const noSkills = skillsIndex < 0;
+    const skillIndex = noSkills ? afterPlugin : skillsIndex + 1;
+    const skillId = noSkills ? pluginId : segments[skillIndex] ?? null;
+    const relative = segments.slice(skillIndex + 1);
+    if (skillId && (!noSkills || isDefinition(relative))) {
+      return { skillId, pluginId, isSystem: false, isSkillDefinitionFile: isDefinition(relative) };
+    }
+  }
+  return null;
+}
+
+function isInternalKnowledge(info: SkillPathInfo | null) {
+  return info?.isSkillDefinitionFile === true && info.isSystem && info.pluginId == null &&
+    info.skillId === 'internal-knowledge';
 }
 
 function commandActivity(item: AppServerItem, state: ActivityItemState): TranscriptActivityStatus {
@@ -80,6 +218,71 @@ function pythonActivity(item: AppServerItem, state: ActivityItemState): Transcri
     status === 'completed' ? 'Completed Python' : 'Starting Python';
   return { kind: 'tool-status', labelKey: `python:${status}`, action: state.running ? 'python' : undefined,
     labelPriority: state.running ? undefined : 'immediate', label, active: state.running };
+}
+
+function mcpIcons(item: AppServerItem): ActivityIconPair | undefined {
+  const source = record(record(item).source);
+  const result = record(record(item).result);
+  const meta = record(result._meta);
+  const server = text(item.server);
+  if (source.kind === 'browserUse' || server === 'browser' ||
+      record(meta['codex/toolSurface']).kind === 'browserUse' || meta.browser_use != null) {
+    return { original: 'useBrowser', alternate: 'computer' };
+  }
+  if (source.kind === 'computerUse' || server === 'computer-use') {
+    return { original: 'useComputer', alternate: 'computer' };
+  }
+  if (server === 'codex') return { original: 'runCommand', alternate: 'code-thinking' };
+  return undefined;
+}
+
+/** Derive the animated tool glyph pair from one raw item. The mapping follows
+ * the webview icon table: commands inspect their parsed action, patches use the
+ * edit glyph, web search and MCP sources pick their own static glyph and loop. */
+export function activityIconsForItem(item: AppServerItem): ActivityIconPair | undefined {
+  switch (item.type) {
+    case 'commandExecution':
+    case 'exec': {
+      const action = commandAction(item);
+      if (action.type === 'read') {
+        const path = resolveReadPath(item.cwd, action.path ?? action.name);
+        const skill = skillPathInfo(path);
+        if (skill?.isSkillDefinitionFile) {
+          return isInternalKnowledge(skill)
+            ? { original: 'readInternalKnowledge', alternate: 'internal-knowledge' }
+            : { original: 'readSkill', alternate: 'reading' };
+        }
+        return { original: 'readFile', alternate: 'reading' };
+      }
+      if (action.type === 'search') return { original: 'searchFiles', alternate: 'search' };
+      if (action.type === 'listFiles') return { original: 'listFiles', alternate: 'code-searching' };
+      if (item.status === 'interrupted') return { original: 'stopCommand', alternate: null };
+      if (typeof item.command === 'string' && isWebSearchCommand(item.command)) {
+        return { original: 'searchWeb', alternate: 'web-search' };
+      }
+      return { original: 'runCommand', alternate: 'code-thinking' };
+    }
+    case 'fileChange':
+    case 'patch': {
+      const visualization = item.visualizationActivities;
+      const changes = Array.isArray(item.changes) ? item.changes : [];
+      if (Array.isArray(visualization) && visualization.length > 0 && changes.length === 0) {
+        return { original: 'visualize', alternate: null };
+      }
+      return { original: 'editFiles', alternate: null };
+    }
+    case 'webSearch':
+    case 'web-search':
+      return { original: 'webSearchActivity', alternate: 'search' };
+    case 'mcpToolCall':
+    case 'mcp-tool-call':
+      return mcpIcons(item);
+    case 'contextCompaction':
+    case 'context-compaction':
+      return { original: 'contextCompaction', alternate: null };
+    default:
+      return undefined;
+  }
 }
 
 function toolActivity(item: AppServerItem, state: ActivityItemState): TranscriptActivityStatus | undefined {
@@ -137,7 +340,10 @@ function toolActivity(item: AppServerItem, state: ActivityItemState): Transcript
 
 /** Derive the WSJu row activity for one raw tool item. */
 export function activityForItem(item: AppServerItem, state: ActivityItemState): TranscriptActivityStatus | undefined {
-  return toolActivity(item, state);
+  const status = toolActivity(item, state);
+  if (!status) return undefined;
+  const icons = activityIconsForItem(item);
+  return icons ? { ...status, icons } : status;
 }
 
 /** Consistent status wording for the transcript header and live row. Keeping

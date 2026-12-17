@@ -215,6 +215,10 @@ type TurnBlock =
 - **Host 外部消息投影**（`host-item-projection.ts`）：Orbit `send_message` / `send_voice_memo`、Slackbot / Teamsbot `send_message`、legacy Aeon/Orbit ChatGPT、legacy iMessage/Messages、`async_message.send_async_message` 按原版 Host 规则转换成 `assistant-message`，保留原始行位置；其中 Slackbot/Teamsbot 替换原始 MCP 行，其余在原行之后追加外部消息。转换结果带 `externalDelivery`（provider、state、channel、attachmentCount）或 `aeonImessageAction` / `nativeMessage`，由 `external-delivery-status.tsx` 渲染投递状态。
 - **`todo-list` 数据流**：`turn/plan/updated` 同时写入最新 `todo-list` item；同一 turn 固定使用 `todo-list:<turnId>`，`patchTurn` 合并后只保留最新一份。只有 turn 为 `interrupted` 且最新 todo 仍有 `inProgress` 步骤时，才由 `stoppedPlanFooterRow()` 作为 footer 追加到 response tail 之后（`TodoListCard`）；运行中和已完成状态下 todo 不进 transcript，输入框上方由 `TurnPlanControls` 根据 `latest.plan` / 最新 `todo-list` 展示环形进度。
 - **工具 activity 状态**（`activity-status.ts`）：`buildTurnTranscriptRows` 为原始工具行生成 `TranscriptActivityStatus`，覆盖命令读取/列目录/搜索、文件变更、网页搜索、MCP 与 dynamic tool、subagent、上下文压缩和 Python 执行；`transcriptActivityLabel()` 统一 core 与 UI 的文案，`tool-status immediate` 和 `live` 保持各自优先级，不再在 React 层压成 "Working"。
+- **工具图标与动画**（`activity-status.ts` + `activity-glyph.tsx` + `activity-sprites.ts`）：核心层从原始 item 推导 `icons: { original, alternate }`，与 26.1212.32238 webview 的 `dI55` 图标表一致。命令按解析出的动作和路径选择：`read` 会解析 `.codex/skills`、`.agents/skills`、插件缓存下的 `SKILL.md`，系统内置的 `internal-knowledge` 走 `readInternalKnowledge`，其他技能走 `readSkill`，普通读取走 `readFile`；`search` 走 `searchFiles`，`listFiles` 走 `listFiles`；未分类命令在中断时走 `stopCommand`，匹配非回环 `curl` GET 时走 `searchWeb`，其余走 `runCommand`。补丁在只有 `visualizationActivities` 且没有 `changes` 时走 `visualize`，否则走 `editFiles`；网页搜索走 `webSearchActivity`；MCP 按 `browserUse`/`computerUse`/`computer-use`/`codex` 分别选 `useBrowser`/`useComputer`/`runCommand`；dynamic tool 没有图标对。只有带 `alternate` 的图标在运行中动画，其余保持静态。
+- **spritesheet 渲染机制**：`activity-glyph.tsx` 保留始终存在的静态 SVG（`data-yard-icon`，供无障碍与既有校验选取），再叠加一个 Yard 自绘的单色 spritesheet 层。帧图是 `activity-sprites.ts` 在构建时生成的 SVG data URI，CSS 用 `mask-image` + `background-color: currentColor` 着色，通过 `@keyframes` + `steps()` 平移 `translateX/Y` 逐帧播放：单行横向 1 帧宽步进，多行先横向播完一行再纵向换行；`code-thinking` 1.667s、`search` .4s、`code-searching` 1.2s、`reading` .6s、`internal-knowledge` 1.2s、`web-search` 1.667s、`computer` 1.5s/行、`memory` 1.5s。`reading` 用 `steps(..., jump-none)` 播一次并停在最后一帧。`active` 由行的真实状态（含 `ActivityGroup` 的 exploration/settled）传入；`animateIcon: false` 时不切换动画，页面隐藏时暂停，`prefers-reduced-motion` 或 `data-reduced-motion="true"` 时直接回退静态 SVG；两层之间用 150ms 透明度过渡。没有打包或读取上游 WebP、CSS 或 JS 资源。
+- **仍有差异的部分**：spritesheet 的帧数、图形轮廓和节奏是 Yard 自绘的，只对齐了原版的帧机制、时长、状态切换和停帧行为，没有逐帧做像素级视觉比对；`memory` 图标对已在类型和 sprite 表中，但当前 transcript 行还没有触发它的 item 类型。
+- **上下文压缩图标**（`contextCompaction`）：原版 `context-compaction` 使用静态 text-select 图标（`alternate: null`），运行中与完成后都不切换 loader/对勾；Yard 已改为同一静态图标，保留手动/自动/中断三种文案。
 
 ## 5. 开发原则：怎样写“对齐原版”的代码
 
@@ -232,6 +236,7 @@ type TurnBlock =
 6. **协议适配点单独记录。** Host 转换表和 Webview 角色表分开；版本基线（`AGENTS.md` / `docs`）和实际逆向版本不一致时明确写出，不静默改配置。
 7. **用具体假数据验证。** 每个行为结论至少配一个最小输入 → 期望输出序列的测试（`test/unit/workspace-turn-transcript.test.ts`、`workspace-turn-timeline.test.ts`、`workspace-turn-display.test.ts`）；不要用“看起来对齐了”或“完全对齐”作结论。
 8. **不提前宣称全覆盖。** 每轮交付写清楚本轮验证范围、未覆盖的 Host 转换项和需要用户确认的版本/配置差异。
+9. **对齐机制，不拿替代实现凑视觉。** 原版用数据流 + CSS `mask-image` + spritesheet 时，Yard 就复现这条链路，只把资源换成自绘素材；不要用几段形状动画或静态图改名来冒充同一机制。先确认真实输入、输出和状态切换点，再决定 Yard 里的最小实现。
 
 ## 6. 本轮验证
 
@@ -258,4 +263,4 @@ node --test --test-reporter=spec \
 - Orbit / Slackbot / Teamsbot / Aeon / iMessage / async message 投影保持原行序，Slack receipt 只在聚合后指向同一 channel/team/thread 时暴露链接；
 - 工具 activity 文案与 `immediate` 优先级按原始 item 推导。
 
-仍需与运行中的原版 App 逐项做视觉对比的部分：运行中工具状态文案和图标动画节奏、`externalDelivery` 状态行在深色/窄屏下的排版、环形进度与 stopped plan footer 的具体间距。
+仍需与运行中的原版 App 逐项做视觉对比的部分：SVG 动画各帧的具体形状与节奏（当前按原版各动画时长和步骤做了等价实现，但没有逐帧对照）、运行中工具状态文案、`externalDelivery` 状态行在深色/窄屏下的排版、环形进度与 stopped plan footer 的具体间距。

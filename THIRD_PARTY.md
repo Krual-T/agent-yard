@@ -4,7 +4,7 @@
 
 The interface is Yard-owned TypeScript and React code. The separate `runtimes/app-tools/` Node adapter remains an explicitly tracked runtime dependency.
 
-The toolbar, sidebar and activity glyphs in `packages/web-ui/src/assets/activity-icons.tsx` adapt vector contours from [Codex App 26.1013.40934](https://persistent.oaistatic.com/codex-app-prod/linux/arch/26.1013.40934/x86_64/chatgpt-bin-26.1013.40934-1-x86_64.pkg.tar.zst). The artwork and runtime adapter retain upstream copyrights and terms. The project license covers Yard-authored code. See the runtime notices and applicable OpenAI terms.
+The toolbar, sidebar and activity glyphs in `packages/web-ui/src/assets/activity-icons.tsx` adapt vector contours from [Codex App 26.1013.40934](https://persistent.oaistatic.com/codex-app-prod/linux/arch/26.1013.40934/x86_64/chatgpt-bin-26.1013.40934-1-x86_64.pkg.tar.zst), with the context-compaction, computer and browser activity glyphs added from the 26.1212.32238 reference. The artwork and runtime adapter retain upstream copyrights and terms. The project license covers Yard-authored code. See the runtime notices and applicable OpenAI terms.
 
 Yard renders the glyphs with React. Neither the build nor the client reads a renderer snapshot or an installed desktop application.
 

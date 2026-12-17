@@ -1,0 +1,106 @@
+/* Monochrome tool glyphs: the static SVG cross-fades to a spritesheet while
+   the tool is active. The strip is painted with `currentColor` through an
+   alpha mask and moved one frame at a time with steps(), matching the App's
+   sprite mechanism. */
+.yard-activity-glyph {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  width: var(--activity-icon-size, 16px);
+  height: var(--activity-icon-size, 16px);
+  vertical-align: middle;
+}
+.yard-activity-glyph-static,
+.yard-activity-glyph-animated {
+  position: absolute;
+  inset: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  transition: opacity 150ms ease-out;
+}
+.yard-activity-glyph-static { opacity: 1; }
+.yard-activity-glyph-animated { opacity: 0; pointer-events: none; }
+.yard-activity-glyph[data-active] .yard-activity-glyph-static { opacity: 0; }
+.yard-activity-glyph[data-active] .yard-activity-glyph-animated { opacity: 1; }
+
+/* The summary text rule clips and ellipsizes every span; keep the strip's
+   internal layers unclipped except for the 16px viewport itself. */
+.yard-source-activity-summary .yard-activity-glyph,
+.yard-source-activity-summary .yard-activity-glyph span {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+.yard-source-activity-summary > .yard-activity-glyph { margin-inline-end: 2px; }
+
+.yard-activity-glyph-viewport {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.yard-source-activity-summary .yard-activity-glyph .yard-activity-glyph-viewport { overflow: hidden; }
+.yard-activity-glyph-rows {
+  display: block;
+  width: 100%;
+  height: calc(100% * var(--activity-rows, 1));
+  animation: yard-activity-down var(--activity-loop-duration, 1s) steps(var(--activity-rows, 1), end) infinite;
+  animation-play-state: paused;
+}
+.yard-activity-glyph[data-rows="1"] .yard-activity-glyph-rows { animation: none; }
+.yard-activity-glyph-frames {
+  display: block;
+  width: calc(100% * var(--activity-columns, 1));
+  height: 100%;
+  background-color: currentColor;
+  -webkit-mask-image: var(--activity-sprite);
+  mask-image: var(--activity-sprite);
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  animation: yard-activity-across var(--activity-row-duration, 1s) steps(var(--activity-columns, 1), end) infinite;
+  animation-play-state: paused;
+}
+.yard-activity-glyph[data-active]:not([data-paused]) .yard-activity-glyph-frames,
+.yard-activity-glyph[data-active]:not([data-paused]) .yard-activity-glyph-rows {
+  animation-play-state: running;
+}
+.yard-activity-glyph[data-paused] .yard-activity-glyph-frames,
+.yard-activity-glyph[data-paused] .yard-activity-glyph-rows {
+  animation-play-state: paused !important;
+}
+
+/* Reading plays once and settles on the last frame instead of looping. */
+.yard-activity-glyph[data-activity-alternate="reading"] .yard-activity-glyph-frames {
+  animation-name: yard-activity-reading;
+  animation-timing-function: steps(var(--activity-columns, 1), jump-none);
+  animation-iteration-count: 1;
+  animation-fill-mode: forwards;
+  animation-delay: -243ms;
+}
+
+@keyframes yard-activity-across {
+  from { transform: translateX(0); }
+  to { transform: translateX(-100%); }
+}
+@keyframes yard-activity-reading {
+  from { transform: translateX(0); }
+  to { transform: translateX(var(--activity-last-frame)); }
+}
+@keyframes yard-activity-down {
+  from { transform: translateY(0); }
+  to { transform: translateY(-100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yard-activity-glyph-frames,
+  .yard-activity-glyph-rows { animation: none !important; }
+}
+:root[data-reduced-motion="true"] .yard-activity-glyph-frames,
+:root[data-reduced-motion="true"] .yard-activity-glyph-rows {
+  animation: none !important;
+}
