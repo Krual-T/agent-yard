@@ -1,3 +1,7 @@
+## v0.26.0
+
+- feat(transcript): align turn transcript pipeline with Codex App
+
 ## v0.25.0
 
 - feat(usage): add local Codex usage analytics dashboard with charts
