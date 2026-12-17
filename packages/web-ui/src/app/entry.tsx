@@ -51,6 +51,7 @@ const SettingsPage = lazy(() => import('../features/settings/settings.tsx'));
 const FeishuPage = lazy(() => import('../features/integrations/feishu/feishu-page.tsx'));
 const CodeupPage = lazy(() => import('../features/integrations/codeup/codeup-page.tsx'));
 const PluginsPage = lazy(() => import('../features/settings/plugins.tsx'));
+const UsagePage = lazy(() => import('../features/usage/usage-page.tsx'));
 
 function currentRoute() {
   return sourceWorkspaceRoute(location);
@@ -667,7 +668,8 @@ function App() {
             (source.data?.projects ?? []).map(project => ({ id: project.id, label: project.label, hostId: source.hostId }))) };
           return pageRoute.startsWith('/feishu') ? <FeishuPage route={pageRoute} navigate={navigate} /> :
             pageRoute.startsWith('/codeup') ? <CodeupPage navigate={navigate} /> :
-            pageRoute.startsWith('/settings') ? <SettingsPage {...props} /> : pageRoute.startsWith('/automations') ? <ScheduledPage {...props} /> : <PluginsPage {...props} />;
+            pageRoute.startsWith('/settings') ? <SettingsPage {...props} /> : pageRoute.startsWith('/automations') ? <ScheduledPage {...props} /> :
+            pageRoute.startsWith('/usage') ? <UsagePage {...props} /> : <PluginsPage {...props} />;
         })()}
       </Suspense></div>}
       {chatMounted && <div className="yard-source-workspace" ref={workspace} hidden={toolPage} inert={toolPage || (mobile && sidebarOpen)} aria-hidden={toolPage || (mobile && sidebarOpen)}>
