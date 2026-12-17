@@ -209,9 +209,15 @@ type TurnBlock =
 - **Host 转换层**：负责把 `hookPrompt`、`steeringUserMessage`、`functionCallOutput`、`mcpToolCall` 等转成 webview 看到的 `user-message`、`assistant-message`、`exec`、`patch`、`mcp-tool-call` 等。比如：
   - 空 `hookPrompt` 不会生成 `user-message`；非空才会成为可见 prompt 并清空 `currentAssistantMessage`；
   - 只有 delegation / automation 的 `functionCallOutput` 会被转成 user-message，其余在进入 transcript 前就被过滤；
-  - `automation_update` 和 `send_async_message` 这类 dynamic tool 在原版 Webview 里按 `keep` 行原位渲染，而不是折叠成 Work；对应的 Host 保留表在 `isHostRetainedMcpItem` 中单独保留，不混进 `keepsMcpItem`。
-- **Webview 角色层**：`keepsMcpItem` 只保留 `E1qr.O` 的三个条件（MCP app URI、automatic approval reviews、approval-never 错误）；`commandExecution` 永远是 `work`，运行状态由 `runningWork` 标志决定，不再靠 role 区分。
-- 未识别类型的 `currentAssistantMessage` 行为是**保留**（原版 `!0 !== r[type]`），不是清空；`todo-list`、`subagent-activity`、`user-input-response` 等都为保留项。
+  - `automation_update` 的 dynamic tool 会先在 Host 层被转成 `automation-update`（`dz1I.Q` 保留项），`send_async_message` 会按 Host 规则转成外部 `assistant-message` 或投递状态；它们不会以普通 `dynamic-tool-call` 进入 Webview。`isHostRetainedMcpItem` 只描述 MCP 调用的 Host 保留表，不混进 `keepsMcpItem`。
+- **Webview 角色层（两遍）**：
+  - 第一遍 `E1qr.O` 给出原始角色：`mcp-tool-call` 只在 MCP app URI、automatic approval reviews、approval-never 错误时 `keep`；`commandExecution` 永远是 `work`，运行状态由 `runningWork` 决定；其余多数工具默认 `keep`。
+  - `NQNw.c` 再把 raw item 转成 activity unit，并过滤掉不产生 unit 的情况：空 query 的 `web-search`、`hiddenInConversation` 的 dynamic tool（本版本只有 `update_up_next`）、未完成或 `unsupportedOpenAIForm` 的 `mcp-server-elicitation`、`approved` 的 `automatic-approval-review`，以及不在 `dz1I.L` / switch 表里的保留项。这些行在 `buildTurnTranscriptRows` 中直接标为 `hidden`，不会再留下空 Work 行。
+  - 第二遍 `Usao.k` 只对 activity unit 重算角色：`standalone` 的 message 用第一遍角色；`user-input-response` 未完成时 `keep`、完成后 `work`；`dynamic-tool-call` 只有 `finalize_environment`（`namespace` 为 `codex_app` 或 null）保持 `keep`（`handoff_thread` 是 standalone 单元但仍折叠进 Work）；`mcp-tool-call` 只在 MCP app URI 或 approval-never 错误时保持 `keep`；`realtime-transcript` / `browser-card` / `dot-forward` 始终 `keep`；其余 unit 在 turn 未结束且位于最后一个 completed final answer 之后时保持 `keep`，否则一律 `work`。`currentAssistantMessage`（`MJjm.d`）按表判定：`r[type] === true` 的类型清空当前 assistant，`false` 或未列出的类型保留。
+- **Work 头归属**：`turnTranscriptBlocks` 不再用“第一个 body activity block”推断 Work 头。只有 disclosure section 的 `sectionHeader`、inline recap row 或 `ownsWorkHeader`（活动 turn 中第一个非 disclosure 的 work group）会渲染 Work 头；keep 行或 disclosure 的 body block 不会重复渲染第二个 Work 头。
+- **回答操作条归属**：原版 `fQEu.D` 把 turn 级操作条（Copy、Branch 等 `tj.R`）放在整轮末尾的 footer（仅 voice reply 时挂到对应 row），中间 commentary 行的 `lh` 不带操作条。Yard 现在也只给最后一个 answer block 渲染 `MessageActions` / Branch，折叠进 Work 的 commentary 行只保留正文。
+- **空 Work 行**：只包含 reasoning 的 work block 在保存态没有可渲染的 body 行，`TurnActivity` 直接返回空，不再输出一个空 `yard-source-turn-activity` 节点额外撑开 Work 头和正文之间的间距。
+- **图片 gallery**：`imageView` 在同一 user slice 内合并成一个 `Viewed N images` 行，位置在第一次出现处；遇到下一个 user bubble 重置（`udV3`）。
 - **Host 外部消息投影**（`host-item-projection.ts`）：Orbit `send_message` / `send_voice_memo`、Slackbot / Teamsbot `send_message`、legacy Aeon/Orbit ChatGPT、legacy iMessage/Messages、`async_message.send_async_message` 按原版 Host 规则转换成 `assistant-message`，保留原始行位置；其中 Slackbot/Teamsbot 替换原始 MCP 行，其余在原行之后追加外部消息。转换结果带 `externalDelivery`（provider、state、channel、attachmentCount）或 `aeonImessageAction` / `nativeMessage`，由 `external-delivery-status.tsx` 渲染投递状态。
 - **`todo-list` 数据流**：`turn/plan/updated` 同时写入最新 `todo-list` item；同一 turn 固定使用 `todo-list:<turnId>`，`patchTurn` 合并后只保留最新一份。只有 turn 为 `interrupted` 且最新 todo 仍有 `inProgress` 步骤时，才由 `stoppedPlanFooterRow()` 作为 footer 追加到 response tail 之后（`TodoListCard`）；运行中和已完成状态下 todo 不进 transcript，输入框上方由 `TurnPlanControls` 根据 `latest.plan` / 最新 `todo-list` 展示环形进度。
 - **工具 activity 状态**（`activity-status.ts`）：`buildTurnTranscriptRows` 为原始工具行生成 `TranscriptActivityStatus`，覆盖命令读取/列目录/搜索、文件变更、网页搜索、MCP 与 dynamic tool、subagent、上下文压缩和 Python 执行；`transcriptActivityLabel()` 统一 core 与 UI 的文案，`tool-status immediate` 和 `live` 保持各自优先级，不再在 React 层压成 "Working"。
@@ -256,11 +262,21 @@ node --test --test-reporter=spec \
 - 工具/commentary 被折叠后仍保持原始行序（`workspace-turn-timeline.test.ts`）；
 - 一个 slice 只留最后一个 readable reply，其余 reply/work 进入同一个 `recap:initial`；
 - summary 展开后从 `disclosure` 切换到 `recap:initial`，`workOpen` 的 turn 级 override 保持展开；
-- `currentAssistantMessage` 的 `MJjm` 清空规则、steering bookkeeping、空 hook 与非可见 `functionCallOutput`；
+- `currentAssistantMessage` 的 `MJjm` 全表清空规则（`true` 清空，`false` 与未列出保留）、steering bookkeeping、空 hook 与非可见 `functionCallOutput`；
+- 第二遍角色计算（`Usao.k`）：completed turn 的 `imageView` / dynamic tool / subagent / collab 折叠进 Work，`userInputResponse` 完成前后切换，`update_up_next` 隐藏、空 query `webSearch` 不产生空 work 行；
+- 截图场景的双 Work 头回归：disclosure header 只有一份，4 个 `imageView` 和命令折叠进同一个 Work group，active inline group 的 `ownsWorkHeader` 不被 keep 行抢走；
 - `isRunningWorkItem` 的 `eCUJ.X` 别名与 subagent group；
 - keep 行原位置渲染、footer 位于 tail 之后、折叠 section 只隐藏 body；
 - `todo-list` 只保留最新项，`in_progress` 兼容，interrupted + in_progress 才进入 footer；
 - Orbit / Slackbot / Teamsbot / Aeon / iMessage / async message 投影保持原行序，Slack receipt 只在聚合后指向同一 channel/team/thread 时暴露链接；
 - 工具 activity 文案与 `immediate` 优先级按原始 item 推导。
+
+仍存在的数据/UI 差异：
+
+- `I3PO` 的 live group 逻辑尚未完整移植：`I3PO.L` 的 live header 选择（`summary` / `active` / `between-tools`）、`I3PO.I` 的 completed/pending 拆分、`I3PO.C` / `I3PO.$` 的单工具 standalone 折叠，以及 `I3PO.Y` 的 `mcp-tool-call` / process / chat scope 合并目前还是 Yard 的简化版；
+- `mcpServerElicitation`、`worktreeInit`、`browserCard`、`dotForward`、`realtimeTranscript`、`historyGap`、`streamError`、`systemError`、`strictReviewNotice`、`autoReviewInterruptionWarning`、`externalEvent`、`dilReasoning` 在数据层会按 `Usao.k` 成为 unit / work 或 keep，但 Yard 的 `TurnActivity` 还没有对应的视觉节点；其中 `mcpServerElicitation` 完成后的行在原版会显示在 Work 内；
+- `handoff_thread` 在原版是 `standaloneInConversation` 的 dynamic tool，Yard 目前仍把它和普通工具一起放进 `ActivityGroup`；
+- 图片 gallery 目前按 section 合并，原版是在整个 user slice 内合并（跨 section 的连续 `imageView` 会拆成两个 gallery）；
+- Python execution 文案已对齐 `Analyzing` / `Analyzed` / `Analysis errored` / `Analysis paused`，但 `activity-status.ts` 在 completed 状态下仍把 response 状态归为 `thinking`，尚未按原版 row 文案逐项核对。
 
 仍需与运行中的原版 App 逐项做视觉对比的部分：SVG 动画各帧的具体形状与节奏（当前按原版各动画时长和步骤做了等价实现，但没有逐帧对照）、运行中工具状态文案、`externalDelivery` 状态行在深色/窄屏下的排版、环形进度与 stopped plan footer 的具体间距。

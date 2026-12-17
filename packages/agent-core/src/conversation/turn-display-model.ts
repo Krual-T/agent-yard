@@ -137,6 +137,167 @@ export function keepsMcpItem(item: AppServerItem) {
   return result.type === 'error' && annotationApprovalDisabled(result.error);
 }
 
+/** leb5.s + fceG.a: the environment finalizer is the persistent dynamic tool
+ * the App keeps as its own row. */
+const PERSISTENT_DYNAMIC_TOOL = 'finalize_environment';
+
+function isCodexAppDynamicTool(item: AppServerItem, tool: string) {
+  const namespace = item.namespace;
+  return (namespace == null || namespace === 'codex_app') && item.tool === tool;
+}
+
+export function isPersistentDynamicTool(item: AppServerItem) {
+  return isCodexAppDynamicTool(item, PERSISTENT_DYNAMIC_TOOL);
+}
+
+/** sw5F.r: dynamic tool renderers can opt out of the transcript. In the App
+ * `update_up_next` is the only tool registered with `hiddenInConversation`. */
+const HIDDEN_DYNAMIC_TOOLS = new Set(['update_up_next']);
+
+/** sw5F.r: tools rendered as their own row rather than inside a tool group. */
+const STANDALONE_DYNAMIC_TOOLS = new Set(['finalize_environment', 'handoff_thread']);
+
+export function isHiddenDynamicTool(item: AppServerItem) {
+  if (item.type !== 'dynamicToolCall' && item.type !== 'dynamic-tool-call') return false;
+  return typeof item.tool === 'string' && HIDDEN_DYNAMIC_TOOLS.has(item.tool) &&
+    isCodexAppDynamicTool(item, item.tool);
+}
+
+export function isStandaloneDynamicTool(item: AppServerItem) {
+  if (item.type !== 'dynamicToolCall' && item.type !== 'dynamic-tool-call') return false;
+  return typeof item.tool === 'string' && STANDALONE_DYNAMIC_TOOLS.has(item.tool) &&
+    isCodexAppDynamicTool(item, item.tool);
+}
+
+/** Usao.h's MCP branch: unlike E1qr.O, the second role pass does not keep an
+ * MCP row merely because it carries automatic approval reviews; only app UI,
+ * approval-never errors and persistent app entries survive it. */
+function keepsMcpActivityItem(item: AppServerItem) {
+  if (item.mcpAppResourceUri != null) return true;
+  const result = record(item.result);
+  return result.type === 'error' && annotationApprovalDisabled(result.error);
+}
+
+/** Usao.h: standalone activity items that stay `keep` after the second role
+ * pass (user-input requests, persistent dynamic tools, retained MCP apps,
+ * realtime/browser/dot items). */
+export function transcriptKeepException(item: AppServerItem, completed: boolean) {
+  switch (item.type) {
+    case 'userInputResponse':
+    case 'user-input-response':
+      return !completed;
+    case 'dynamicToolCall':
+    case 'dynamic-tool-call':
+      return isPersistentDynamicTool(item);
+    case 'mcpToolCall':
+    case 'mcp-tool-call':
+      return keepsMcpActivityItem(item);
+    case 'realtime-transcript':
+    case 'realtimeTranscript':
+    case 'browser-card':
+    case 'browserCard':
+    case 'dot-forward':
+    case 'dotForward':
+      return true;
+    default:
+      return false;
+  }
+}
+
+/** Item types that the App turns into activity units (NQNw.c): the standalone
+ * list `dz1I.L` plus the switch cases that emit a groupable or standalone
+ * unit. Retained markers (`dz1I.Q`), reasoning, messages and unknown items
+ * keep their first-layer role instead. */
+const transcriptActivityItemTypes = new Set([
+  // dz1I.L standalone units.
+  'autoReviewInterruptionWarning', 'auto-review-interruption-warning',
+  'browserCard', 'browser-card',
+  'contextCompaction', 'context-compaction',
+  'dilReasoning', 'dil-reasoning',
+  'dotForward', 'dot-forward',
+  'historyGap', 'history-gap',
+  'imageView', 'image-view',
+  'collabAgentToolCall', 'multi-agent-action',
+  'realtimeTranscript', 'realtime-transcript',
+  'streamError', 'stream-error',
+  'strictReviewNotice', 'strict-review-notice',
+  'subAgentActivity', 'subagent-activity',
+  'systemError', 'system-error',
+  'userInputResponse', 'user-input-response',
+  'worktreeInit', 'worktree-init',
+  // NQNw.c switch units.
+  'externalEvent', 'external-event',
+  'commandExecution', 'exec',
+  'fileChange', 'patch',
+  'mcpToolCall', 'mcp-tool-call',
+  'webSearch', 'web-search',
+  'dynamicToolCall', 'dynamic-tool-call',
+  'mcpServerElicitation', 'mcp-server-elicitation',
+  'automaticApprovalReview', 'automatic-approval-review',
+]);
+
+function webSearchQuery(item: AppServerItem) {
+  if (typeof item.query === 'string') return item.query;
+  const action = record(item.action);
+  return typeof action.query === 'string' ? action.query : '';
+}
+
+/** NQNw.c: whether an item actually becomes an activity unit. Some switch
+ * branches return null (not even a unit), which leaves the first-layer role
+ * in place; the second role pass only sees units. */
+export function isTranscriptActivityItem(item: AppServerItem, completed = true) {
+  if (!transcriptActivityItemTypes.has(item.type)) return false;
+  switch (item.type) {
+    case 'webSearch':
+    case 'web-search':
+      return webSearchQuery(item).trim().length > 0;
+    case 'mcpServerElicitation':
+    case 'mcp-server-elicitation': {
+      const elicitation = record(item.elicitation);
+      return completed && elicitation.kind !== 'unsupportedOpenAIForm' && elicitation.kind != null;
+    }
+    case 'automaticApprovalReview':
+    case 'automatic-approval-review':
+      return item.status !== 'approved';
+    case 'dynamicToolCall':
+    case 'dynamic-tool-call':
+      return !isHiddenDynamicTool(item);
+    default:
+      return true;
+  }
+}
+
+/** NQNw.c returns null for some candidate activity types (empty search,
+ * hidden dynamic tool, incomplete elicitation, approved review). Those items
+ * never become units and must not leave an empty Work row behind. */
+export function isDroppedTranscriptActivityItem(item: AppServerItem, completed = true) {
+  return transcriptActivityItemTypes.has(item.type) && !isTranscriptActivityItem(item, completed);
+}
+
+function isMessageItem(item: AppServerItem) {
+  return item.type === 'agentMessage' || item.type === 'assistant-message' ||
+    item.type === 'userMessage' || item.type === 'user-message' ||
+    item.type === 'steeringUserMessage' || item.type === 'steering-user-message' ||
+    item.type === 'hookPrompt' || item.type === 'hook-prompt';
+}
+
+/** Usao.k: the second role pass over activity units. Assistant and user
+ * messages keep their first-layer role; every other activity unit becomes
+ * `keep` only for a keep exception or for live work after an already
+ * completed final answer, and folds into `work` otherwise. */
+export function transcriptItemRole(item: AppServerItem, options: {
+  baseRole: TurnDisplayRole;
+  completed: boolean;
+  isTurnInProgress: boolean;
+  afterFinishedFinal: boolean;
+}): TurnDisplayRole {
+  const { baseRole, completed, isTurnInProgress, afterFinishedFinal } = options;
+  if (isMessageItem(item)) return baseRole;
+  if (!isTranscriptActivityItem(item, completed)) return baseRole;
+  if (transcriptKeepException(item, completed)) return 'keep';
+  return isTurnInProgress && afterFinishedFinal ? 'keep' : 'work';
+}
+
 export interface NormalizeItemOptions extends DisplayItemEntryOptions {
   streamingTail?: boolean;
 }
@@ -166,7 +327,8 @@ export function normalizedAgentMessage(item: AppServerItem, options: DisplayItem
  * passes `firstUser = true` for the first user item, which lets tool output
  * and delegated messages show as a bubble. */
 export function userMessageRole(item: AppServerItem, firstUser = false): TurnDisplayRole {
-  const steeringStatus = item.type === 'steeringUserMessage' ? item.status : item.steeringStatus;
+  const steeringStatus = item.type === 'steeringUserMessage' || item.type === 'steering-user-message'
+    ? item.status : item.steeringStatus;
   if (item.deliveryStatus === 'not-sent' || steeringStatus === 'pending' ||
       (!firstUser && (item.isToolOutput === true || item.codexDelegation != null)) ||
       item.questionReplies != null) {
@@ -179,7 +341,9 @@ export function userMessageRole(item: AppServerItem, firstUser = false): TurnDis
  * role: pending or retained prompts can still carry bubble metadata. Host
  * conversion also turns hook feedback and steering prompts into user-message. */
 export function isUserBubbleItem(item: AppServerItem) {
-  if (item.type !== 'userMessage' && item.type !== 'steeringUserMessage' && item.type !== 'hookPrompt') return false;
+  if (item.type !== 'userMessage' && item.type !== 'user-message' &&
+      item.type !== 'steeringUserMessage' && item.type !== 'steering-user-message' &&
+      item.type !== 'hookPrompt' && item.type !== 'hook-prompt') return false;
   return item.isToolOutput !== true && item.questionReplies == null;
 }
 
@@ -210,24 +374,24 @@ function blockedClientMetadata(item: AppServerItem) {
 
 /** Assign the App's role to a raw protocol item before item-slot projection. */
 export function appServerItemRole(item: AppServerItem, options: DisplayItemEntryOptions = {}): TurnDisplayRole {
-  if (item.type === 'userMessage') return userMessageRole(item, options.firstUser);
-  if (item.type === 'hookPrompt') {
+  if (item.type === 'userMessage' || item.type === 'user-message') return userMessageRole(item, options.firstUser);
+  if (item.type === 'hookPrompt' || item.type === 'hook-prompt') {
     // Host conversion maps non-empty hook feedback onto a user-message, so it
     // is a visible prompt bubble. Empty fragments never produce a row.
     return hookPromptText(item).trim() ? 'bubble' : 'keep';
   }
-  if (item.type === 'steeringUserMessage') {
+  if (item.type === 'steeringUserMessage' || item.type === 'steering-user-message') {
     // Host conversion maps steeringUserMessage onto user-message with
     // steeringStatus = item.status. Empty input never produces a visible row.
     if (!steeringText(item).trim()) return 'keep';
     return userMessageRole(item, options.firstUser);
   }
-  if (item.type === 'contextCompaction') {
+  if (item.type === 'contextCompaction' || item.type === 'context-compaction') {
     // E1qr.O maps context-compaction to work. It stays in the retained item
     // set for state reconciliation, but its transcript row is activity.
     return 'work';
   }
-  if (item.type === 'reasoning' || item.type === 'dilReasoning') {
+  if (item.type === 'reasoning' || item.type === 'dilReasoning' || item.type === 'dil-reasoning') {
     if (item.hasPersistentSkip === true) return 'keep';
     return item.type === 'reasoning' ? reasoningRole(item) : 'work';
   }
@@ -259,30 +423,44 @@ export function appServerItemRole(item: AppServerItem, options: DisplayItemEntry
       return role;
     }
     case 'commandExecution':
+    case 'exec':
       // E1qr.O: protocol commandExecution maps to exec and is always work;
       // running state is carried by the WSJu runningWork flag, not the role.
       return 'work';
     case 'userInputResponse':
-      // E1qr.O has no special case: user-input-response defaults to keep.
+    case 'user-input-response':
+      // E1qr.O has no special case: user-input-response defaults to keep and
+      // transcriptItemRole (Usao.k) folds completed responses into work.
       return 'keep';
-    case 'dynamicToolCall': {
-      // E1qr.O has no dynamic-tool-call branch: every dynamic tool row is
-      // rendered in place (keep), including app tools such as automation_update
-      // and send_async_message.
+    case 'dynamicToolCall':
+    case 'dynamic-tool-call':
+      // E1qr.O has no dynamic-tool-call branch; transcriptItemRole keeps only
+      // persistent tools and folds the rest into work.
       return 'keep';
-    }
     case 'mcpToolCall':
+    case 'mcp-tool-call':
       return keepsMcpItem(item) ? 'keep' : 'work';
     case 'functionCallOutput':
+    case 'function-call-output':
       return 'keep';
     case 'fileChange':
+    case 'patch':
     case 'webSearch':
+    case 'web-search':
       return 'work';
+    case 'chatgpt-python-execution':
+    case 'pythonExecution':
+    case 'python-execution':
+      // E1qr.O: python executions are work until they carry image output.
+      return Array.isArray(item.images) && item.images.length > 0 ? 'keep' : 'work';
     case 'imageView':
+    case 'image-view':
     case 'collabAgentToolCall':
+    case 'multi-agent-action':
     case 'subAgentActivity':
-      // E1qr.O has no special case for these webview item types, so they
-      // default to keep rather than folding into Work.
+    case 'subagent-activity':
+      // E1qr.O defaults these webview items to keep; transcriptItemRole
+      // (Usao.k) folds completed rows into work.
       return 'keep';
     default:
       return 'keep';

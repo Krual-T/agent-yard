@@ -172,11 +172,11 @@ test('raw tool rows derive concrete activity labels and immediate priorities', (
   assert.equal(rows[4]!.activity?.label, 'Using Send async message');
   assert.equal(rows[5]!.activity?.label, 'Compacting conversation');
   assert.equal(rows[6]!.activity?.kind, 'thinking');
-  assert.equal(rows[7]!.activity?.label, 'Running Python');
+  assert.equal(rows[7]!.activity?.label, 'Analyzing');
   assert.equal(rows[7]!.activity?.action, 'python');
   assert.equal(transcriptActivityLabel(rows[0]!.activity), 'Reading src/a.ts');
   assert.equal(transcriptActivityLabel({ kind: 'live', label: 'Grouped tools' }), 'Grouped tools');
-  assert.notEqual(transcriptActivityLabel({ kind: 'tool-status', labelKey: 'python:running' }), 'Working');
+  assert.equal(transcriptActivityLabel({ kind: 'tool-status', labelKey: 'python:running' }), 'Analyzing');
 });
 
 test('raw tool rows carry the webview icon pair and animation alternate', () => {

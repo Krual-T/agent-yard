@@ -2,8 +2,9 @@ import type { AppServerItem, MessagePhase } from '@agent-yard/protocol';
 import { record } from '@agent-yard/protocol';
 import {
   classifyAgentMessageRole, completedEmptyCommentary, displayItemRole, displayLayoutForRole, foldedItemIds,
-  hasBrowserToolActivity, hasStructuredOutput, hookPromptText, isProcessMcpTool, isUserBubbleItem, itemDisplayText,
-  normalizedAgentMessage, persistentAgentMessage, streamingTailIndex, textOf,
+  hasBrowserToolActivity, hasStructuredOutput, hookPromptText, isDroppedTranscriptActivityItem, isProcessMcpTool,
+  isUserBubbleItem, itemDisplayText, normalizedAgentMessage, persistentAgentMessage, streamingTailIndex, textOf,
+  transcriptItemRole,
   type DisplayItemEntryOptions, type TurnDisplayLayout, type TurnDisplayRole,
 } from './turn-display-model.ts';
 import { normalizedAssistantText } from './message-normalization.ts';
@@ -164,7 +165,7 @@ export function itemCompleted(item: AppServerItem, sourceIndex: number, liveTail
   if (!streaming) return true;
   if (isRunningStatus(item)) return false;
   if (item.status != null && item.status !== 'inProgress' && item.status !== 'running') return true;
-  if (item.type === 'contextCompaction') return true;
+  if (item.type === 'contextCompaction' || item.type === 'context-compaction') return true;
   return sourceIndex !== liveTailIndex;
 }
 
@@ -245,6 +246,32 @@ export function buildTurnTranscriptRows(items: readonly AppServerItem[], options
   const streaming = baseOptions.streaming === true;
   const liveTailIndex = streaming ? streamingTailIndex(items) : -1;
   const agentTailIndex = streaming ? streamingTailIndex(items, false) : -1;
+  const turnStatus = baseOptions.turnStatus ?? (streaming ? 'inProgress' : 'completed');
+  const isTurnInProgress = !['completed', 'complete', 'failed', 'interrupted', 'cancelled'].includes(turnStatus);
+  // Usao.k: the second role pass needs the turn's following answer and the
+  // last completed final answer so live work after it stays in place.
+  const followingAnswer = currentAssistantMessage(items);
+  const followingRole = followingAnswer && (followingAnswer.type === 'agentMessage' || followingAnswer.type === 'assistant-message')
+    ? classifyAgentMessageRole({
+        content: textOf(followingAnswer),
+        phase: typeof followingAnswer.phase === 'string' ? followingAnswer.phase as MessagePhase : null,
+        persistent: followingAnswer.delivery === 'async' || followingAnswer.requestUserInputAsync != null,
+        hasStructuredOutput: hasStructuredOutput(followingAnswer),
+      })
+    : undefined;
+  let lastCompletedFinalIndex = -1;
+  if (followingRole === 'final') {
+    lastCompletedFinalIndex = items.length;
+  } else {
+    for (let index = items.length - 1; index >= 0; index--) {
+      const candidate = items[index]!;
+      if ((candidate.type === 'agentMessage' || candidate.type === 'assistant-message') &&
+          isCompletedFinalAnswer(candidate, itemCompleted(candidate, index, liveTailIndex, streaming))) {
+        lastCompletedFinalIndex = index;
+        break;
+      }
+    }
+  }
   const rows: TurnTranscriptRow[] = [];
   let userIndex = -1;
   for (const [sourceIndex, item] of items.entries()) {
@@ -287,7 +314,14 @@ export function buildTurnTranscriptRows(items: readonly AppServerItem[], options
       });
       continue;
     }
-    const role = displayItemRole(item, itemOptions);
+    const completed = itemCompleted(item, sourceIndex, liveTailIndex, streaming);
+    const baseRole = displayItemRole(item, itemOptions);
+    const role = transcriptItemRole(item, {
+      baseRole,
+      completed,
+      isTurnInProgress,
+      afterFinishedFinal: lastCompletedFinalIndex >= 0 && sourceIndex > lastCompletedFinalIndex,
+    });
     const normalized = item.type === 'agentMessage' || item.type === 'assistant-message'
       ? normalizedAgentMessage(item, itemOptions) : undefined;
     const rawDisplayText = normalized
@@ -295,6 +329,7 @@ export function buildTurnTranscriptRows(items: readonly AppServerItem[], options
       : itemDisplayText(item, itemOptions, role);
     const hidden = completedEmptyCommentary(item, baseOptions) ||
       (item.type === 'agentMessage' && role === 'keep' && !persistentAgentMessage(item)) ||
+      isDroppedTranscriptActivityItem(item, completed) ||
       (normalized?.isSkippedCompletion === true) ||
       (normalized?.structuredOutput?.decision === 'DONT_NOTIFY' && !rawDisplayText.trim());
     const displayText = hidden ? '' : rawDisplayText;
@@ -302,8 +337,7 @@ export function buildTurnTranscriptRows(items: readonly AppServerItem[], options
     // WSJu.T row contract: any assistant message classified as work is the
     // pending-answer placeholder, except the preparing user placeholder.
     const pendingAnswer = (item.type === 'agentMessage' || item.type === 'assistant-message') && role === 'work' && !preparing;
-    const completed = itemCompleted(item, sourceIndex, liveTailIndex, streaming);
-    const compacting = item.type === 'contextCompaction' &&
+    const compacting = (item.type === 'contextCompaction' || item.type === 'context-compaction') &&
       (item.completed === false || item.status === 'inProgress');
     const commandRow = role === 'work' && (item.type === 'commandExecution' || item.type === 'exec' || isProcessMcpTool(item));
     const runningWork = isRunningWorkItem(item, sourceIndex, liveTailIndex, streaming);
@@ -346,9 +380,16 @@ const clearsCurrentAssistant = new Set([
   'webSearch', 'web-search',
 ]);
 
-function isFinalAnswerMessage(item: AppServerItem) {
+/** MJjm.s: the item occupies the assistant final-answer slot. */
+function isFinalAnswerPhase(item: AppServerItem) {
   return (item.type === 'agentMessage' || item.type === 'assistant-message') && item.phase === 'final_answer' &&
     item.delivery !== 'async' && item.requestUserInputAsync == null;
+}
+
+/** MJjm.r: a completed final answer with visible content or structured output. */
+function isCompletedFinalAnswer(item: AppServerItem, completed: boolean) {
+  return completed && isFinalAnswerPhase(item) &&
+    (textOf(item).trim().length > 0 || hasStructuredOutput(item));
 }
 
 /** Host h2n: only delegation and automation tool outputs become user-visible
@@ -378,8 +419,10 @@ function userMessageState(item: AppServerItem, pendingSteering: Set<string>): Us
   const deliveryStatus = item.deliveryStatus;
   const steeringStatus = steering ? item.status : item.steeringStatus;
   const searchItemId = steering ? (item.serverUserMessageId ?? item.id) : item.searchItemId;
-  if (deliveryStatus === 'not-sent') return 'ignored';
+  // MJjm.d registers the pending steering id before deciding the state, so a
+  // later `steered` acknowledgement can consume it even after `not-sent`.
   if (steeringStatus != null && searchItemId != null) pendingSteering.add(String(searchItemId));
+  if (deliveryStatus === 'not-sent') return 'ignored';
   if (item.codexDelegation != null) return 'ignored';
   if (steeringStatus != null) {
     const hasBookmark = steering ? true : 'bookmarkItemId' in item;
@@ -396,7 +439,7 @@ export function currentAssistantMessage(items: readonly AppServerItem[]): AppSer
   const pendingSteering = new Set<string>();
   for (const item of items) {
     if (item.type === 'agentMessage' || item.type === 'assistant-message') {
-      current = isFinalAnswerMessage(item) ? item : undefined;
+      current = isFinalAnswerPhase(item) ? item : undefined;
     } else if (item.type === 'userMessage' || item.type === 'user-message' ||
                item.type === 'steeringUserMessage' || item.type === 'steering-user-message') {
       const state = userMessageState(item, pendingSteering);

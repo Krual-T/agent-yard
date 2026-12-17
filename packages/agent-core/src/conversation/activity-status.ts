@@ -213,9 +213,8 @@ function webSearchActivity(item: AppServerItem, state: ActivityItemState): Trans
 function pythonActivity(item: AppServerItem, state: ActivityItemState): TranscriptActivityStatus {
   if (state.completed) return { kind: 'thinking' };
   const status = text(item.status) || (state.running ? 'running' : 'pending');
-  const label = status === 'running' ? 'Running Python' : status === 'failed' ? 'Python failed' :
-    status === 'cancelled' || status === 'interrupted' ? 'Stopped Python' :
-    status === 'completed' ? 'Completed Python' : 'Starting Python';
+  const label = status === 'running' ? 'Analyzing' : status === 'failed' || status === 'error' ? 'Analysis errored' :
+    status === 'completed' ? 'Analyzed' : 'Analysis paused';
   return { kind: 'tool-status', labelKey: `python:${status}`, action: state.running ? 'python' : undefined,
     labelPriority: state.running ? undefined : 'immediate', label, active: state.running };
 }
@@ -359,11 +358,10 @@ export function transcriptActivityLabel(status: unknown): string | undefined {
   const key = text(value.labelKey);
   if (key.startsWith('python:')) {
     const state = key.slice('python:'.length);
-    if (state === 'running') return 'Running Python';
-    if (state === 'completed') return 'Completed Python';
-    if (state === 'failed') return 'Python failed';
-    if (state === 'cancelled' || state === 'interrupted') return 'Stopped Python';
-    return 'Starting Python';
+    if (state === 'running') return 'Analyzing';
+    if (state === 'completed') return 'Analyzed';
+    if (state === 'failed' || state === 'error') return 'Analysis errored';
+    return 'Analysis paused';
   }
   if (value.action === 'webSearchActivity') return 'Searching the web';
   if (value.action === 'compaction') return 'Compacting conversation';

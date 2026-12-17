@@ -76,6 +76,21 @@ test('currentAssistantMessage follows MJjm clear rules and steering bookkeeping'
   ]), undefined);
 });
 
+test('currentAssistantMessage matches every clearing type in the MJjm table', () => {
+  for (const type of [
+    'automationUpdate', 'contextCompaction', 'dilReasoning', 'dynamicToolCall', 'commandExecution',
+    'imageView', 'mcpToolCall', 'collabAgentToolCall', 'fileChange', 'plan', 'reasoning', 'webSearch',
+  ]) {
+    assert.equal(currentAssistantMessage([prompt('p'), final('a'), item('x', type)]), undefined, type);
+  }
+  for (const type of [
+    'externalEvent', 'historyGap', 'worktreeInit', 'permissionRequest', 'todo-list',
+    'subagent-activity', 'user-input-response', 'customUnknownType',
+  ]) {
+    assert.equal(currentAssistantMessage([prompt('p'), final('a'), item('x', type)])?.id, 'a', type);
+  }
+});
+
 test('hasAnsweringReply only answers for a live final answer after the last user bubble', () => {
   assert.equal(hasAnsweringReply([prompt('p'), final('a')], 'inProgress'), true);
   assert.equal(hasAnsweringReply([prompt('p'), final('a')], 'completed'), false);
@@ -180,4 +195,64 @@ test('foldedPromptKeys keeps hook feedback visible while hiding acknowledged fol
     final('a'), prompt('after'),
   ], { turnStatus: 'completed' });
   assert.deepEqual([...foldedPromptKeys(transcript.entries, transcript.readableKeys)], ['follow-up']);
+});
+
+test('second role pass folds completed activity units into work and keeps live work after a final', () => {
+  const roleOf = (items: AppServerItem[], key: string, options: Record<string, unknown> = {}) =>
+    buildTurnTranscriptRows(items, { streaming: true, turnStatus: 'inProgress', ...options })
+      .find(row => row.key === key)?.role;
+
+  // Completed turns fold image views, dynamic tools and subagents into Work.
+  const completed = [
+    prompt('p'), item('cmd', 'commandExecution', { status: 'completed' }),
+    item('img', 'imageView', { path: '/tmp/a.png' }),
+    item('dyn', 'dynamicToolCall', { namespace: 'codex_app', tool: 'other', status: 'completed' }),
+    item('dyn-keep', 'dynamicToolCall', { namespace: 'codex_app', tool: 'finalize_environment', status: 'completed' }),
+    item('sub', 'subAgentActivity', { agentThreadId: 'agent', kind: 'started' }),
+    item('collab', 'collabAgentToolCall', { status: 'completed', tool: 'spawnAgent', senderThreadId: 't' }),
+    item('answer', 'agentMessage', { phase: 'final_answer', text: 'Done.' }),
+  ];
+  for (const [key, expected] of [['cmd', 'work'], ['img', 'work'], ['dyn', 'work'], ['dyn-keep', 'keep'], ['sub', 'work'], ['collab', 'work']] as const) {
+    assert.equal(roleOf(completed, key, { turnStatus: 'completed' }), expected, key);
+  }
+
+  // While the turn is in progress, work after the completed final stays keep.
+  const live = [
+    prompt('p'),
+    item('answer', 'agentMessage', { phase: 'final_answer', text: 'Done.', completed: true }),
+    item('img', 'imageView', { path: '/tmp/a.png' }),
+    item('cmd', 'commandExecution', { status: 'completed' }),
+  ];
+  assert.equal(roleOf(live, 'img'), 'keep');
+  assert.equal(roleOf(live, 'cmd'), 'keep');
+
+  // user-input responses keep while pending and fold once completed.
+  assert.equal(roleOf([prompt('p'), item('u', 'userInputResponse', { completed: false })], 'u'), 'keep');
+  assert.equal(roleOf([prompt('p'), item('u', 'userInputResponse', { completed: true })], 'u', { turnStatus: 'completed' }), 'work');
+
+  // Hidden dynamic tools and empty searches never become units; the rows are
+  // dropped instead of leaving an empty work row.
+  assert.equal(roleOf([prompt('p'), item('hidden', 'dynamicToolCall', {
+    namespace: 'codex_app', tool: 'update_up_next', status: 'completed',
+  })], 'hidden', { turnStatus: 'completed' }), 'keep');
+  const dropped = buildTurnTranscriptRows([
+    prompt('p'),
+    item('hidden', 'dynamicToolCall', { namespace: 'codex_app', tool: 'update_up_next', status: 'completed' }),
+    item('search', 'webSearch', { query: '   ', status: 'completed' }),
+    item('thread', 'dynamicToolCall', { namespace: 'codex_app', tool: 'handoff_thread', status: 'completed' }),
+  ], { turnStatus: 'completed' });
+  assert.equal(dropped.find(row => row.key === 'hidden')?.hidden, true);
+  assert.equal(dropped.find(row => row.key === 'search')?.hidden, true);
+  assert.equal(dropped.find(row => row.key === 'thread')?.role, 'work');
+
+  // Python executions are not activity units: first-layer role decides.
+  assert.equal(roleOf([prompt('p'), item('py', 'chatgpt-python-execution', { status: 'completed', images: [] })], 'py'), 'work');
+  assert.equal(roleOf([prompt('p'), item('py', 'chatgpt-python-execution', { status: 'completed', images: ['a.png'] })], 'py'), 'keep');
+
+  // MCP app rows survive the second pass; approval review rows never do.
+  assert.equal(roleOf([prompt('p'), item('app', 'mcpToolCall', {
+    server: 'fixture', tool: 'app', status: 'completed', mcpAppResourceUri: 'ui://x', automaticApprovalReviews: [{ status: 'approved' }],
+  })], 'app', { turnStatus: 'completed' }), 'keep');
+  assert.equal(roleOf([prompt('p'), item('review', 'automaticApprovalReview', { status: 'inProgress' })], 'review', { turnStatus: 'completed' }), 'work');
+  assert.equal(buildTurnTranscriptRows([prompt('p'), item('review', 'automatic-approval-review', { status: 'approved' })]).find(row => row.key === 'review')?.hidden, true);
 });

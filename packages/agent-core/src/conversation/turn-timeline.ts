@@ -1,5 +1,5 @@
 import type { AppServerItem } from '@agent-yard/protocol';
-import { keepsMcpItem, type DisplayItemEntryOptions } from './turn-display-model.ts';
+import { isHiddenDynamicTool, type DisplayItemEntryOptions } from './turn-display-model.ts';
 import {
   turnTranscript, type TurnTranscript, type TurnTranscriptOptions, type TurnTranscriptRow,
 } from './turn-transcript.ts';
@@ -18,6 +18,9 @@ export type TurnBlock =
       headerOnly?: boolean;
       /** Synthetic container for live status/pending requests. */
       live?: boolean;
+      /** This body block owns the turn's inline Work header (active turns
+       * without a disclosure section header). */
+      ownsWorkHeader?: boolean;
       /** `disclosure` renders the shared Work toggle; `inline-recap` renders
        * the recap description/action row without a toggle. */
       headerKind?: 'disclosure' | 'inline-recap';
@@ -39,21 +42,49 @@ function isPromptRow(row: TurnTranscriptRow) {
   return row.role === 'bubble' || row.userBubble;
 }
 
+function imageViewCount(item: AppServerItem) {
+  if (typeof item.imageCount === 'number' && Number.isFinite(item.imageCount) && item.imageCount > 0) {
+    return item.imageCount;
+  }
+  const paths = Array.isArray(item.imagePaths) ? item.imagePaths.filter(path => typeof path === 'string') : [];
+  return paths.length + (typeof item.path === 'string' && item.path ? 1 : 0);
+}
+
 /** Keep rows that the App renders as their own visual node. Retained markers
- * (steered, modelRerouted, ...) have no node and must not create empty blocks. */
+ * (steered, modelRerouted, ...) have no node and must not create empty blocks.
+ * A second-layer keep (Usao.k) can land on any activity unit, so every
+ * renderable activity type stays here. */
 function isRenderableKeepItem(item: AppServerItem) {
   switch (item.type) {
-    case 'dynamicToolCall':
+    case 'commandExecution':
+    case 'exec':
+    case 'fileChange':
+    case 'patch':
+    case 'webSearch':
+    case 'web-search':
+    case 'contextCompaction':
+    case 'context-compaction':
     case 'collabAgentToolCall':
+    case 'multi-agent-action':
     case 'subAgentActivity':
-      return true;
-    case 'imageView':
-      return (Array.isArray(item.imagePaths) && item.imagePaths.some(path => typeof path === 'string')) ||
-        typeof item.path === 'string';
-    case 'automaticApprovalReview':
-      return item.status !== 'approved';
+    case 'subagent-activity':
+    case 'userInputResponse':
+    case 'user-input-response':
+    case 'chatgpt-python-execution':
+    case 'pythonExecution':
+    case 'python-execution':
     case 'mcpToolCall':
-      return keepsMcpItem(item);
+    case 'mcp-tool-call':
+      return true;
+    case 'dynamicToolCall':
+    case 'dynamic-tool-call':
+      return !isHiddenDynamicTool(item);
+    case 'imageView':
+    case 'image-view':
+      return imageViewCount(item) > 0;
+    case 'automaticApprovalReview':
+    case 'automatic-approval-review':
+      return item.status !== 'approved';
     default:
       return false;
   }
@@ -102,6 +133,10 @@ export function turnTranscriptBlocks(
   let lastBoundary: AppServerItem | undefined;
   const headerEmitted = new Set<string>();
   const blockKeys = new Set<string>();
+  const workGroupBlocks = new Set<Extract<TurnBlock, { kind: 'activity' }>>();
+  // udV3: image views in the current user slice share one gallery row at the
+  // position of the first image view, even when other rows sit between them.
+  const keepImageBlocks = new Map<string, Extract<TurnBlock, { kind: 'activity' }>>();
 
   function uniqueKey(base: string, discriminator: string) {
     if (!blockKeys.has(base)) { blockKeys.add(base); return base; }
@@ -157,18 +192,21 @@ export function turnTranscriptBlocks(
   function flushPending(before?: AppServerItem) {
     if (!pending) return;
     const key = uniqueKey('work:' + (pending.after ?? 'start'), pending.firstKey);
-    blocks.push({
+    const block: Extract<TurnBlock, { kind: 'activity' }> = {
       kind: 'activity',
       key,
       ...(pending.after ? { after: pending.after } : {}),
       ...(before ? { before: before.id } : {}),
       ...(pending.itemIds.length ? { itemIds: pending.itemIds } : {}),
       ...(pending.sectionKey ? { sectionKey: pending.sectionKey } : {}),
-    });
+    };
+    blocks.push(block);
+    workGroupBlocks.add(block);
     pending = undefined;
   }
 
   function pushBoundary(block: Exclude<TurnBlock, { kind: 'activity' | 'status' }>, item: AppServerItem) {
+    if (block.kind === 'prompt') keepImageBlocks.clear();
     flushPending(item);
     blocks.push(block);
     lastBoundary = item;
@@ -245,6 +283,7 @@ export function turnTranscriptBlocks(
       return;
     }
     if (entry.hidden) return;
+    if (isHiddenDynamicTool(item)) return;
     if (item.type === 'plan' && typeof item.text === 'string' && item.text.trim()) {
       pushBoundary({ kind: 'plan', key: item.id, item, ...(sectionKey ? { sectionKey } : {}) }, item);
       return;
@@ -279,6 +318,28 @@ export function turnTranscriptBlocks(
     }
     if (row.role === 'keep') {
       if (!isRenderableKeepItem(item)) return;
+      if (item.type === 'imageView' || item.type === 'image-view') {
+        // udV3: image views in the same user slice share one gallery row.
+        const sectionId = sectionKey ?? '';
+        const existing = keepImageBlocks.get(sectionId);
+        if (existing) {
+          existing.itemIds = [...(existing.itemIds ?? []), item.id];
+        } else {
+          flushPending(item);
+          const block: Extract<TurnBlock, { kind: 'activity' }> = {
+            kind: 'activity',
+            key: item.id,
+            itemIds: [item.id],
+            ...(lastBoundary ? { after: lastBoundary.id } : {}),
+            ...(beforeItem ? { before: beforeItem.id } : {}),
+            ...(sectionKey ? { sectionKey } : {}),
+          };
+          blocks.push(block);
+          keepImageBlocks.set(sectionId, block);
+        }
+        lastBoundary = item;
+        return;
+      }
       flushPending(item);
       blocks.push({
         kind: 'activity',
@@ -325,6 +386,21 @@ export function turnTranscriptBlocks(
   }
 
   flushPending();
+
+  // fQEu.D: only an explicit section header, inline recap row or live
+  // container owns the Work heading. Active turns whose work group sits in an
+  // inline section (no disclosure header) mark the first group block instead,
+  // so standalone keep rows never invent a second "Worked for ..." header.
+  let workHeaderOwned = false;
+  for (const block of blocks) {
+    if (block.kind !== 'activity' || !workGroupBlocks.has(block)) continue;
+    const section = block.sectionKey ? sections.get(block.sectionKey) : undefined;
+    if (section?.kind === 'disclosure') continue;
+    if (!workHeaderOwned) {
+      block.ownsWorkHeader = true;
+      workHeaderOwned = true;
+    }
+  }
 
   // Active turns whose tail has no visible content (only a prompt, or an async
   // question) still need a live container for pending requests and the working

@@ -342,13 +342,17 @@ test('keep rows with a visual node stay in place and approved reviews disappear'
     answer,
   ];
   const blocks = turnTranscriptBlocks(items, false, false, { turnStatus: 'completed' }).blocks;
-  assert.deepEqual(blocks.filter(block => block.kind === 'activity' && block.headerOnly !== true)
-    .map(block => block.key), ['app', 'work:app', 'dyn', 'img', 'sub', 'collab', 'review']);
+  const body = blocks.filter(block => block.kind === 'activity' && block.headerOnly !== true);
+  // Usao.h keeps only the MCP app row; the second role pass folds every other
+  // activity unit into Work in a completed turn.
+  assert.deepEqual(body.map(block => block.key), ['app', 'work:app']);
+  const work = body.find(block => block.key === 'work:app');
+  assert.deepEqual(work?.kind === 'activity' ? work.itemIds : [], ['cmd', 'dyn', 'img', 'sub', 'collab', 'review']);
   const appIndex = blocks.findIndex(block => block.key === 'app');
   const headerIndex = blocks.findIndex(block => block.key === 'section:recap:initial');
-  const reviewIndex = blocks.findIndex(block => block.key === 'review');
+  const workIndex = blocks.findIndex(block => block.key === 'work:app');
   const answerIndex = blocks.findIndex(block => block.key === 'answer');
-  assert.ok(appIndex < headerIndex && headerIndex < reviewIndex && reviewIndex < answerIndex,
+  assert.ok(appIndex < headerIndex && headerIndex < workIndex && workIndex < answerIndex,
     'keep rows keep their original positions around the disclosure header and the final answer');
   const app = blocks.find(block => block.key === 'app');
   assert.deepEqual(app?.kind === 'activity' && app.itemIds, ['app']);
@@ -365,10 +369,13 @@ test('an active status tail is rendered as a status row instead of an empty live
 });
 
 test('footer rows render after the response tail', () => {
-  const footer = buildTurnTranscriptRows([{ id: 'footer-img', type: 'imageView', path: '/tmp/footer.png' } as AppServerItem]);
+  const footer = buildTurnTranscriptRows([{
+    id: 'footer-app', type: 'mcpToolCall', server: 'fixture', tool: 'app', status: 'completed',
+    mcpAppResourceUri: 'ui://fixture/footer', result: { content: [] },
+  } as AppServerItem]);
   const blocks = turnTimeline([prompt('first'), command('cmd'), answer], false, false, { turnStatus: 'completed', footer });
   assert.equal(blocks.at(-1)?.kind, 'activity');
-  assert.equal(blocks.at(-1)?.key, 'footer-img');
+  assert.equal(blocks.at(-1)?.key, 'footer-app');
   assert.ok(blocks.findIndex(block => block.key === 'answer') < blocks.length - 1);
 });
 
@@ -407,4 +414,46 @@ test('work folded on both sides of a commentary keeps the commentary in place', 
   const reply = projection.blocks[3];
   assert.equal(reply?.kind === 'answer' && reply.sectionKey, undefined,
     'the readable commentary is not dragged into the surrounding fold');
+});
+
+test('the screenshot turn has one disclosure Work header and folds its image views', () => {
+  const images = [1, 2, 3, 4].map(index => ({ id: 'img-' + index, type: 'imageView', path: '/tmp/shot-' + index + '.png' }));
+  const blocks = turnTranscriptBlocks([
+    prompt('first'), command('cmd'), ...images, answer,
+  ], false, false, { turnStatus: 'completed' }).blocks;
+  const headers = blocks.filter(block => block.kind === 'activity');
+  assert.equal(headers.filter(block => block.kind === 'activity' && block.sectionHeader === true).length, 1);
+  assert.equal(headers.filter(block => block.kind === 'activity' && block.ownsWorkHeader === true).length, 0,
+    'body rows inside a disclosure section never invent a second Work header');
+  const body = blocks.find(block => block.kind === 'activity' && block.headerOnly !== true);
+  assert.deepEqual(body?.kind === 'activity' && body.itemIds, ['cmd', 'img-1', 'img-2', 'img-3', 'img-4']);
+  assert.equal(body?.kind === 'activity' && body.sectionKey, 'recap:initial');
+});
+
+test('hidden dynamic tools and empty searches leave no work block behind', () => {
+  const item = (id: string, type: string, fields: Record<string, unknown> = {}): AppServerItem => ({ id, type, ...fields });
+  const blocks = turnTranscriptBlocks([
+    prompt('first'),
+    item('hidden', 'dynamicToolCall', { namespace: 'codex_app', tool: 'update_up_next', status: 'completed' }),
+    item('empty-search', 'webSearch', { status: 'completed', query: '   ' }),
+    item('thread', 'dynamicToolCall', { namespace: 'codex_app', tool: 'handoff_thread', status: 'completed' }),
+  ], false, false, { turnStatus: 'completed' }).blocks;
+  const body = blocks.filter(block => block.kind === 'activity' && block.headerOnly !== true);
+  assert.deepEqual(body.map(block => block.kind === 'activity' && block.itemIds), [['thread']]);
+});
+
+test('an active inline work group owns the Work header independently of keep rows', () => {
+  const app: AppServerItem = {
+    id: 'app', type: 'mcpToolCall', server: 'fixture', tool: 'app', status: 'completed',
+    mcpAppResourceUri: 'ui://fixture/app', result: { content: [] },
+  };
+  const blocks = turnTranscriptBlocks([
+    prompt('first'), app, { ...command('cmd'), status: 'inProgress' },
+  ], true, false, { turnStatus: 'inProgress' }).blocks;
+  const work = blocks.find(block => block.kind === 'activity' && block.ownsWorkHeader === true);
+  assert.deepEqual(work?.kind === 'activity' && work.itemIds, ['cmd']);
+  assert.ok(work?.kind === 'activity' && work.key.startsWith('work:'));
+  const appBlock = blocks.find(block => block.kind === 'activity' && block.key === 'app');
+  assert.equal(appBlock?.kind === 'activity' && appBlock.ownsWorkHeader, undefined,
+    'a keep row must not take the Work header away from the active work group');
 });

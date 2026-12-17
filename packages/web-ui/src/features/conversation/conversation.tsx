@@ -95,9 +95,9 @@ function ReplyTime({ seconds }: { seconds: number }) {
   return <time className="yard-source-reply-time" dateTime={time.toISOString()}>{replyTime.format(time)}</time>;
 }
 
-const AssistantMessage = memo(function AssistantMessage({ messageId, text, active, turnId, branch, changes, completedAt, hookRuns, externalDelivery, onFollowup }: {
+const AssistantMessage = memo(function AssistantMessage({ messageId, text, active, turnId, branch, changes, completedAt, hookRuns, externalDelivery, onFollowup, showActions = true }: {
   messageId: string; text: string; active: boolean; turnId: string; branch?: (turnId: string) => Promise<void>; changes?: ReactNode; completedAt?: number | null;
-  hookRuns?: readonly ObservedHookRun[]; externalDelivery?: unknown; onFollowup?(text: string): void;
+  hookRuns?: readonly ObservedHookRun[]; externalDelivery?: unknown; onFollowup?(text: string): void; showActions?: boolean;
 }) {
   const deferred = useDeferredValue(text);
   const content = active ? deferred : text;
@@ -106,7 +106,7 @@ const AssistantMessage = memo(function AssistantMessage({ messageId, text, activ
     <ExternalDeliveryStatus delivery={externalDelivery} />
     <MessageBody text={content} normalized streaming={active} onFollowup={onFollowup} />
     {changes}
-    {!active && <MessageActions>
+    {!active && showActions && <MessageActions>
       <MessageCopy label="Copy" text={text} messageAction />
       {(branch || !!hookRuns?.length) && <MessageMore branch={branch} turnId={turnId} hookRuns={hookRuns} />}
       {typeof completedAt === 'number' && completedAt > 0 && <ReplyTime seconds={completedAt} />}
@@ -609,7 +609,6 @@ export function Transcript({ positions, page, stream, more, branch, openChanges,
       const renderedAnswerIds = new Set(blocks.filter(block => block.kind === 'answer').map(block => block.item.id));
       const answers = blocks.filter(block => block.kind === 'answer');
       const lastAnswer = answers.at(-1);
-      const firstBodyActivity = blocks.find(block => block.kind === 'activity' && block.headerOnly !== true);
       const lastActivity = blocks.filter(block => block.kind === 'activity' && block.headerOnly !== true).at(-1);
       const restoreFull = turn.itemsView !== 'full' && !active
         ? (items: AppServerItem[]) => setRestoredTurns(previous => new Map(previous).set(turn.id, items))
@@ -639,7 +638,7 @@ export function Transcript({ positions, page, stream, more, branch, openChanges,
             const liveHeader = block.live === true;
             const showHeader = liveHeader || (sectionDisclosure
               ? block.sectionHeader === true
-              : block.headerKind === 'inline-recap' || block === firstBodyActivity);
+              : block.headerKind === 'inline-recap' || block.ownsWorkHeader === true);
             const stateKey = sectionDisclosure ? block.sectionKey! : 'inline';
             return <React.Fragment key={block.key}>
               <TurnActivity stream={stream} turn={turn} range={block} displayProjection={displayEntries}
@@ -667,13 +666,19 @@ export function Transcript({ positions, page, stream, more, branch, openChanges,
           if (block.kind === 'plan') return <PlanCard key={block.key} item={item} active={active} navigationId={messageNavigationId(turn.id, item.id)} />;
           if (block.kind === 'todo-list') return <TodoListCard key={block.key} item={item} />;
           if (block.kind === 'question') return <AsyncQuestionMessage key={block.key} item={item} active={active} />;
-          if (block.kind === 'answer') return <AssistantMessage messageId={item.id} key={block.key} text={block.displayText} active={active} turnId={turn.id}
-            externalDelivery={item.externalDelivery}
-            onFollowup={active ? undefined : onFollowup}
-            completedAt={item === lastAnswer?.item ? turn.completedAt : undefined}
-            hookRuns={item === lastAnswer?.item ? hookRuns : undefined}
-            branch={turn.status === 'completed' || turn.status === 'interrupted' ? branch : undefined}
-            changes={item === lastAnswer?.item ? changes : undefined} />;
+          if (block.kind === 'answer') {
+            // The App renders the turn action row once after the last answer.
+            // Commentary rows folded into Work keep their body only.
+            const finalAnswer = item === lastAnswer?.item;
+            return <AssistantMessage messageId={item.id} key={block.key} text={block.displayText} active={active} turnId={turn.id}
+              externalDelivery={item.externalDelivery}
+              onFollowup={active ? undefined : onFollowup}
+              completedAt={finalAnswer ? turn.completedAt : undefined}
+              hookRuns={finalAnswer ? hookRuns : undefined}
+              branch={finalAnswer && (turn.status === 'completed' || turn.status === 'interrupted') ? branch : undefined}
+              changes={finalAnswer ? changes : undefined}
+              showActions={finalAnswer} />;
+          }
           const navigationId = messageNavigationId(turn.id, item === firstPrompt ? undefined : item.id);
           if (edit?.turnId === turn.id && edit.itemId === item.id) return <div key={item.id} data-message-navigation-id={navigationId}>{inlineEdit}</div>;
           const canEdit = !edit && item === editItem && !!latestPrompt;

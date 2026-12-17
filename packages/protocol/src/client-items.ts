@@ -36,7 +36,15 @@ export interface PlanImplementationItem extends ClientItemBase { type: 'planImpl
 export interface ErrorItem extends ClientItemBase { type: 'error'; message?: string; willRetry?: boolean }
 export interface StrictReviewNoticeItem extends ClientItemBase { type: 'strictReviewNotice' }
 export interface McpServerElicitationItem extends ClientItemBase { type: 'mcpServerElicitation' }
-export interface UserInputResponseItem extends ClientItemBase { type: 'userInputResponse'; completed?: boolean }
+export interface UserInputResponseItem extends ClientItemBase {
+  type: 'userInputResponse';
+  completed?: boolean;
+  requestId?: string | number;
+  turnId?: string;
+  questions?: Array<Record<string, unknown>>;
+  answers?: Record<string, unknown>;
+  questionsAndAnswers?: Array<Record<string, unknown>>;
+}
 export interface PermissionRequestItem extends ClientItemBase { type: 'permissionRequest' }
 export interface WorktreeInitItem extends ClientItemBase { type: 'worktreeInit' }
 export interface ContextCompactionItem extends ClientItemBase { type: 'contextCompaction'; completed?: boolean; source?: string }
