@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { activityRange, foldTurnPrompts, turnTimeline } from '@agent-yard/agent-core';
+import { activityRange, buildTurnTranscriptRows, foldTurnPrompts, sectionCollapsed, turnTimeline, turnTranscriptBlocks } from '@agent-yard/agent-core';
 import { connectTurnStream } from '../../packages/web-ui/src/features/tools/turn-stream-runtime.ts';
 import { mergeLiveTurns, TurnStream } from '@agent-yard/agent-core';
 import { isActivity } from '@agent-yard/agent-core';
@@ -11,24 +11,49 @@ const progress = (id: string): AppServerItem => ({ id, type: 'agentMessage', pha
 const command = (id: string): AppServerItem => ({ id, type: 'commandExecution' });
 const answer = { id: 'answer', type: 'agentMessage', phase: 'final_answer', text: 'Done.' };
 
-test('only commentary is grouped as Work; partial answers keep independent assistant blocks', () => {
+test('partial answers and commentary fold into one recap section while the final answer stays top-level', () => {
   const partial = { id: 'partial', type: 'agentMessage', phase: 'partial_answer', text: 'An answer before the tool resumes.' };
   assert.equal(isActivity(partial), false);
   const blocks = turnTimeline([prompt('first'), partial, progress('checking'), answer], true);
-  assert.deepEqual(blocks.map(block => [block.kind, block.key]),
-    [['prompt', 'first'], ['answer', 'partial'], ['activity', 'work:partial'], ['answer', 'answer']]);
+  assert.deepEqual(blocks.map(block => [block.kind, block.key]), [
+    ['prompt', 'first'],
+    ['activity', 'section:recap:initial'],
+    ['answer', 'partial'],
+    ['answer', 'checking'],
+    ['answer', 'answer'],
+  ]);
+  const header = blocks[1];
+  assert.equal(header?.kind === 'activity' && header.headerOnly, true);
+  assert.equal(header?.kind === 'activity' && header.sectionKey, 'recap:initial');
+  for (const block of blocks.slice(2, 4)) {
+    assert.equal(block.kind === 'answer' && block.sectionKey, 'recap:initial');
+  }
+  assert.equal(blocks.at(-1)?.kind === 'answer' && blocks.at(-1)!.sectionKey, undefined);
+  assert.equal(blocks.filter(block => block.kind === 'activity' && block.headerOnly !== true).length, 0,
+    'a streaming final answer carries the live state; no empty Work container is appended');
 });
 
-test('follow-ups split activity at their actual position and retain independent Work ranges', () => {
+test('follow-ups keep activity at its actual position and share one recap section', () => {
   const items = [prompt('first'), progress('before'), command('command-before'), prompt('follow-up'),
     progress('after'), command('command-after'), answer];
   const blocks = turnTimeline(items, false);
-  assert.deepEqual(blocks.map(block => block.kind), ['prompt', 'answer', 'activity', 'prompt', 'activity', 'answer']);
-  const work = blocks.filter(block => block.kind === 'activity');
-  assert.deepEqual(work.map(block => activityRange(items, block.after, block.before).map(item => item.id)),
-    [['command-before'], ['after', 'command-after']]);
+  const body = blocks.filter(block => !(block.kind === 'activity' && block.headerOnly));
+  assert.deepEqual(body.map(block => block.kind), ['prompt', 'answer', 'activity', 'prompt', 'answer', 'activity', 'answer']);
+  const work = blocks.filter(block => block.kind === 'activity' && block.headerOnly !== true);
+  assert.deepEqual(work.map(block => block.kind === 'activity'
+    ? activityRange(items, block.after, block.before).map(item => item.id) : []),
+    [['command-before'], ['command-after']]);
+  assert.deepEqual(work.map(block => block.kind === 'activity' && block.itemIds),
+    [['command-before'], ['command-after']]);
+  const headers = blocks.filter(block => block.kind === 'activity' && block.headerOnly === true);
+  assert.deepEqual(headers.map(block => block.kind === 'activity' && block.sectionKey), ['recap:initial']);
+  assert.ok(blocks.indexOf(headers[0]!) < blocks.indexOf(work[0]!), 'the section header precedes its first body row');
+
   const extended = turnTimeline([...items.slice(0, -1), prompt('second-follow-up')], true);
-  assert.equal(extended[1]?.key, blocks[1]?.key, 'Streaming appends preserve the existing disclosure identity.');
+  const findWork = (timeline: typeof blocks) => timeline.find(
+    block => block.kind === 'activity' && block.headerOnly !== true && block.sectionKey === 'recap:initial');
+  assert.equal(findWork(extended)?.key, findWork(blocks)?.key, 'Streaming appends preserve the existing Work identity.');
+  assert.equal(extended.find(block => block.kind === 'activity' && block.live)?.key, 'work:live');
   const beforeFold = turnTimeline([prompt('first'), progress('intro'), command('cmd')], true);
   const afterFold = turnTimeline([prompt('first'), progress('intro'), command('cmd'), progress('delegate')], true);
   assert.equal(beforeFold.find(b => b.kind === 'activity')?.key, afterFold.find(b => b.kind === 'activity')?.key,
@@ -61,11 +86,30 @@ test('Work keeps unacknowledged prompts, hook feedback and prompts without a lat
     ['first', 'local', 'pending', 'failed', 'feedback', 'later']);
 });
 
-test('saved summaries keep range boundaries for later full Work reads', () => {
+test('saved summaries expose a Work disclosure header and the full read restores ordered ranges', () => {
   const summary = [prompt('first'), prompt('follow-up'), answer];
   const full = [summary[0]!, command('before'), summary[1]!, command('after'), answer];
-  const blocks = turnTimeline(summary, false, true).filter(block => block.kind === 'activity');
-  assert.deepEqual(blocks.map(block => activityRange(full, block.after, block.before).map(item => item.id)), [['before'], ['after']]);
+  const compact = turnTimeline(summary, false, true);
+  assert.deepEqual(compact.map(block => [block.kind, block.key]), [
+    ['prompt', 'first'],
+    ['prompt', 'follow-up'],
+    ['activity', 'section:disclosure'],
+    ['answer', 'answer'],
+  ]);
+  const header = compact[2];
+  assert.equal(header?.kind === 'activity' && header.headerOnly, true);
+  assert.equal(header?.kind === 'activity' && header.sectionHeader, true);
+  assert.equal(header?.kind === 'activity' && header.sectionReserved, true);
+
+  const restored = turnTimeline(full, false);
+  assert.deepEqual(restored.map(block => block.kind === 'activity' && block.headerOnly ? 'header' : block.kind),
+    ['prompt', 'header', 'activity', 'prompt', 'activity', 'answer']);
+  const work = restored.filter(block => block.kind === 'activity' && block.headerOnly !== true);
+  assert.deepEqual(work.map(block => block.kind === 'activity'
+    ? [block.itemIds, activityRange(full, block.after, block.before).map(item => item.id)] : []), [
+    [['before'], ['before']],
+    [['after'], ['after']],
+  ]);
 });
 
 test('a live full turn inserts missing activity between the user messages in a saved summary', () => {
@@ -82,8 +126,15 @@ test('async questions and image generations keep their positions among progress 
   const question = { id: 'question', type: 'agentMessage', phase: 'final_answer', delivery: 'async',
     questions: [{ title: 'Continue?', options: ['Yes', 'Wait'] }], text: 'Continue?' };
   const images = [{ id: 'image-one', type: 'imageGeneration' }, { id: 'image-two', type: 'imageGeneration' }];
-  assert.deepEqual(turnTimeline([prompt('first'), progress('before'), question, command('after'), ...images, answer], true)
-    .map(block => block.kind), ['prompt', 'activity', 'question', 'activity', 'images', 'answer']);
+  const blocks = turnTimeline([prompt('first'), progress('before'), question, command('after'), ...images, answer], true);
+  assert.deepEqual(blocks.map(block => block.kind === 'activity' && block.headerOnly ? 'header' : block.kind),
+    ['prompt', 'header', 'answer', 'question', 'activity', 'images', 'answer']);
+  assert.deepEqual(blocks.flatMap(block => block.kind === 'images' ? block.items.map(item => item.id) : []),
+    ['image-one', 'image-two']);
+  const questionIndex = blocks.findIndex(block => block.kind === 'question');
+  const workIndex = blocks.findIndex(block => block.kind === 'activity' && block.headerOnly !== true);
+  const imagesIndex = blocks.findIndex(block => block.kind === 'images');
+  assert.ok(questionIndex < workIndex && workIndex < imagesIndex, 'rows stay in original item order');
 });
 
 test('settled summaries preserve app frames on both sides of a follow-up until the full saved read', () => {
@@ -93,9 +144,14 @@ test('settled summaries preserve app frames on both sides of a follow-up until t
   const saved: AppServerTurn = { id: 'turn', status: 'completed', itemsView: 'summary', items: [first, followUp, answer] };
   const live: AppServerTurn = { ...saved, itemsView: 'full', items: [first, app('app-before'), followUp, app('app-after'), answer] };
   const merged = mergeLiveTurns([saved], [live])[0]!;
-  const ranges = turnTimeline(merged.items, false, true).filter(block => block.kind === 'activity');
-  assert.deepEqual(ranges.map(range => activityRange(merged.items, range.after, range.before).map(item => item.id)),
+  const blocks = turnTimeline(merged.items, false, true);
+  assert.deepEqual(blocks.map(block => block.kind === 'activity' && block.headerOnly ? 'header' : block.kind === 'activity' ? 'activity' : block.kind),
+    ['prompt', 'header', 'activity', 'prompt', 'activity', 'answer']);
+  const ranges = blocks.filter(block => block.kind === 'activity' && block.headerOnly !== true);
+  assert.deepEqual(ranges.map(range => range.kind === 'activity'
+    ? activityRange(merged.items, range.after, range.before).map(item => item.id) : []),
     [['app-before'], ['app-after']]);
+  assert.deepEqual(ranges.map(range => range.kind === 'activity' && range.itemIds), [['app-before'], ['app-after']]);
   assert.deepEqual(mergeLiveTurns([{ ...saved, itemsView: 'full', items: live.items }], [live])[0]?.items, live.items);
 });
 
@@ -126,8 +182,21 @@ test('a summary ahead of the live stream keeps final after the current Work rang
   for (const status of ['inProgress', 'completed'] as const) {
     const merged = mergeLiveTurns([{ ...saved, status }], [live], 'turn')[0]!;
     assert.deepEqual(merged.items.map(item => item.id), ['first', 'before', 'next', 'checking', 'check', 'answer']);
-    assert.deepEqual(turnTimeline(merged.items, status === 'inProgress', true).map(block => block.key),
-      ['first', 'work:first', 'before', 'next', 'work:next', 'answer']);
+    const blocks = turnTimeline(merged.items, status === 'inProgress', true);
+    assert.deepEqual(blocks.map(block => block.kind === 'activity' && block.headerOnly
+      ? ['header', block.sectionKey]
+      : [block.kind, block.key]), [
+      ['prompt', 'first'],
+      ['header', 'disclosure'],
+      ['answer', 'before'],
+      ['prompt', 'next'],
+      ['header', 'recap:initial'],
+      ['answer', 'checking'],
+      ['activity', 'work:checking'],
+      ['answer', 'answer'],
+    ]);
+    assert.equal(blocks.some(block => block.key === 'work:first' || block.key === 'work:next'), false,
+      'summaries use section headers instead of duplicate prompt placeholders');
   }
   const later = prompt('later');
   const continued = { ...live, items: [...live.items, answer, later, progress('later-work')] };
@@ -144,7 +213,18 @@ test('a delayed activity read cannot move Work below an already streaming final'
   await Promise.resolve();
   const merged = mergeLiveTurns([active], stream.read())[0]!;
   assert.deepEqual(merged.items.map(item => item.id), ['first', 'opening', 'tool', 'answer']);
-  assert.deepEqual(turnTimeline(merged.items, true).map(block => block.kind), ['prompt', 'activity', 'answer']);
+  const blocks = turnTimeline(merged.items, true);
+  assert.deepEqual(blocks.map(block => [block.kind, block.key]), [
+    ['prompt', 'first'],
+    ['activity', 'section:recap:initial'],
+    ['answer', 'opening'],
+    ['activity', 'work:opening'],
+    ['answer', 'answer'],
+  ]);
+  const work = blocks.find(block => block.kind === 'activity' && block.headerOnly !== true);
+  assert.deepEqual(work?.kind === 'activity' && work.itemIds, ['tool']);
+  assert.ok(blocks.indexOf(work!) < blocks.findIndex(block => block.kind === 'answer' && block.item.id === 'answer'),
+    'a delayed activity read cannot move Work below an already streaming final');
 });
 
 test('resuming mid-answer puts delayed history before the first delta even without item/started', async () => {
@@ -245,4 +325,86 @@ test('background streams isolate hosts, drain abandoned reads, and stop on evict
   send('unsubscribed');
   await Promise.resolve();
   assert.equal(stream.read()[0]?.items[0]?.text, 'prefix middle');
+});
+
+test('keep rows with a visual node stay in place and approved reviews disappear', () => {
+  const item = (id: string, type: string, fields: Record<string, unknown> = {}): AppServerItem => ({ id, type, ...fields });
+  const items: AppServerItem[] = [
+    prompt('first'),
+    item('app', 'mcpToolCall', { server: 'fixture', status: 'completed', mcpAppResourceUri: 'ui://fixture/app', result: { content: [] } }),
+    command('cmd'),
+    item('dyn', 'dynamicToolCall', { tool: 'fixture_tool', status: 'completed', success: true }),
+    item('img', 'imageView', { path: '/tmp/shot.png' }),
+    item('sub', 'subAgentActivity', { agentThreadId: 'agent-1', agentPath: 'a/b', kind: 'started' }),
+    item('collab', 'collabAgentToolCall', { senderThreadId: 'thread', tool: 'spawnAgent', status: 'inProgress', receiverThreads: [{ threadId: 'agent-2' }] }),
+    item('approved', 'automaticApprovalReview', { status: 'approved' }),
+    item('review', 'automaticApprovalReview', { status: 'inProgress' }),
+    answer,
+  ];
+  const blocks = turnTranscriptBlocks(items, false, false, { turnStatus: 'completed' }).blocks;
+  assert.deepEqual(blocks.filter(block => block.kind === 'activity' && block.headerOnly !== true)
+    .map(block => block.key), ['app', 'work:app', 'dyn', 'img', 'sub', 'collab', 'review']);
+  const appIndex = blocks.findIndex(block => block.key === 'app');
+  const headerIndex = blocks.findIndex(block => block.key === 'section:recap:initial');
+  const reviewIndex = blocks.findIndex(block => block.key === 'review');
+  const answerIndex = blocks.findIndex(block => block.key === 'answer');
+  assert.ok(appIndex < headerIndex && headerIndex < reviewIndex && reviewIndex < answerIndex,
+    'keep rows keep their original positions around the disclosure header and the final answer');
+  const app = blocks.find(block => block.key === 'app');
+  assert.deepEqual(app?.kind === 'activity' && app.itemIds, ['app']);
+  assert.equal(blocks.some(block => block.key === 'approved'), false);
+});
+
+test('an active status tail is rendered as a status row instead of an empty live container', () => {
+  const blocks = turnTimeline([prompt('first')], true, false, {
+    turnStatus: 'inProgress', response: { kind: 'label', status: { kind: 'thinking' } },
+  });
+  assert.deepEqual(blocks.map(block => [block.kind, block.key]), [['prompt', 'first'], ['status', 'response-placeholder']]);
+  const status = blocks[1];
+  assert.deepEqual(status?.kind === 'status' && status.status, { kind: 'thinking' });
+});
+
+test('footer rows render after the response tail', () => {
+  const footer = buildTurnTranscriptRows([{ id: 'footer-img', type: 'imageView', path: '/tmp/footer.png' } as AppServerItem]);
+  const blocks = turnTimeline([prompt('first'), command('cmd'), answer], false, false, { turnStatus: 'completed', footer });
+  assert.equal(blocks.at(-1)?.kind, 'activity');
+  assert.equal(blocks.at(-1)?.key, 'footer-img');
+  assert.ok(blocks.findIndex(block => block.key === 'answer') < blocks.length - 1);
+});
+
+test('one disclosure section controls all of its body rows and reports its collapsed state', () => {
+  const items = [prompt('first'), progress('update'), command('cmd'), answer];
+  const projection = turnTranscriptBlocks(items, false, false, { turnStatus: 'completed' });
+  const blocks = projection.blocks;
+  const header = blocks.find(block => block.kind === 'activity' && block.headerOnly === true);
+  assert.equal(header?.kind === 'activity' && header.sectionKey, 'recap:initial');
+  assert.equal(header?.kind === 'activity' && header.headerKind, 'disclosure');
+  assert.equal(header?.kind === 'activity' && header.sectionCollapsed, true);
+  assert.equal(sectionCollapsed(projection.transcript.sections, 'recap:initial'), true);
+  const body = blocks.filter(block => block.kind === 'answer' || block.kind === 'activity')
+    .filter(block => !(block.kind === 'activity' && block.headerOnly === true))
+    .filter(block => block.key !== 'answer');
+  assert.ok(body.length > 0);
+  assert.ok(body.every(block => block.sectionKey === 'recap:initial'));
+});
+
+test('work folded on both sides of a commentary keeps the commentary in place', () => {
+  const items = [prompt('first'), command('cmd1'), progress('reply'), command('cmd2')];
+  const projection = turnTranscriptBlocks(items, false, false, { turnStatus: 'completed' });
+  assert.deepEqual(projection.blocks.map(block => [block.kind, block.key]), [
+    ['prompt', 'first'],
+    ['activity', 'section:recap:initial'],
+    ['activity', 'work:first'],
+    ['answer', 'reply'],
+    ['activity', 'work:reply'],
+  ]);
+  const header = projection.blocks[1];
+  assert.equal(header?.kind === 'activity' && header.sectionKey, 'recap:initial');
+  assert.equal(header?.kind === 'activity' && header.headerOnly, true);
+  const work = projection.blocks.filter(block => block.kind === 'activity' && block.headerOnly !== true);
+  assert.deepEqual(work.map(block => block.kind === 'activity' && block.sectionKey), ['recap:initial', 'recap:initial']);
+  assert.equal(work.map(block => block.key).join(','), 'work:first,work:reply');
+  const reply = projection.blocks[3];
+  assert.equal(reply?.kind === 'answer' && reply.sectionKey, undefined,
+    'the readable commentary is not dragged into the surrounding fold');
 });

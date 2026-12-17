@@ -1,114 +1,358 @@
 import type { AppServerItem } from '@agent-yard/protocol';
-import { displayItemEntries, isDisplayReadableReply, type DisplayItemEntry, type DisplayItemEntryOptions } from './turn-display-model.ts';
+import { keepsMcpItem, type DisplayItemEntryOptions } from './turn-display-model.ts';
+import {
+  turnTranscript, type TurnTranscript, type TurnTranscriptOptions, type TurnTranscriptRow,
+} from './turn-transcript.ts';
 
-export type TurnBlock = { kind: 'prompt' | 'question' | 'plan'; key: string; item: AppServerItem } |
-  { kind: 'answer'; key: string; item: AppServerItem; displayText: string } |
-  { kind: 'images'; key: string; items: AppServerItem[] } |
-  { kind: 'activity'; key: string; after?: string; before?: string; itemIds?: string[] };
+export type TurnBlock =
+  | { kind: 'prompt' | 'question' | 'plan'; key: string; item: AppServerItem; sectionKey?: string }
+  | { kind: 'answer'; key: string; item: AppServerItem; displayText: string; sectionKey?: string }
+  | { kind: 'images'; key: string; items: AppServerItem[]; sectionKey?: string }
+  | { kind: 'status'; key: string; status: unknown; sectionKey?: string }
+  | {
+      kind: 'activity'; key: string; after?: string; before?: string; itemIds?: string[];
+      sectionKey?: string;
+      /** The block is the header/control for its section, not a body row. */
+      sectionHeader?: boolean;
+      /** No body: only render the header or a summary anchor. */
+      headerOnly?: boolean;
+      /** Synthetic container for live status/pending requests. */
+      live?: boolean;
+      /** `disclosure` renders the shared Work toggle; `inline-recap` renders
+       * the recap description/action row without a toggle. */
+      headerKind?: 'disclosure' | 'inline-recap';
+      sectionReserved?: boolean;
+      sectionCollapsed?: boolean;
+      recapKey?: string;
+      recapLabel?: string;
+      recapDescription?: string;
+      recapHeaderAction?: unknown;
+      responseStatus?: unknown;
+    };
 
-function timelineEntry(entry: DisplayItemEntry) {
-  if (entry.hidden) return undefined;
-  const { item } = entry;
-  if (item.type === 'modelRerouted' || item.type === 'automaticApprovalReview' && item.status === 'approved') return undefined;
-  if (item.type === 'agentMessage' && entry.role === 'work' && !entry.displayText.trim() && item.structuredOutput == null) return undefined;
-  return entry;
+export interface TurnTranscriptProjection {
+  transcript: TurnTranscript;
+  blocks: TurnBlock[];
 }
 
-/** Pinned transcript N/F: messages end the preceding activity group. Keep
- * those boundaries even when paginated summaries omit the saved tool items.
- * Folded entries in one App slice collapse into a single Work section placed
- * at the first folded entry, matching Z8hx.Z. */
-export function turnTimeline(items: readonly AppServerItem[], active: boolean, summary = false, options: DisplayItemEntryOptions = {},
-  projected?: readonly DisplayItemEntry[]): TurnBlock[] {
-  const entries = (projected ?? displayItemEntries(items, { streaming: active, ...options }))
-    .map(entry => timelineEntry(entry))
-    .filter((entry): entry is DisplayItemEntry => entry !== undefined);
-  type BlockInfo = { block: TurnBlock; sliceIndex: number };
-  const infos: BlockInfo[] = [];
-  let after: string | undefined;
-  let sliceAnchor: string | undefined;
-  let pending: DisplayItemEntry[] = [];
-  let pendingSlice: number | undefined;
-  let currentSlice = 0;
-  let afterPrompt = false;
+function isPromptRow(row: TurnTranscriptRow) {
+  return row.role === 'bubble' || row.userBubble;
+}
 
-  function flush(before: string | undefined, force = false) {
-    const shouldEmit = pending.length > 0 || force || afterPrompt && (summary || active && before === undefined);
-    const slice = pendingSlice ?? currentSlice;
-    if (shouldEmit) {
-      infos.push({
-        block: {
-          kind: 'activity', key: 'work:' + (sliceAnchor ?? 'start'), after, before,
-          ...(pending.length && !summary ? { itemIds: pending.map(entry => entry.item.id) } : {}),
-        },
-        sliceIndex: slice,
-      });
-    }
-    pending = [];
-    pendingSlice = undefined;
-    afterPrompt = false;
+/** Keep rows that the App renders as their own visual node. Retained markers
+ * (steered, modelRerouted, ...) have no node and must not create empty blocks. */
+function isRenderableKeepItem(item: AppServerItem) {
+  switch (item.type) {
+    case 'dynamicToolCall':
+    case 'collabAgentToolCall':
+    case 'subAgentActivity':
+      return true;
+    case 'imageView':
+      return (Array.isArray(item.imagePaths) && item.imagePaths.some(path => typeof path === 'string')) ||
+        typeof item.path === 'string';
+    case 'automaticApprovalReview':
+      return item.status !== 'approved';
+    case 'mcpToolCall':
+      return keepsMcpItem(item);
+    default:
+      return false;
+  }
+}
+
+/**
+ * Project one turn's App transcript entries into Yard's block renderer while
+ * preserving App row order:
+ *
+ * - Rows stay in their original positions. A disclosure section contributes a
+ *   header-only activity block at the section's first position and body blocks
+ *   carrying the same `sectionKey`; collapsing a section hides the body blocks
+ *   and keeps the header, and every section shares one expanded state.
+ * - Working turns keep inline sections, so readable commentary stays a
+ *   top-level answer and tools stay between the messages that surrounded them.
+ * - The response tail (the final answer selected by WSJu.T) is appended as an
+ *   answer block because it is not part of `transcript.entries`.
+ * - Paginated summaries keep the App's disclosure section header; opening it
+ *   starts the turn's full history read.
+ * - Yard extension: local pending prompts (`preparing`) are visible even though
+ *   the App transcript hides them until admission.
+ */
+export function turnTranscriptBlocks(
+  items: readonly AppServerItem[],
+  active: boolean,
+  summary = false,
+  options: DisplayItemEntryOptions & Partial<TurnTranscriptOptions> = {},
+): TurnTranscriptProjection {
+  const transcript = turnTranscript(items, {
+    ...options,
+    streaming: active,
+    summarized: summary ? true : options.summarized,
+    turnStatus: options.turnStatus ?? (active ? 'inProgress' : 'completed'),
+  });
+  const blocks: TurnBlock[] = [];
+  const sections = transcript.sections;
+
+  type PendingActivity = {
+    itemIds: string[];
+    firstKey: string;
+    after?: string;
+    sectionKey?: string;
+  };
+
+  let pending: PendingActivity | undefined;
+  let lastBoundary: AppServerItem | undefined;
+  const headerEmitted = new Set<string>();
+  const blockKeys = new Set<string>();
+
+  function uniqueKey(base: string, discriminator: string) {
+    if (!blockKeys.has(base)) { blockKeys.add(base); return base; }
+    let key = base + ':' + discriminator;
+    let suffix = 2;
+    while (blockKeys.has(key)) key = base + ':' + discriminator + ':' + suffix++;
+    blockKeys.add(key);
+    return key;
   }
 
-  for (const entry of entries) {
-    currentSlice = entry.sliceIndex;
-    const { item } = entry;
-    const kind = entry.layout === 'start-slice' ? 'prompt' :
-      item.type === 'plan' && typeof item.text === 'string' && item.text.trim() ? 'plan' :
-      item.type === 'agentMessage' && item.delivery === 'async' && Array.isArray(item.questions) && item.questions.length ? 'question' :
-      isDisplayReadableReply(entry) ? 'answer' : undefined;
-    if (kind) {
-      flush(item.id);
-      infos.push({
-        block: kind === 'answer'
-          ? { kind, key: item.id, item, displayText: entry.displayText }
-          : { kind, key: item.id, item },
-        sliceIndex: entry.sliceIndex,
-      });
-      after = item.id;
-      // Only permanent boundaries advance the React key; a tentative reply may
-      // later fold into this same Work section without remounting disclosures.
-      if (kind !== 'answer' || item.phase === 'partial_answer') sliceAnchor = item.id;
-      afterPrompt = kind === 'prompt';
-    } else if (item.type === 'imageGeneration') {
-      flush(item.id);
-      const previous = infos.at(-1)?.block;
-      if (previous?.kind === 'images') previous.items.push(item);
-      else infos.push({ block: { kind: 'images', key: item.id, items: [item] }, sliceIndex: entry.sliceIndex });
-      after = item.id;
-      sliceAnchor = item.id;
+  function recapFor(sectionKey: string) {
+    const section = sections.get(sectionKey);
+    if (section?.recapSourceIndex == null) return undefined;
+    return transcript.rows[section.recapSourceIndex]?.recap;
+  }
+
+  function responseStatusFor(sectionKey: string) {
+    return transcript.tail?.sectionKey === sectionKey && transcript.response.kind === 'label'
+      ? transcript.response.status
+      : undefined;
+  }
+
+  function nextRowItem(fromIndex: number) {
+    for (let index = fromIndex + 1; index < transcript.entries.length; index++) {
+      const entry = transcript.entries[index]!;
+      if (entry.kind === 'row' && !entry.hidden) return entry.row.item;
+    }
+    return undefined;
+  }
+
+  function nextBoundaryItem(fromIndex: number) {
+    for (let index = fromIndex; index < transcript.entries.length; index++) {
+      const entry = transcript.entries[index]!;
+      if (entry.kind !== 'row') continue;
+      const { row } = entry;
+      if (row.pendingAnswer) continue;
+      // Yard renders pending local prompts even though the App transcript hides
+      // them until admission, so they still bound the activity before them.
+      if (row.preparing && isPromptRow(row)) return row.item;
+      if (entry.hidden) continue;
+      if (isPromptRow(row) || row.item.type === 'plan') return row.item;
+      if (row.item.type === 'agentMessage' && row.item.delivery === 'async' &&
+          Array.isArray(row.item.questions) && row.item.questions.length) return row.item;
+      if ((row.role === 'final' || row.role === 'commentary') && row.displayText.trim()) return row.item;
+    }
+    const tail = transcript.tail;
+    if (tail && !tail.hidden && tail.row.item.id !== 'response-placeholder' && tail.row.sourceIndex >= 0) {
+      return tail.row.item;
+    }
+    return undefined;
+  }
+
+  function flushPending(before?: AppServerItem) {
+    if (!pending) return;
+    const key = uniqueKey('work:' + (pending.after ?? 'start'), pending.firstKey);
+    blocks.push({
+      kind: 'activity',
+      key,
+      ...(pending.after ? { after: pending.after } : {}),
+      ...(before ? { before: before.id } : {}),
+      ...(pending.itemIds.length ? { itemIds: pending.itemIds } : {}),
+      ...(pending.sectionKey ? { sectionKey: pending.sectionKey } : {}),
+    });
+    pending = undefined;
+  }
+
+  function pushBoundary(block: Exclude<TurnBlock, { kind: 'activity' | 'status' }>, item: AppServerItem) {
+    flushPending(item);
+    blocks.push(block);
+    lastBoundary = item;
+  }
+
+  function addActivity(id: string, sectionKey: string | undefined, item: AppServerItem) {
+    if (pending && pending.sectionKey !== sectionKey) flushPending(item);
+    if (!pending) {
+      pending = {
+        itemIds: [id],
+        firstKey: id,
+        after: lastBoundary?.id,
+        sectionKey,
+      };
     } else {
-      pending.push(entry);
-      pendingSlice ??= entry.sliceIndex;
+      pending.itemIds.push(id);
     }
   }
-  if (active && (!infos.length || infos.at(-1)?.block.kind === 'question')) flush(undefined, true);
-  else flush(undefined);
 
-  // Folded rows after the readable reply join the Work section immediately
-  // before it when one exists (Z8hx.Z), instead of creating a second section
-  // below the reply. Without a preceding section they stay in place.
-  const consolidated: BlockInfo[] = [];
-  for (let start = 0; start < infos.length;) {
-    let end = start + 1;
-    while (end < infos.length && infos[end]!.sliceIndex === infos[start]!.sliceIndex) end += 1;
-    const group = infos.slice(start, end);
-    start = end;
-    const answerIndex = group.reduce((last, info, index) => info.block.kind === 'answer' ? index : last, -1);
-    const previous = answerIndex > 0 ? group[answerIndex - 1]!.block : undefined;
-    if (answerIndex < 0 || !previous || previous.kind !== 'activity') { consolidated.push(...group); continue; }
-    const trailing = group.slice(answerIndex + 1).filter(info => info.block.kind === 'activity');
-    if (!trailing.length) { consolidated.push(...group); continue; }
-    const foldedIds = trailing.flatMap(info => info.block.kind === 'activity' ? info.block.itemIds ?? [] : []);
-    if (foldedIds.length && !summary) previous.itemIds = [...new Set([...(previous.itemIds ?? []), ...foldedIds])];
-    previous.before = group[answerIndex]!.block.key;
-    consolidated.push(...group.filter((info, index) => index <= answerIndex || info.block.kind !== 'activity'));
+  function pushDisclosureHeader(sectionKey: string, nextItem?: AppServerItem, beforeItem?: AppServerItem) {
+    const section = sections.get(sectionKey);
+    if (!section || headerEmitted.has(sectionKey)) return;
+    const recap = recapFor(sectionKey);
+    const after = lastBoundary?.id;
+    const before = beforeItem?.id;
+    if (section.kind === 'inline') {
+      // fQEu.$: an inline section only renders a row when its recap carries
+      // a description or header action.
+      if (!recap || (!recap.description && !recap.headerAction)) return;
+      flushPending(nextItem);
+      headerEmitted.add(sectionKey);
+      blocks.push({
+        kind: 'activity',
+        key: 'section:' + sectionKey,
+        sectionKey,
+        sectionHeader: true,
+        headerOnly: true,
+        headerKind: 'inline-recap',
+        ...(after ? { after } : {}),
+        ...(before ? { before } : {}),
+        ...(recap.description ? { recapDescription: recap.description } : {}),
+        ...(recap.headerAction ? { recapHeaderAction: recap.headerAction } : {}),
+      });
+      return;
+    }
+    flushPending(nextItem);
+    headerEmitted.add(sectionKey);
+    const responseStatus = responseStatusFor(sectionKey);
+    blocks.push({
+      kind: 'activity',
+      key: 'section:' + sectionKey,
+      sectionKey,
+      sectionHeader: true,
+      headerOnly: true,
+      headerKind: 'disclosure',
+      sectionReserved: section.reserved === true,
+      sectionCollapsed: section.state === 'collapsed',
+      ...(recap?.kind === 'collapse' ? { recapKey: recap.key } : {}),
+      ...(recap?.label ? { recapLabel: recap.label } : {}),
+      ...(recap?.description ? { recapDescription: recap.description } : {}),
+      ...(recap?.headerAction ? { recapHeaderAction: recap.headerAction } : {}),
+      ...(responseStatus != null ? { responseStatus } : {}),
+      ...(after ? { after } : {}),
+      ...(before ? { before } : {}),
+    });
   }
-  infos.length = 0;
-  infos.push(...consolidated);
-  return infos.map(info => info.block);
+
+  function pushRow(entry: Extract<TurnTranscript['entries'][number], { kind: 'row' }>, sectionKey: string | undefined, beforeItem?: AppServerItem) {
+    const { row } = entry;
+    const item = row.item;
+    if (row.preparing && isPromptRow(row)) {
+      // Yard shows pending local prompts while the App hides them until admission.
+      pushBoundary({ kind: 'prompt', key: item.id, item }, item);
+      return;
+    }
+    if (entry.hidden) return;
+    if (item.type === 'plan' && typeof item.text === 'string' && item.text.trim()) {
+      pushBoundary({ kind: 'plan', key: item.id, item, ...(sectionKey ? { sectionKey } : {}) }, item);
+      return;
+    }
+    if (item.type === 'agentMessage' && item.delivery === 'async' && Array.isArray(item.questions) && item.questions.length) {
+      pushBoundary({ kind: 'question', key: item.id, item, ...(sectionKey ? { sectionKey } : {}) }, item);
+      return;
+    }
+    if (isPromptRow(row)) {
+      pushBoundary({ kind: 'prompt', key: item.id, item }, item);
+      return;
+    }
+    if (item.type === 'imageGeneration') {
+      flushPending(item);
+      const previous = blocks.at(-1);
+      if (previous?.kind === 'images' && previous.sectionKey === sectionKey) {
+        previous.items.push(item);
+        previous.key = previous.items[0]!.id;
+      } else {
+        blocks.push({ kind: 'images', key: item.id, items: [item], ...(sectionKey ? { sectionKey } : {}) });
+      }
+      lastBoundary = item;
+      return;
+    }
+    if ((row.role === 'final' || row.role === 'commentary') && row.displayText.trim()) {
+      pushBoundary({ kind: 'answer', key: item.id, item, displayText: row.displayText, ...(sectionKey ? { sectionKey } : {}) }, item);
+      return;
+    }
+    if (row.role === 'keep') {
+      if (!isRenderableKeepItem(item)) return;
+      flushPending(item);
+      blocks.push({
+        kind: 'activity',
+        key: item.id,
+        itemIds: [item.id],
+        ...(lastBoundary ? { after: lastBoundary.id } : {}),
+        ...(beforeItem ? { before: beforeItem.id } : {}),
+        ...(sectionKey ? { sectionKey } : {}),
+      });
+      lastBoundary = item;
+      return;
+    }
+    if (item.type === 'agentMessage' && row.role === 'work' && !row.displayText.trim()) return;
+    addActivity(item.id, sectionKey, item);
+  }
+
+  for (let index = 0; index < transcript.entries.length; index++) {
+    const entry = transcript.entries[index]!;
+    if (entry.kind === 'header') {
+      pushDisclosureHeader(entry.sectionKey, nextRowItem(index), nextBoundaryItem(index + 1));
+      continue;
+    }
+    pushRow(entry, entry.sectionKey, nextBoundaryItem(index + 1));
+  }
+
+  // WSJu.T moves the answer row out of `entries` into `tail`; render it in
+  // transcript order at the end of the turn unless it is the live placeholder.
+  const tail = transcript.tail;
+  if (tail && !tail.hidden && tail.row.item.id !== 'response-placeholder' && tail.row.sourceIndex >= 0) {
+    if (tail.sectionKey) pushDisclosureHeader(tail.sectionKey, tail.row.item);
+    pushRow(tail, tail.sectionKey);
+  } else if (tail && !tail.hidden && tail.row.item.id === 'response-placeholder') {
+    // Z8hx.x creates a visible placeholder tail when WSJu.T returns a label
+    // (thinking/tool status). Render that status at the turn's tail.
+    if (tail.response?.kind === 'label' && tail.response.status != null) {
+      blocks.push({ kind: 'status', key: 'response-placeholder', status: tail.response.status });
+    }
+  }
+
+  // Footer rows are independent of the transcript (for example a todo list)
+  // and render after the response tail.
+  for (const entry of transcript.footer) {
+    pushRow(entry, entry.sectionKey);
+  }
+
+  flushPending();
+
+  // Active turns whose tail has no visible content (only a prompt, or an async
+  // question) still need a live container for pending requests and the working
+  // status indicator. A streaming reply or an existing activity block already
+  // carries that state, so do not add an empty one beside it.
+  const contentBlocks = blocks.filter(block => !(block.kind === 'activity' && block.headerOnly === true));
+  const tailKind = contentBlocks.at(-1)?.kind;
+  if (active && !contentBlocks.some(block => block.kind === 'status') &&
+      (tailKind === undefined || tailKind === 'prompt' || tailKind === 'question')) {
+    blocks.push({
+      kind: 'activity',
+      key: uniqueKey('work:live', 'live'),
+      live: true,
+      ...(lastBoundary ? { after: lastBoundary.id } : {}),
+    });
+  }
+  return { transcript, blocks };
 }
 
-// Keep the original range boundaries so expanding restores each item in place.
+export function turnTimeline(
+  items: readonly AppServerItem[],
+  active: boolean,
+  summary = false,
+  options: DisplayItemEntryOptions & Partial<TurnTranscriptOptions> = {},
+  _projected?: unknown,
+): TurnBlock[] {
+  return turnTranscriptBlocks(items, active, summary, options).blocks;
+}
+
+// Compatibility helper for callers that still filter follow-up prompts out of
+// a finished timeline. The transcript pipeline no longer folds user prompts;
+// keep it for external consumers and historical tests.
 export function foldTurnPrompts(blocks: TurnBlock[]) {
   const final = blocks.reduce((last, block, index) =>
     block.kind === 'answer' && block.item.phase !== 'partial_answer' ? index : last, -1);
@@ -117,7 +361,8 @@ export function foldTurnPrompts(blocks: TurnBlock[]) {
   return blocks.filter((block, index) => {
     if (block.kind !== 'prompt' || block === first || index >= final) return true;
     const { preparing, steeringStatus, deliveryStatus, hookFeedback } = block.item;
-    return preparing === true || steeringStatus === 'pending' || deliveryStatus === 'not-sent' || hookFeedback === true;
+    return preparing === true || steeringStatus === 'pending' || deliveryStatus === 'not-sent' ||
+      hookFeedback === true || block.item.type === 'hookPrompt';
   });
 }
 
