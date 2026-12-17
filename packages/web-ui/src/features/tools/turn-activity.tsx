@@ -13,7 +13,7 @@ import { citationFile } from '../messages/message-directives.ts';
 import { useFileContextMenu } from '../files/file-context-menu.tsx';
 import { AgentLink, collectTurnAgents, emptySubagents, receivers, subagentTitle, type OpenSubagent } from './turn-agents.tsx';
 import type { Elicitation } from './turn-elicitation.tsx';
-import { activityIconsForItem, displayItemEntries, hasDisplayContent, insertRequestActivity, isActivity, isDisplayBubble, isDisplayReadableReply, isHiddenDynamicTool, isPendingActivity, isRequestActivity, keepsMcpItem, readRequestActivity, subscribeRequestActivity, transcriptActivityLabel } from '@agent-yard/agent-core';
+import { activityIconsForItem, activityIconsForToolIcons, displayItemEntries, hasDisplayContent, insertRequestActivity, isActivity, isDisplayBubble, isDisplayReadableReply, isHiddenDynamicTool, isPendingActivity, isRequestActivity, keepsMcpItem, readRequestActivity, subscribeRequestActivity, transcriptActivityLabel } from '@agent-yard/agent-core';
 import type { DisplayItemEntry, TurnStream, WorkspaceTurn } from '@agent-yard/agent-core';
 import { ActivityShimmer } from '../../ui/activity-shimmer.tsx';
 import { ActivityGlyph } from '../../ui/activity-glyph.tsx';
@@ -364,6 +364,20 @@ function SummaryCaption({ item }: { item: AppServerItem }) {
   return <Suspense fallback={<ActivityShimmer text="Thinking" />}><SummaryHeading summary={summary} /></Suspense>;
 }
 
+/** Official reasoning rows take their leading glyphs from `metadata.tool_icons`
+ * (for example `book-open` or the personal-context icon activates `memory`).
+ * Only the first pair with a loop animates, matching the webview. */
+function ReasoningToolIcons({ item, active }: { item: AppServerItem; active: boolean }) {
+  const icons = activityIconsForToolIcons(record(item.metadata).tool_icons);
+  if (!icons.length) return undefined;
+  let animated = false;
+  return <span className="yard-activity-tool-icons">{icons.map((pair, index) => {
+    const animate = active && !animated && pair.alternate != null;
+    if (animate) animated = true;
+    return <ActivityGlyph key={index} icons={pair} active={animate} />;
+  })}</span>;
+}
+
 function ReadFileRow({ path, name, cwd }: { path: string; name: string; cwd?: string }) {
   const workspace = useContext(WorkspaceOutputLinks);
   const menu = useFileContextMenu();
@@ -446,7 +460,10 @@ function ActivityGroup({ items, phase, thinkingCaption, onInspect }: {
     ['read', 'listFiles', 'search'].includes(String(commandAction(last)?.type)) ? last : undefined;
   const heading: ActivityHeading = running ? toolHeading(running)
     : exploration ? toolHeading(exploration, 'inProgress')
-    : phase === 'active' && thinkingCaption ? { title: <SummaryCaption item={thinkingCaption} /> }
+    : phase === 'active' && thinkingCaption ? {
+        title: <SummaryCaption item={thinkingCaption} />,
+        icon: <ReasoningToolIcons item={thinkingCaption} active />,
+      }
     : phase === 'thinking' ? { title: <ActivityShimmer text="Thinking" /> }
     : settled ? toolHeading(settled, 'inProgress')
     : phase === 'active' ? { title: <ActivityShimmer text="Thinking" /> }

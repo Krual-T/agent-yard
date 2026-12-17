@@ -222,8 +222,9 @@ type TurnBlock =
 - **`todo-list` 数据流**：`turn/plan/updated` 同时写入最新 `todo-list` item；同一 turn 固定使用 `todo-list:<turnId>`，`patchTurn` 合并后只保留最新一份。只有 turn 为 `interrupted` 且最新 todo 仍有 `inProgress` 步骤时，才由 `stoppedPlanFooterRow()` 作为 footer 追加到 response tail 之后（`TodoListCard`）；运行中和已完成状态下 todo 不进 transcript，输入框上方由 `TurnPlanControls` 根据 `latest.plan` / 最新 `todo-list` 展示环形进度。
 - **工具 activity 状态**（`activity-status.ts`）：`buildTurnTranscriptRows` 为原始工具行生成 `TranscriptActivityStatus`，覆盖命令读取/列目录/搜索、文件变更、网页搜索、MCP 与 dynamic tool、subagent、上下文压缩和 Python 执行；`transcriptActivityLabel()` 统一 core 与 UI 的文案，`tool-status immediate` 和 `live` 保持各自优先级，不再在 React 层压成 "Working"。
 - **工具图标与动画**（`activity-status.ts` + `activity-glyph.tsx` + `activity-sprites.ts`）：核心层从原始 item 推导 `icons: { original, alternate }`，与 26.1212.32238 webview 的 `dI55` 图标表一致。命令按解析出的动作和路径选择：`read` 会解析 `.codex/skills`、`.agents/skills`、插件缓存下的 `SKILL.md`，系统内置的 `internal-knowledge` 走 `readInternalKnowledge`，其他技能走 `readSkill`，普通读取走 `readFile`；`search` 走 `searchFiles`，`listFiles` 走 `listFiles`；未分类命令在中断时走 `stopCommand`，匹配非回环 `curl` GET 时走 `searchWeb`，其余走 `runCommand`。补丁在只有 `visualizationActivities` 且没有 `changes` 时走 `visualize`，否则走 `editFiles`；网页搜索走 `webSearchActivity`；MCP 按 `browserUse`/`computerUse`/`computer-use`/`codex` 分别选 `useBrowser`/`useComputer`/`runCommand`；dynamic tool 没有图标对。只有带 `alternate` 的图标在运行中动画，其余保持静态。
-- **spritesheet 渲染机制**：`activity-glyph.tsx` 保留始终存在的静态 SVG（`data-yard-icon`，供无障碍与既有校验选取），再叠加一个 Yard 自绘的单色 spritesheet 层。帧图是 `activity-sprites.ts` 在构建时生成的 SVG data URI，CSS 用 `mask-image` + `background-color: currentColor` 着色，通过 `@keyframes` + `steps()` 平移 `translateX/Y` 逐帧播放：单行横向 1 帧宽步进，多行先横向播完一行再纵向换行；`code-thinking` 1.667s、`search` .4s、`code-searching` 1.2s、`reading` .6s、`internal-knowledge` 1.2s、`web-search` 1.667s、`computer` 1.5s/行、`memory` 1.5s。`reading` 用 `steps(..., jump-none)` 播一次并停在最后一帧。`active` 由行的真实状态（含 `ActivityGroup` 的 exploration/settled）传入；`animateIcon: false` 时不切换动画，页面隐藏时暂停，`prefers-reduced-motion` 或 `data-reduced-motion="true"` 时直接回退静态 SVG；两层之间用 150ms 透明度过渡。没有打包或读取上游 WebP、CSS 或 JS 资源。
-- **仍有差异的部分**：spritesheet 的帧数、图形轮廓和节奏是 Yard 自绘的，只对齐了原版的帧机制、时长、状态切换和停帧行为，没有逐帧做像素级视觉比对；`memory` 图标对已在类型和 sprite 表中，但当前 transcript 行还没有触发它的 item 类型。
+- **spritesheet 渲染机制**：`activity-glyph.tsx` 保留始终存在的静态 SVG（`data-yard-icon`，供无障碍与既有校验选取），活动时叠加动画层。素材直接使用从 26.1212.32238 `webview.asar` 复制进 `public/activity/` 的官方 WebP（每帧 64×64，按 16px 显示）：`code-searching` 120×1/1.2s、`code-thinking` 100×1/1.66667s、`computer` 90×2/3s、`deep-research` 100×1/1s、`history` 90×1/1.5s、`image-generation` 100×4/4s、`image-scanning` 100×1/1.66667s、`internal-knowledge` 120×1/1.2s、`memory` 90×1/1.5s、`navigate` 90×1/1.5s、`web-search` 100×1/1.66667s。CSS 用 `mask-image` + `background-color: currentColor` 着色，并逐字复用官方 keyframes：`code-searching`/`deep-research`/`history`/`internal-knowledge`/`web-search` 走 `across` + `steps(columns)`；`code-thinking` 走 `hold-code-thinking`；`computer` 走 `hold-computer`；`memory` 走 `hold-memory`；`image-generation` 走 `hold-image-generation`（四行逐段停留）；`image-scanning` 走 `hold-image-scanning`；`navigate` 走 `hold-navigate`；`reading` 复用 `memory.webp`、`reading-turn` keyframes、`.6s` 周期和 `-243ms` 延迟，并在 active 结束后等当前循环走完、停在末帧再退回静态图标；`search` 不是 WebP，按原版渲染 10 帧内联 SVG 透镜（半径 `[3.91, 3.83, …, .04]`，160×16 条带）并用 `lens-turn`（`.4s`、`steps(10)`、首尾停顿）逐格平移。`active` 由行的真实状态（含 `ActivityGroup` 的 exploration/settled）传入；`animateIcon: false` 时不切换动画；图片按原版用 `new Image()` + `decode()` 预加载，未就绪时保持静态图标；页面隐藏时暂停，`prefers-reduced-motion` 或 `data-reduced-motion="true"` 时直接回退静态 SVG；两层之间用 150ms 透明度过渡。
+- **reasoning tool_icons 与 `memory`**：原版的 `memory` 图标对不由工具行触发，而由 reasoning 的 `metadata.tool_icons` 触发（`book-open`、`/images/ecosystem/apps/personal_context/icon.png` → `{ original: 'memory', alternate: 'memory' }`；同表还含 `globe`、`code`、`computer`、`edit-files` 等）。Yard 在 `activity-status.ts` 提供 `activityIconsForToolIcons()`，并在运行中的 thinking caption 上按同一规则渲染最多两个前导 glyph，只有第一个带 `alternate` 的图标在 reasoning `inProgress` 时播放动画。本地 App Server 的 reasoning item 当前通常不带 `metadata.tool_icons`，因此没有该字段时不会显示图标。
+- **仍有差异的部分**：官方 26.1212.32238 的 glyph 注册表还定义了 `deep-research`、`history`、`image-generation`、`image-scanning`、`navigate` 五张 sprite，但当前 `webview` 的 transcript 活动解析表没有把它们映射到任何工具 item；Yard 已完整接入这五张素材、尺寸和 keyframes，同样不编造 item 触发条件。素材和 keyframes 已与 26.1212.32238 逐项对齐，但还没有自动化的逐帧像素比对；静态图标轮廓仍沿用 `activity-icons.tsx` 中已有的适配版本。
 - **上下文压缩图标**（`contextCompaction`）：原版 `context-compaction` 使用静态 text-select 图标（`alternate: null`），运行中与完成后都不切换 loader/对勾；Yard 已改为同一静态图标，保留手动/自动/中断三种文案。
 
 ## 5. 开发原则：怎样写“对齐原版”的代码
@@ -245,6 +246,20 @@ type TurnBlock =
 9. **对齐机制，不拿替代实现凑视觉。** 原版用数据流 + CSS `mask-image` + spritesheet 时，Yard 就复现这条链路，只把资源换成自绘素材；不要用几段形状动画或静态图改名来冒充同一机制。先确认真实输入、输出和状态切换点，再决定 Yard 里的最小实现。
 
 ## 6. 本轮验证
+
+截至 2026-12-18，接手后的自动化基线已复核：
+
+- `npm run typecheck` 通过；
+- `npm test` 通过，655 项测试全部通过；
+- 文档列出的 transcript 重点回归也单独通过，61 项全部通过；
+- 活动 sprites 的资源尺寸、帧数和时长校验已包含在完整测试中。
+
+这组结果确认数据层的行序、折叠、恢复和活动状态没有回归，但不替代原版 App 的逐项视觉比对。以下差异仍需在同版本、同字体、同视口和同缩放条件下取截图核对：
+
+- SVG 活动图标各帧的具体形状与节奏；
+- 运行中工具状态文案；
+- `externalDelivery` 状态行在深色主题和窄屏下的排版；
+- 环形进度与 stopped-plan footer 的具体间距。
 
 ```bash
 npm run typecheck
