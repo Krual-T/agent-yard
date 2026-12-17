@@ -1,0 +1,252 @@
+# 会话转录与原版 App 的行为对齐
+
+本文说明 agent-yard 的 turn transcript 为什么曾经把工具块挪到回复上方，以及现在如何按原版 App（参考基线：Codex App `26.1212.32238`）的数据流对齐。`AGENTS.md` 目前写的比对版本仍是 `26.1013.40934`，两者需要在使用前统一；本文的行为结论来自 `26.1212.32238` 的混淆代码逆向与 probe，不代表对 `26.1013.40934` 的逐版本保证。
+
+## 1. 问题根因：折叠被做成了“移动”
+
+截图里的现象是：用户发出一条消息后，agent 先给了一段可见回复，随后又出现工具调用和补充说明；在最终状态里，工具活动跑到了那段回复的上方。
+
+原版 App 的模型里，**每一行的原始顺序永远不变**。折叠只是给行加一个 `sectionKey`，然后由 section 的展开状态决定 body 行是否隐藏；section 的 header 渲染在该 section 第一行之前。原版不会为了把工具聚在一起而改变行的位置。
+
+agent-yard 旧实现走的是另一条路：先把 transcript 投射成扁平的 `blocks`，再把连续的 `activity` 合并成一个块，最后把这个合并块插到回复之前。一旦合并跨过了 `commentary`/`answer` 这个边界，工具看起来就跑到了回复上面。这不是 UI 样式问题，而是数据层在折叠时做了重排。
+
+用一个假数据把两条路径摊开：
+
+```text
+输入 items：
+  [prompt, command cmd1, commentary a, command cmd2]
+
+原版四层流水线：
+  ① 角色：prompt=bubble, cmd1=work, a=commentary, cmd2=work
+  ② layout/fold：同一个 slice 里，commentary 在还没有 readable reply 时
+     才是 readable-reply；a 是第一个 readable reply，留在顶层；
+     cmd1 和 cmd2 都是 work，标记为 fold。
+  ③ 行状态与折叠：turn 已结束，cmd1 和 cmd2 共享 recap:initial；
+     行顺序仍然是 prompt -> cmd1 -> a -> cmd2，没有任何行被搬动。
+  ④ entries/sections：在第一个折叠行 cmd1 之前插入 header，
+     cmd1 和 cmd2 带 sectionKey=recap:initial，a 保持 sectionKey=undefined。
+  React：折叠时显示 prompt -> header -> a；展开时显示
+         prompt -> header -> cmd1 -> a -> cmd2。
+
+旧 Yard：
+  扁平 blocks 里出现过 [prompt, activity(cmd1), answer a, activity(cmd2)]；
+  consolidated 逻辑发现 answer 前有 activity、answer 后还有 activity，
+  于是把 cmd2 并入前面的 activity 并删掉答案后的块，
+  最终变成 [prompt, activity(cmd1,cmd2), answer a]，工具跑到了回复上方。
+```
+
+现在 Yard 的输出保持原行序：
+
+```text
+[prompt, header(recap:initial), cmd1(activity), a(answer), cmd2(activity)]
+```
+
+`a` 的 `sectionKey` 始终是 `undefined`；折叠/展开只切换 section 状态，不改变 `blocks` 的相对顺序。
+
+另一个常见情况是同一 slice 里出现多个 commentary 或 final：
+
+- 只有第一个 `commentary` 能成为 readable reply，之后的 `commentary` 都是 fold；
+- `final` 永远尝试成为 readable-reply，并取代 slice 里更早的 readable reply，使之前的 `commentary` 或 `partial_answer` 折叠；
+- 如果一个 slice 里有 `final`，它留在顶层；没有 `final` 时，最早那一条可读回复留在顶层。
+
+## 2. 原版四层流水线
+
+混淆代码里的名字只作定位，真正要对齐的是每一层在算什么。Yard 的实现集中在 `packages/agent-core/src/conversation/`。
+
+```text
+App Server 原始 items
+  │
+  ├─① 角色分类（E1qr.O / Usao.K / fceG.J / Host eI）
+  │     userMessage / hookPrompt / steeringUserMessage -> bubble
+  │     agentMessage -> final / commentary / work
+  │     工具与系统项 -> work 或 keep
+  │
+  ├─② layout + folded ids（fceG.O / fceG.k）
+  │     按 user bubble 切 slice
+  │     bubble -> start-slice
+  │     final -> readable-reply
+  │     commentary -> slice 还没有 readable reply 时是 readable-reply，否则 fold
+  │     work -> fold（final 总会成为 readable-reply，并取代更早的 readable reply）
+  │     keep -> keep
+  │     每个 slice 删除最后一个 readable-reply 后，其余 readable/fold 行加入折叠集合
+  │
+  ├─③ 行级状态与折叠（WSJu.T / W4He.U / W4He.v / Z8hx.Z）
+  │     working / answering / finished / interrupted
+  │     recap（哪些行属于同一个折叠段）、activity 状态、响应 tail
+  │     Host 已隐藏的行（empty commentary、silent DONT_NOTIFY）不参与 slice/fold
+  │     只改状态和标签；不搬动行
+  │
+  ├─④ entries + sections（Z8hx.x）
+  │     在 section 第一行前插入 header entry
+  │     给 row 打 sectionKey
+  │     disclosure section 折叠时隐藏 body 行；inline section 没有折叠控制
+  │
+  └─ React 渲染（fQEu.D）
+        按 entries 顺序渲染；header、row、tail、footer 各自在正确位置
+        同一 sectionKey 共享一个展开状态
+```
+
+对应到 Yard 文件：
+
+| 层 | 原版 | Yard |
+| --- | --- | --- |
+| ① 角色 | `E1qr.O`、`Usao.K`、`fceG.J`、Host 转换表 | `turn-display-model.ts`：`appServerItemRole`、`userMessageRole`、`classifyAgentMessageRole` |
+| ② layout/fold | `fceG.O`、`fceG.k` | `displayLayoutForRole`、`displayItemEntries`、`foldedRowKeys` / `foldItemIds` |
+| ③ 行状态/折叠 | `WSJu.T`、`W4He.U`、`W4He.v`、`Z8hx.Z` | `turn-transcript.ts`：`transcriptResponse`、`collapseTranscriptRows`、`buildTurnTranscriptRows` |
+| ④ entries/sections | `Z8hx.x`、`Usao.b`、`Usao.W` | `buildTurnTranscriptEntries`、`turnSectionDisclosure`、`turnTranscript` |
+| 渲染投影 | `fQEu.D` | `turn-timeline.ts`：`turnTranscriptBlocks`；`conversation.tsx` + `turn-activity.tsx` |
+
+### 数据结构
+
+```ts
+// 原始协议输入（packages/protocol）
+type AppServerItem =
+  | { id: string; type: 'userMessage'; content?: unknown; steeringStatus?: ... }
+  | { id: string; type: 'agentMessage'; phase?: 'commentary' | 'final_answer' | 'partial_answer'; text?: string }
+  | { id: string; type: 'commandExecution'; status?: string; command?: string }
+  | { id: string; type: 'mcpToolCall'; server?: string; tool?: string; result?: unknown }
+  | { id: string; type: 'todo-list'; plan?: Array<{ step: string; status: string }> }
+  | ...;
+
+// 层①：已做角色分类的行（turn-transcript.ts）
+type TurnTranscriptRow = {
+  key: string;                 // 仍是 item.id
+  role: 'bubble' | 'commentary' | 'final' | 'work' | 'keep';
+  item: AppServerItem;
+  displayText: string;
+  hidden: boolean;
+  preparing: boolean;          // 本地待提交的 prompt
+  pendingAnswer: boolean;      // 空回复占位
+  boundaryOnly: boolean;
+  userBubble: boolean;
+  startsSlice: boolean;
+  sourceIndex: number;         // 原始位置，永远不改
+  commandRow: boolean;
+  runningWork: boolean;
+  compacting: boolean;
+  recap?: TranscriptRecap;     // 折叠后挂在行上的共用 recap 元数据
+  activity?: TranscriptActivityStatus;
+};
+
+// 层②/③之间：折叠只补 recap / activity，行位置不变
+// 层④：entries 里插入 header，row 获得 sectionKey
+type TurnTranscriptEntry =
+  | { kind: 'header'; sectionKey: string }
+  | { kind: 'row'; row: TurnTranscriptRow; sectionKey?: string; hidden: boolean; ... };
+
+// UI 投影：TurnBlock 只带 sectionKey 与 header 信息，不重新分组
+type TurnBlock =
+  | { kind: 'prompt' | 'question' | 'plan' | 'answer' | 'status'; key: string; sectionKey?: string; ... }
+  | {
+      kind: 'activity';
+      key: string;
+      sectionKey?: string;
+      sectionHeader?: boolean;   // 该块是 section 的 header / 控制行
+      headerOnly?: boolean;      // 无 body
+      headerKind?: 'disclosure' | 'inline-recap';
+      recapLabel?: string;
+      recapDescription?: string;
+      recapHeaderAction?: unknown;
+      responseStatus?: unknown;
+      sectionCollapsed?: boolean;
+      ...
+    };
+```
+
+## 3. 为什么工具会出现在回复上方（旧实现 vs 新实现）
+
+旧版 `turn-timeline.ts` 拿到的是一组扁平的 `DisplayItemEntry`，然后：
+
+1. 用 `displayLayoutForRole` 判断每个 entry 是 readable 还是 fold；
+2. 连续累积 fold entry，遇到 prompt / answer 等边界时 flush 成 `activity` block；
+3. `consolidated` 阶段在同一个 slice 里发现 `answer` 前有 activity、`answer` 后还有 activity 时，把后面的 activity 的 `itemIds` 并进前面的 activity，把 `previous.before` 设成 `answer.key`，再把后面的 activity 删掉。
+
+对 `[prompt, cmd1, a, cmd2]`，旧版先得到 `[prompt, activity(cmd1), answer(a), activity(cmd2)]`，随后把 `cmd2` 并进 `cmd1`，得到 `[prompt, activity(cmd1,cmd2), answer(a)]`。于是 `cmd2` 在视觉上跑到了回复 `a` 上方。根因是在扁平 block 层重排，违反了原版“行顺序不变”的不变量。
+
+现在的 `turnTranscriptBlocks`：
+
+- 逐条按 `transcript.entries` 顺序遍历；
+- 遇到 `header` 就发射 `headerOnly` 的 activity header；
+- 遇到 `row` 就按原顺序发射 prompt / answer / activity / images / plan / question；
+- folded 行仍然带 `sectionKey`，只是 React 在 `sectionCollapsed` 时把它们过滤掉；
+- 展开/折叠只改变 section 状态，不改变 `blocks` 中的相对顺序。
+
+在 React 层（`conversation.tsx`）：
+
+- `sectionExpanded(sectionKey)` 决定某个 disclosure section 是否显示 body；
+- `blocks.filter(...)` 保留所有 header，过滤掉处于折叠状态 section 的 body block；
+- `renderedAnswerIds` 只从**过滤后实际渲染**的 blocks 里计算，避免折叠 section 里的 answer 被 `TurnActivity` 重复渲染；
+- 同一 `turn.id + sectionKey` 共享一个 `workOpen` 状态；summary 恢复后 sectionKey 可能从 `disclosure` 变成 `recap:initial`，因此额外记录 `turn.id` 级 override，保证用户刚点开的 section 在 full 数据到达后仍保持展开。
+
+### summary 恢复的具体走法
+
+```text
+摘要输入（paginated summary）：
+  [prompt first, prompt follow-up, final answer]
+
+投影结果：
+  [prompt first,
+   prompt follow-up,
+   headerOnly(sectionKey=disclosure, headerKind=disclosure),
+   answer final answer]
+
+点击 header：
+  TurnActivity.open -> headerOnly + restorePrompts
+  -> TurnStream.readActivity(turn.id) 拉取完整 items
+  -> conversation.setRestoredTurns(turn.id, saved)
+  -> 重新 turnTranscriptBlocks(fullItems)
+  -> [prompt first, header(recap:initial), work body, prompt follow-up,
+      work body, answer final answer]
+
+因为 workOpen 里同时写了 turn.id 级 override，
+  full 数据到达后 recap:initial 仍是展开的，用户不会看到自己刚点开的 section 又合上。
+```
+
+## 4. 协议适配的边界
+
+原版有两层模型，Yard 直接拿 App Server 的原始 item，因此不能把 Host 的逻辑和 Webview 的逻辑混在一起：
+
+- **Host 转换层**：负责把 `hookPrompt`、`steeringUserMessage`、`functionCallOutput`、`mcpToolCall` 等转成 webview 看到的 `user-message`、`assistant-message`、`exec`、`patch`、`mcp-tool-call` 等。比如：
+  - 空 `hookPrompt` 不会生成 `user-message`；非空才会成为可见 prompt 并清空 `currentAssistantMessage`；
+  - 只有 delegation / automation 的 `functionCallOutput` 会被转成 user-message，其余在进入 transcript 前就被过滤；
+  - `automation_update` 和 `send_async_message` 这类 dynamic tool 在原版 Webview 里按 `keep` 行原位渲染，而不是折叠成 Work；对应的 Host 保留表在 `isHostRetainedMcpItem` 中单独保留，不混进 `keepsMcpItem`。
+- **Webview 角色层**：`keepsMcpItem` 只保留 `E1qr.O` 的三个条件（MCP app URI、automatic approval reviews、approval-never 错误）；`commandExecution` 永远是 `work`，运行状态由 `runningWork` 标志决定，不再靠 role 区分。
+- 未识别类型的 `currentAssistantMessage` 行为是**保留**（原版 `!0 !== r[type]`），不是清空；`todo-list`、`subagent-activity`、`user-input-response` 等都为保留项。
+- `todo-list` 在原版属于 footer 行数据，不是 transcript 内的普通 row；Yard 的 core 已经支持 `footer` 选项和 tail 之后的渲染，但当前 `turnTranscriptBlocks` 的调用方没有传 footer（Yard 还没有 todo list 专用 UI）。这是已记录的适配边界，不影响本轮的问题修复。
+
+## 5. 开发原则：怎样写“对齐原版”的代码
+
+1. **按行为对齐，不按混淆名硬抄。** 先问清楚“这个函数输入是什么、输出是什么、对下游状态有什么影响”，再决定 Yard 里的数据结构和命名。混淆名只放在注释里做溯源，不进入业务 API。
+2. **遵守四层分离，不把多层塞进一个函数或 UI。**
+   - 角色分类只决定 `bubble / commentary / final / work / keep`；
+   - layout 只决定 `start-slice / readable-reply / fold / keep`；
+   - 折叠只补 `recap` / `activity` 状态；
+   - section 只插入 header 和 `sectionKey`；
+   - React 只按顺序渲染和按 section 过滤。
+   任何一层都不要用“最终显示效果”反推另一层的职责。
+3. **保持行顺序是第一不变量。** 折叠永远是“隐藏 body”，不是“把行搬到一起”。如果某个需求看起来需要重排，先检查是不是在错误层做了决定。
+4. **先跑通基线，再优化。** 遇到成熟参考实现（原版 App、标准协议）时，先按原行为写通并跑回归测试；不要在跑通前顺手简化或“优化”结构。之后再根据真实瓶颈和用户确认逐项迭代。
+5. **UI 不猜状态。** 哪些行属于同一个 section、section 是 disclosure 还是 inline、哪些 answer 已经渲染，都由数据层（`turnTranscript`）给出；React 不通过相邻 block 的 kind 去推测分组。
+6. **协议适配点单独记录。** Host 转换表和 Webview 角色表分开；版本基线（`AGENTS.md` / `docs`）和实际逆向版本不一致时明确写出，不静默改配置。
+7. **用具体假数据验证。** 每个行为结论至少配一个最小输入 → 期望输出序列的测试（`test/unit/workspace-turn-transcript.test.ts`、`workspace-turn-timeline.test.ts`、`workspace-turn-display.test.ts`）；不要用“看起来对齐了”或“完全对齐”作结论。
+8. **不提前宣称全覆盖。** 每轮交付写清楚本轮验证范围、未覆盖的 Host 转换项和需要用户确认的版本/配置差异。
+
+## 6. 本轮验证
+
+```bash
+npm run typecheck
+npm test
+node --test --test-reporter=spec \
+  test/unit/workspace-turn-display.test.ts \
+  test/unit/workspace-turn-timeline.test.ts \
+  test/unit/workspace-turn-transcript.test.ts
+```
+
+重点回归用例：
+
+- 工具/commentary 被折叠后仍保持原始行序（`workspace-turn-timeline.test.ts`）；
+- 一个 slice 只留最后一个 readable reply，其余 reply/work 进入同一个 `recap:initial`；
+- summary 展开后从 `disclosure` 切换到 `recap:initial`，`workOpen` 的 turn 级 override 保持展开；
+- `currentAssistantMessage` 的 `MJjm` 清空规则、steering bookkeeping、空 hook 与非可见 `functionCallOutput`；
+- `isRunningWorkItem` 的 `eCUJ.X` 别名与 subagent group；
+- keep 行原位置渲染、footer 位于 tail 之后、折叠 section 只隐藏 body。

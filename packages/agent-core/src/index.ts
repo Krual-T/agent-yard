@@ -5,6 +5,7 @@ export * from './conversation/turn-request-activity.ts';
 export * from './conversation/turn-approval-decisions.ts';
 export * from './conversation/turn-changes.ts';
 export * from './conversation/turn-timeline.ts';
+export * from './conversation/turn-transcript.ts';
 export * from './conversation/turn-display-model.ts';
 export * from './conversation/message-normalization.ts';
 export * from './conversation/app-server-event-model.ts';

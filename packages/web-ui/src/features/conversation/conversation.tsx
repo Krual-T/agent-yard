@@ -3,6 +3,7 @@ import { hostClient } from '../../platform/host-transport-browser.ts';
 import { resumeDelay } from './thread-subscriptions.ts';
 import { ChevronRight, CircleAlert, Pencil, Split, Terminal } from 'lucide-react';
 import * as React from 'react';
+import { record } from '@agent-yard/protocol';
 import type { AppServerItem, AppServerThread } from '@agent-yard/protocol';
 import { memo, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type Ref } from 'react';
 import { createTurnProgressSurface } from '../../platform/turn-progress.ts';
@@ -11,7 +12,7 @@ import type { RunMessageEdit } from '../composer/composer.tsx';
 import { AttachmentCard } from '../composer/composer-attachments.tsx';
 import { editablePrompt, promptPresentation, type EditablePrompt, type PromptTextSpan } from '../composer/composer-input.ts';
 import { ConversationImages } from './conversation-images.tsx';
-import { displayItemEntries, HostTimeoutError, isDisplayBubble, isDisplayReadableReply, mergeLiveTurns, TurnStream } from '@agent-yard/agent-core';
+import { displayItemEntries, HostTimeoutError, isDisplayBubble, mergeLiveTurns, TurnStream } from '@agent-yard/agent-core';
 import { prepareStream } from '../../platform/host.ts';
 import { AsyncQuestionMessage, AsyncQuestionReplyMessage } from '../tools/async-questions.tsx';
 import { questionReplies } from '@agent-yard/agent-core';
@@ -26,7 +27,8 @@ import type { OpenSubagent } from '../tools/turn-agents.tsx';
 import { TurnChangeCard, type OpenTurnChanges } from '../tools/turn-changes-view.tsx';
 import { isInputRequest, useTurnRequest } from '../tools/turn-requests.tsx';
 import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
-import { foldTurnPrompts, turnTimeline } from '@agent-yard/agent-core';
+import { ActivityShimmer } from '../../ui/activity-shimmer.tsx';
+import { sectionCollapsed, turnTranscriptBlocks } from '@agent-yard/agent-core';
 import { conversationScope, pendingMessages, usePendingMessages, withPendingMessages } from '../composer/pending-messages.ts';
 import { useMessageNavigation } from '../messages/message-navigation.tsx';
 import { messageNavigationId } from '../messages/message-navigation-history.ts';
@@ -39,6 +41,13 @@ let messageDate: Intl.DateTimeFormat | undefined;
 let messageTime: Intl.DateTimeFormat | undefined;
 let replyTime: Intl.DateTimeFormat | undefined;
 const TurnProgress = createTurnProgressSurface(React);
+function turnStatusLabel(status: unknown) {
+  const value = record(status);
+  if (typeof value.label === 'string' && value.label.trim()) return value.label;
+  if (value.labelKey === 'starting' || value.kind === 'starting') return 'Starting';
+  if (value.kind === 'thinking') return 'Thinking';
+  return 'Working';
+}
 const GeneratedImages = React.lazy(() => import('../images/generated-images.tsx'));
 const promptSeparatorGap = 3600; // seconds
 
@@ -565,30 +574,48 @@ export function Transcript({ positions, page, stream, more, branch, openChanges,
       const waiting = active && request && (request.turnId === turn.id || request.turnId === null) ? request : undefined;
       const awaitingEdit = waiting?.kind === 'file' ? waiting.itemId : undefined;
       const displayEntries = displayItemEntries(turn.items, { streaming: active, turnStatus: turn.status });
-      const answers = displayEntries.filter(entry =>
-        isDisplayReadableReply(entry) && !(Array.isArray(entry.item.questions) && entry.item.questions.length));
+      const projection = turnTranscriptBlocks(turn.items, active, turn.itemsView !== 'full', {
+        streaming: active, turnStatus: turn.status,
+      });
+      const transcript = projection.transcript;
       const changes = !active && openChanges ? <TurnChangeCard turn={turn} open={openChanges} /> : undefined;
       const firstPrompt = turn.items.find(isDisplayBubble);
-      const timeline = turnTimeline(turn.items, active, turn.itemsView !== 'full', { streaming: active, turnStatus: turn.status }, displayEntries);
-      const expanded = workOpen.get(turn.id);
-      const foldedBase = expanded === undefined ? turn.status === 'completed' && inspectedTurnId !== turn.id : !expanded;
-      const collapsed = turn.status === 'failed' ? timeline : foldTurnPrompts(timeline);
-      // Navigating to a message that folding hid reveals it in place.
-      const targetHidden = !!navigationTarget && navigationTarget.turnId === turn.id &&
-        !collapsed.some(block => (block.kind === 'prompt' || block.kind === 'plan' || block.kind === 'question' || block.kind === 'answer') &&
-          block.item.id === navigationTarget.itemId);
-      const folded = foldedBase && !targetHidden;
-      const foldedPrompts = timeline.length - collapsed.length;
-      const blocks = folded ? collapsed : timeline;
-      // Consecutive prompts can be the only contents of Work in a full turn.
-      if (foldedPrompts && !blocks.some(block => block.kind === 'activity')) {
-        const first = blocks.findIndex(block => block.kind === 'prompt');
-        blocks.splice(first + 1, 0, { kind: 'activity', key: 'work:' + firstPrompt!.id,
-          after: firstPrompt!.id, before: blocks[first + 1]?.key });
-      }
+      // A summary's Work header restores the full turn, where folded rows can
+      // move to a different section key (for example `recap:initial`). Keep a
+      // turn-level override so the section the user just opened stays open
+      // across that restore.
+      const expandedFor = (sectionKey: string | undefined) =>
+        workOpen.get(turn.id + ':' + (sectionKey ?? 'inline')) ?? workOpen.get(turn.id);
+      const targetEntry = navigationTarget && navigationTarget.turnId === turn.id
+        ? transcript.entries.find(entry => entry.kind === 'row' && entry.itemKey === navigationTarget.itemId) ??
+          (transcript.tail?.itemKey === navigationTarget.itemId ? transcript.tail : undefined)
+        : undefined;
+      const targetSection = targetEntry?.kind === 'row' ? targetEntry.sectionKey : undefined;
+      // Navigating to a message inside a collapsed section reveals that section in place.
+      const targetHidden = targetSection != null && sectionCollapsed(transcript.sections, targetSection);
+      const sectionExpanded = (sectionKey: string | undefined) => {
+        const section = sectionKey ? transcript.sections.get(sectionKey) : undefined;
+        if (!section || section.kind !== 'disclosure') return true;
+        const override = expandedFor(sectionKey);
+        if (override !== undefined) return override;
+        if (targetHidden && sectionKey === targetSection) return true;
+        if (inspectedTurnId === turn.id) return true;
+        return section.state === 'expanded';
+      };
+      const blocks = projection.blocks.filter(block => {
+        if (!block.sectionKey) return true;
+        const section = transcript.sections.get(block.sectionKey);
+        if (!section || section.kind !== 'disclosure') return true;
+        return sectionExpanded(block.sectionKey) || (block.kind === 'activity' && block.headerOnly === true);
+      });
+      const renderedAnswerIds = new Set(blocks.filter(block => block.kind === 'answer').map(block => block.item.id));
+      const answers = blocks.filter(block => block.kind === 'answer');
       const lastAnswer = answers.at(-1);
-      const lastActivity = blocks.filter(block => block.kind === 'activity').at(-1);
-      const firstActivity = blocks.find(block => block.kind === 'activity');
+      const firstBodyActivity = blocks.find(block => block.kind === 'activity' && block.headerOnly !== true);
+      const lastActivity = blocks.filter(block => block.kind === 'activity' && block.headerOnly !== true).at(-1);
+      const restoreFull = turn.itemsView !== 'full' && !active
+        ? (items: AppServerItem[]) => setRestoredTurns(previous => new Map(previous).set(turn.id, items))
+        : undefined;
       const previous = turns[index - 1];
       const startedAt = turn.startedAt ?? 0;
       const showTime = firstPrompt && startedAt > 0 && (previous ?
@@ -599,17 +626,42 @@ export function Transcript({ positions, page, stream, more, branch, openChanges,
         data-source-earlier-turn={index < turns.length - 1 || undefined}>
         {showTime && <TurnTime seconds={startedAt} />}
         {blocks.map(block => {
-          if (block.kind === 'activity') return <React.Fragment key={block.key}>
-            <TurnActivity stream={stream} turn={turn} range={block} displayProjection={displayEntries}
-              restorePrompts={block === firstActivity ? items =>
-                setRestoredTurns(previous => new Map(previous).set(turn.id, items)) : undefined}
-              foldedPrompts={foldedPrompts} showHeader={block === firstActivity} disclosure={{ expanded,
-                change: expanded => setWorkOpen(previous => new Map(previous).set(turn.id, expanded)) }}
-              toolInspected={inspectedTurnId === turn.id} awaitingEdit={awaitingEdit}
-              pendingRequest={block === lastActivity && !!waiting} subagents={subagents} openSubagent={openSubagent}
-              waitingForInput={block === lastActivity && !!waiting && (isInputRequest(waiting) || waiting.kind === 'mcp')}
-              externalInput={block === lastActivity && waiting?.kind === 'mcp' ? waiting.elicitation : undefined} />
-          </React.Fragment>;
+          if (block.kind === 'status') {
+            const value = record(block.status);
+            const text = turnStatusLabel(block.status);
+            return <p key={block.key} className="yard-source-thinking" role="status">
+              {value.kind === 'thinking' || value.kind === 'starting' || value.kind === 'wait'
+                ? <ActivityShimmer text={text} /> : text}
+            </p>;
+          }
+          if (block.kind === 'activity') {
+            const section = block.sectionKey ? transcript.sections.get(block.sectionKey) : undefined;
+            const sectionDisclosure = section?.kind === 'disclosure';
+            const sectionOpen = sectionDisclosure ? sectionExpanded(block.sectionKey) : true;
+            const liveHeader = block.live === true;
+            const showHeader = liveHeader || (sectionDisclosure
+              ? block.sectionHeader === true
+              : block.headerKind === 'inline-recap' || block === firstBodyActivity);
+            const stateKey = sectionDisclosure ? block.sectionKey! : 'inline';
+            return <React.Fragment key={block.key}>
+              <TurnActivity stream={stream} turn={turn} range={block} displayProjection={displayEntries}
+                headerOnly={block.headerOnly === true} headerKind={block.headerKind}
+                recapLabel={block.recapLabel} recapDescription={block.recapDescription}
+                recapHeaderAction={block.recapHeaderAction} responseStatus={block.responseStatus}
+                renderedAnswerIds={renderedAnswerIds} restorePrompts={restoreFull}
+                showHeader={showHeader}
+                disclosure={{ expanded: sectionDisclosure ? sectionOpen : expandedFor(undefined) ?? true,
+                  change: next => setWorkOpen(previous => {
+                    const updated = new Map(previous).set(turn.id + ':' + stateKey, next);
+                    if (restoreFull && sectionDisclosure) updated.set(turn.id, next);
+                    return updated;
+                  }) }}
+                toolInspected={inspectedTurnId === turn.id} awaitingEdit={awaitingEdit}
+                pendingRequest={block === lastActivity && !!waiting} subagents={subagents} openSubagent={openSubagent}
+                waitingForInput={block === lastActivity && !!waiting && (isInputRequest(waiting) || waiting.kind === 'mcp')}
+                externalInput={block === lastActivity && waiting?.kind === 'mcp' ? waiting.elicitation : undefined} />
+            </React.Fragment>;
+          }
           if (block.kind === 'images') return <React.Suspense key={block.key} fallback={null}>
             <GeneratedImages items={block.items} active={active} hostId={stream.hostId} turnId={turn.id} startedAt={turn.startedAt} />
           </React.Suspense>;

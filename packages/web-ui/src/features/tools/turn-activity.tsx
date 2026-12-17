@@ -14,7 +14,7 @@ import { citationFile } from '../messages/message-directives.ts';
 import { useFileContextMenu } from '../files/file-context-menu.tsx';
 import { AgentLink, collectTurnAgents, emptySubagents, receivers, subagentTitle, type OpenSubagent } from './turn-agents.tsx';
 import type { Elicitation } from './turn-elicitation.tsx';
-import { displayItemEntries, hasDisplayContent, insertRequestActivity, isActivity, isDisplayBubble, isDisplayCommentary, isDisplayReadableReply, isPendingActivity, isRequestActivity, readRequestActivity, subscribeRequestActivity } from '@agent-yard/agent-core';
+import { displayItemEntries, hasDisplayContent, insertRequestActivity, isActivity, isDisplayBubble, isDisplayReadableReply, isPendingActivity, isRequestActivity, keepsMcpItem, readRequestActivity, subscribeRequestActivity } from '@agent-yard/agent-core';
 import type { DisplayItemEntry, TurnStream, WorkspaceTurn } from '@agent-yard/agent-core';
 import { ActivityShimmer } from '../../ui/activity-shimmer.tsx';
 import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
@@ -23,7 +23,7 @@ import { ConversationImages } from '../conversation/conversation-images.tsx';
 import { activityRange } from '@agent-yard/agent-core';
 import { ApprovalReviewActivity } from './turn-state-notices.tsx';
 
-function activityLabel(turn: AppServerTurn, foldedPrompts: number, displayEntries?: ReadonlyMap<string, DisplayItemEntry>) {
+function activityLabel(turn: AppServerTurn) {
   const stopped = turn.status === 'interrupted';
   if (typeof turn.durationMs === 'number' && Number.isFinite(turn.durationMs) && (turn.durationMs > 0 || stopped)) {
     const seconds = Math.max(stopped ? 0 : 1, Math.round(turn.durationMs / 1000));
@@ -32,16 +32,7 @@ function activityLabel(turn: AppServerTurn, foldedPrompts: number, displayEntrie
       (minutes ? minutes + 'm' + (seconds % 60 ? ' ' + seconds % 60 + 's' : '') : seconds + 's');
   }
   if (stopped) return 'You stopped';
-  const foldedCount = displayEntries
-    ? [...displayEntries.values()].filter(entry => entry.layout === 'fold' && !entry.hidden &&
-        !['reasoning', 'imageGeneration', 'plan', 'modelRerouted'].includes(entry.item.type) &&
-        !(entry.item.type === 'automaticApprovalReview' && entry.item.status === 'approved')).length
-    : turn.items.filter(item => isActivity(item) &&
-        !['reasoning', 'imageGeneration', 'plan', 'modelRerouted'].includes(item.type) &&
-        !(item.type === 'automaticApprovalReview' && item.status === 'approved')).length;
-  const messages = foldedPrompts + foldedCount;
-  if (!messages) return 'Work';
-  return messages + (messages === 1 ? ' previous message' : ' previous messages');
+  return 'Work';
 }
 
 const elapsedUnits = [['d', 86400], ['h', 3600], ['m', 60], ['s', 1]] as const;
@@ -75,8 +66,8 @@ function WorkingLabel({ startedAt }: { startedAt: number }) {
   return 'Working for ' + parts.join(' ');
 }
 
-type ActivityHeading = { title: ReactNode; openTitle?: string; icon?: ReactNode; status?: unknown };
-function ActivityDetails({ title, openTitle, icon, status, grouped, onOpen, children }: ActivityHeading & {
+type ActivityHeading = { title: ReactNode; openTitle?: string; icon?: ReactNode; status?: unknown; description?: ReactNode; headerAction?: ReactNode };
+function ActivityDetails({ title, openTitle, icon, status, description, headerAction, grouped, onOpen, children }: ActivityHeading & {
   grouped?: boolean; onOpen?(): void; children(): ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -90,7 +81,7 @@ function ActivityDetails({ title, openTitle, icon, status, grouped, onOpen, chil
         setOpen(!open);
       }}>
       {icon}<span>{open && openTitle ? openTitle : status === 'inProgress' && typeof title === 'string'
-        ? <ActivityShimmer text={title} /> : title}</span><WorkspaceIcon name="toolChevron" className="yard-source-activity-caret" size={14} />
+        ? <ActivityShimmer text={title} /> : title}</span>{description}{headerAction}<WorkspaceIcon name="toolChevron" className="yard-source-activity-caret" size={14} />
     </button>
     {open && <div id={detailId} className="yard-source-activity-detail">{children()}</div>}
   </div>;
@@ -239,13 +230,17 @@ function ToolContent({ item }: { item: AppServerItem }) {
   return item.type === 'mcpToolCall' ? <McpCallOutput item={item} /> : <ToolResult item={item} />;
 }
 
+function imageViewPaths(item: AppServerItem) {
+  if (Array.isArray(item.imagePaths)) return item.imagePaths.filter((path): path is string => typeof path === 'string');
+  return typeof item.path === 'string' ? [item.path] : [];
+}
+
 function ActivityItem({ item, live, threadId, hostId, subagents, openSubagent, displayText }: {
   item: AppServerItem; live: boolean; threadId: string; hostId: string;
   subagents: ReadonlyMap<string, AppServerThread>; openSubagent?: OpenSubagent; displayText?: string;
 }) {
   if (item.type === 'imageView') {
-    const paths = Array.isArray(item.imagePaths) ? item.imagePaths.filter((path): path is string => typeof path === 'string')
-      : typeof item.path === 'string' ? [item.path] : [];
+    const paths = imageViewPaths(item);
     return <ActivityDetails icon={<WorkspaceIcon name="toolImage" />}
       title={paths.length === 1 ? 'Viewed an image' : 'Viewed ' + paths.length + ' images'}>
       {() => <ConversationImages images={paths.map(path => ({ path, name: path.split(/[\\/]/).at(-1) || 'image.png' }))}
@@ -304,6 +299,21 @@ function ActivityItem({ item, live, threadId, hostId, subagents, openSubagent, d
       </div>}
     </ActivityDetails>;
   }
+  if (item.type === 'subAgentActivity') {
+    const id = typeof item.agentThreadId === 'string' ? item.agentThreadId : undefined;
+    const path = typeof item.agentPath === 'string' ? item.agentPath : undefined;
+    const kind = typeof item.kind === 'string' ? item.kind : '';
+    const status = kind === 'started' ? 'running' : kind === 'completed' ? 'completed' :
+      kind === 'interrupted' ? 'interrupted' : undefined;
+    const title = kind === 'started' ? 'Started an agent' : kind === 'completed' ? 'Agent completed' :
+      kind === 'interrupted' ? 'Agent interrupted' : 'Agent activity';
+    return <ActivityDetails icon={<WorkspaceIcon name="toolAgent" />} title={title} status={status}>
+      {() => <div className="yard-source-agent-task">
+        {id && <AgentLink id={id} name={subagentTitle(subagents.get(id))} status={status} open={openSubagent} />}
+        {path && <code>{path}</code>}
+      </div>}
+    </ActivityDetails>;
+  }
   return null;
 }
 
@@ -316,7 +326,7 @@ function groupImageViews(items: readonly AppServerItem[]) {
     const previous = grouped.at(-1);
     if (item.type === 'imageView' && previous?.type === 'imageView') {
       grouped[grouped.length - 1] = { ...previous,
-        imagePaths: [...(Array.isArray(previous.imagePaths) ? previous.imagePaths : [previous.path]), item.path] };
+        imagePaths: [...imageViewPaths(previous), ...imageViewPaths(item)] };
     } else grouped.push(item);
   }
   return grouped;
@@ -508,13 +518,37 @@ function useWorkTransition(open: boolean, manual: boolean, persistent: boolean) 
   return { body, visible: open || (!persistent && closing), beginClose: () => setClosing(true) };
 }
 
-export function TurnActivity({ stream, turn, range, restorePrompts, disclosure, foldedPrompts = 0, showHeader = true, toolInspected, awaitingEdit, pendingRequest, waitingForInput, externalInput,
-  displayProjection, subagents = emptySubagents, openSubagent }: {
+function recapNode(value: unknown): ReactNode {
+  if (value == null || typeof value === 'boolean') return null;
+  if (typeof value === 'string' || typeof value === 'number') return value;
+  if (Array.isArray(value)) return value.map((entry, index) => <span key={index}>{recapNode(entry)}</span>);
+  return null;
+}
+
+function activityStatusLabel(status: unknown) {
+  const value = record(status);
+  if (typeof value.label === 'string' && value.label.trim()) return value.label;
+  if (value.labelKey === 'starting' || value.kind === 'starting') return 'Starting';
+  if (value.kind === 'thinking') return 'Thinking';
+  if (value.kind === 'wait') return 'Working';
+  if (value.kind === 'live' || value.kind === 'tool-status') return 'Working';
+  return undefined;
+}
+
+export function TurnActivity({ stream, turn, range, restorePrompts, disclosure, showHeader = true, toolInspected, awaitingEdit, pendingRequest, waitingForInput, externalInput,
+  displayProjection, renderedAnswerIds, headerOnly = false, headerKind, recapLabel, recapDescription, recapHeaderAction, responseStatus, subagents = emptySubagents, openSubagent }: {
   stream: TurnStream; turn: WorkspaceTurn; toolInspected: boolean; awaitingEdit?: string; pendingRequest?: boolean;
   displayProjection?: readonly DisplayItemEntry[];
+  renderedAnswerIds?: ReadonlySet<string>;
+  headerOnly?: boolean;
+  headerKind?: 'disclosure' | 'inline-recap';
+  recapLabel?: string;
+  recapDescription?: string;
+  recapHeaderAction?: unknown;
+  responseStatus?: unknown;
   restorePrompts?(items: AppServerItem[]): void;
-  range?: { after?: string; before?: string; itemIds?: string[] };
-  disclosure?: { expanded?: boolean; change(expanded: boolean): void }; foldedPrompts?: number; showHeader?: boolean;
+  range?: { after?: string; before?: string; itemIds?: string[]; sectionKey?: string; sectionHeader?: boolean; headerOnly?: boolean };
+  disclosure?: { expanded?: boolean; change(expanded: boolean): void }; showHeader?: boolean;
   waitingForInput?: boolean; externalInput?: Elicitation; subagents?: ReadonlyMap<string, AppServerThread>; openSubagent?: OpenSubagent;
 }) {
   const { threadId } = stream;
@@ -539,9 +573,14 @@ export function TurnActivity({ stream, turn, range, restorePrompts, disclosure, 
     if (appItems.length) turnItems = [...turnItems, ...appItems];
   }
   const ordered = insertRequestActivity(turnItems, receipts);
-  const ranged = range ? range.itemIds && (full || snapshot)
-    ? ordered.filter(item => range.itemIds!.includes(item.id))
-    : activityRange(ordered, range.after, range.before) : ordered;
+  const ranged = range ? headerOnly ? []
+    : range.itemIds && (full || snapshot)
+      ? (() => {
+          const ids = new Set(range.itemIds);
+          return ordered.filter((item, index) => ids.has(item.id) ||
+            (isRequestActivity(item) && (ids.has(String(item.afterItemId ?? '')) || (index > 0 && ids.has(ordered[index - 1]!.id)))));
+        })()
+      : activityRange(ordered, range.after, range.before) : ordered;
   const sourceItems = groupImageViews(ranged);
   const agents = collectTurnAgents(sourceItems, threadId);
   // Reuse the transcript projection for the turn; only a full Work read that
@@ -552,7 +591,7 @@ export function TurnActivity({ stream, turn, range, restorePrompts, disclosure, 
     : new Map(displayItemEntries(turnItems, { streaming: ongoing, turnStatus: turn.status }).map(entry => [entry.item.id, entry]));
   // The transcript renders from turn.items (a summary until restored), so a
   // full Work read can surface earlier answers that the summary omitted.
-  const displayedMessages = new Set(baseEntries
+  const displayedMessages = renderedAnswerIds ?? new Set(baseEntries
     .filter(entry => isDisplayReadableReply(entry)).map(entry => entry.item.id));
   const items = sourceItems.filter(item => {
     if (item.id === awaitingEdit) return false;
@@ -567,10 +606,13 @@ export function TurnActivity({ stream, turn, range, restorePrompts, disclosure, 
     if (item.type === 'contextCompaction') return true;
     if (item.type === 'automaticApprovalReview') return item.status !== 'approved';
     if (item.type === 'reasoning') return Array.isArray(item.summary) && item.summary.some(Boolean);
-    if (item.type === 'imageView') return typeof item.path === 'string';
+    if (item.type === 'imageView') return imageViewPaths(item).length > 0;
     if (isRequestActivity(item)) return true;
     if (item.type === 'collabAgentToolCall') return item.senderThreadId === threadId &&
       ['spawnAgent', 'resumeAgent', 'closeAgent', 'interruptAgent', 'sendInput', 'sendMessage', 'followupTask'].includes(String(item.tool));
+    if (item.type === 'subAgentActivity') return true;
+    if (item.type === 'dynamicToolCall') return true;
+    if (item.type === 'mcpToolCall') return keepsMcpItem(item) || isActivity(item);
     if (!isActivity(item)) return false;
     return groupedTools.has(item.type);
   });
@@ -584,21 +626,13 @@ export function TurnActivity({ stream, turn, range, restorePrompts, disclosure, 
   const toolThought = latestThought && tail && 'tools' in tail &&
     items.indexOf(latestThought) > items.indexOf(tail.tools.at(-1)!) ? latestThought : undefined;
   const hasApp = blocks.some(block => 'appUri' in block && !!block.appUri);
-  // Folded intermediate updates (including phase-less DeepSeek commentary) belong
-  // inside Work; only un-folded replies surfaced by a full read stay persistent.
-  const persistentReplies = new Set(items.filter(item => {
-    if (item.type !== 'agentMessage') return false;
-    const entry = displayEntries.get(item.id);
-    return entry ? entry.layout === 'readable-reply' : !isDisplayCommentary(item);
-  }).map(item => item.id));
   const showThought = latestThought && (!tail || 'item' in tail) && !items.some(item => item.status === 'inProgress' && groupedTools.has(item.type)) &&
     !pendingRequest && !waitingForInput && !turn.retryMessage;
   let lastToolIndex = blocks.length - 1;
   while (lastToolIndex >= 0) {
     const block = blocks[lastToolIndex]!;
     if ('tools' in block) break;
-    const entry = displayEntries.get(block.item.id);
-    if (block.item.type !== 'agentMessage' || !(entry ? entry.layout === 'fold' : isDisplayCommentary(block.item))) {
+    if (block.item.type !== 'agentMessage') {
       lastToolIndex = -1;
       break;
     }
@@ -619,9 +653,15 @@ export function TurnActivity({ stream, turn, range, restorePrompts, disclosure, 
   const pendingActivity = sourceItems.filter(isRequestActivity).filter(isPendingActivity);
   const hasPendingInput = pendingActivity.some(item => item.type === 'yardInputRequest');
   const hasPendingMcp = pendingActivity.some(item => item.type === 'yardMcpRequest' && item.serverName === externalInput?.serverName);
-  const open = failed || (expanded ?? (ongoing ? !!waitingForInput || hasActivity || !!turn.retryMessage
-    : toolInspected || stopped && hasActivity));
-  const persistent = hasApp || persistentReplies.size > 0 || pendingActivity.length > 0 || !!waitingForInput;
+  const explicitOpen = disclosure?.expanded;
+  const open = headerOnly
+    ? explicitOpen === true
+    : explicitOpen !== undefined
+      ? explicitOpen
+      : failed || (ongoing ? !!waitingForInput || hasActivity || !!turn.retryMessage
+          : toolInspected || stopped && hasActivity);
+  const persistent = !headerOnly && (hasApp || pendingActivity.length > 0 || !!waitingForInput);
+  const recapAction = recapNode(recapHeaderAction);
   const transition = useWorkTransition(open, expanded !== undefined, persistent);
   const toggle = () => {
     if (open && !persistent) transition.beginClose();
@@ -633,28 +673,26 @@ export function TurnActivity({ stream, turn, range, restorePrompts, disclosure, 
   // Thinking. The turn must have an admitted user prompt and no visible
   // activity yet.
   const thinking = live && hasPrompt && !hasActivity && !pendingRequest;
-  const foldedProgress = live && !transition.visible && !hasAnswer
-    ? items.filter(item => item.type === 'agentMessage' && (displayEntries.get(item.id)?.layout === 'fold' || isDisplayCommentary(item))).at(-1) : undefined;
   const load = useCallback(async () => {
     if (loading.current || snapshot || full || ongoing) return;
+    if (headerOnly && !restorePrompts) return;
     loading.current = true;
     setPending(true); setError(undefined);
     try {
       const saved = await stream.readActivity(turn.id, readTurnActivity);
-      // A paginated summary can omit steers. Only the transcript can restore
-      // their bubbles and split Work at their original positions.
-      if (restorePrompts && saved.some(item => (item.type === 'userMessage' || item.type === 'steered') && !turn.items.some(old => old.id === item.id))) {
-        restorePrompts(saved);
-      } else setSnapshot(saved);
+      // A paginated summary can omit steers and tools. Restore the full turn
+      // so the transcript re-projects every row at its original position.
+      if (restorePrompts) restorePrompts(saved);
+      else setSnapshot(saved);
     }
     catch (error) { setError(error instanceof Error ? error.message : String(error)); }
     finally { loading.current = false; setPending(false); }
-  }, [snapshot, full, ongoing, stream, turn.id, turn.items, restorePrompts]);
-  useEffect(() => { if (open && !error) void load(); }, [open, error, load]);
+  }, [headerOnly, snapshot, full, ongoing, stream, turn.id, turn.items, restorePrompts]);
+  useEffect(() => { if (open && !error && (!headerOnly || restorePrompts)) void load(); }, [open, error, headerOnly, restorePrompts, load]);
   const retry = range?.before === undefined && turn.retryMessage && <p className="yard-source-waiting-activity" dir="auto">
     <WorkspaceIcon name="toolRetry" />{turn.retryMessage}
   </p>;
-  const body = <>
+  const body = headerOnly ? null : <>
     {open && pending && !hasActivity && <p role="status">Loading activity…</p>}
     {open && error && <p role="alert">{error} <button type="button" className="underline" onClick={() => void load()}>Retry</button></p>}
     {open && retry}
@@ -664,8 +702,7 @@ export function TurnActivity({ stream, turn, range, restorePrompts, disclosure, 
       }
       // Native Work keeps earlier final answers visible after its full read,
       // including when commentary and tool details are folded again.
-      if (!transition.visible && !('item' in block && (persistentReplies.has(block.item.id) ||
-        isRequestActivity(block.item) && isPendingActivity(block.item)))) return null;
+      if (!transition.visible && !('item' in block && isRequestActivity(block.item) && isPendingActivity(block.item))) return null;
       return 'tools' in block ?
         <ActivityGroup key={block.key} items={block.tools} thinkingCaption={index === blocks.length - 1 ? toolThought : undefined}
           onInspect={inspectTool} phase={toolFollowup && index === lastToolIndex ? 'thinking' :
@@ -682,11 +719,25 @@ export function TurnActivity({ stream, turn, range, restorePrompts, disclosure, 
       'item' in tail && !tail.appUri && !hasAnswer && !toolFollowup &&
       tail.item.type !== 'reasoning' && <p className="yard-source-thinking" role="status"><ActivityShimmer text="Thinking" /></p>}
   </>;
+  if (headerOnly && headerKind === 'inline-recap') {
+    return <div className="yard-source-turn-activity" data-turn-recap-inline="">
+      {recapDescription && <div className="yard-source-turn-activity-header"><span>{recapDescription}</span>{recapAction}</div>}
+      {recapAction && !recapDescription && <div className="yard-source-turn-activity-header">{recapAction}</div>}
+    </div>;
+  }
   if (failed) return hasActivity || turn.retryMessage || pending || error ?
     <div className="yard-source-turn-activity-body yard-source-terminal-activity" aria-busy={pending}>{body}</div> : null;
-  const label = ongoing ? typeof turn.startedAt === 'number' && Number.isFinite(turn.startedAt)
-    ? <WorkingLabel startedAt={turn.startedAt} /> : 'Working' : activityLabel(turn, foldedPrompts, displayEntries);
-  const header = thinking && !turn.retryMessage ? null
+  const defaultLabel = ongoing ? typeof turn.startedAt === 'number' && Number.isFinite(turn.startedAt)
+    ? <WorkingLabel startedAt={turn.startedAt} /> : 'Working' : activityLabel(turn);
+  const statusLabel = activityStatusLabel(responseStatus);
+  const label = statusLabel ?? recapLabel ?? defaultLabel;
+  const header = !showHeader ? null
+    : headerOnly ? <button type="button" data-source-inspect aria-controls={open ? bodyId : undefined} aria-expanded={open}
+        className="yard-source-turn-activity-toggle" aria-busy={pending || undefined} onClick={toggle}>
+        {label}{recapDescription && <span className="yard-source-turn-activity-description">{recapDescription}</span>}{recapAction}
+        <WorkspaceIcon name="toolChevron" size={14} />
+      </button>
+    : thinking && !turn.retryMessage ? null
     : failed || stopped && !hasActivity && !turn.retryMessage && full ? <p className="yard-source-turn-activity-toggle">{label}</p>
     : live && !hasActivity && (!waitingForInput || externalInput !== undefined) ?
       turn.retryMessage ? null : <span className="yard-source-turn-activity-toggle">{label}</span>
@@ -695,14 +746,10 @@ export function TurnActivity({ stream, turn, range, restorePrompts, disclosure, 
         {label} <WorkspaceIcon name="toolChevron" size={14} />
       </button>;
   return <div className="yard-source-turn-activity">
-    {showHeader && header && <div className="yard-source-turn-activity-header">{header}</div>}
-    {thinking && !turn.retryMessage && <p className="yard-source-thinking" role="status"><ActivityShimmer text="Thinking" /></p>}
-    {foldedProgress && <div className="yard-source-turn-activity-body">
-      <ActivityItem item={foldedProgress} live={live} threadId={threadId} hostId={stream.hostId} subagents={subagents}
-        displayText={displayEntries.get(foldedProgress.id)?.displayText} />
-      {!pendingRequest && !turn.retryMessage && <p className="yard-source-thinking" role="status"><ActivityShimmer text="Thinking" /></p>}
-    </div>}
-    {(transition.visible || persistent) && <div ref={transition.body} id={bodyId} className="yard-source-turn-activity-body"
+    {header && <div className="yard-source-turn-activity-header">{header}</div>}
+    {headerOnly && error && <p role="alert">{error} <button type="button" className="underline" onClick={() => void load()}>Retry</button></p>}
+    {!headerOnly && thinking && !turn.retryMessage && <p className="yard-source-thinking" role="status"><ActivityShimmer text="Thinking" /></p>}
+    {!headerOnly && (transition.visible || persistent) && <div ref={transition.body} id={bodyId} className="yard-source-turn-activity-body"
       inert={!open && !persistent} aria-busy={pending}>
       {body}
       {open && thinking && turn.retryMessage && <p className="yard-source-thinking" role="status"><ActivityShimmer text="Thinking" /></p>}
