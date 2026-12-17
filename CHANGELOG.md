@@ -1,3 +1,8 @@
+## v0.29.1
+
+- fix(transcript): align work headers, image groups and action bars with the Codex App
+- docs: record transcript alignment verification
+
 ## v0.29.0
 
 - feat(activity): complete official activity sprite set and memory trigger
