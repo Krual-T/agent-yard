@@ -1,3 +1,8 @@
+## v0.29.0
+
+- feat(activity): complete official activity sprite set and memory trigger
+- fix(activity): align tool icon animations with official sprites
+
 ## v0.28.0
 
 - fix(activity): render tool icon alternates with CSS mask spritesheets
