@@ -7,7 +7,7 @@ import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import WebSocket from 'ws';
 import { CodexConnection } from '../../packages/host-server/src/codex/codex.ts';
-import type { RequestOptions, RpcMessage, RpcResult, ThreadSummary } from '@agent-yard/protocol';
+import type { RequestOptions, AppServerRpcMessage, RpcResult, AppServerThread } from '@agent-yard/protocol';
 import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
 import { PINNED_SECTION_ID, sidebarMetadata } from '../../packages/host-server/src/features/sidebar/backend-sidebar-state.ts';
 import type { SidebarProject, SidebarSection, SidebarSectionInput } from '../../packages/host-server/src/features/sidebar/backend-sidebar-state.ts';
@@ -93,7 +93,7 @@ async function waitUntil<T>(read: () => Promise<T>, accepts: (value: T) => boole
 }
 async function materialize(index: number) {
   const { thread } = await external.request('thread/start', { cwd: root, historyMode: 'paginated' }, { mutating: true });
-  let listener!: (message: RpcMessage) => void, timer!: ReturnType<typeof setTimeout>;
+  let listener!: (message: AppServerRpcMessage) => void, timer!: ReturnType<typeof setTimeout>;
   const done = new Promise<void>((resolve, reject) => {
     timer = setTimeout(() => reject(new Error('Fixture turn timed out')), 20000);
     listener = message => { if (message.method === 'turn/completed' && record(message.params).threadId === thread.id) {
@@ -142,7 +142,7 @@ try {
   await external.request('thread/section/move', { threadId: ids[4], sectionId: focus.id }, { mutating: true });
   await restartBackend();
   assert.deepEqual((await external.request<{ data: string[] }>('thread/loaded/list', {})).data, []);
-  const historical = await external.request<{ thread: ThreadSummary }>('thread/read', { threadId: ids[1], includeTurns: false });
+  const historical = await external.request<{ thread: AppServerThread }>('thread/read', { threadId: ids[1], includeTurns: false });
   assert.equal(historical.thread.id, ids[1]); assert.equal(historical.thread.projectId, null);
   assert.deepEqual((await external.request<{ data: string[] }>('thread/loaded/list', {})).data, [], 'metadata-only history reads must not load a conversation');
   await assert.rejects(external.request('thread/read', { threadId: deletedId, includeTurns: false }), error =>
@@ -198,9 +198,9 @@ try {
   const beforeStart = calls.length;
   const assignment = { projectKind: 'local', projectId: roots[1] };
   const startId = await client!.host<string>('thread-projects', { operation: 'getThreadStartProjectId', value: assignment });
-  const started = await client!.rpc<{ thread: ThreadSummary }>('thread/start', { cwd: root, projectId: startId });
+  const started = await client!.rpc<{ thread: AppServerThread }>('thread/start', { cwd: root, projectId: startId });
   await client!.host('thread-projects', { operation: 'setMembership', value: { threadId: started.thread.id, assignment, projectless: false } });
-  const projectless = await client!.rpc<{ thread: ThreadSummary }>('thread/start', { cwd: root });
+  const projectless = await client!.rpc<{ thread: AppServerThread }>('thread/start', { cwd: root });
   await client!.host('thread-projects', { operation: 'setMembership', value: { threadId: projectless.thread.id, assignment: null, projectless: true } });
   assert.equal(calls.slice(beforeStart).some(call => ['thread/read', 'thread/metadata/update'].includes(call.method) &&
     [started.thread.id, projectless.thread.id].includes(String(call.params.threadId))), false);
@@ -247,7 +247,7 @@ try {
   const duplicate = await client!.rpc<{ project: SidebarProject }>('project/create', {
     name: native.name, roots: native.roots, idempotencyKey: 'duplicate-project-removal-fixture',
   });
-  const originalThreads = await client!.rpc<{ data: ThreadSummary[] }>('thread/list', { projectId: native.id, limit: 100 });
+  const originalThreads = await client!.rpc<{ data: AppServerThread[] }>('thread/list', { projectId: native.id, limit: 100 });
   const removed = await projectServiceHost.removeLocal(duplicate.project.id);
   assert.deepEqual(removed.previousMemberships, []);
   assert.equal((await client!.rpc<{ data: SidebarProject[] }>('project/list', {})).data.length, 2);
@@ -258,7 +258,7 @@ try {
   await projectServiceHost.removeLocal(duplicate.project.id);
   await restart();
   assert.equal((await client!.rpc<{ data: SidebarProject[] }>('project/list', {})).data.length, 2);
-  const preserved = await client!.rpc<{ data: ThreadSummary[] }>('thread/list', { projectId: native.id, limit: 100 });
+  const preserved = await client!.rpc<{ data: AppServerThread[] }>('thread/list', { projectId: native.id, limit: 100 });
   assert.deepEqual(preserved.data.map(thread => thread.id).sort(), originalThreads.data.map(thread => thread.id).sort());
   checks.push('The renderer project service removes an empty duplicate, restores its separate identity and removes it again across a real CLI restart; sibling memberships survive');
   report.providerRequests = provider.requests;

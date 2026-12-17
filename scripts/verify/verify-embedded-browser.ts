@@ -13,7 +13,7 @@ import { WebSocketServer } from 'ws';
 import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
 import { serveLoopback } from '../../packages/host-server/src/features/previews/development-previews.ts';
 import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../../test/helpers/fake-codex.ts';
-import type { Page as RpcPage, TurnSummary } from '@agent-yard/protocol';
+import type { Page as RpcPage, AppServerTurn } from '@agent-yard/protocol';
 
 const root = await mkdtemp('/tmp/yard-embedded-');
 const sourceWorkspace = process.argv.includes('--source');
@@ -92,7 +92,7 @@ if (createCliThread) {
   await app.control.request('turn/start', { threadId, input: [{ type: 'text', text: 'Embedded link fixture: ' + site + '/one' }] }, { mutating: true });
   const deadline = Date.now() + 30000;
   while (true) {
-    const turns = await app.control.request<RpcPage<TurnSummary>>('thread/turns/list', { threadId, itemsView: 'full' });
+    const turns = await app.control.request<RpcPage<AppServerTurn>>('thread/turns/list', { threadId, itemsView: 'full' });
     if (turns.data.some(turn => turn.status === 'completed')) break;
     if (Date.now() > deadline) throw new Error('Isolated CLI did not finish its fixture reply');
     await delay(100);

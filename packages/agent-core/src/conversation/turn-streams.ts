@@ -1,4 +1,5 @@
 import { record } from '@agent-yard/protocol';
+import { readAppServerEvent } from './app-server-event-model.ts';
 import { TurnStream, type FrameScheduler } from './turn-stream.ts';
 
 /** One per host. A hidden tab can keep its handle after subscription eviction,
@@ -35,13 +36,15 @@ export class TurnStreams {
     this.resident.delete(id);
   }
 
-  deliver(message: Record<string, unknown>) {
-    if (message.hostId !== this.hostId) return;
-    if (message.type === 'codex-app-server-connection-changed') {
-      for (const stream of this.resident.values()) stream.receive({ data: message });
+  deliver(message: unknown) {
+    const raw = record(message);
+    if (raw.hostId !== this.hostId) return;
+    if (raw.type === 'codex-app-server-connection-changed') {
+      for (const stream of this.resident.values()) stream.receive({ data: raw });
       return;
     }
-    const params = record(message.type === 'mcp-request' ? record(message.request).params : message.params);
-    if (typeof params.threadId === 'string') this.resident.get(params.threadId)?.receive({ data: message });
+    const event = readAppServerEvent(raw);
+    const threadId = event?.params.threadId;
+    if (typeof threadId === 'string') this.resident.get(threadId)?.receive({ data: raw });
   }
 }

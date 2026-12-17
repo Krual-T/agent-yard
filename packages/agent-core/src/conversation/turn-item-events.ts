@@ -1,5 +1,7 @@
-import type { ThreadItemSummary } from '@agent-yard/protocol';
+import type { AppServerItem } from '@agent-yard/protocol';
 import { record } from '@agent-yard/protocol';
+import { displayItemRole } from './turn-display-model.ts';
+import { applyOutputDelta } from './transcript-store.ts';
 
 const textDeltas = {
   'item/agentMessage/delta': ['agentMessage', 'text'],
@@ -12,13 +14,14 @@ const string = (value: unknown) => typeof value === 'string' ? value : '';
 const array = (value: unknown): unknown[] => Array.isArray(value) ? value : [];
 const isIndex = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value < 10_000;
 
-export function isActivity(item: ThreadItemSummary) {
-  return item.type !== 'userMessage' &&
-    (item.type !== 'agentMessage' || item.phase === 'commentary');
+export function isActivity(item: AppServerItem) {
+  if (item.type === 'userMessage' || item.type === 'steered') return false;
+  const role = displayItemRole(item);
+  return role === 'work' || role === 'commentary';
 }
 
 /** Apply public item events; raw reasoning and executable tool payloads are not replayed. */
-export function applyTurnItemEvent(method: string, params: Record<string, unknown>, previous?: ThreadItemSummary): ThreadItemSummary | undefined {
+export function applyTurnItemEvent(method: string, params: Record<string, unknown>, previous?: AppServerItem): AppServerItem | undefined {
   if (method === 'item/started' || method === 'item/completed') {
     const item = record(params.item);
     if (typeof item.id !== 'string' || !item.id || typeof item.type !== 'string' || !item.type ||
@@ -26,8 +29,8 @@ export function applyTurnItemEvent(method: string, params: Record<string, unknow
     if (item.type === 'contextCompaction') return { ...previous, ...item,
       completed: method === 'item/completed', source: item.source ?? previous?.source ?? 'automatic',
       startedAtMs: previous?.startedAtMs ?? params.startedAtMs,
-    } as ThreadItemSummary;
-    if (!previous) return item as ThreadItemSummary;
+    } as AppServerItem;
+    if (!previous) return item as AppServerItem;
     if (method === 'item/started') {
       // A live delta can arrive before the item bootstrap. Fill metadata from
       // the start, without replacing output already received.
@@ -35,18 +38,21 @@ export function applyTurnItemEvent(method: string, params: Record<string, unknow
       for (const key of ['text', 'summary', 'changes', 'aggregatedOutput', 'activityOutput', 'activityProgress']) {
         if (key in previous) next[key] = previous[key];
       }
-      return next as ThreadItemSummary;
+      return next as AppServerItem;
     }
-    return { ...previous, ...item } as ThreadItemSummary;
+    return { ...previous, ...item } as AppServerItem;
   }
   const itemId = params.itemId;
   if (typeof itemId !== 'string' || !itemId) return;
-  const base = (type: string): ThreadItemSummary | undefined =>
+  const base = (type: string): AppServerItem | undefined =>
     previous ? previous.type === type && previous.id === itemId ? previous : undefined : { id: itemId, type };
   if (Object.hasOwn(textDeltas, method)) {
     const [type, field] = textDeltas[method as TextDelta];
     const item = base(type);
-    if (item && typeof params.delta === 'string' && params.delta) return { ...item, [field]: string(item[field]) + params.delta };
+    if (item && typeof params.delta === 'string' && params.delta) {
+      if (type === 'commandExecution') return applyOutputDelta(item, params.delta);
+      return { ...item, [field]: string(item[field]) + params.delta };
+    }
   }
   if (method === 'item/reasoning/summaryPartAdded' || method === 'item/reasoning/summaryTextDelta') {
     const item = base('reasoning'), index = params.summaryIndex;

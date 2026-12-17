@@ -12,7 +12,7 @@ import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocket } from 'ws';
 import { CodexConnection, RpcError } from './codex/codex.ts';
-import type { RpcMessage } from './codex/codex.ts';
+import type { AppServerRpcMessage } from './codex/codex.ts';
 import { createAppTools } from './tools/app-tools.ts';
 import { installedPluginIds, nodeReplConfig, nodeReplOverrides, standalonePluginConfig } from './tools/standalone-tools.ts';
 import { startIabHost } from './tools/browser/browser-iab.ts';
@@ -282,7 +282,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
     if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify(message));
   }
   function broadcast(message: unknown) { for (const client of clients.keys()) send(client, message); }
-  function observeBackend(hostId: string, message: Pick<RpcMessage, 'method' | 'params' | 'id'>, forward?: () => void) {
+  function observeBackend(hostId: string, message: Pick<AppServerRpcMessage, 'method' | 'params' | 'id'>, forward?: () => void) {
     const params = record(message.params);
     if (message.method === 'account/rateLimits/updated') rateLimitsCache.apply(hostId, params.rateLimits);
     const deliver = () => { observeVisibleBackend(hostId, message); forward?.(); };
@@ -291,7 +291,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
     if (message.method === 'thread/deleted' && typeof params.threadId === 'string') prewarmedThreads.forget(hostId, params.threadId);
     deliver();
   }
-  function observeVisibleBackend(hostId: string, message: Pick<RpcMessage, 'method' | 'params' | 'id'>) {
+  function observeVisibleBackend(hostId: string, message: Pick<AppServerRpcMessage, 'method' | 'params' | 'id'>) {
     notifications.observe(hostId, message);
     automations.observe(hostId, message);
     void sidebar.observeBackend(hostId, message).catch(error => console.error('Sidebar refresh:', error.message));
@@ -434,7 +434,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
       }));
       return [...local, ...remote];
   }
-  async function setNativeMembership(threadId: string, hostId: string, project: NativeProject | null, cwd: string, startedThread?: import('@agent-yard/protocol').ThreadSummary) {
+  async function setNativeMembership(threadId: string, hostId: string, project: NativeProject | null, cwd: string, startedThread?: import('@agent-yard/protocol').AppServerThread) {
     if (startedThread) await sidebar.observeResponse(hostId, 'thread/start', { thread: startedThread });
     await threadProjects('setMembership', { threadId, hostId, projectless: project === null, assignment: project === null ? null :
       project.projectKind === 'remote' ? { projectKind: 'remote', projectId: project.projectId, hostId } : { projectKind: 'local', projectId: project.projectId } });

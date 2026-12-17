@@ -1,4 +1,4 @@
-import type { TurnSummary } from '@agent-yard/protocol';
+import type { AppServerTurn } from '@agent-yard/protocol';
 
 export type PlanStep = { step: string; status: 'pending' | 'inProgress' | 'completed' };
 export type TurnPlan = { explanation: string | null; steps: readonly PlanStep[] };
@@ -8,7 +8,7 @@ export type HookRun = {
   statusMessage: string | null; completedAt: number | null; entries: readonly HookEntry[];
 };
 export type ObservedHookRun = { id: string; run: HookRun };
-export type WorkspaceTurn = TurnSummary & {
+export type WorkspaceTurn = AppServerTurn & {
   diff?: string; retryMessage?: string; plan?: TurnPlan; planResolved?: boolean; hookRuns?: readonly ObservedHookRun[];
   /** Admission hooks can finish before the backend allocates a turn. */
   hookAdmission?: true;

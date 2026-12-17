@@ -30,7 +30,7 @@
 }
 @media (prefers-reduced-motion: reduce) { .yard-rail-update-drop { animation: none; } }
 :root[data-reduced-motion=true] .yard-rail-update-drop { animation: none; }
-.yard-update-dialog { position: fixed; inset: 50% auto auto 50%; transform: translate(-50%, -50%); width: min(420px, calc(100vw - 32px)); border: 1px solid var(--color-border-primary); border-radius: 14px; padding: 0; color: var(--color-text-primary); background: var(--color-surface); box-shadow: 0 18px 60px #0003; }
+.yard-update-dialog { position: fixed; inset: 50% auto auto 50%; transform: translate(-50%, -50%); width: min(420px, calc(100vw - 32px)); border: 1px solid var(--color-border); border-radius: 14px; padding: 0; color: var(--color-text-primary); background: var(--color-surface); box-shadow: 0 18px 60px #0003; }
 .yard-update-dialog::backdrop { background: #0005; }
 .yard-update-dialog-body { padding: 22px; }
 .yard-update-dialog h2 { margin: 0 0 12px; font-size: 18px; }

@@ -2,7 +2,7 @@ import { mkdir, mkdtemp } from 'node:fs/promises';
 import { isAbsolute, join, resolve, sep } from 'node:path';
 import { CodexConnection } from '../codex/codex.ts';
 import { errorMessage, isRecord } from '@agent-yard/protocol';
-import type { Page, RpcMessage, ThreadSummary, TurnSummary } from '@agent-yard/protocol';
+import type { Page, AppServerRpcMessage, AppServerThread, AppServerTurn } from '@agent-yard/protocol';
 import type { AppToolCall, AppToolDescriptor } from './app-tools.ts';
 import { catalog, schemas, ThreadWaiter, readHistory, success, failure, invalidArguments,
   validateModel, formatAssistantMessage, nativeParentThread, delegationTurnInput } from '../../../../runtimes/app-tools/26.1013.40934/portable-tools.mjs';
@@ -26,7 +26,7 @@ export interface NativeAppToolsOptions {
     list(value: { hostId: string; signal?: AbortSignal }): Promise<{ threadIds: string[] }>;
     set(value: { threadId: string; hostId: string; pinned: boolean }, signal?: AbortSignal): Promise<unknown>;
   };
-  setMembership(threadId: string, hostId: string, project: NativeProject | null, cwd: string, startedThread?: ThreadSummary): Promise<void>;
+  setMembership(threadId: string, hostId: string, project: NativeProject | null, cwd: string, startedThread?: AppServerThread): Promise<void>;
 }
 
 /** Native business rules live in the copied kernel. This module supplies real
@@ -55,11 +55,11 @@ export function createNativeAppToolHost(options: NativeAppToolsOptions) {
         readThread: (id, params) => readThread(connection, id, params),
         async listThreadTurns(id, params) {
           const { requestOptions, ...request } = params;
-          const response = await connection.request<Page<TurnSummary>>('thread/turns/list', { threadId: id, ...request }, requestOptions);
+          const response = await connection.request<Page<AppServerTurn>>('thread/turns/list', { threadId: id, ...request }, requestOptions);
           return { response };
         },
         addNotificationCallback(methods, listener, onError) {
-          const message = (value: RpcMessage) => { if (methods.includes(value.method)) listener(value); };
+          const message = (value: AppServerRpcMessage) => { if (methods.includes(value.method)) listener(value); };
           const status = () => { if (!connection.connected) onError?.(new Error('Task host disconnected during passive read')); };
           connection.on('message', message); connection.on('status', status);
           return () => { connection.off('message', message); connection.off('status', status); };
@@ -80,7 +80,7 @@ export function createNativeAppToolHost(options: NativeAppToolsOptions) {
   }
   async function readThread(connection: CodexConnection, threadId: string, params: NativeReadOptions = { includeTurns: false }) {
     const { requestOptions, ...request } = params;
-    return connection.request<{ thread: ThreadSummary; readState?: { revision: string; firstUnread?: unknown } | null }>(
+    return connection.request<{ thread: AppServerThread; readState?: { revision: string; firstUnread?: unknown } | null }>(
       'thread/read', { threadId, ...request }, requestOptions);
   }
   async function resolveThread(threadId: string, hostId: string | undefined, signal: AbortSignal, requireHost = false) {
@@ -107,8 +107,8 @@ export function createNativeAppToolHost(options: NativeAppToolsOptions) {
     signal.throwIfAborted();
     return { ...resolved, connection, thread, readState };
   }
-  function threadSummary(thread: ThreadSummary, hostId: string, receipt?: { firstUnread?: unknown } | null) {
-    const metadata = thread as ThreadSummary & { preview?: string; updatedAt?: number; readState?: unknown };
+  function threadSummary(thread: AppServerThread, hostId: string, receipt?: { firstUnread?: unknown } | null) {
+    const metadata = thread as AppServerThread & { preview?: string; updatedAt?: number; readState?: unknown };
     let projectId = thread.projectId ?? null;
     if (options.supportsSidebarState?.(hostId) === false) {
       const assignments = options.globals['thread-project-assignments'];
@@ -166,7 +166,7 @@ export function createNativeAppToolHost(options: NativeAppToolsOptions) {
     try {
       const source = await connectionFor(caller.hostId ?? 'local');
       const { thread } = await readThread(source, caller.threadId, { includeTurns: true });
-      const turn = thread.turns.find(turn => turn.id === caller.turnId) as (TurnSummary & { rootTurnId?: string | null }) | undefined;
+      const turn = thread.turns.find(turn => turn.id === caller.turnId) as (AppServerTurn & { rootTurnId?: string | null }) | undefined;
       rootTurnId = turn?.rootTurnId ?? undefined;
     } catch { signal.throwIfAborted(); }
     signal.throwIfAborted();

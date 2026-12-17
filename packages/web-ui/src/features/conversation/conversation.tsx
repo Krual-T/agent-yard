@@ -3,7 +3,7 @@ import { hostClient } from '../../platform/host-transport-browser.ts';
 import { resumeDelay } from './thread-subscriptions.ts';
 import { ChevronRight, CircleAlert, Pencil, Split, Terminal } from 'lucide-react';
 import * as React from 'react';
-import type { ThreadItemSummary, ThreadSummary } from '@agent-yard/protocol';
+import type { AppServerItem, AppServerThread } from '@agent-yard/protocol';
 import { memo, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type Ref } from 'react';
 import { createTurnProgressSurface } from '../../platform/turn-progress.ts';
 import { history, interruptTurn, markThreadRead, MessageEditStopped, onConversationHistoryChanged, readContinuationTurns, readTurnActivity, recoverConversation, replaceLatestMessage, retainThreadSubscription, resumeThread } from '../../platform/host.ts';
@@ -11,7 +11,7 @@ import type { RunMessageEdit } from '../composer/composer.tsx';
 import { AttachmentCard } from '../composer/composer-attachments.tsx';
 import { editablePrompt, promptPresentation, type EditablePrompt, type PromptTextSpan } from '../composer/composer-input.ts';
 import { ConversationImages } from './conversation-images.tsx';
-import { HostTimeoutError, mergeLiveTurns, TurnStream } from '@agent-yard/agent-core';
+import { displayItemEntries, HostTimeoutError, isDisplayBubble, isDisplayReadableReply, mergeLiveTurns, TurnStream } from '@agent-yard/agent-core';
 import { prepareStream } from '../../platform/host.ts';
 import { AsyncQuestionMessage, AsyncQuestionReplyMessage } from '../tools/async-questions.tsx';
 import { questionReplies } from '@agent-yard/agent-core';
@@ -97,7 +97,7 @@ const AssistantMessage = memo(function AssistantMessage({ messageId, text, activ
   const content = active ? deferred : text;
   return <article className="yard-source-agent-message" data-response-id={messageId}>
     <h4 className="sr-only">ChatGPT said:</h4>
-    <MessageBody text={content} streaming={active} onFollowup={onFollowup} />
+    <MessageBody text={content} normalized streaming={active} onFollowup={onFollowup} />
     {changes}
     {!active && <MessageActions>
       <MessageCopy label="Copy" text={text} messageAction />
@@ -108,7 +108,7 @@ const AssistantMessage = memo(function AssistantMessage({ messageId, text, activ
 });
 
 const PromptMessage = memo(function PromptMessage({ item, hostId, startedAt, edit, editButton, navigationId }: {
-  item: ThreadItemSummary; hostId: string; startedAt?: number | null; edit?: () => void; editButton?: Ref<HTMLButtonElement>; navigationId?: string;
+  item: AppServerItem; hostId: string; startedAt?: number | null; edit?: () => void; editButton?: Ref<HTMLButtonElement>; navigationId?: string;
 }) {
   if (!Array.isArray(item.content)) return null;
   const sent = startedAt && startedAt > 0 ? new Date(startedAt * 1000) : undefined;
@@ -171,7 +171,7 @@ export function useConversation(view?: ConversationView, onPersisted?: (id: stri
     let anchor = view.seed?.turns.at(-1)?.id;
     let first: Promise<History> | undefined = view.pending ?? (view.seed ? Promise.resolve(view.seed) : history(id, null, hostId));
     let latestPage: History | undefined;
-    let attachedThread: ThreadSummary | undefined;
+    let attachedThread: AppServerThread | undefined;
     let attachmentChecked = false;
     const restored = new Set<string>();
     const report = (error: unknown) => { if (current) setFailure({ view, message: String(error) }); };
@@ -356,7 +356,7 @@ export function useConversation(view?: ConversationView, onPersisted?: (id: stri
 export function Transcript({ positions, page, stream, more, branch, openChanges, stop, runMessageEdit, subagents, openSubagent, onFollowup, onQuote, onSideQuote, label = 'Conversation' }: {
   positions?: Map<string, number>;
   page?: History; stream: TurnStream; more(): Promise<void>; branch?(turnId: string): Promise<void>; openChanges?: OpenTurnChanges;
-  stop?(turnId: string): Promise<void>; runMessageEdit?: RunMessageEdit; subagents?: ReadonlyMap<string, ThreadSummary>;
+  stop?(turnId: string): Promise<void>; runMessageEdit?: RunMessageEdit; subagents?: ReadonlyMap<string, AppServerThread>;
   onQuote?(quote: ResponseQuote): void; onSideQuote?(quote: ResponseQuote): void;
   openSubagent?: OpenSubagent; label?: string; onFollowup?(text: string): void;
 }) {
@@ -389,11 +389,18 @@ export function Transcript({ positions, page, stream, more, branch, openChanges,
   }, [positions, positionKey]);
   const navigation = useMessageNavigation({ threadId: stream.threadId, hostId: stream.hostId, recent, scroller, content, follow });
   const turns = navigation.turns;
+  const navigationTarget = (() => {
+    if (!navigation.target) return undefined;
+    try {
+      const [turnId, itemId] = JSON.parse(navigation.target.id) as [string, string | null];
+      return itemId ? { turnId, itemId } : undefined;
+    } catch { return undefined; }
+  })();
   const [openedAt] = useState(() => Date.now() / 1000);
-  const [restoredTurns, setRestoredTurns] = useState(new Map<string, ThreadItemSummary[]>());
+  const [restoredTurns, setRestoredTurns] = useState(new Map<string, AppServerItem[]>());
   const [workOpen, setWorkOpen] = useState(new Map<string, boolean>());
   const last = recent.at(-1);
-  const latestMessages = last?.items.filter(item => item.type === 'userMessage');
+  const latestMessages = last?.items.filter(isDisplayBubble);
   const editItem = page && !page.thread?.ephemeral && last?.status !== 'inProgress' && latestMessages?.length === 1
     ? latestMessages[0] : undefined;
   const latestPrompt = runMessageEdit && editItem ? editablePrompt(editItem) : undefined;
@@ -557,14 +564,20 @@ export function Transcript({ positions, page, stream, more, branch, openChanges,
       const hookRuns = finishedHookRuns(turn);
       const waiting = active && request && (request.turnId === turn.id || request.turnId === null) ? request : undefined;
       const awaitingEdit = waiting?.kind === 'file' ? waiting.itemId : undefined;
-      const answers = turn.items.filter((item): item is ThreadItemSummary & { text: string } =>
-        item.type === 'agentMessage' && !(Array.isArray(item.questions) && item.questions.length) && typeof item.text === 'string' && !!item.text.trim() && !isActivity(item));
+      const displayEntries = displayItemEntries(turn.items, { streaming: active, turnStatus: turn.status });
+      const answers = displayEntries.filter(entry =>
+        isDisplayReadableReply(entry) && !(Array.isArray(entry.item.questions) && entry.item.questions.length));
       const changes = !active && openChanges ? <TurnChangeCard turn={turn} open={openChanges} /> : undefined;
-      const firstPrompt = turn.items.find(item => item.type === 'userMessage');
-      const timeline = turnTimeline(turn.items, active, turn.itemsView !== 'full');
+      const firstPrompt = turn.items.find(isDisplayBubble);
+      const timeline = turnTimeline(turn.items, active, turn.itemsView !== 'full', { streaming: active, turnStatus: turn.status }, displayEntries);
       const expanded = workOpen.get(turn.id);
-      const folded = expanded === undefined ? turn.status === 'completed' && inspectedTurnId !== turn.id : !expanded;
+      const foldedBase = expanded === undefined ? turn.status === 'completed' && inspectedTurnId !== turn.id : !expanded;
       const collapsed = turn.status === 'failed' ? timeline : foldTurnPrompts(timeline);
+      // Navigating to a message that folding hid reveals it in place.
+      const targetHidden = !!navigationTarget && navigationTarget.turnId === turn.id &&
+        !collapsed.some(block => (block.kind === 'prompt' || block.kind === 'plan' || block.kind === 'question' || block.kind === 'answer') &&
+          block.item.id === navigationTarget.itemId);
+      const folded = foldedBase && !targetHidden;
       const foldedPrompts = timeline.length - collapsed.length;
       const blocks = folded ? collapsed : timeline;
       // Consecutive prompts can be the only contents of Work in a full turn.
@@ -587,11 +600,7 @@ export function Transcript({ positions, page, stream, more, branch, openChanges,
         {showTime && <TurnTime seconds={startedAt} />}
         {blocks.map(block => {
           if (block.kind === 'activity') return <React.Fragment key={block.key}>
-            {active && block === lastActivity && index === turns.length - 1 && <TurnProgress threadId={stream.threadId} hostId={stream.hostId} turnId={turn.id}
-              working={!!waiting || turn.items.some(item => isActivity(item) && item.status === 'inProgress')}
-              interrupt={() => stop ? stop(turn.id) : interruptTurn(stream.threadId, turn.id, stream.hostId)}
-              read={() => readContinuationTurns(stream.threadId, stream.hostId)} />}
-            <TurnActivity stream={stream} turn={turn} range={block}
+            <TurnActivity stream={stream} turn={turn} range={block} displayProjection={displayEntries}
               restorePrompts={block === firstActivity ? items =>
                 setRestoredTurns(previous => new Map(previous).set(turn.id, items)) : undefined}
               foldedPrompts={foldedPrompts} showHeader={block === firstActivity} disclosure={{ expanded,
@@ -607,12 +616,12 @@ export function Transcript({ positions, page, stream, more, branch, openChanges,
           const { item } = block;
           if (block.kind === 'plan') return <PlanCard key={block.key} item={item} active={active} navigationId={messageNavigationId(turn.id, item.id)} />;
           if (block.kind === 'question') return <AsyncQuestionMessage key={block.key} item={item} active={active} />;
-          if (block.kind === 'answer') return <AssistantMessage messageId={item.id} key={block.key} text={String(item.text ?? '')} active={active} turnId={turn.id}
+          if (block.kind === 'answer') return <AssistantMessage messageId={item.id} key={block.key} text={block.displayText} active={active} turnId={turn.id}
             onFollowup={active ? undefined : onFollowup}
-            completedAt={item === lastAnswer ? turn.completedAt : undefined}
-            hookRuns={item === lastAnswer ? hookRuns : undefined}
+            completedAt={item === lastAnswer?.item ? turn.completedAt : undefined}
+            hookRuns={item === lastAnswer?.item ? hookRuns : undefined}
             branch={turn.status === 'completed' || turn.status === 'interrupted' ? branch : undefined}
-            changes={item === lastAnswer ? changes : undefined} />;
+            changes={item === lastAnswer?.item ? changes : undefined} />;
           const navigationId = messageNavigationId(turn.id, item === firstPrompt ? undefined : item.id);
           if (edit?.turnId === turn.id && edit.itemId === item.id) return <div key={item.id} data-message-navigation-id={navigationId}>{inlineEdit}</div>;
           const canEdit = !edit && item === editItem && !!latestPrompt;
@@ -626,6 +635,10 @@ export function Transcript({ positions, page, stream, more, branch, openChanges,
               setEditError(undefined);
             } : undefined} />;
         })}
+        {active && index === turns.length - 1 && <TurnProgress threadId={stream.threadId} hostId={stream.hostId} turnId={turn.id}
+          working={!!waiting || turn.items.some(item => isActivity(item) && item.status === 'inProgress')}
+          interrupt={() => stop ? stop(turn.id) : interruptTurn(stream.threadId, turn.id, stream.hostId)}
+          read={() => readContinuationTurns(stream.threadId, stream.hostId)} />}
         <TurnStateNotices turn={turn} />
         {!answers.length && !!hookRuns?.length && <MessageActions><MessageMore turnId={turn.id} hookRuns={hookRuns} /></MessageActions>}
         {!answers.length && changes}

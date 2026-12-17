@@ -1,18 +1,20 @@
-import type { TurnSummary } from '@agent-yard/protocol';
+import type { AppServerTurn } from '@agent-yard/protocol';
+import { displayItemEntries, isDisplayReadableReply } from '@agent-yard/agent-core';
 import { writeClipboardText } from '../../platform/browser-clipboard.ts';
 import { workspaceThreadRoute } from '../../platform/history-startup.ts';
 import { readTranscriptTurns } from '../../platform/host.ts';
 
 export type ChatCopy = 'link' | 'markdown' | 'directory';
 
-export function formatThreadMarkdown(title: string, turns: TurnSummary[]) {
+export function formatThreadMarkdown(title: string, turns: AppServerTurn[]) {
   const sections = ['# ' + title.replace(/\s*[\r\n]+\s*/g, ' ')];
-  for (const turn of turns) for (const item of turn.items) {
+  for (const turn of turns) for (const entry of displayItemEntries(turn.items, { turnStatus: turn.status })) {
+    const item = entry.item;
     if (item.type === 'userMessage' && Array.isArray(item.content)) {
       const text = item.content.flatMap(part => part?.type === 'text' && typeof part.text === 'string' ? [part.text] : []).join('\n');
       if (text) sections.push(text.split(/\r?\n/).map(line => '> ' + line).join('\n'));
-    } else if (item.type === 'agentMessage' && item.phase !== 'commentary' && typeof item.text === 'string' && item.text) {
-      sections.push(item.text);
+    } else if (isDisplayReadableReply(entry) && entry.displayText) {
+      sections.push(entry.displayText);
     }
   }
   return sections.join('\n\n') + '\n';

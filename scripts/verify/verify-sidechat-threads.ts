@@ -12,7 +12,7 @@ import type { Browser, Page } from 'playwright-core';
 import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
 import { record } from '@agent-yard/protocol';
 import type { ObjectValue } from '@agent-yard/protocol';
-import type { Page as RpcPage, RpcMessage, ThreadSummary } from '@agent-yard/protocol';
+import type { Page as RpcPage, AppServerRpcMessage, AppServerThread } from '@agent-yard/protocol';
 import { supportsAttachedThreads } from '@agent-yard/protocol';
 import { createCliResponsesFixture } from '../../test/helpers/cli-responses-fixture.ts';
 import { sidechatBoundary, sidechatInstructions } from '@agent-yard/agent-core';
@@ -97,7 +97,7 @@ async function startYard() {
 function complete(id: string) {
   return new Promise<void>((resolve, reject) => {
     const timer = setTimeout(() => { app!.control.off('message', listener); reject(new Error('Fixture turn timed out')); }, 20000);
-    function listener(message: RpcMessage) {
+    function listener(message: AppServerRpcMessage) {
       if (message.method !== 'turn/completed' || record(message.params).threadId !== id) return;
       clearTimeout(timer); app!.control.off('message', listener);
       const turn = record(record(message.params).turn);
@@ -243,18 +243,18 @@ try {
   await openSidechat();
   if (sourceWorkspace) {
     assert.equal(requests.filter(request => request.method === 'thread/fork').length, 0);
-    assert.equal((await app!.control.request<RpcPage<ThreadSummary>>('thread/list', { attachedToThreadId: parent.id })).data.length, 0);
+    assert.equal((await app!.control.request<RpcPage<AppServerThread>>('thread/list', { attachedToThreadId: parent.id })).data.length, 0);
     await closeSidechat();
-    assert.equal((await app!.control.request<RpcPage<ThreadSummary>>('thread/list', { attachedToThreadId: parent.id })).data.length, 0);
+    assert.equal((await app!.control.request<RpcPage<AppServerThread>>('thread/list', { attachedToThreadId: parent.id })).data.length, 0);
     await openSummary(parent.id);
     await summary().getByRole('button', { name: 'New side chat', exact: true }).click();
     renameTo = '🩺 Sidechat named by its agent'; renameWait = initialTitleGate;
     await page!.getByRole('textbox').last().fill('SIDECHAT_REPLY');
     await page!.getByRole('textbox').last().press('Enter');
-    const firstChild = (await app!.control.request<RpcPage<ThreadSummary>>('thread/list', { attachedToThreadId: parent.id })).data;
+    const firstChild = (await app!.control.request<RpcPage<AppServerThread>>('thread/list', { attachedToThreadId: parent.id })).data;
     // Wait for the actual tab: the send includes a fork and native context preparation.
     await page!.getByRole('tab', { name: 'SIDECHAT_REPLY', exact: true }).waitFor({ timeout: 20000 });
-    const named = firstChild[0] ?? (await app!.control.request<RpcPage<ThreadSummary>>('thread/list', { attachedToThreadId: parent.id })).data[0]!;
+    const named = firstChild[0] ?? (await app!.control.request<RpcPage<AppServerThread>>('thread/list', { attachedToThreadId: parent.id })).data[0]!;
     assert.equal((await app!.control.request('thread/read', { threadId: named.id, includeTurns: false })).thread.name, 'SIDECHAT_REPLY');
     await openSummary(parent.id);
     await row(named.id).getByText('SIDECHAT_REPLY', { exact: true }).waitFor();
@@ -271,7 +271,7 @@ try {
   assert.ok(String(record(fork.params).developerInstructions).includes('Omit threadId so the tool targets this side conversation.'));
   assert.ok(String(record(fork.params).developerInstructions).includes('Side chats omit the separate project field and field separator.'));
   assert.ok(String(record(fork.params).developerInstructions).includes('The parent main chat keeps its own title format.'));
-  const children = await app!.control.request<RpcPage<ThreadSummary>>('thread/list', { attachedToThreadId: parent.id });
+  const children = await app!.control.request<RpcPage<AppServerThread>>('thread/list', { attachedToThreadId: parent.id });
   assert.equal(children.data.length, 1);
   const id = children.data[0]!.id;
   assert.equal(children.data[0]!.attachedToThreadId, parent.id);
@@ -312,7 +312,7 @@ try {
   assert.ok(await page!.getByText('Parent saved response', { exact: true }).isVisible(), 'The parent remains in the main transcript');
   assert.ok(decodeURIComponent(page!.url()).includes('/local/' + parent.id), 'Opening a sidechat does not navigate the main route');
   assert.equal(requests.filter(request => request.method === 'thread/fork').length, forksBeforeOpen, 'Opening a saved child does not fork another conversation');
-  const roots = await app!.control.request<RpcPage<ThreadSummary>>('thread/list', {});
+  const roots = await app!.control.request<RpcPage<AppServerThread>>('thread/list', {});
   assert.equal(roots.data.some(thread => thread.id === id), false);
   checks.push('Content titles persist; manual rename, one native section, closing and reopening in the right panel preserve the parent route without another fork');
 
@@ -343,7 +343,7 @@ try {
     await page!.getByRole('textbox').last().press('Enter');
     await page!.getByRole('region', { name: 'Side chat conversation', exact: true }).waitFor();
   }
-  const nested = await app!.control.request<RpcPage<ThreadSummary>>('thread/list', { attachedToThreadId: id });
+  const nested = await app!.control.request<RpcPage<AppServerThread>>('thread/list', { attachedToThreadId: id });
   assert.equal(nested.data.length, 1);
   const nestedId = nested.data[0]!.id;
   await openSummary(id);
@@ -380,7 +380,7 @@ try {
   await page!.close(); await app!.close(); await stopBackend();
   await rm(socketPath, { force: true });
   await startBackend(); await startYard();
-  const restored = await app!.control.request<RpcPage<ThreadSummary>>('thread/list', { attachedToThreadId: parent.id });
+  const restored = await app!.control.request<RpcPage<AppServerThread>>('thread/list', { attachedToThreadId: parent.id });
   assert.equal(restored.data.find(thread => thread.id === id)?.name, 'Saved side conversation');
   await openPage(parent.id);
   await openSummary(parent.id);

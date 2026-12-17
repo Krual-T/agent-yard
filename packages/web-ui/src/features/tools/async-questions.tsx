@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import type { ThreadItemSummary, TurnSummary } from '@agent-yard/protocol';
+import type { AppServerItem, AppServerTurn } from '@agent-yard/protocol';
 import { asyncQuestions, questionReplies, questionReplyText, type AsyncQuestion } from '@agent-yard/agent-core';
 import { mergeLiveTurns, type TurnStream } from '@agent-yard/agent-core';
 import { composerInput } from '../composer/composer-input.ts';
@@ -18,11 +18,11 @@ type Session = { active: boolean; questions: AsyncQuestion[]; selected?: AsyncQu
   write(id: string, value: string, option?: number): void; append(id: string, text: string): void; advance(answer?: string): void };
 const Context = createContext<Session | null>(null);
 const noStream = () => () => {};
-const empty: readonly TurnSummary[] = [];
+const empty: readonly AppServerTurn[] = [];
 const action = 'no-drag cursor-interaction items-center select-none disabled:cursor-default disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-ring whitespace-nowrap flex border gap-1 rounded-full h-token-button-composer px-2 py-0 text-sm leading-[18px] shrink-0';
 
 export function AsyncQuestionsProvider({ stream, history, children }: {
-  stream?: TurnStream; history?: readonly TurnSummary[]; children: ReactNode;
+  stream?: TurnStream; history?: readonly AppServerTurn[]; children: ReactNode;
 }) {
   const live = useSyncExternalStore(stream?.subscribe ?? noStream, stream?.read ?? (() => empty));
   const turns = useMemo(() => mergeLiveTurns(history, live), [history, live]);
@@ -103,7 +103,7 @@ export function AsyncQuestionsProvider({ stream, history, children }: {
 
 export function useAsyncQuestionOpen() { return !!useContext(Context)?.selected; }
 
-export function AsyncQuestionMessage({ item }: { item: ThreadItemSummary; active: boolean }) {
+export function AsyncQuestionMessage({ item }: { item: AppServerItem; active: boolean }) {
   const session = useContext(Context);
   return <>
     {asyncQuestions(item).map(question => <article className="yard-source-agent-message" key={question.id}>
@@ -115,7 +115,7 @@ export function AsyncQuestionMessage({ item }: { item: ThreadItemSummary; active
   </>;
 }
 
-export function AsyncQuestionReplyMessage({ item }: { item: ThreadItemSummary }) {
+export function AsyncQuestionReplyMessage({ item }: { item: AppServerItem }) {
   const session = useContext(Context);
   const replies = questionReplies(item);
   return <div className="yard-source-user-turn"><h4 className="sr-only">You said:</h4>

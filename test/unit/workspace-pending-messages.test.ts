@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { TurnSummary } from '@agent-yard/protocol';
+import type { AppServerTurn } from '@agent-yard/protocol';
 import { conversationScope, PendingMessages, withPendingMessages } from '../../packages/web-ui/src/features/composer/pending-messages.ts';
 
-const turn: TurnSummary = { id: 'active', status: 'inProgress', itemsView: 'full', items: [
+const turn: AppServerTurn = { id: 'active', status: 'inProgress', itemsView: 'full', items: [
   { id: 'first', type: 'userMessage', content: [] },
   { id: 'before', type: 'agentMessage', phase: 'commentary', text: 'Before.' },
 ] };
@@ -45,8 +45,8 @@ test('new turns and rejected submissions do not alter saved conversation history
 });
 
 test('new prompts retain their send position when turn notifications precede the user receipt', () => {
-  const previous: TurnSummary = { ...turn, status: 'completed' };
-  const started: TurnSummary = { id: 'next', status: 'inProgress', items: [] };
+  const previous: AppServerTurn = { ...turn, status: 'completed' };
+  const started: AppServerTurn = { id: 'next', status: 'inProgress', items: [] };
   const message = { ...pending, turnId: undefined, afterTurnId: previous.id };
   const shown = withPendingMessages([previous, started], [message]);
   assert.deepEqual(shown.map(turn => turn.id), [previous.id, 'preparing:' + message.id, started.id]);
@@ -57,7 +57,7 @@ test('new prompts retain their send position when turn notifications precede the
 });
 
 test('prompts sent without a prior turn stay ahead of incoming work and retain submission order', () => {
-  const started: TurnSummary = { id: 'next', status: 'inProgress', items: [] };
+  const started: AppServerTurn = { id: 'next', status: 'inProgress', items: [] };
   const first = { ...pending, turnId: undefined }, second = { ...first, id: 'second-id' };
   assert.deepEqual(withPendingMessages([started], [first, second]).map(turn => turn.id),
     ['preparing:' + first.id, 'preparing:' + second.id, started.id]);
@@ -70,7 +70,7 @@ test('the home prompt remains visible in its new thread until the canonical rece
   store.add('new-conversation', message);
   store.move('new-conversation', target, message.id, 'first-turn');
   store.remove('new-conversation', message.id);
-  const started: TurnSummary = { id: 'first-turn', status: 'inProgress', items: [] };
+  const started: AppServerTurn = { id: 'first-turn', status: 'inProgress', items: [] };
   const shown = withPendingMessages([started], store.read(target));
   assert.equal(store.read('new-conversation').length, 0);
   assert.equal(shown.length, 1);

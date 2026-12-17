@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { generateRequestDetails,generateVAPIDKeys } from 'web-push';
 import type { PushSubscription,VapidKeys } from 'web-push';
 import type { CodexConnection } from '../../codex/codex.ts';
-import type { RpcMessage,ThreadItemSummary,TurnSummary,Page } from '@agent-yard/protocol';
+import type { AppServerRpcMessage,AppServerItem,AppServerTurn,Page } from '@agent-yard/protocol';
 import { record } from '@agent-yard/protocol';
 
 import { defaultNotificationPreferences,type NotificationPreferences,type BrowserNotification } from '@agent-yard/protocol';
@@ -52,7 +52,7 @@ function preferences(value: unknown): NotificationPreferences {
 }
 const keyFor = (hostId: string, threadId: string) => JSON.stringify([hostId, threadId]);
 const turnEventId = (hostId: string, threadId: string, turnId: string, kind: string) => JSON.stringify([hostId, threadId, turnId, kind]);
-function answeredQuestions(items: ThreadItemSummary[]) {
+function answeredQuestions(items: AppServerItem[]) {
   const answered = new Set<string>();
   for (const item of items) {
     if (item.type !== 'userMessage' || !Array.isArray(item.content)) continue;
@@ -145,11 +145,11 @@ export async function createBrowserNotifications(options: NotificationOptions) {
     const connection = await options.connectionFor(hostId);
     const { thread } = await connection.request('thread/read', { threadId, includeTurns: false });
     if (thread.status.type !== 'active') return;
-    const page = await connection.request<Page<TurnSummary>>('thread/turns/list', { threadId, limit: 1, sortDirection: 'desc', itemsView: 'full' });
+    const page = await connection.request<Page<AppServerTurn>>('thread/turns/list', { threadId, limit: 1, sortDirection: 'desc', itemsView: 'full' });
     const turn = page.data.find(turn => turn.status === 'inProgress');
     if (turn) watch(hostId, threadId, turn.id);
   }
-  async function notifyTurn(hostId: string, threadId: string, turn: Pick<TurnSummary, 'id' | 'status'>) {
+  async function notifyTurn(hostId: string, threadId: string, turn: Pick<AppServerTurn, 'id' | 'status'>) {
     if (turn.status !== 'completed' && turn.status !== 'failed') return;
     const kind = turn.status, id = turnEventId(hostId, threadId, turn.id, kind);
     if (sent.has(id)) return;
@@ -174,7 +174,7 @@ export async function createBrowserNotifications(options: NotificationOptions) {
     const watched = watches.get(keyFor(hostId, threadId));
     if (watched?.waiting) { watched.waiting = false; background(save()); }
   }
-  function notifyInput(hostId: string, threadId: string, turnId: string, item: ThreadItemSummary, answered?: ReadonlySet<string>) {
+  function notifyInput(hostId: string, threadId: string, turnId: string, item: AppServerItem, answered?: ReadonlySet<string>) {
     if (item.type !== 'agentMessage' || item.delivery !== 'async' || !Array.isArray(item.questions) || !item.questions.length) return Promise.resolve();
     if (answered && item.questions.every((_, index) => answered.has(JSON.stringify(['request_user_input_async', item.id, index])))) return Promise.resolve();
     watch(hostId, threadId, turnId);
@@ -183,7 +183,7 @@ export async function createBrowserNotifications(options: NotificationOptions) {
     return publish({ id: turnEventId(hostId, threadId, turnId, 'input:' + item.id), kind: 'waiting',
       title: 'Yard · 任务需要你回答', body: '打开对话，查看并回答问题。', url: notificationRoute(hostId, threadId) });
   }
-  function observe(hostId: string, message: Pick<RpcMessage, 'method' | 'params' | 'id'>) {
+  function observe(hostId: string, message: Pick<AppServerRpcMessage, 'method' | 'params' | 'id'>) {
     if (closed || !state.devices.length) return;
     const params = record(message.params), threadId = params.threadId;
     if (typeof threadId !== 'string') return;
@@ -191,7 +191,7 @@ export async function createBrowserNotifications(options: NotificationOptions) {
     if (message.method === 'turn/started' && typeof turn.id === 'string') watch(hostId, threadId, turn.id);
     if (message.method === 'turn/completed' && typeof turn.id === 'string') {
       clearWaiting(hostId, threadId);
-      background(notifyTurn(hostId, threadId, turn as unknown as TurnSummary));
+      background(notifyTurn(hostId, threadId, turn as unknown as AppServerTurn));
     }
     if (message.method === 'thread/status/changed') {
       const status = record(params.status);
@@ -199,7 +199,7 @@ export async function createBrowserNotifications(options: NotificationOptions) {
     }
     if (message.method === 'item/completed' && typeof params.turnId === 'string') {
       const item = record(params.item);
-      if (typeof item.id === 'string') background(notifyInput(hostId, threadId, params.turnId, item as ThreadItemSummary));
+      if (typeof item.id === 'string') background(notifyInput(hostId, threadId, params.turnId, item as AppServerItem));
     }
     if (message.id != null && /(?:requestApproval|requestUserInput|requestPermissions|elicitation\/request)$/.test(message.method)) {
       const turnId = typeof params.turnId === 'string' ? params.turnId : watches.get(keyFor(hostId, threadId))?.turnId;
@@ -218,15 +218,15 @@ export async function createBrowserNotifications(options: NotificationOptions) {
   }
   async function reconcileInputs(watched: Watch, connection: CodexConnection) {
     const { hostId, threadId } = watched;
-    const turns = await connection.request<Page<TurnSummary>>('thread/turns/list', { threadId, limit: 1, sortDirection: 'desc', itemsView: 'summary' });
+    const turns = await connection.request<Page<AppServerTurn>>('thread/turns/list', { threadId, limit: 1, sortDirection: 'desc', itemsView: 'summary' });
     const turnId = turns.data[0]?.id;
     if (!turnId) return;
     let cursor: string | { type: 'item'; itemId: string } | null = watched.inputCursor?.turnId === turnId
       ? { type: 'item', itemId: watched.inputCursor.itemId } : null;
-    const items: ThreadItemSummary[] = [];
+    const items: AppServerItem[] = [];
     const cursors = new Set<string>();
     do {
-      const page: Page<{ item: ThreadItemSummary }> = await connection.request('thread/items/list', {
+      const page: Page<{ item: AppServerItem }> = await connection.request('thread/items/list', {
         threadId, turnId, sortDirection: 'asc', limit: 100, ...(cursor ? { cursor } : {}),
       });
       for (const { item } of page.data) items.push(item);
@@ -254,9 +254,9 @@ export async function createBrowserNotifications(options: NotificationOptions) {
       return;
     }
     let cursor: string | null = null, found = false;
-    const turns: TurnSummary[] = [], cursors = new Set<string>();
+    const turns: AppServerTurn[] = [], cursors = new Set<string>();
     do {
-      const page: Page<TurnSummary> = await connection.request('thread/turns/list', { threadId, limit: 50, sortDirection: 'desc', itemsView: 'full', ...(cursor ? { cursor } : {}) });
+      const page: Page<AppServerTurn> = await connection.request('thread/turns/list', { threadId, limit: 50, sortDirection: 'desc', itemsView: 'full', ...(cursor ? { cursor } : {}) });
       for (const turn of page.data) { turns.push(turn); if (turn.id === turnId) { found = true; break; } }
       cursor = page.nextCursor;
       if (cursor && cursors.has(cursor)) throw new Error('通知观察的会话分页游标未前进。');

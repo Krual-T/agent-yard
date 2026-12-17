@@ -190,12 +190,15 @@ try {
         await page.route('**/api/files/uploads', route => route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'Clipboard acceptance upload failure' }) }));
         await copyImage(page, '#0000ff');
         await editor.press('Control+V');
-        await page.getByText('图片暂存失败', { exact: true }).waitFor();
-        await page.getByText('Clipboard acceptance upload failure', { exact: true }).waitFor();
-        await until(async () => await imageCount(page) === 4, 'official data URL fallback thumbnail');
+        await page.getByText('image.png: Clipboard acceptance upload failure', { exact: true }).waitFor();
+        const retryUpload = page.getByRole('button', { name: 'Retry upload image.png', exact: true });
+        await retryUpload.waitFor();
+        await until(async () => await imageCount(page) === 4, 'failed upload local preview thumbnail');
         await page.unroute('**/api/files/uploads');
+        await retryUpload.click();
+        await until(async () => uploads.length === 4, 'retried attachment upload');
         expectedImages = 4;
-        checks.push('upload failure uses original toast and preserves original data URL fallback');
+        checks.push('upload failure surfaces the original error and retry control; retry uploads the attachment before send');
       } else {
         await until(() => calls.some(c => c.hostId === fixture.hostId && c.method === 'fs/writeFile'), 'official SSH attachment transfer');
         const remoteWrite = calls.find(c => c.hostId === fixture.hostId && c.method === 'fs/writeFile')!;
@@ -216,8 +219,8 @@ try {
       const images = input.filter(i => i.type === 'image' || i.type === 'localImage');
       assert.equal(images.length, expectedImages);
       if (fixture.hostId === 'local') {
-        assert.equal(images.filter(i => i.type === 'localImage').length, 3);
-        assert.equal(images.filter(i => i.type === 'image').length, 1);
+        assert.equal(images.filter(i => i.type === 'localImage').length, expectedImages);
+        assert.equal(images.filter(i => i.type === 'image').length, 0);
         for (const image of images.filter(i => i.type === 'localImage')) assert.ok(uploads.some(u => u.fsPath === image.path));
       } else {
         assert.ok(images.every(i => i.type === 'image' && String(i.url).startsWith('data:image/')));

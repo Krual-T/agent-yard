@@ -1,4 +1,4 @@
-import type { Page, ThreadResponse, TurnSummary } from '@agent-yard/protocol';
+import type { Page, ThreadResponse, AppServerTurn } from '@agent-yard/protocol';
 import type { HostMessage, RpcReply } from '@agent-yard/protocol';
 
 type Send = (message: HostMessage) => Promise<void>;
@@ -63,7 +63,7 @@ export async function readWorkspaceHistory(send: Send, threadId: string, cursor:
   // consume activity newer than the history displayed by the transcript.
   const thread = cursor ? null : await requestWorkspaceRpc<ThreadResponse>(send, 'thread/read',
     { threadId, includeTurns: false }, { hostId });
-  const page = await requestWorkspaceRpc<Page<TurnSummary>>(send, 'thread/turns/list', {
+  const page = await requestWorkspaceRpc<Page<AppServerTurn>>(send, 'thread/turns/list', {
     threadId, cursor, limit: 2, sortDirection: 'desc', itemsView: 'summary',
   }, { hostId });
   return { thread: thread?.thread, turns: page.data.slice().reverse(), nextCursor: page.nextCursor,

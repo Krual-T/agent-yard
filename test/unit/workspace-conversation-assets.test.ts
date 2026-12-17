@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import type { ThreadItemSummary, TurnSummary } from '@agent-yard/protocol';
+import type { AppServerItem, AppServerTurn } from '@agent-yard/protocol';
 import { ConversationAssets } from '../../packages/web-ui/src/features/conversation/conversation-assets.ts';
 import { linkedWorkspaceOutputs } from '../../packages/web-ui/src/features/outputs/output-files.ts';
 import { composerInput } from '../../packages/web-ui/src/features/composer/composer-input.ts';
 
-const turn = (id: string, items: ThreadItemSummary[] = [], itemsView = 'summary'): TurnSummary => ({ id, status: 'completed', items, itemsView });
-const answer = (name: string): ThreadItemSummary => ({ id: 'answer-' + name, type: 'agentMessage', text: `[${name}](./${name})` });
-const outputs = async (turns: readonly TurnSummary[], cwd: string) => linkedWorkspaceOutputs(turns, cwd);
+const turn = (id: string, items: AppServerItem[] = [], itemsView = 'summary'): AppServerTurn => ({ id, status: 'completed', items, itemsView });
+const answer = (name: string): AppServerItem => ({ id: 'answer-' + name, type: 'agentMessage', text: `[${name}](./${name})` });
+const outputs = async (turns: readonly AppServerTurn[], cwd: string) => linkedWorkspaceOutputs(turns, cwd);
 
 test('Summary completes old files and tool sources independently of the recent transcript window', async () => {
   const assets = new ConversationAssets('/project');
@@ -108,9 +108,9 @@ test('Only a real revert or authoritative removed turn drops its discovered outp
 
 test('History scans join concurrent consumers and ignore pre-revert replies', async () => {
   const assets = new ConversationAssets('/project');
-  let resolve!: (value: { data: TurnSummary[]; nextCursor: null }) => void;
+  let resolve!: (value: { data: AppServerTurn[]; nextCursor: null }) => void;
   let requests = 0;
-  const reader = { list: () => { requests++; return new Promise<{ data: TurnSummary[]; nextCursor: null }>(done => { resolve = done; }); },
+  const reader = { list: () => { requests++; return new Promise<{ data: AppServerTurn[]; nextCursor: null }>(done => { resolve = done; }); },
     activity: async () => [], outputs, exists: async () => true };
   const first = assets.load(reader), second = assets.load(reader);
   assert.equal(first, second);
@@ -137,7 +137,7 @@ test('Output discovery keeps all links beyond the old 16-file and 256 KiB ceilin
 
 test('A turn finishing during an older history read stays in the conversation collection', async () => {
   const assets = new ConversationAssets('/project');
-  const active: TurnSummary = { ...turn('new'), status: 'inProgress' };
+  const active: AppServerTurn = { ...turn('new'), status: 'inProgress' };
   const older = turn('old', [answer('old.pdf')]);
   assets.observe([active]);
   let release!: () => void;

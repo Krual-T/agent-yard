@@ -13,7 +13,7 @@ import { CodexConnection } from '../../packages/host-server/src/codex/codex.ts';
 import { nodeReplConfig } from '../../packages/host-server/src/tools/standalone-tools.ts';
 import { record } from '@agent-yard/protocol';
 import { projectRoot } from '../../packages/host-server/src/infrastructure/app-resources.ts';
-import type { RpcMessage } from '@agent-yard/protocol';
+import type { AppServerRpcMessage } from '@agent-yard/protocol';
 
 const root = await mkdtemp('/tmp/yard-original-runtime-');
 const forbidden = join(projectRoot, '.local', 'read-only-denial-' + root.split('/').at(-1));
@@ -146,7 +146,7 @@ print(json.dumps({'shift':bool(keys.raw[q//8]&(1<<(q%8))),'mouse':bool(m.value&(
   async function good(code: string) {
     const result = await js(code); assert.notEqual(result.isError, true, JSON.stringify(result)); return result;
   }
-  const events: RpcMessage[] = [];
+  const events: AppServerRpcMessage[] = [];
   connection.on('message', message => events.push(message));
   async function modelJs(code: string, options: { timeout?: number; cancel?: 'interrupt' | 'reset'; drag?: boolean; threadId?: string } = {}) {
     const activeThread = options.threadId || threadId;

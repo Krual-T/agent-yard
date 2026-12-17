@@ -18,7 +18,7 @@ import { createNativeWorkbench } from '../../packages/host-server/src/server.ts'
 import { record } from '@agent-yard/protocol';
 import { CodexConnection } from '../../packages/host-server/src/codex/codex.ts';
 import { projectRoot } from '../../packages/host-server/src/infrastructure/app-resources.ts';
-import type { RpcMessage } from '@agent-yard/protocol';
+import type { AppServerRpcMessage } from '@agent-yard/protocol';
 import type { DesktopAction } from '../../plugins/yard-computer/desktop.ts';
 import { X11Desktop } from '../../plugins/yard-computer/desktop.ts';
 
@@ -151,7 +151,7 @@ async function contentOrigin(source: string) {
 async function fixtureState() {
   return page!.evaluate(() => (window as unknown as { fixture: { clicks: number; text: string; scrollTop: number; dropped: boolean } }).fixture);
 }
-async function turnComplete(events: RpcMessage[], turnId: string) {
+async function turnComplete(events: AppServerRpcMessage[], turnId: string) {
   const event = await until(() => events.find(event => event.method === 'turn/completed' && record(record(event.params).turn).id === turnId), Boolean,
     'CLI computer turn', 90000);
   assert.equal(record(record(event!.params).turn).status, 'completed', JSON.stringify(event));
@@ -242,7 +242,7 @@ try {
   app = await createNativeWorkbench({ port: 0, socketPath, codexHome, dataDir, workspace: root,
     hostCatalog: { hosts: [], projects: [], assignments: {} }, httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
   report.cli = app.control.server?.userAgent;
-  const events: RpcMessage[] = [], responses = new Map<number, Record<string, unknown>>();
+  const events: AppServerRpcMessage[] = [], responses = new Map<number, Record<string, unknown>>();
   web = new WebSocket(app.url.replace('http', 'ws') + '/native-host', { origin: app.url });
   web.on('message', raw => {
     const message = record(JSON.parse(String(raw)));
@@ -325,7 +325,7 @@ try {
     } },
   ];
   continuation = new CodexConnection(socketPath);
-  const continuedEvents: RpcMessage[] = []; continuation.on('message', event => continuedEvents.push(event));
+  const continuedEvents: AppServerRpcMessage[] = []; continuation.on('message', event => continuedEvents.push(event));
   await continuation.connect(); await continuation.request('thread/resume', { threadId, excludeTurns: true }, { mutating: true });
   const continued = await continuation.request('turn/start', { threadId, input: [{ type: 'text', text: 'Continue the same computer test with Yard page closed.', text_elements: [] }] }, { mutating: true });
   await turnComplete(continuedEvents, continued.turn.id);

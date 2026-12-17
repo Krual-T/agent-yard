@@ -9,7 +9,7 @@ import { createDictationBuffer } from '../../packages/web-ui/src/features/compos
 import { InputRequestCard } from '../../packages/web-ui/src/features/tools/turn-input.tsx';
 import { AsyncQuestionPanel, AsyncQuestionsProvider } from '../../packages/web-ui/src/features/tools/async-questions.tsx';
 import type { DictationRecognition, DictationResultEvent } from '../../packages/web-ui/src/features/composer/dictation-session.ts';
-import type { TurnSummary } from '@agent-yard/protocol';
+import type { AppServerTurn } from '@agent-yard/protocol';
 import '../../packages/web-ui/src/app/workspace.css';
 
 class Recognition implements DictationRecognition {
@@ -43,7 +43,7 @@ Object.defineProperty(window, 'webkitSpeechRecognition', { configurable: true, v
 Object.defineProperty(window, 'SpeechRecognition', { configurable: true,
   value: location.search.includes('unsupported') ? undefined : Recognition });
 if (location.search.includes('insecure')) Object.defineProperty(window, 'isSecureContext', { value: false });
-const history: TurnSummary[] = [{ id: 'turn', status: 'inProgress', items: [{ id: 'async-item', type: 'agentMessage',
+const history: AppServerTurn[] = [{ id: 'turn', status: 'inProgress', items: [{ id: 'async-item', type: 'agentMessage',
   text: '', questions: [{ title: 'Async first', options: ['Use preset', 'Other preset'] }, { title: 'Async second', options: [] }] }] }];
 const questions = [
   { id: 'first', question: 'First question', options: [], custom: true, secret: false },

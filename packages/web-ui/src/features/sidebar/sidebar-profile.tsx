@@ -2,6 +2,7 @@ import { hostClient as events } from '../../platform/host-transport-browser.ts';
 import { ChevronRight, Ghost, LifeBuoy, Settings } from 'lucide-react';
 import * as React from 'react';
 import type { HostMessage } from '@agent-yard/protocol';
+import { appServerNotification } from '@agent-yard/agent-core';
 import { PageDialog } from '../../app/page-controls.tsx';
 import { profileLabel } from '../../platform/host.ts';
 import { AccountUsageSummary, remaining, validWindow, useConversationUsage } from '../conversation/conversation-usage.tsx';
@@ -67,8 +68,8 @@ export function SidebarProfile({ navigate }: { navigate(route: string): void }) 
       void profileLabel().then(label => { if (request === revision) setLabel(label); });
     };
     const receive = (hostEvent: import('@agent-yard/protocol').HostMessage) => {
-      const message = hostEvent;
-      if (message?.type === 'mcp-notification' && message.hostId === 'local' &&
+      const message = appServerNotification(hostEvent);
+      if (message?.hostId === 'local' &&
           (message.method === 'account/updated' || message.method === 'account/gatewayOAuth/changed')) refresh();
     };
     let paint = requestAnimationFrame(() => {

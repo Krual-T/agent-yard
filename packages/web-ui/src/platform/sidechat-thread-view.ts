@@ -1,5 +1,5 @@
 import type * as ReactRuntime from 'react';
-import type { ThreadSummary } from '@agent-yard/protocol';
+import type { AppServerThread } from '@agent-yard/protocol';
 import type { BrowserSidechatThreads, ListSidechats } from '@agent-yard/agent-core';
 
 export interface NativeSidechat {
@@ -18,7 +18,7 @@ interface Props {
 }
 
 /** Feed saved attachments into the original Side chats section and rows. */
-export function mergeSidechats(store: BrowserSidechatThreads, hostId: string, children: readonly ThreadSummary[],
+export function mergeSidechats(store: BrowserSidechatThreads, hostId: string, children: readonly AppServerThread[],
   sideChats: readonly NativeSidechat[], loaded: boolean, fallbackTitle: Props['fallbackTitle']): NativeSidechat[] {
   const live = new Map(sideChats.map(chat => [chat.conversationId, chat]));
   const rows = new Map(children.map((child, index) => [child.id, {

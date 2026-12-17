@@ -3,18 +3,24 @@ import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promis
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
-import type { ThreadItemSummary } from '@agent-yard/protocol';
+import type { AppServerItem } from '@agent-yard/protocol';
 import { composerInput } from '../../packages/web-ui/src/features/composer/composer-input.ts';
 import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
 import { agentItem, commandItem, createFakeCodex, fixtureThread, fixtureTurn } from '../../test/helpers/fake-codex.ts';
 
 const webSource = 'packages/web-ui/src';
 const variableNames = new Set<string>();
+const declaredVariables = new Set<string>();
+const fallbackVariables = new Set<string>();
 for (const file of await readdir(webSource, { recursive: true })) {
   if (!/\.(css|tsx?)$/.test(file)) continue;
   const source = await readFile(join(webSource, file), 'utf8');
   for (const match of source.matchAll(/var\(\s*(--[\w-]+)/g)) variableNames.add(match[1]!);
+  for (const match of source.matchAll(/(--[\w-]+)\s*:/g)) declaredVariables.add(match[1]!);
+  for (const match of source.matchAll(/setProperty\(\s*['"](--[\w-]+)['"]/g)) declaredVariables.add(match[1]!);
+  for (const match of source.matchAll(/var\(\s*(--[\w-]+)\s*,/g)) fallbackVariables.add(match[1]!);
 }
+const missingVariables = [...variableNames].filter(name => !declaredVariables.has(name) && !fallbackVariables.has(name));
 
 await mkdir('.local', { recursive: true });
 const root = await mkdtemp('/tmp/yard-style-');
@@ -23,9 +29,9 @@ try {
   const threadId = '00000000-0000-4000-8000-000000000218';
   const reportPath = join(root, 'report.md');
   await writeFile(reportPath, '# A synthetic workspace output');
-  const firstInput: ThreadItemSummary = { id: 'fixture-input', type: 'userMessage',
+  const firstInput: AppServerItem = { id: 'fixture-input', type: 'userMessage',
     content: [...composerInput('Review the draft and summarize the outcome.', [{ name: 'report.md', path: reportPath, image: false }])] };
-  const latestInput: ThreadItemSummary = { id: 'fixture-follow-up', type: 'userMessage',
+  const latestInput: AppServerItem = { id: 'fixture-follow-up', type: 'userMessage',
     content: [{ type: 'text', text: 'Check the last detail too.', text_elements: [] }] };
   const answer = agentItem('fixture-answer', [
     'The draft is ready. Run `npm test` to verify it.',
@@ -110,7 +116,7 @@ try {
           const controls = await page.locator('.yard-source-right-controls button')
             .evaluateAll(buttons => buttons.map(button => ({ x: button.getBoundingClientRect().x,
               icon: button.querySelector('svg')?.getAttribute('data-yard-icon') })).sort((a, b) => a.x - b.x));
-          assert.deepEqual(controls.map(button => button.icon), ['more', 'summary', 'dock', 'sidebarClosed']);
+          assert.deepEqual(controls.map(button => button.icon), ['summary', 'sidebarClosed']);
           await page.locator('.katex').waitFor();
           await page.evaluate(() => document.fonts.ready);
           assert.ok(fonts.size > 0, 'No KaTeX fonts fetched');
@@ -122,9 +128,7 @@ try {
           await editor.focus();
           assert.notEqual(await border(), idleBorder, 'The Composer border responds to keyboard focus');
           await editor.blur();
-          const result = await page.evaluate(names => {
-            const rootStyle = getComputedStyle(document.documentElement);
-            const missingVariables = names.filter(name => !rootStyle.getPropertyValue(name).trim());
+          const result = await page.evaluate(() => {
             const headings = [...document.querySelectorAll('h4')].filter(node => /^(You|ChatGPT) said:$/.test(node.textContent ?? ''));
             const unhidden = headings.filter(node => {
               const rect = node.getBoundingClientRect(), css = getComputedStyle(node);
@@ -151,20 +155,20 @@ try {
             probe.remove();
             const style = (selector: string) => getComputedStyle(document.querySelector(selector)!);
             const sidebarBackground = getComputedStyle(sidebar).backgroundColor;
-            const mainBackground = style('.yard-source-frame').backgroundColor;
+            const mainBackground = style('.yard-source-workspace').backgroundColor;
             const bubble = style('[data-user-message-bubble]');
             const composer = style('[data-composer-body]');
             const code = style('.yard-source-message-markdown code');
             const summary = style('.yard-source-summary');
             const placeholder = getComputedStyle(document.querySelector('.ProseMirror p[data-empty-paragraph]')!, '::before').content;
-            return { missingVariables, unhidden, headings: headings.length, defaultBorders, buttons: buttons.length,
+            return { unhidden, headings: headings.length, defaultBorders, buttons: buttons.length,
               hasRealSidebarLists, outputs: outputs.length, listTypes, sidebarBackground, mainBackground,
               bubbleBackground: bubble.backgroundColor, bubbleRadius: bubble.borderTopLeftRadius,
               composerBackground: composer.backgroundColor, composerRadius: composer.borderTopLeftRadius,
               composerBorder: composer.borderTopWidth, composerShadow: composer.boxShadow,
               summaryBackground: summary.backgroundColor, codeBackground: code.backgroundColor, placeholder,
               markdownList: style('.yard-source-message-markdown ul').listStyleType };
-          }, [...variableNames]);
+          });
 
           assert.ok(result.headings >= 2);
           assert.deepEqual(result.unhidden, []);
@@ -172,7 +176,7 @@ try {
           assert.deepEqual(result.defaultBorders, []);
           assert.ok(result.outputs >= 1);
           assert.ok(result.listTypes.every(type => type === 'none'));
-          assert.deepEqual(result.missingVariables, []);
+          assert.deepEqual(missingVariables, []);
           for (const background of [result.sidebarBackground, result.bubbleBackground, result.composerBackground,
             result.codeBackground, result.summaryBackground]) assert.notEqual(background, 'rgba(0, 0, 0, 0)');
           assert.notEqual(result.sidebarBackground, result.mainBackground);

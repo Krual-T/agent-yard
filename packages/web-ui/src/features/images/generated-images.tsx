@@ -1,5 +1,5 @@
 import { useContext, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import type { ThreadItemSummary } from '@agent-yard/protocol';
+import type { AppServerItem } from '@agent-yard/protocol';
 import { imageSrc, ImagePreview } from '../conversation/conversation-images.tsx';
 import { ImageGenerationLoading } from './image-generation-loading.tsx';
 import './generated-images.css';
@@ -8,7 +8,7 @@ import { extractGeneratedImages } from './image-edit-model.ts';
 
 /** Pinned GeneratedImageGallery, layout="thumbnails" and schema I/F. */
 export default function GeneratedImages({ items, active, hostId, turnId, startedAt }: {
-  items: readonly ThreadItemSummary[]; active: boolean; hostId: string; turnId: string; startedAt?: number | null;
+  items: readonly AppServerItem[]; active: boolean; hostId: string; turnId: string; startedAt?: number | null;
 }) {
   const links = useContext(WorkspaceOutputLinks);
   const generations = items.filter(item => item.type === 'imageGeneration');

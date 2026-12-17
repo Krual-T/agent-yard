@@ -1,6 +1,7 @@
 node_modules/
 .local/
 worktrees/
+tmp/
 test-results/
 playwright-report/
 coverage/

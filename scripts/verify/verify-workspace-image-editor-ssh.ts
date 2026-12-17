@@ -12,7 +12,7 @@ import { Duplex, Readable, Writable } from 'node:stream';
 import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { chromium, type Browser, type Locator, type Page } from 'playwright-core';
-import type { ThreadItemSummary } from '@agent-yard/protocol';
+import type { AppServerItem } from '@agent-yard/protocol';
 import { workspaceThreadRoute, parseWorkspaceThreadRoute } from '../../packages/web-ui/src/platform/history-startup.ts';
 import { record, type ObjectValue } from '@agent-yard/protocol';
 import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
@@ -222,7 +222,7 @@ try {
     await writeFile(savedPath, localSaved); await writeFile(physical(savedPath), remoteSaved);
     const activeTurn = active ? name + '-active-turn' : undefined;
     for (const [peer, label, inline] of [[local, 'Local', pngs[2]!], [remote, 'SSH', pngs[0]!]] as const) {
-      const generation = (id: string, extra: ObjectValue): ThreadItemSummary => ({ id, type: 'imageGeneration', status: 'completed',
+      const generation = (id: string, extra: ObjectValue): AppServerItem => ({ id, type: 'imageGeneration', status: 'completed',
         revisedPrompt: null, generationId: null, failure: null, ...extra });
       const saved = { ...fixtureTurn(name + '-generated-turn', [
         { id: name + '-user', type: 'userMessage', content: [{ type: 'text', text: 'Generate isolated SSH fixture images.', text_elements: [] }] },

@@ -1,4 +1,4 @@
-import type { ThreadItemSummary } from '@agent-yard/protocol';
+import type { AppServerItem } from '@agent-yard/protocol';
 import { record } from '@agent-yard/protocol';
 
 export type AsyncQuestion = { id: string; title: string; options: string[] };
@@ -7,7 +7,7 @@ const opening = '<send_user_message_question_reply>';
 const closing = '</send_user_message_question_reply>';
 
 /** IDs and reply envelope match the pinned request_user_input_async client. */
-export function asyncQuestions(item: ThreadItemSummary): AsyncQuestion[] {
+export function asyncQuestions(item: AppServerItem): AsyncQuestion[] {
   if (item.type !== 'agentMessage' || !Array.isArray(item.questions)) return [];
   return item.questions.flatMap((value, index) => {
     const question = record(value);
@@ -17,7 +17,7 @@ export function asyncQuestions(item: ThreadItemSummary): AsyncQuestion[] {
   });
 }
 
-export function questionReplies(item: ThreadItemSummary): QuestionReply[] {
+export function questionReplies(item: AppServerItem): QuestionReply[] {
   if (item.type !== 'userMessage' && (item.type !== 'steeringUserMessage' || item.status !== 'accepted')) return [];
   const content = item.type === 'userMessage' ? item.content : item.input;
   if (!Array.isArray(content) || content.length !== 1) return [];

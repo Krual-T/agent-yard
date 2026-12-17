@@ -199,10 +199,14 @@ async function verifyWaiting() {
   assert.equal(await notice.count(), 0);
   const initialReads = fake.calls('thread/turns/list').length;
   report.initialReads = fake.calls('thread/turns/list').map(call => call.params);
-  await page.clock.fastForward(135_000);
+  await page.clock.fastForward(10_000);
+  assert.equal(fake.calls('thread/turns/list').length, initialReads, 'no polling before the foreground reconciliation interval');
+  await page.clock.fastForward(125_000);
   await notice.getByRole('status').filter({ hasText: '未收到新进展' }).waitFor();
-  assert.equal(fake.calls('thread/turns/list').length, initialReads, 'silent timer must not poll turn history');
-  checks.push('Two minutes without progress show a notice, without polling history or restarting a turn');
+  assert.ok(fake.calls('thread/turns/list').length - initialReads <= 9,
+    'silent wait may only trigger foreground reconciliation, not faster polling');
+  assert.equal(fake.calls('turn/start').length, 0, 'silent wait must not restart a turn');
+  checks.push('Two minutes without progress show a notice, without high-frequency polling or restarting a turn');
   await page.screenshot({ path: join(output, 'waiting.png') });
 
   fake.broadcast({ method: 'error', params: { threadId: ids[0], turnId: 'waiting', willRetry: true,

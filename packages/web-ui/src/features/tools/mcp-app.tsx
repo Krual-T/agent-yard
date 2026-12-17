@@ -2,7 +2,7 @@ import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
 import { Maximize2 } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { ThreadItemSummary } from '@agent-yard/protocol';
+import type { AppServerItem } from '@agent-yard/protocol';
 import { record } from '@agent-yard/protocol';
 import { callMcpAppTool, readMcpAppResource, readMcpAppTools, type McpAppScope } from '../../platform/host.ts';
 import { McpCallOutput, McpRawOutput } from './mcp-call-output.tsx';
@@ -30,7 +30,7 @@ export function McpAppTabContent({ app }: { app: McpAppTab }) {
 }
 
 function McpAppFrame({ resource, scope, item, name, docked, canDock, onFullscreen, onReady, onError }: {
-  resource: Resource; scope: McpAppScope; item: ThreadItemSummary; name: string; docked: boolean; canDock: boolean;
+  resource: Resource; scope: McpAppScope; item: AppServerItem; name: string; docked: boolean; canDock: boolean;
   onFullscreen(allowed: boolean): void; onReady(): void; onError(): void;
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
@@ -145,7 +145,7 @@ function McpAppFrame({ resource, scope, item, name, docked, canDock, onFullscree
   </div>;
 }
 
-export function McpAppCard({ uri, item, threadId, hostId }: { uri: string; item: ThreadItemSummary; threadId: string; hostId: string }) {
+export function McpAppCard({ uri, item, threadId, hostId }: { uri: string; item: AppServerItem; threadId: string; hostId: string }) {
   const server = String(item.server);
   const label = server.replace(/[_-]+/g, ' ');
   const name = label.charAt(0).toUpperCase() + label.slice(1);

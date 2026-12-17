@@ -1,6 +1,6 @@
 import { ChevronsUpDown, ChevronRight, Columns2, Diff, FileSearch, PanelRight, Rows2, Undo2, WrapText } from 'lucide-react';
 import { Fragment, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import type { TurnSummary } from '@agent-yard/protocol';
+import type { AppServerTurn } from '@agent-yard/protocol';
 import { changeName, turnChanges, type ChangedPatch } from '@agent-yard/agent-core';
 import { mergeLiveTurns, type TurnStream, type WorkspaceTurn } from '@agent-yard/agent-core';
 
@@ -15,7 +15,7 @@ function ChangeStats({ added, removed }: { added: number; removed: number }) {
 }
 
 export function ComposerChanges({ stream, activeTurn, history, open, fallback }: {
-  stream?: TurnStream; activeTurn?: string | null; history?: TurnSummary[];
+  stream?: TurnStream; activeTurn?: string | null; history?: AppServerTurn[];
   open?: OpenTurnChanges; fallback: ReactNode;
 }) {
   const live = useSyncExternalStore(activeTurn && stream && open ? stream.subscribe : subscribeEmpty,
@@ -112,7 +112,7 @@ export function PatchLines({ patch, split, wrap }: { patch: ChangedPatch; split:
 }
 
 export function TurnChangesPanel({ turnId, stream, turns, cwd }: {
-  turnId: string; stream: TurnStream; turns?: TurnSummary[]; cwd?: string;
+  turnId: string; stream: TurnStream; turns?: AppServerTurn[]; cwd?: string;
 }) {
   const live = useSyncExternalStore(stream.subscribe, stream.read);
   const loaded = useMemo(() => mergeLiveTurns(turns, live), [turns, live]);

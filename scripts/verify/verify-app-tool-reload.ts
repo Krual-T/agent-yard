@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { CodexConnection } from '../../packages/host-server/src/codex/codex.ts';
 import { createAppTools } from '../../packages/host-server/src/tools/app-tools.ts';
-import type { Page, RpcMessage, TurnSummary } from '@agent-yard/protocol';
+import type { Page, AppServerRpcMessage, AppServerTurn } from '@agent-yard/protocol';
 import { isRecord } from '@agent-yard/protocol';
 import WebSocket from 'ws';
 import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
@@ -88,7 +88,7 @@ const exited = once(cli, 'exit');
 let stderr = '';
 cli.stderr.on('data', bytes => { stderr = (stderr + bytes).slice(-4000); });
 const app = new CodexConnection(socket), yard = new CodexConnection(socket), linux = new CodexConnection(socket);
-const logs: RpcMessage[] = [], adapters: Awaited<ReturnType<typeof createAppTools>>[] = [];
+const logs: AppServerRpcMessage[] = [], adapters: Awaited<ReturnType<typeof createAppTools>>[] = [];
 let workbench: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined;
 let web: WebSocket | undefined;
 let nextToolCall = 0;
@@ -231,7 +231,7 @@ CODEX_APP_TOOLS_CALLER_HOST_ID="local"
     yard.request('thread/resume', { threadId: targetId, excludeTurns: true })]);
   assert.ok(peers.every(value => value.thread.status.type === 'active'));
   await nativeCall('send_message_to_thread', { threadId: targetId, prompt: 'Synthetic supplemental input.' });
-  const activeTurns = await app.request<Page<TurnSummary>>('thread/turns/list', { threadId: targetId, limit: 10 });
+  const activeTurns = await app.request<Page<AppServerTurn>>('thread/turns/list', { threadId: targetId, limit: 10 });
   assert.ok(activeTurns.data.some(value => value.id === running.turn.id && value.status === 'inProgress'));
   releaseResponse!(); releaseResponse = undefined;
   await until(() => logs.some(event => event.method === 'turn/completed' && isRecord(event.params) &&

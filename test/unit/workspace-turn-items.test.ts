@@ -4,7 +4,7 @@ import { applyTurnItemEvent } from '@agent-yard/agent-core';
 import { connectTurnStream } from '../../packages/web-ui/src/features/tools/turn-stream-runtime.ts';
 import { mergeLiveTurns, TurnStream, type WorkspaceTurn } from '@agent-yard/agent-core';
 import { turnChanges } from '@agent-yard/agent-core';
-import type { ThreadItemSummary, ThreadResponse, TurnSummary } from '@agent-yard/protocol';
+import type { AppServerItem, ThreadResponse, AppServerTurn } from '@agent-yard/protocol';
 
 test('history and composer share one attachment through completion; refreshes join and failures can retry', async () => {
   const stream = new TurnStream('thread', 'remote');
@@ -128,18 +128,18 @@ test('reconnection restores ordered activity and canonical timing without losing
 });
 
 test('a saved active summary keeps live tools and a saved terminal turn replaces transient activity', () => {
-  const item = (id: string, type: string, attributes = {}): ThreadItemSummary => ({ id, type, ...attributes });
-  const history: TurnSummary = { id: 'turn', status: 'inProgress', items: [item('user', 'userMessage')] };
-  const live: TurnSummary = { id: 'turn', status: 'inProgress', items: [item('tool', 'commandExecution', { aggregatedOutput: 'live' })] };
+  const item = (id: string, type: string, attributes = {}): AppServerItem => ({ id, type, ...attributes });
+  const history: AppServerTurn = { id: 'turn', status: 'inProgress', items: [item('user', 'userMessage')] };
+  const live: AppServerTurn = { id: 'turn', status: 'inProgress', items: [item('tool', 'commandExecution', { aggregatedOutput: 'live' })] };
   assert.deepEqual(mergeLiveTurns([history], [live])[0]?.items.map(row => row.id), ['user', 'tool']);
-  const saved: TurnSummary = { ...history, status: 'completed', itemsView: 'summary', items: [...history.items, item('answer', 'agentMessage')] };
+  const saved: AppServerTurn = { ...history, status: 'completed', itemsView: 'summary', items: [...history.items, item('answer', 'agentMessage')] };
   assert.deepEqual(mergeLiveTurns([saved], [live]), [saved]);
   assert.deepEqual(mergeLiveTurns([saved], [{ ...live, diff: 'canonical turn patch' }]),
     [{ ...saved, diff: 'canonical turn patch' }]);
 });
 
 test('the renderer keeps the retry notice without replacing a saved terminal error or reopening the turn', () => {
-  const saved: TurnSummary = { id: 'turn', status: 'failed', itemsView: 'summary',
+  const saved: AppServerTurn = { id: 'turn', status: 'failed', itemsView: 'summary',
     error: { message: 'Provider failed' }, items: [{ id: 'user', type: 'userMessage' }] };
   const late: WorkspaceTurn = { id: saved.id, status: 'inProgress', items: [{ id: 'tool', type: 'commandExecution' }],
     retryMessage: 'Reconnecting 1/5' };
@@ -153,9 +153,9 @@ test('interrupted summaries keep every observed reply until full history replace
   const lateReply = { id: 'live-answer', type: 'agentMessage', phase: 'final_answer', text: 'Earlier reply' };
   const savedReply = { id: 'saved-answer', type: 'agentMessage', phase: 'final_answer', text: 'Saved reply' };
   const live: WorkspaceTurn = { id: 'turn', status: 'interrupted', items: [prompt, liveProgress, lateReply] };
-  const summary: TurnSummary = { id: live.id, status: 'interrupted', itemsView: 'summary', items: [prompt, savedReply] };
+  const summary: AppServerTurn = { id: live.id, status: 'interrupted', itemsView: 'summary', items: [prompt, savedReply] };
   assert.deepEqual(mergeLiveTurns([summary], [live]), [{ ...summary, items: [prompt, liveProgress, lateReply, savedReply] }]);
-  const full: TurnSummary = { ...summary, itemsView: 'full', items: [prompt, { ...liveProgress, text: 'Checked.' }, savedReply] };
+  const full: AppServerTurn = { ...summary, itemsView: 'full', items: [prompt, { ...liveProgress, text: 'Checked.' }, savedReply] };
   assert.deepEqual(mergeLiveTurns([full], [live]), [full]);
 });
 
@@ -164,11 +164,11 @@ test('a completed summary retains assistant blocks while tool retention follows 
   const answer = { id: 'saved-answer', type: 'agentMessage', phase: 'final_answer', text: 'Saved reply' };
   const observed = [{ id: 'turn', status: 'completed', items: [command,
     { ...answer, id: 'activity-answer', text: 'Earlier reply' }] }] satisfies WorkspaceTurn[];
-  const saved: TurnSummary = { id: 'turn', status: 'completed', itemsView: 'summary', items: [answer] };
+  const saved: AppServerTurn = { id: 'turn', status: 'completed', itemsView: 'summary', items: [answer] };
   const earlier = observed[0].items[1]!;
   assert.deepEqual(mergeLiveTurns([saved], observed, 'another-turn'), [{ ...saved, items: [earlier, answer] }]);
   assert.deepEqual(mergeLiveTurns([saved], observed, saved.id), [{ ...saved, items: [command, earlier, answer] }]);
-  const full: TurnSummary = { ...saved, itemsView: 'full', items: [{ ...command, aggregatedOutput: 'Saved command result' }, answer] };
+  const full: AppServerTurn = { ...saved, itemsView: 'full', items: [{ ...command, aggregatedOutput: 'Saved command result' }, answer] };
   assert.deepEqual(mergeLiveTurns([full], observed, saved.id), [full]);
 });
 
@@ -203,7 +203,7 @@ test('multiple streamed reply blocks survive sparse refreshes, completion and Wo
   notify('item/started', { item: { ...second, text: '' } });
   notify('item/agentMessage/delta', { itemId: second.id, delta: second.text });
   flush();
-  const active: TurnSummary = { id: 'turn', status: 'inProgress', itemsView: 'summary', items: [prompt, { ...second, text: 'Second' }] };
+  const active: AppServerTurn = { id: 'turn', status: 'inProgress', itemsView: 'summary', items: [prompt, { ...second, text: 'Second' }] };
   stream.recover([active]); flush();
   assert.deepEqual(mergeLiveTurns([active], stream.read())[0]?.items.map(item => item.id), expected,
     'a sparse active refresh must not move earlier blocks after the current response');
@@ -212,7 +212,7 @@ test('multiple streamed reply blocks survive sparse refreshes, completion and Wo
   flush();
   assert.equal(stream.read()[0]?.items.find(item => item.id === second.id)?.text, second.text,
     'the completion snapshot cannot erase an item already received');
-  const terminal: TurnSummary = { ...active, status: 'completed', items: [prompt, second] };
+  const terminal: AppServerTurn = { ...active, status: 'completed', items: [prompt, second] };
   stream.recover([terminal]); flush();
   assert.deepEqual(mergeLiveTurns([terminal], stream.read())[0]?.items.map(item => item.id), expected);
   const shortTerminal = { ...terminal, items: [prompt, { ...second, text: '' }] };
@@ -239,7 +239,7 @@ test('the latest turn diff wins over item patches and reports files and line cou
     'diff --git a/deleted.md b/deleted.md\ndeleted file mode 100644\n--- a/deleted.md\n+++ /dev/null\n@@ -1 +0,0 @@\n-removed\n';
   const turn = { id: 'turn', status: 'inProgress', items: [
     { id: 'file', type: 'fileChange', status: 'completed', changes: [{ path: 'item-only', diff: '+older' }] },
-  ], diff } satisfies TurnSummary & { diff: string };
+  ], diff } satisfies AppServerTurn & { diff: string };
   const { files, added, removed } = turnChanges(turn);
   assert.deepEqual(files.map(({ path, added, removed }) => ({ path, added, removed })), [
     { path: 'report.md', added: 2, removed: 1 },

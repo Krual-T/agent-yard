@@ -1,8 +1,9 @@
 import { lazy, Suspense } from 'react';
 import { loadMessageReader } from '../conversation/load-message-reader.ts';
 import { MessageMarkdown } from '../markdown/message-markdown.tsx';
+import { messageDisplayText } from '@agent-yard/agent-core';
 
-type MessageBodyProps = { text: string; streaming?: boolean; user?: boolean; onFollowup?: (text: string) => void };
+type MessageBodyProps = { text: string; streaming?: boolean; user?: boolean; normalized?: boolean; onFollowup?: (text: string) => void };
 
 function PlainMessage({ text }: { text: string }) {
   return <p className="_Paragraph_1fgd0_2" dir="auto">{text}</p>;
@@ -15,9 +16,15 @@ const Markdown = lazy(async () => {
       <MessageMarkdown text={text} lex={user ? lexUserMessage : lexMessage} streaming={streaming} onFollowup={onFollowup} /> };
   } catch { return { default: PlainMessage }; }
 });
-export function MessageBody({ text, streaming = false, user, onFollowup }: MessageBodyProps) {
-  const plain = <PlainMessage text={text} />;
+export function MessageBody({ text, streaming = false, user, normalized: alreadyNormalized = false, onFollowup }: MessageBodyProps) {
+  // User prompts are displayed verbatim; pre-normalized assistant replies skip a second pass.
+  const normalized = alreadyNormalized && !user
+    ? { content: text, removed: false, incomplete: false }
+    : messageDisplayText(text, { user, streaming });
+  const content = normalized.content;
+  if (!content && normalized.removed) return null;
+  const plain = <PlainMessage text={content} />;
   return <div className="yard-source-message-markdown _MarkdownRoot_1fgd0_2" data-markdown-text-style={user ? 'user-message' : 'assistant-message'} dir="auto">
-    <Suspense fallback={plain}><Markdown text={text} streaming={streaming} user={user} onFollowup={onFollowup} /></Suspense>
+    <Suspense fallback={plain}><Markdown text={content} streaming={streaming} user={user} onFollowup={onFollowup} /></Suspense>
   </div>;
 }

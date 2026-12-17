@@ -1,6 +1,6 @@
 import { Check, ChevronDown, Circle, ClipboardList, Download, LoaderCircle, Maximize2, X } from 'lucide-react';
 import { useId, useRef, useState, useSyncExternalStore } from 'react';
-import type { ThreadItemSummary, TurnSummary } from '@agent-yard/protocol';
+import type { AppServerItem, AppServerTurn } from '@agent-yard/protocol';
 import { MessageBody } from '../messages/message-body.tsx';
 import { MessageCopy } from '../messages/message-copy.tsx';
 import { downloadWorkspaceBytes } from '../documents/save-workspace-file.ts';
@@ -13,7 +13,7 @@ export { latestPlanProposal } from '@agent-yard/agent-core';
 import './turn-state.css';
 const unknownPlanDelivery = 'Delivery is unknown. Check the conversation before sending again.';
 
-export function PlanCard({ item, active, navigationId }: { item: ThreadItemSummary; active: boolean; navigationId?: string }) {
+export function PlanCard({ item, active, navigationId }: { item: AppServerItem; active: boolean; navigationId?: string }) {
   const modal = useRef<HTMLDialogElement>(null);
   const [expanded, setExpanded] = useState(false);
   const text = typeof item.text === 'string' ? item.text : '';
@@ -69,7 +69,7 @@ export function PlanProgress({ plan }: { plan: TurnPlan }) {
 /** The caller owns the existing send and settings-write lifecycle. An
  * unsuccessful or uncertain delivery leaves this request available to review. */
 type PlanControlsProps = {
-  stream: TurnStream; historyTurns?: readonly TurnSummary[]; blocked?: boolean; showProposal?: boolean;
+  stream: TurnStream; historyTurns?: readonly AppServerTurn[]; blocked?: boolean; showProposal?: boolean;
   onImplement(planText: string): Promise<void>; onFeedback(text: string): Promise<void>; onDismiss(): Promise<void>;
 };
 export function TurnPlanControls(props: PlanControlsProps) {

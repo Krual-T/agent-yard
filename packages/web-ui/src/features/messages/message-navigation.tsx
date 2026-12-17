@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Lightbulb } from 'lucide-react';
-import type { TurnSummary } from '@agent-yard/protocol';
+import type { AppServerTurn } from '@agent-yard/protocol';
 import { onConversationHistoryChanged, request } from '../../platform/host.ts';
 import { messageNavigationHistory, NavigationTargetChanged, messageMarkers, type MessageMarker, type NavigationWindow } from './message-navigation-history.ts';
 import './message-navigation.css';
@@ -12,7 +12,7 @@ const anchorFor = (root: Element | null, id: string) => Array.from(root?.querySe
   .find(node => node.dataset.messageNavigationId === id);
 
 export function useMessageNavigation({ threadId, hostId, recent, scroller, content, follow }: Elements & {
-  threadId: string; hostId: string; recent: readonly TurnSummary[]; follow: RefObject<boolean>;
+  threadId: string; hostId: string; recent: readonly AppServerTurn[]; follow: RefObject<boolean>;
 }) {
   const history = useMemo(() => messageNavigationHistory(hostId, threadId, params => request('thread/turns/list', {
     ...params, threadId,
@@ -135,7 +135,7 @@ export function useMessageNavigation({ threadId, hostId, recent, scroller, conte
     return () => { clearTimeout(timer); delete anchor.dataset.messageNavigationFlash; };
   }, [target, scroller, content, follow]);
 
-  return { turns: rendered, past, busy, extend, latest,
+  return { turns: rendered, past, target, busy, extend, latest,
     rail: <MessageNavigationRail scope={JSON.stringify([hostId, threadId])} markers={markers}
       scroller={scroller} content={content} preview={preview} reveal={reveal} />,
     status: (busy || error) ? <div className="yard-source-message-navigation-status" role={error ? 'alert' : 'status'}>

@@ -13,7 +13,7 @@ import { promisify } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
 import type { Browser, Download, FrameLocator, Locator, Page } from 'playwright-core';
-import type { Page as RpcPage, TurnSummary } from '@agent-yard/protocol';
+import type { Page as RpcPage, AppServerTurn } from '@agent-yard/protocol';
 import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
 import { networkScopeKey } from '../../packages/web-ui/src/features/document-network/document-network-model.ts';
 
@@ -182,7 +182,7 @@ try {
   const { thread } = await app.control.request('thread/start', { cwd: files });
   await app.control.request('thread/name/set', { threadId: thread.id, name: '文件预览验收' });
   await app.control.request('turn/start', { threadId: thread.id, input: [{ type: 'text', text: 'Show the preview fixture files.' }] }, { mutating: true });
-  await waitUntil(async () => (await app!.control.request<RpcPage<TurnSummary>>('thread/turns/list', { threadId: thread.id, itemsView: 'full' })).data.some(turn => turn.status === 'completed'));
+  await waitUntil(async () => (await app!.control.request<RpcPage<AppServerTurn>>('thread/turns/list', { threadId: thread.id, itemsView: 'full' })).data.some(turn => turn.status === 'completed'));
   browser = process.env.AGENTS_TEST_BROWSER_WS ? await chromium.connect(process.env.AGENTS_TEST_BROWSER_WS)
     : await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM ?? join(homedir(), '.cache/ms-playwright/chromium-1228/chrome-linux64/chrome'), headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   page = await browser.newPage({ viewport: process.argv.includes('--narrow') ? { width: 402, height: 874 } : { width: 1440, height: 1000 } });
@@ -488,16 +488,16 @@ try {
     await composer.fill(draft);
     await floating.getByRole('button', { name: 'Expand text input', exact: true }).click();
     await composer.press('End'); await composer.press('Enter');
-    const before = (await app.control.request<RpcPage<TurnSummary>>('thread/turns/list', { threadId: thread.id, itemsView: 'full' })).data.length;
+    const before = (await app.control.request<RpcPage<AppServerTurn>>('thread/turns/list', { threadId: thread.id, itemsView: 'full' })).data.length;
     await floating.getByRole('button', { name: 'Expand floating chat', exact: true }).click();
     await floating.getByRole('region', { name: 'Conversation', exact: true }).getByText('文件预览验收', { exact: true }).waitFor();
     await floating.getByRole('button', { name: 'Minimize floating chat', exact: true }).click();
     await floating.getByRole('button', { name: 'Restore floating chat', exact: true }).click();
     assert.match(await composer.innerText(), /Retain this second line/);
-    assert.equal((await app.control.request<RpcPage<TurnSummary>>('thread/turns/list', { threadId: thread.id, itemsView: 'full' })).data.length, before);
+    assert.equal((await app.control.request<RpcPage<AppServerTurn>>('thread/turns/list', { threadId: thread.id, itemsView: 'full' })).data.length, before);
     await composer.press('Control+Enter');
-    await waitUntil(async () => (await app!.control.request<RpcPage<TurnSummary>>('thread/turns/list', { threadId: thread.id, itemsView: 'full' })).data.filter(turn => turn.status === 'completed').length > before);
-    const turns = (await app.control.request<RpcPage<TurnSummary>>('thread/turns/list', { threadId: thread.id, itemsView: 'full' })).data;
+    await waitUntil(async () => (await app!.control.request<RpcPage<AppServerTurn>>('thread/turns/list', { threadId: thread.id, itemsView: 'full' })).data.filter(turn => turn.status === 'completed').length > before);
+    const turns = (await app.control.request<RpcPage<AppServerTurn>>('thread/turns/list', { threadId: thread.id, itemsView: 'full' })).data;
     assert.ok(turns.some(turn => turn.items.some(item => item.type === 'userMessage' && JSON.stringify(item.content).includes('Floating CLI fixture.'))));
     await page.waitForFunction(() => !document.querySelector('[data-floating-chat] [data-codex-composer]')?.textContent?.trim());
     await page.screenshot({ path: join(output, 'floating-chat-real-cli.png') });

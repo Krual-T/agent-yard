@@ -1,4 +1,4 @@
-import type { ThreadItemSummary, TurnSummary } from '@agent-yard/protocol';
+import type { AppServerItem, AppServerTurn } from '@agent-yard/protocol';
 import { reduceMessage, type MessageDelivery, type MessageState } from './message-state-machine.ts';
 
 export type PendingMessage = Omit<MessageState, 'delivery' | 'updatedAt'> & {
@@ -54,7 +54,7 @@ export class PendingMessagesStore {
     this.write(to, [...this.getSnapshot(to).filter(entry => entry.id !== id), moved]);
     if (from !== to) this.remove(from, id);
   }
-  confirm(scope: string, turns: readonly TurnSummary[]) {
+  confirm(scope: string, turns: readonly AppServerTurn[]) {
     const ids = new Set(turns.flatMap(turn => turn.items.flatMap(item =>
       item.type === 'userMessage' && typeof item.clientId === 'string' ? [item.clientId] : [])));
     const before = this.getSnapshot(scope), after = before.filter(message => !ids.has(message.id));
@@ -65,16 +65,16 @@ export class PendingMessagesStore {
 export const pendingMessages = new PendingMessagesStore();
 export const PendingMessages = PendingMessagesStore;
 
-export function withPendingMessages<T extends TurnSummary>(turns: readonly T[], pending: readonly PendingMessage[]): readonly (T | TurnSummary)[] {
+export function withPendingMessages<T extends AppServerTurn>(turns: readonly T[], pending: readonly PendingMessage[]): readonly (T | AppServerTurn)[] {
   if (!pending.length) return turns;
   const confirmed = new Set(turns.flatMap(turn => turn.items.flatMap(item =>
     item.type === 'userMessage' && typeof item.clientId === 'string' ? [item.clientId] : [])));
-  const result: (T | TurnSummary)[] = [...turns];
+  const result: (T | AppServerTurn)[] = [...turns];
   const remaining = new Set(pending.map(message => message.id));
   for (const message of pending) {
     remaining.delete(message.id);
     if (message.delivery === 'rejected' || message.delivery === 'cancelled' || confirmed.has(message.id)) continue;
-    const item: ThreadItemSummary = { id: 'preparing:' + message.id, type: 'userMessage', clientId: message.id,
+    const item: AppServerItem = { id: 'preparing:' + message.id, type: 'userMessage', clientId: message.id,
       content: message.input, preparing: true };
     const index = message.turnId === undefined ? -1 : result.findIndex(turn => turn.id === message.turnId);
     const turn = result[index];

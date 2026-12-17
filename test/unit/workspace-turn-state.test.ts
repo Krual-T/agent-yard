@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
-import type { TurnSummary } from '@agent-yard/protocol';
+import type { AppServerTurn } from '@agent-yard/protocol';
 import { commandApprovalChoices } from '@agent-yard/agent-core';
 import { applyTurnItemEvent } from '@agent-yard/agent-core';
 import { latestPlanProposal, readHookRun, readTurnPlan, reviewEvent, upsertHookRun } from '@agent-yard/agent-core';
@@ -51,7 +51,7 @@ test('structured plan progress and independent plan cards survive terminal summa
   const { stream, flush, notify } = fixture(context);
   const prompt = { id: 'prompt', type: 'userMessage' };
   const plan = { id: 'proposal', type: 'plan', text: '# Plan\n\nBuild the fixture.' };
-  const summary: TurnSummary = { id: 'turn', status: 'completed', itemsView: 'summary', items: [prompt] };
+  const summary: AppServerTurn = { id: 'turn', status: 'completed', itemsView: 'summary', items: [prompt] };
   notify('turn/started', { turn: { ...summary, status: 'inProgress', itemsView: 'full' } });
   notify('turn/plan/updated', { explanation: 'Two steps', plan: [
     { step: 'Read the fixture', status: 'completed' }, { step: 'Build the fixture', status: 'inProgress' },
@@ -77,7 +77,7 @@ test('plan parsers reject invalid states and a later turn retires the implementa
   assert.equal(readTurnPlan({ plan: [{ step: 'Step', status: 'unknown' }] }), undefined);
   assert.equal(readTurnPlan({ plan: [{ step: '', status: 'pending' }] }), undefined);
   assert.deepEqual(readTurnPlan({ plan: [], explanation: null }), { steps: [], explanation: null });
-  const proposal: TurnSummary = { id: 'old', status: 'completed', items: [{ id: 'plan', type: 'plan', text: 'Completed plan' }] };
+  const proposal: AppServerTurn = { id: 'old', status: 'completed', items: [{ id: 'plan', type: 'plan', text: 'Completed plan' }] };
   assert.equal(latestPlanProposal([proposal, { id: 'new', status: 'inProgress', items: [] }]), undefined);
 });
 
@@ -93,7 +93,7 @@ test('compaction lifecycle keeps start, completion and source after a saved summ
   notify('item/started', { item: { ...start, source: 'automatic' }, startedAtMs: 2000 }); flush();
   assert.equal(stream.read()[0]?.items[0]?.completed, false);
   notify('item/completed', { item: { id: start.id, type: start.type } });
-  const summary: TurnSummary = { id: 'turn', status: 'completed', itemsView: 'summary', items: [] };
+  const summary: AppServerTurn = { id: 'turn', status: 'completed', itemsView: 'summary', items: [] };
   notify('turn/completed', { turn: summary }); stream.persisted([summary]); flush();
   assert.equal(mergeLiveTurns([summary], stream.read())[0]?.items[0]?.completed, true);
 });
@@ -135,7 +135,7 @@ test('a blocked admission remains before the next real turn after a canonical su
   const { stream, flush, notify } = fixture(context);
   notify('hook/completed', { turnId: null, run: { id: 'blocked-admission', eventName: 'userPromptSubmit', source: 'project',
     status: 'blocked', completedAt: 10, entries: [{ kind: 'feedback', text: 'Pick another directory.' }] } });
-  const saved: TurnSummary = { id: 'next-turn', status: 'completed', itemsView: 'full',
+  const saved: AppServerTurn = { id: 'next-turn', status: 'completed', itemsView: 'full',
     items: [{ id: 'next-plan', type: 'plan', text: 'The next actual plan.' }] };
   notify('turn/started', { turn: { ...saved, status: 'inProgress' } });
   notify('turn/completed', { turn: saved });
@@ -158,7 +158,7 @@ test('model reroutes and actual automatic-review lifecycles remain scoped to the
     review: { status: 'denied', rationale: 'This fixture action was not requested.' } });
   notify('item/autoApprovalReview/started', review);
   notify('model/rerouted', { fromModel: 'model-one', toModel: 'model-two', reason: 'highRiskCyberActivity' });
-  const summary: TurnSummary = { id: 'turn', status: 'completed', itemsView: 'summary', items: [] };
+  const summary: AppServerTurn = { id: 'turn', status: 'completed', itemsView: 'summary', items: [] };
   notify('turn/completed', { turn: summary }); stream.persisted([summary]); flush();
   const merged = mergeLiveTurns([summary], stream.read())[0]!;
   assert.equal(merged.items.filter(item => item.type === 'automaticApprovalReview').length, 1);

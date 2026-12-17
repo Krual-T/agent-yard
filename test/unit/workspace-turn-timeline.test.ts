@@ -4,11 +4,11 @@ import { activityRange, foldTurnPrompts, turnTimeline } from '@agent-yard/agent-
 import { connectTurnStream } from '../../packages/web-ui/src/features/tools/turn-stream-runtime.ts';
 import { mergeLiveTurns, TurnStream } from '@agent-yard/agent-core';
 import { isActivity } from '@agent-yard/agent-core';
-import type { ThreadItemSummary, TurnSummary } from '@agent-yard/protocol';
+import type { AppServerItem, AppServerTurn } from '@agent-yard/protocol';
 
-const prompt = (id: string): ThreadItemSummary => ({ id, type: 'userMessage' });
-const progress = (id: string): ThreadItemSummary => ({ id, type: 'agentMessage', phase: 'commentary', text: id });
-const command = (id: string): ThreadItemSummary => ({ id, type: 'commandExecution' });
+const prompt = (id: string): AppServerItem => ({ id, type: 'userMessage' });
+const progress = (id: string): AppServerItem => ({ id, type: 'agentMessage', phase: 'commentary', text: id });
+const command = (id: string): AppServerItem => ({ id, type: 'commandExecution' });
 const answer = { id: 'answer', type: 'agentMessage', phase: 'final_answer', text: 'Done.' };
 
 test('only commentary is grouped as Work; partial answers keep independent assistant blocks', () => {
@@ -23,12 +23,16 @@ test('follow-ups split activity at their actual position and retain independent 
   const items = [prompt('first'), progress('before'), command('command-before'), prompt('follow-up'),
     progress('after'), command('command-after'), answer];
   const blocks = turnTimeline(items, false);
-  assert.deepEqual(blocks.map(block => block.kind), ['prompt', 'activity', 'prompt', 'activity', 'answer']);
+  assert.deepEqual(blocks.map(block => block.kind), ['prompt', 'answer', 'activity', 'prompt', 'activity', 'answer']);
   const work = blocks.filter(block => block.kind === 'activity');
   assert.deepEqual(work.map(block => activityRange(items, block.after, block.before).map(item => item.id)),
-    [['before', 'command-before'], ['after', 'command-after']]);
+    [['command-before'], ['after', 'command-after']]);
   const extended = turnTimeline([...items.slice(0, -1), prompt('second-follow-up')], true);
   assert.equal(extended[1]?.key, blocks[1]?.key, 'Streaming appends preserve the existing disclosure identity.');
+  const beforeFold = turnTimeline([prompt('first'), progress('intro'), command('cmd')], true);
+  const afterFold = turnTimeline([prompt('first'), progress('intro'), command('cmd'), progress('delegate')], true);
+  assert.equal(beforeFold.find(b => b.kind === 'activity')?.key, afterFold.find(b => b.kind === 'activity')?.key,
+    'Folding the opening commentary preserves the Work component key.');
 });
 
 test('folding Work hides only follow-up prompts and keeps ranges intact for reopening', () => {
@@ -66,10 +70,10 @@ test('saved summaries keep range boundaries for later full Work reads', () => {
 
 test('a live full turn inserts missing activity between the user messages in a saved summary', () => {
   const first = prompt('first'), followUp = prompt('follow-up');
-  const saved: TurnSummary = { id: 'turn', status: 'inProgress', itemsView: 'summary', items: [first, followUp] };
-  const live: TurnSummary = { ...saved, itemsView: 'full', items: [first, progress('before'), followUp, progress('after')] };
+  const saved: AppServerTurn = { id: 'turn', status: 'inProgress', itemsView: 'summary', items: [first, followUp] };
+  const live: AppServerTurn = { ...saved, itemsView: 'full', items: [first, progress('before'), followUp, progress('after')] };
   assert.deepEqual(mergeLiveTurns([saved], [live])[0]?.items.map(item => item.id), ['first', 'before', 'follow-up', 'after']);
-  const partial: TurnSummary = { ...live, items: [followUp, progress('later')] };
+  const partial: AppServerTurn = { ...live, items: [followUp, progress('later')] };
   assert.deepEqual(mergeLiveTurns([live], [partial])[0]?.items.map(item => item.id),
     ['first', 'before', 'follow-up', 'after', 'later']);
 });
@@ -84,10 +88,10 @@ test('async questions and image generations keep their positions among progress 
 
 test('settled summaries preserve app frames on both sides of a follow-up until the full saved read', () => {
   const first = prompt('first'), followUp = prompt('follow-up');
-  const app = (id: string): ThreadItemSummary => ({ id, type: 'mcpToolCall', server: 'fixture', status: 'completed',
+  const app = (id: string): AppServerItem => ({ id, type: 'mcpToolCall', server: 'fixture', status: 'completed',
     mcpAppResourceUri: 'ui://fixture/app', result: { content: [] } });
-  const saved: TurnSummary = { id: 'turn', status: 'completed', itemsView: 'summary', items: [first, followUp, answer] };
-  const live: TurnSummary = { ...saved, itemsView: 'full', items: [first, app('app-before'), followUp, app('app-after'), answer] };
+  const saved: AppServerTurn = { id: 'turn', status: 'completed', itemsView: 'summary', items: [first, followUp, answer] };
+  const live: AppServerTurn = { ...saved, itemsView: 'full', items: [first, app('app-before'), followUp, app('app-after'), answer] };
   const merged = mergeLiveTurns([saved], [live])[0]!;
   const ranges = turnTimeline(merged.items, false, true).filter(block => block.kind === 'activity');
   assert.deepEqual(ranges.map(range => activityRange(merged.items, range.after, range.before).map(item => item.id)),
@@ -98,11 +102,11 @@ test('settled summaries preserve app frames on both sides of a follow-up until t
 test('Work ranges share an in-flight full read and a later explicit read can refresh it', async () => {
   const stream = new TurnStream('thread', 'remote');
   let reads = 0;
-  let finish!: (items: ThreadItemSummary[]) => void;
+  let finish!: (items: AppServerItem[]) => void;
   const load = (threadId: string, turnId: string, hostId: string) => {
     assert.deepEqual([threadId, turnId, hostId], ['thread', 'turn', 'remote']);
     reads++;
-    return new Promise<ThreadItemSummary[]>(resolve => { finish = resolve; });
+    return new Promise<AppServerItem[]>(resolve => { finish = resolve; });
   };
   const first = stream.readActivity('turn', load), second = stream.readActivity('turn', load);
   assert.equal(reads, 1);
@@ -116,14 +120,14 @@ test('Work ranges share an in-flight full read and a later explicit read can ref
 
 test('a summary ahead of the live stream keeps final after the current Work range', () => {
   const first = prompt('first'), next = prompt('next');
-  const saved: TurnSummary = { id: 'turn', status: 'inProgress', itemsView: 'summary', items: [first, next, answer] };
-  const live: TurnSummary = { ...saved, itemsView: 'full',
+  const saved: AppServerTurn = { id: 'turn', status: 'inProgress', itemsView: 'summary', items: [first, next, answer] };
+  const live: AppServerTurn = { ...saved, itemsView: 'full',
     items: [first, progress('before'), next, progress('checking'), command('check')] };
   for (const status of ['inProgress', 'completed'] as const) {
     const merged = mergeLiveTurns([{ ...saved, status }], [live], 'turn')[0]!;
     assert.deepEqual(merged.items.map(item => item.id), ['first', 'before', 'next', 'checking', 'check', 'answer']);
     assert.deepEqual(turnTimeline(merged.items, status === 'inProgress', true).map(block => block.key),
-      ['first', 'work:first', 'next', 'work:next', 'answer']);
+      ['first', 'work:first', 'before', 'next', 'work:next', 'answer']);
   }
   const later = prompt('later');
   const continued = { ...live, items: [...live.items, answer, later, progress('later-work')] };
@@ -134,7 +138,7 @@ test('a delayed activity read cannot move Work below an already streaming final'
   const stream = new TurnStream('thread');
   stream.connect();
   const first = prompt('first');
-  const active: TurnSummary = { id: 'turn', status: 'inProgress', itemsView: 'summary', items: [first, answer] };
+  const active: AppServerTurn = { id: 'turn', status: 'inProgress', itemsView: 'summary', items: [first, answer] };
   stream.recover([active]);
   stream.recover([{ ...active, itemsView: 'full', items: [first, progress('opening'), command('tool')] }]);
   await Promise.resolve();
@@ -153,7 +157,7 @@ test('resuming mid-answer puts delayed history before the first delta even witho
       return () => {};
     });
     const first = prompt('first');
-    const active: TurnSummary = { id: 'turn', status: 'inProgress', itemsView: 'summary', items: [first] };
+    const active: AppServerTurn = { id: 'turn', status: 'inProgress', itemsView: 'summary', items: [first] };
     if (summaryFirst) stream.recover([active]);
     delta('mid-table');
     if (!summaryFirst) stream.recover([active]);
@@ -171,7 +175,7 @@ test('an ordinary phase-less reply stays before subsequent history', async () =>
   const stream = new TurnStream('thread');
   stream.connect();
   const first = prompt('first');
-  const active: TurnSummary = { id: 'turn', status: 'inProgress', items: [first, { ...answer, phase: null }] };
+  const active: AppServerTurn = { id: 'turn', status: 'inProgress', items: [first, { ...answer, phase: null }] };
   stream.recover([active]);
   stream.recover([{ ...active, items: [first, prompt('next'), progress('later')] }]);
   await Promise.resolve();
@@ -195,7 +199,7 @@ test('resume replays interleaved events after history once, including command an
   send('item/agentMessage/delta', { itemId: 'next', delta: 'after' });
   await Promise.resolve();
   assert.equal(stream.read().length, 0);
-  const history: TurnSummary[] = [{ id: 'turn', status: 'inProgress', items: [
+  const history: AppServerTurn[] = [{ id: 'turn', status: 'inProgress', items: [
     prompt('user'), progress('work'), { ...command('cmd'), aggregatedOutput: 'log: out' }, answer] }];
   stream.recover(history);
   stream.finishRecovery(history);

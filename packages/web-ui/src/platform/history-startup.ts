@@ -1,5 +1,6 @@
 import { initialRoute } from '@agent-yard/agent-core';
 import type { HostMessage } from '@agent-yard/protocol';
+import { appServerRequest } from '@agent-yard/agent-core';
 
 export function initialWorkspaceRoute(metadata: string | null | undefined, search: string, pathname: string) {
   return initialRoute(metadata, new URLSearchParams(search).get('initialRoute'), pathname);
@@ -57,8 +58,9 @@ export class HistoryStartup {
   }
 
   wait(message: HostMessage): Promise<void> | undefined {
-    if (this.finished || message.type !== 'mcp-request' || !message.request) return;
-    const { method, params } = message.request;
+    const request = appServerRequest(message);
+    if (this.finished || !request) return;
+    const { method, params } = request;
     if (this.homepage) {
       if (method !== 'thread/list' || params?.cursor == null) return;
     } else if (!this.threadId) return;

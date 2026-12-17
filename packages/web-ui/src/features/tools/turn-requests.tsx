@@ -2,14 +2,14 @@ import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
 import { hostClient as events } from '../../platform/host-transport-browser.ts';
 import { ChevronDown, CornerDownLeft, ShieldAlert } from 'lucide-react';
 import { useSyncExternalStore, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
-import type { RpcId, ThreadItemSummary, TurnSummary } from '@agent-yard/protocol';
+import type { RpcId, AppServerItem, AppServerTurn } from '@agent-yard/protocol';
 import { record } from '@agent-yard/protocol';
 import { respondToServerRequest } from '../../platform/host.ts';
 import { InputRequestCard, parseQuestions, type Question, type Answers } from './turn-input.tsx';
 import { fileChangeSummary } from './turn-activity.tsx';
 import { ToolMenu } from '../../ui/new-tab-tools.tsx';
 import { ElicitationCard, readElicitation, type Elicitation, type ElicitationReply } from './turn-elicitation.tsx';
-import { clearRequestActivity, readDisplayAnswers, recordRequestActivity, settleRequestActivity,
+import { appServerNotification, appServerRequest, clearRequestActivity, readDisplayAnswers, recordRequestActivity, settleRequestActivity,
   type DisplayAnswers } from '@agent-yard/agent-core';
 import { commandApprovalChoices, type ApprovalChoice, type BasicDecision, type CommandDecision } from '@agent-yard/agent-core';
 
@@ -107,22 +107,24 @@ events.subscribe(hostEvent => {
     return;
   }
   if (typeof hostId !== 'string') return;
-  if (message.type === 'mcp-notification') {
-    const params = record(message.params);
-    if (message.method === 'serverRequest/resolved') {
+  const notification = appServerNotification(message);
+  if (notification) {
+    const { params } = notification;
+    if (notification.method === 'serverRequest/resolved') {
       remove(approval => approval.hostId === hostId && approval.id === params.requestId && approval.threadId === params.threadId, true);
     }
-    if (message.method === 'turn/completed') remove(approval => approval.hostId === hostId && approval.threadId === params.threadId && approval.turnId === record(params.turn).id);
-    if (message.method === 'thread/closed') remove(approval => approval.hostId === hostId && approval.threadId === params.threadId);
-    if (message.method === 'thread/reverted' && typeof params.threadId === 'string') {
+    if (notification.method === 'turn/completed') remove(approval => approval.hostId === hostId && approval.threadId === params.threadId && approval.turnId === record(params.turn).id);
+    if (notification.method === 'thread/closed') remove(approval => approval.hostId === hostId && approval.threadId === params.threadId);
+    if (notification.method === 'thread/reverted' && typeof params.threadId === 'string') {
       remove(approval => approval.hostId === hostId && approval.threadId === params.threadId);
       clearRequestActivity(hostId, params.threadId);
     }
     return;
   }
-  if (message.type !== 'mcp-request') return;
-  const request = record(message.request), params = record(request.params);
-  const { id, method } = request, { threadId, turnId } = params;
+  const request = appServerRequest(message);
+  if (!request) return;
+  const { id, method, params } = request;
+  const { threadId, turnId } = params;
   if ((typeof id !== 'string' && typeof id !== 'number') ||
       typeof threadId !== 'string' || pending.some(approval => approval.hostId === hostId && approval.id === id)) return;
   if (method === 'mcpServer/elicitation/request') {
@@ -247,7 +249,7 @@ function CommandApprovalCard({ approval }: { approval: Command }) {
   </section>;
 }
 
-export function editForRequest(request: TurnRequest, turns: readonly TurnSummary[]): ThreadItemSummary | undefined {
+export function editForRequest(request: TurnRequest, turns: readonly AppServerTurn[]): AppServerItem | undefined {
   if (request.kind !== 'file') return undefined;
   return turns.find(turn => turn.id === request.turnId)?.items.find(item => item.id === request.itemId && item.type === 'fileChange');
 }
@@ -314,7 +316,7 @@ function PermissionApprovalCard({ request }: { request: Permission }) {
   </section>;
 }
 
-function FileApprovalCard({ request, item }: { request: FileEdit; item?: ThreadItemSummary }) {
+function FileApprovalCard({ request, item }: { request: FileEdit; item?: AppServerItem }) {
   const changes = (Array.isArray(item?.changes) ? item.changes : []).map(record)
     .filter((change): change is { path: string; diff?: unknown } => typeof change.path === 'string' && Boolean(change.path));
   const canAccept = changes.length > 0;
@@ -343,7 +345,7 @@ function FileApprovalCard({ request, item }: { request: FileEdit; item?: ThreadI
 }
 
 export function TurnRequestCard({ request, edit, interrupt }: {
-  request: TurnRequest; edit?: ThreadItemSummary; interrupt(turnId: string): void;
+  request: TurnRequest; edit?: AppServerItem; interrupt(turnId: string): void;
 }) {
   if (request.kind === 'command') return <CommandApprovalCard approval={request} />;
   if (request.kind === 'file') return <FileApprovalCard request={request} item={edit} />;

@@ -1,4 +1,4 @@
-import type { RpcId, ThreadItemSummary } from '@agent-yard/protocol';
+import type { RpcId, AppServerItem } from '@agent-yard/protocol';
 export type Question = { id: string; question: string; secret: boolean };
 export type Answers = Record<string, { answers: string[] }>;
 
@@ -8,7 +8,7 @@ export type DisplayAnswers = readonly (string | null)[];
 type Scope = { hostId: string; threadId: string; turnId: string; id: RpcId };
 type Content = { type: 'yardMcpRequest'; serverName: string; message: string; outcome?: McpOutcome } |
   { type: 'yardInputRequest'; questions: readonly Prompt[]; answers?: DisplayAnswers };
-type Receipt = ThreadItemSummary & {
+type Receipt = AppServerItem & {
   requestId: RpcId;
   afterItemId?: string | null;
 } & Content;
@@ -39,7 +39,7 @@ function save(scope: Scope, receipts: readonly Receipt[]) {
   notify();
 }
 
-export function isRequestActivity(item: ThreadItemSummary): item is Receipt {
+export function isRequestActivity(item: AppServerItem): item is Receipt {
   return item.type === 'yardMcpRequest' || item.type === 'yardInputRequest';
 }
 
@@ -86,7 +86,7 @@ export function clearRequestActivity(hostId: string, threadId: string) {
   if (history.delete(threadKey(hostId, threadId))) notify();
 }
 
-export function insertRequestActivity(items: readonly ThreadItemSummary[], receipts: readonly Receipt[]) {
+export function insertRequestActivity(items: readonly AppServerItem[], receipts: readonly Receipt[]) {
   if (!receipts.length) return items;
   const remaining = new Map<string | null | undefined, Receipt[]>();
   for (const receipt of receipts) {
@@ -95,7 +95,7 @@ export function insertRequestActivity(items: readonly ThreadItemSummary[], recei
     if (bucket) bucket.push(receipt);
     else remaining.set(after, [receipt]);
   }
-  const merged: ThreadItemSummary[] = [...remaining.get(null) ?? []];
+  const merged: AppServerItem[] = [...remaining.get(null) ?? []];
   remaining.delete(null);
   for (const item of items) {
     merged.push(item);

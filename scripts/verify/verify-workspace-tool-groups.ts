@@ -7,7 +7,7 @@ import { isAbsolute, join, relative, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium, type Locator } from 'playwright-core';
 import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
-import type { ThreadItemSummary } from '@agent-yard/protocol';
+import type { AppServerItem } from '@agent-yard/protocol';
 import { agentItem, commandItem, createFakeCodex, fixtureThread, fixtureTurn } from '../../test/helpers/fake-codex.ts';
 import { appDetails, appResource, appResult, appTools, appUri } from '../../test/helpers/mcp-app-fixture.ts';
 
@@ -208,7 +208,7 @@ async function verifyTimeline(url: string) {
   const turnId = turn.id;
   const notify = (method: string, params: Record<string, unknown>) =>
     fake.broadcast({ method, params: { threadId: mainId, turnId, ...params } });
-  const finish = (item: ThreadItemSummary) => {
+  const finish = (item: AppServerItem) => {
     notify('item/started', { item });
     notify('item/completed', { item });
     turn.items.push(item);
@@ -816,7 +816,7 @@ async function verifyTimeline(url: string) {
     const byCall = () => fake.calls('mcpServer/tool/call');
     const reads = () => fake.calls('mcpServer/resource/read');
     const shell = { ...commandItem('before-app', 'Sample available', root), command: 'fixture-read-sample' };
-    const call: ThreadItemSummary = {
+    const call: AppServerItem = {
       id: 'interactive-fixture', type: 'mcpToolCall', server: 'fixture', tool: 'inspect_sample', status: 'completed',
       arguments: { sample: 'Sample A' }, result: appResult, mcpAppResourceUri: appUri,
       mcpAppUi: { resourceUri: appUri, preferredModelDisplayMode: 'inline' }, error: null, durationMs: 21,
@@ -1018,7 +1018,7 @@ async function verifyTimeline(url: string) {
   }
 
   if (probeRepeatedMcp) {
-    const call = (id: string, text: string): ThreadItemSummary => ({
+    const call = (id: string, text: string): AppServerItem => ({
       id, type: 'mcpToolCall', server: 'fixture', tool: 'inspect_sample', status: 'completed',
       arguments: { sample: id }, result: { content: [{ type: 'text', text }] }, error: null, durationMs: 15,
     });

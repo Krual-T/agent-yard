@@ -15,7 +15,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import type { BrowserContext, CDPSession, Page } from 'playwright-core';
 import { CodexConnection } from '../../packages/host-server/src/codex/codex.ts';
-import type { Page as RpcPage, TurnSummary } from '@agent-yard/protocol';
+import type { Page as RpcPage, AppServerTurn } from '@agent-yard/protocol';
 import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
 import { deepseekModels } from '../../packages/host-server/src/features/providers/deepseek-models.ts';
 import type { BrowserNotification } from '../../packages/host-server/src/features/notifications/notifications.ts';
@@ -255,7 +255,7 @@ try {
   await waitUntil(async () => payloads.some(payload => payload.kind === 'waiting' && payload.url === inputUrl), 'background async question push');
   const inputStatus = (await app.control.request('thread/read', { threadId: inputThread.id, includeTurns: false })).thread.status;
   assert.deepEqual(inputStatus, { type: 'active', activeFlags: [] });
-  const inputTurns = await app.control.request<RpcPage<TurnSummary>>('thread/turns/list', { threadId: inputThread.id, limit: 1, itemsView: 'full' });
+  const inputTurns = await app.control.request<RpcPage<AppServerTurn>>('thread/turns/list', { threadId: inputThread.id, limit: 1, itemsView: 'full' });
   assert.ok(inputTurns.data[0].items.some(item => item.type === 'agentMessage' && item.delivery === 'async' && Array.isArray(item.questions) && item.questions.length));
   await waitUntil(async () => (await notifications()).some(notification => notification.title === 'Yard · 任务需要你回答' && notification.data.url === inputUrl), 'async question worker notification');
   await app.notifications.tick(); assert.equal(payloads.filter(payload => payload.kind === 'waiting' && payload.url === inputUrl).length, 1);

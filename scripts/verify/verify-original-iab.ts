@@ -14,13 +14,13 @@ import { nodeReplConfig, standalonePluginConfig } from '../../packages/host-serv
 import { projectRoot } from '../../packages/host-server/src/infrastructure/app-resources.ts';
 import { startIabHost } from '../../packages/host-server/src/tools/browser/browser-iab.ts';
 import { record } from '@agent-yard/protocol';
-import type { RpcMessage } from '@agent-yard/protocol';
+import type { AppServerRpcMessage } from '@agent-yard/protocol';
 
 const root = await mkdtemp('/tmp/yard-iab-'), home = join(root, 'home'), workspace = join(root, 'workspace'), socket = join(root, 'codex.sock');
 const codex = process.env.AGENTS_TEST_CODEX_BIN || process.env.AGENTS_CODEX_BIN || 'codex';
 const evidence = resolve(process.env.AGENTS_IAB_EVIDENCE || '.local/original-iab');
 await Promise.all([mkdir(home), mkdir(workspace), mkdir(evidence, { recursive: true })]);
-const checks: string[] = [], events: RpcMessage[] = [], report: Record<string, unknown> = { checks, externalModelRequests: 0 };
+const checks: string[] = [], events: AppServerRpcMessage[] = [], report: Record<string, unknown> = { checks, externalModelRequests: 0 };
 let code: string | undefined, callId = 0, lastInput = '', providerError: unknown, stderr = '';
 function response(res: ServerResponse, item: Record<string, unknown>) {
   const base = { id: 'response-' + callId, object: 'response', created_at: 0, model: 'fixture', output: [] };

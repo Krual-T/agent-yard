@@ -17,7 +17,7 @@ import { createNativeWorkbench } from '../../packages/host-server/src/server.ts'
 import { parseWorkspaceThreadRoute } from '../../packages/web-ui/src/platform/history-startup.ts';
 import { record } from '@agent-yard/protocol';
 import type { ObjectValue } from '@agent-yard/protocol';
-import type { Page as RpcPage, TurnSummary } from '@agent-yard/protocol';
+import type { Page as RpcPage, AppServerTurn } from '@agent-yard/protocol';
 import { fileTransferLimit } from '@agent-yard/protocol';
 import { attachedPrompt } from '../../packages/web-ui/src/features/composer/composer-input.ts';
 
@@ -85,7 +85,7 @@ try {
     const { thread } = await connection.request('thread/start', { cwd: root }); backend.threadId = thread.id;
     await connection.request('thread/name/set', { threadId: thread.id, name: 'File paste ' + name });
     await connection.request('turn/start', { threadId: thread.id, input: [{ type: 'text', text: 'Reply PASTE_READY' }] }, { mutating: true });
-    await until(async () => (await connection.request<RpcPage<TurnSummary>>('thread/turns/list', { threadId: thread.id, itemsView: 'full' })).data.some(turn => turn.status === 'completed'), 'fixture reply');
+    await until(async () => (await connection.request<RpcPage<AppServerTurn>>('thread/turns/list', { threadId: thread.id, itemsView: 'full' })).data.some(turn => turn.status === 'completed'), 'fixture reply');
   }
   const local = backends[0]!, remote = backends[1]!, remoteId = 'remote-ssh-discovered:paste';
   const remoteProjectName = 'SSH new chat project';
