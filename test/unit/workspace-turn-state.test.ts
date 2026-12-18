@@ -47,6 +47,52 @@ test('retry notice clears when the retried turn makes progress or completes', co
   assert.equal(stream.read()[0]?.retryMessage, undefined);
 });
 
+test('turn/completed summary keeps the live full items view', context => {
+  const { stream, flush, notify } = fixture(context);
+  const prompt = { id: 'prompt', type: 'userMessage' };
+  notify('turn/started', { turn: { id: 'turn', status: 'inProgress', itemsView: 'full', items: [prompt] } });
+  notify('item/started', { item: { id: 'tool', type: 'commandExecution', command: 'echo ok' } });
+  notify('turn/completed', { turn: { id: 'turn', status: 'completed', itemsView: 'summary', items: [prompt], durationMs: 71_599 } });
+  flush();
+  const turn = stream.read()[0]!;
+  assert.equal(turn.itemsView, 'full');
+  assert.deepEqual(turn.items.map(item => item.id), ['prompt', 'tool']);
+});
+
+test('live item lifecycles record Work timing for the worked-for label', context => {
+  const { stream, flush, notify } = fixture(context);
+  notify('turn/started', { turn: { id: 'turn', status: 'inProgress', items: [] } });
+  flush();
+  assert.equal(stream.read()[0]?.firstTurnWorkItemStartedAtMs, null);
+  assert.equal(stream.read()[0]?.finalAssistantStartedAtMs, null);
+  notify('item/started', { item: { id: 'tool', type: 'commandExecution' }, startedAtMs: 1_000 });
+  flush();
+  const first = stream.read()[0]!;
+  assert.equal(typeof first.firstTurnWorkItemStartedAtMs, 'number');
+  assert.ok((first.firstTurnWorkItemStartedAtMs ?? 0) > 0);
+  // A phase-less item/started is skipped until item/completed can fill it in.
+  notify('item/started', { item: { id: 'answer', type: 'agentMessage', phase: null }, startedAtMs: 165_000 });
+  flush();
+  assert.equal(stream.read()[0]?.finalAssistantStartedAtMs, null);
+  notify('item/completed', { item: { id: 'answer', type: 'agentMessage', phase: null, text: 'done' }, completedAtMs: 170_000 });
+  flush();
+  assert.equal(stream.read()[0]?.finalAssistantStartedAtMs, 165_000);
+});
+
+test('only a client-initiated stop marks the turn as interrupted by this client', context => {
+  const { stream, flush, notify } = fixture(context);
+  notify('turn/started', { turn: { id: 'turn', status: 'inProgress', items: [] } });
+  notify('item/started', { item: { id: 'tool', type: 'commandExecution' } });
+  stream.markInterrupted('turn');
+  notify('turn/completed', { turn: { id: 'turn', status: 'interrupted' } });
+  notify('turn/started', { turn: { id: 'other', status: 'inProgress', items: [] } });
+  notify('item/started', { turnId: 'other', item: { id: 'other-tool', type: 'commandExecution' } });
+  notify('turn/completed', { turnId: 'other', turn: { id: 'other', status: 'interrupted' } });
+  flush();
+  assert.equal(stream.read().find(turn => turn.id === 'turn')?.interruptedByThisClient, true);
+  assert.equal(stream.read().find(turn => turn.id === 'other')?.interruptedByThisClient, undefined);
+});
+
 test('structured plan progress and independent plan cards survive terminal summaries without resurrecting work', context => {
   const { stream, flush, notify } = fixture(context);
   const prompt = { id: 'prompt', type: 'userMessage' };

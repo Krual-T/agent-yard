@@ -25,9 +25,10 @@ import { ApprovalReviewActivity } from './turn-state-notices.tsx';
 import {
   activityLabel, groupImageViews, imageViewCount, imageViewPaths, isImageView, isPythonExecution,
   pythonExecutionLabel, pythonExecutionOutput, userInputQuestions, workingActivityLabel,
+  workingElapsedMs,
 } from './turn-activity-model.ts';
 
-function WorkingLabel({ startedAt }: { startedAt: number }) {
+function WorkingLabel({ turn }: { turn: WorkspaceTurn }) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     let timer: number | undefined;
@@ -45,7 +46,7 @@ function WorkingLabel({ startedAt }: { startedAt: number }) {
       document.removeEventListener('visibilitychange', syncVisibility);
     };
   }, []);
-  return <>{workingActivityLabel(now - startedAt * 1000)}</>;
+  return <>{workingActivityLabel(workingElapsedMs(turn, now))}</>;
 }
 
 type ActivityHeading = { title: ReactNode; openTitle?: string; icon?: ReactNode; status?: unknown; description?: ReactNode; headerAction?: ReactNode };
@@ -750,8 +751,7 @@ export function TurnActivity({ stream, turn, range, restorePrompts, disclosure, 
   // instead of an empty activity box that adds an extra turn gap.
   if (!headerOnly && !showHeader && !live && blocks.length === 0 && agents.size === 0 && !showThought && !waitingForInput &&
       !(open && (pending || !!error || !!turn.retryMessage))) return null;
-  const defaultLabel = ongoing ? typeof turn.startedAt === 'number' && Number.isFinite(turn.startedAt)
-    ? <WorkingLabel startedAt={turn.startedAt} /> : 'Working' : activityLabel(turn);
+  const defaultLabel = ongoing ? <WorkingLabel turn={turn} /> : activityLabel(turn);
   const statusLabel = activityStatusLabel(responseStatus);
   const label = statusLabel ?? recapLabel ?? defaultLabel;
   const header = !showHeader ? null

@@ -694,7 +694,10 @@ export function Transcript({ positions, page, stream, more, branch, openChanges,
         })}
         {active && index === turns.length - 1 && <TurnProgress threadId={stream.threadId} hostId={stream.hostId} turnId={turn.id}
           working={!!waiting || turn.items.some(item => isActivity(item) && item.status === 'inProgress')}
-          interrupt={() => stop ? stop(turn.id) : interruptTurn(stream.threadId, turn.id, stream.hostId)}
+          interrupt={() => {
+            stream.markInterrupted(turn.id);
+            return stop ? stop(turn.id) : interruptTurn(stream.threadId, turn.id, stream.hostId);
+          }}
           read={() => readContinuationTurns(stream.threadId, stream.hostId)} />}
         <TurnStateNotices turn={turn} />
         {!answers.length && !!hookRuns?.length && <MessageActions><MessageMore turnId={turn.id} hookRuns={hookRuns} /></MessageActions>}

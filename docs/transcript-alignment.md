@@ -227,6 +227,13 @@ type TurnBlock =
 - **仍有差异的部分**：官方 26.1212.32238 的 glyph 注册表还定义了 `deep-research`、`history`、`image-generation`、`image-scanning`、`navigate` 五张 sprite，但当前 `webview` 的 transcript 活动解析表没有把它们映射到任何工具 item；Yard 已完整接入这五张素材、尺寸和 keyframes，同样不编造 item 触发条件。素材和 keyframes 已与 26.1212.32238 逐项对齐，但还没有自动化的逐帧像素比对；静态图标轮廓仍沿用 `activity-icons.tsx` 中已有的适配版本。
 - **上下文压缩图标**（`contextCompaction`）：原版 `context-compaction` 使用静态 text-select 图标（`alternate: null`），运行中与完成后都不切换 loader/对勾；Yard 已改为同一静态图标，保留手动/自动/中断三种文案。
 
+### 双 Work 头与 worked-for 计时（对齐原版 26.1212.32238）
+
+- 根因：`turn/completed` 常携带 `itemsView: "summary"`。旧实现把它覆盖到 live turn 上，`conversation.tsx` 于是把已有完整 items 的 live turn 判成 summarized，`sectionState` 又把它强制成 `disclosure`，与已经生成的 `recap:initial` 同时出现两个 Work 头；刷新后走 saved full 路径即恢复正常。
+- 修复：`turn/completed` 只更新状态、错误和计时，不覆盖 live turn 的 `itemsView` 与已累积 items；`turn-transcript` 只有在既没有 `continuationSection`/fold、也没有 `recap` 行时，summary 才会强制 `disclosure`。saved summary 的恢复入口保留，live stream 不再额外生成 disclosure 头。
+- `worked-for` 按原版 `785732` 合成：开始时间取 `turnStartedAtMs ?? firstTurnWorkItemStartedAtMs`；完成态结束时间取终端 assistant answer 的 `finalAssistantStartedAtMs`（不是 `completedAt` / `durationMs`），`durationMs` 只作为历史 fallback；`working` 用开始时间 tick；`firstTurnWorkItemStartedAtMs` 在首个非 `userMessage`/`hookPrompt` item 到达时记录；`finalAssistantStartedAtMs` 跳过 phase 为 null 的 `item/started`，由 `item/completed` 补记。
+- 状态：服务端返回的 `interrupted`/`cancelled` 按原版映射到 `unknown` → `Activity`；只有本客户端发起的停止（`markInterrupted` / `interruptedByThisClient`）显示 `You stopped` / `You stopped after ...`。
+
 ## 5. 开发原则：怎样写“对齐原版”的代码
 
 1. **按行为对齐，不按混淆名硬抄。** 先问清楚“这个函数输入是什么、输出是什么、对下游状态有什么影响”，再决定 Yard 里的数据结构和命名。混淆名只放在注释里做溯源，不进入业务 API。
@@ -250,8 +257,9 @@ type TurnBlock =
 截至 2026-12-18，接手后的自动化基线已复核：
 
 - `npm run typecheck` 通过；
-- `npm test` 通过，655 项测试全部通过；
-- 文档列出的 transcript 重点回归也单独通过，61 项全部通过；
+- `npm test` 通过，655 项测试全部通过（上一轮基线）；
+- 本轮双 Work 头 / worked-for 对齐后复跑：`npm run typecheck` 通过，`node --test test/unit/*.test.ts` 全部通过，5 个 transcript 重点回归文件全部通过；
+- 用真实复现 turn 数据验证：`summarized` 为 true / false 时都只生成一个 `recap:initial` Work 头；
 - 活动 sprites 的资源尺寸、帧数和时长校验已包含在完整测试中。
 
 这组结果确认数据层的行序、折叠、恢复和活动状态没有回归，但不替代原版 App 的逐项视觉比对。以下差异仍需在同版本、同字体、同视口和同缩放条件下取截图核对：
@@ -284,7 +292,9 @@ node --test --test-reporter=spec \
 - keep 行原位置渲染、footer 位于 tail 之后、折叠 section 只隐藏 body；
 - `todo-list` 只保留最新项，`in_progress` 兼容，interrupted + in_progress 才进入 footer；
 - Orbit / Slackbot / Teamsbot / Aeon / iMessage / async message 投影保持原行序，Slack receipt 只在聚合后指向同一 channel/team/thread 时暴露链接；
-- 工具 activity 文案与 `immediate` 优先级按原始 item 推导。
+- 工具 activity 文案与 `immediate` 优先级按原始 item 推导；
+- `turn/completed` 的 summary 不覆盖 live full 视图，带 `recap:initial` 的实时流不再额外生成 disclosure 头（双 Work 头回归）；
+- `worked-for` 的起止时间、`firstTurnWorkItemStartedAtMs` / `finalAssistantStartedAtMs` 生命周期，以及 `interruptedByThisClient` 才显示 `You stopped` 的状态映射。
 
 仍存在的数据/UI 差异：
 

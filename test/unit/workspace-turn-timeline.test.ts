@@ -187,7 +187,6 @@ test('a summary ahead of the live stream keeps final after the current Work rang
       ? ['header', block.sectionKey]
       : [block.kind, block.key]), [
       ['prompt', 'first'],
-      ['header', 'disclosure'],
       ['answer', 'before'],
       ['prompt', 'next'],
       ['header', 'recap:initial'],

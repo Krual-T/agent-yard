@@ -16,6 +16,12 @@ export type WorkspaceTurn = AppServerTurn & {
   hookAdmission?: true;
   /** A blocked admission precedes the next actual turn, across summary reads. */
   hookAdmissionBeforeTurnId?: string;
+  /** First non-prompt item observed for this turn (ms), like the App's work timer. */
+  firstTurnWorkItemStartedAtMs?: number | null;
+  /** Start of the terminal assistant answer (ms); live Work ends here. */
+  finalAssistantStartedAtMs?: number | null;
+  /** The user stopped this turn from this client, so the App shows You stopped. */
+  interruptedByThisClient?: true;
 };
 
 /** The App Server emits plan statuses in snake_case; the Yard state model

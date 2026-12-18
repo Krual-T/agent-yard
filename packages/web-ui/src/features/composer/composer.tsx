@@ -776,6 +776,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
     stopRequested.current = turnId;
     setStopping(turnId);
     setFailure(undefined);
+    stream.markInterrupted(turnId);
     try { await interruptTurn(stream.threadId, turnId, stream.hostId); }
     catch (error) {
       if (stopRequested.current !== turnId) return;

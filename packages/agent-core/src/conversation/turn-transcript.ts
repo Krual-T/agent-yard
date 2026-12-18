@@ -947,6 +947,7 @@ export function buildTurnTranscriptEntries(rows: readonly TurnTranscriptRow[], o
 
   let readableEntry: RawRowEntry | undefined;
   let folded = false;
+  let hasRecap = false;
   for (let sourceIndex = 0; sourceIndex < rows.length; sourceIndex++) {
     const row = rows[sourceIndex]!;
     if (row.pendingAnswer) continue;
@@ -965,6 +966,7 @@ export function buildTurnTranscriptEntries(rows: readonly TurnTranscriptRow[], o
         });
         rawEntries.push({ kind: 'header', sectionKey, sourceIndex });
       }
+      hasRecap = true;
       entry.sectionKey = sectionKey;
     } else if (!row.recap) {
       const layout: TurnDisplayLayout = displayLayoutForRole(row.role, readableEntry != null);
@@ -986,11 +988,16 @@ export function buildTurnTranscriptEntries(rows: readonly TurnTranscriptRow[], o
 
   const response: TurnTranscriptResponse = options.response ?? { kind: 'quiet' };
   const labelOrDelegated = response.kind === 'label' || response.kind === 'delegated';
-  const sectionState = options.activityDetailsDeferred
+  // A paginated metadata-only summary needs the turn-level restore disclosure
+  // only when no recap/fold section already owns the Work header. Forcing it
+  // beside a recap section is what produced two Work headers in the App.
+  const hasFold = options.continuationSection != null || folded;
+  const deferred = (options.activityDetailsDeferred === true || options.summarized === true) && !hasFold && !hasRecap;
+  const sectionState = deferred
     ? { kind: 'disclosure' as const, state: 'collapsed' as const }
     : turnSectionDisclosure(
         options.continuationSection ? 'finished' : options.phase,
-        options.continuationSection != null || folded || options.summarized === true,
+        hasFold,
         options.collapsed ?? options.preferences?.get(DISCLOSURE),
         options.continuationSection && options.policy === 'prefer-open' ? 'automatic' : options.policy,
       );

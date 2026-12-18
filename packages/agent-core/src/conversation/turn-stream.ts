@@ -5,7 +5,7 @@ import { applyTurnItemEvent, isActivity } from './turn-item-events.ts';
 import { isDisplayAnswer } from './turn-display-model.ts';
 import { readAppServerEvent, type AppServerEventEnvelope } from './app-server-event-model.ts';
 import { isSourceItem, type SourceItemsByTurn } from './conversation-sources-model.ts';
-import { TranscriptStore } from './transcript-store.ts';
+import { TranscriptStore, isTerminalAnswerItem, isWorkItem } from './transcript-store.ts';
 import { placeRequestActivity } from './turn-request-activity.ts';
 import { mcpAppUri } from './mcp-app-model.ts';
 import { conversationScope, pendingMessages } from '../messaging/pending-messages-store.ts';
@@ -24,6 +24,13 @@ function observedState(turn: WorkspaceTurn) {
     ...(turn.hookRuns !== undefined ? { hookRuns: turn.hookRuns } : {}) };
 }
 const hasObservedState = (turn: WorkspaceTurn) => turn.plan !== undefined || turn.planResolved !== undefined || !!turn.hookRuns?.length;
+function workTiming(turn: WorkspaceTurn) {
+  return {
+    ...(turn.firstTurnWorkItemStartedAtMs != null ? { firstTurnWorkItemStartedAtMs: turn.firstTurnWorkItemStartedAtMs } : {}),
+    ...(turn.finalAssistantStartedAtMs != null ? { finalAssistantStartedAtMs: turn.finalAssistantStartedAtMs } : {}),
+    ...(turn.interruptedByThisClient ? { interruptedByThisClient: true as const } : {}),
+  };
+}
 const unanchoredDeltas = new WeakSet<AppServerItem>();
 function items(previous: readonly AppServerItem[], incoming: readonly AppServerItem[], mode?: 'history-first' | 'prefer-live' | 'recover') {
   if (mode === 'prefer-live') {
@@ -93,7 +100,8 @@ export function mergeLiveTurns(history: readonly AppServerTurn[] = empty, live: 
         merged.set(turn.id, { ...saved, ...observedState(turn),
           items: activity.length ? items(activity, saved.items, saved.itemsView === 'full' ? undefined : 'prefer-live') : saved.items,
           ...(turn.diff !== undefined ? { diff: turn.diff } : {}),
-          ...(turn.retryMessage !== undefined ? { retryMessage: turn.retryMessage } : {}) });
+          ...(turn.retryMessage !== undefined ? { retryMessage: turn.retryMessage } : {}),
+          ...workTiming(turn) });
       }
       continue;
     }
@@ -120,6 +128,7 @@ export class TurnStream {
   readonly transcript = new TranscriptStore();
   private inspectedTurnId?: string;
   private readonly finishedItems = new Map<string, Set<string>>();
+  private readonly interruptedByClient = new Set<string>();
   private activeHistoryAnchor?: { turnId: string; itemId?: string };
   private readonly listeners = new Set<() => void>();
   private snapshot: readonly WorkspaceTurn[] = empty;
@@ -218,6 +227,17 @@ export class TurnStream {
     this.cancelFrame = undefined;
   }
 
+  markInterrupted(turnId: string) {
+    this.interruptedByClient.add(turnId);
+    const turn = this.turns.get(turnId);
+    if (turn && !turn.interruptedByThisClient) {
+      const marked = { ...turn, interruptedByThisClient: true as const };
+      this.turns.set(turnId, marked);
+      this.transcript.replaceTurn(marked);
+      this.schedule();
+    }
+  }
+
   inspectTool(turnId: string) {
     if (this.inspectedTurnId === turnId) return;
     if (this.inspectedTurnId !== undefined && this.turns.get(this.inspectedTurnId)?.status === 'completed') {
@@ -273,6 +293,7 @@ export class TurnStream {
         this.pendingSteers.delete(id);
         this.transcript.removeTurn(id);
         this.finishedItems.delete(id);
+        this.interruptedByClient.delete(id);
         if (this.inspectedTurnId === id) this.inspectedTurnId = undefined;
         const remaining = new Map(this.sourceItems);
         remaining.delete(id);
@@ -283,6 +304,7 @@ export class TurnStream {
         this.transcript.clear();
         this.inspectedTurnId = undefined;
         this.finishedItems.clear();
+        this.interruptedByClient.clear();
         this.sourceItems = new Map();
       }
       this.activeHistoryAnchor = undefined;
@@ -313,15 +335,20 @@ export class TurnStream {
           this.transcript.replaceTurn(merged);
         }
       }
+      const started = message.method === 'turn/started';
+      const existing = this.turns.get(turn.id);
       this.patchTurn({ id: turn.id, status: turn.status,
         // Like the pinned client, completion owns status/timing, not items.
         // Its sparse item snapshot may predate deltas already on screen.
-        items: message.method === 'turn/started' && Array.isArray(turn.items) ? turn.items as AppServerItem[] : [],
+        items: started && Array.isArray(turn.items) ? turn.items as AppServerItem[] : [],
         ...(typeof turn.startedAt === 'number' ? { startedAt: turn.startedAt }
-          : message.method === 'turn/started' ? { startedAt: this.turns.get(turn.id)?.startedAt ?? Date.now() / 1000 } : {}),
+          : started ? { startedAt: existing?.startedAt ?? Date.now() / 1000 } : {}),
         ...(typeof turn.completedAt === 'number' ? { completedAt: turn.completedAt } : {}),
         ...(typeof turn.durationMs === 'number' ? { durationMs: turn.durationMs } : {}),
-        ...(typeof turn.itemsView === 'string' ? { itemsView: turn.itemsView } : {}),
+        // A completion event often carries a sparse summary view. Keep the
+        // live full view already accumulated from items and turn/started.
+        ...(started && !existing?.itemsView && typeof turn.itemsView === 'string' ? { itemsView: turn.itemsView } : {}),
+        ...(started && !existing ? { firstTurnWorkItemStartedAtMs: null, finalAssistantStartedAtMs: null } : {}),
         ...(turn.error ? { error: turn.error as AppServerTurn['error'] } : {}),
         // A terminal lifecycle event ends any transient retry notice.
         retryMessage: undefined });
@@ -374,6 +401,7 @@ export class TurnStream {
     if (!message.method.startsWith('item/')) return;
     const lifecycle = message.method === 'item/started' || message.method === 'item/completed';
     if (lifecycle) this.transcript.applyLifecycle(message.method as 'item/started' | 'item/completed', params);
+    const timing = lifecycle ? this.workTimingFor(message.method as 'item/started' | 'item/completed', params as Record<string, unknown>, current) : {};
     const itemId = lifecycle ? record(params.item).id : params.itemId;
     if (typeof itemId !== 'string') return;
     const finished = this.finishedItems.get(params.turnId);
@@ -407,8 +435,25 @@ export class TurnStream {
       set.add(item.id);
       if (!finished) this.finishedItems.set(params.turnId, set);
     }
-    this.patchTurn({ id: params.turnId, status: 'inProgress', items: [item], retryMessage: undefined });
+    this.patchTurn({ id: params.turnId, status: 'inProgress', items: [item], retryMessage: undefined, ...timing });
   };
+
+  /** 47938.eL + eU: keep per-turn work timing independent from saved history. */
+  private workTimingFor(method: 'item/started' | 'item/completed', params: Record<string, unknown>, turn: WorkspaceTurn | undefined): Partial<WorkspaceTurn> {
+    const item = record(params.item);
+    if (typeof item.id !== 'string') return {};
+    const typed = item as AppServerItem;
+    const update: Partial<WorkspaceTurn> = {};
+    if (isWorkItem(typed) && turn?.firstTurnWorkItemStartedAtMs == null) update.firstTurnWorkItemStartedAtMs = Date.now();
+    if (typed.type === 'agentMessage' && isTerminalAnswerItem(typed) && !(method === 'item/started' && typed.phase == null)) {
+      const started = this.transcript.read().aeonAssistantMessageStartedAtMsById[item.id];
+      if (typeof started === 'number') {
+        const latest = Math.max(turn?.finalAssistantStartedAtMs ?? started, started);
+        if (turn?.finalAssistantStartedAtMs !== latest) update.finalAssistantStartedAtMs = latest;
+      }
+    }
+    return update;
+  }
 
   acknowledge(turn: AppServerTurn) {
     const existing = this.turns.get(turn.id);
@@ -440,7 +485,7 @@ export class TurnStream {
         if (!live.historyOwned || live.items.length !== activity.length || live.status !== turn.status) {
           const settled = {
             id: turn.id, status: turn.status, items: activity, diff: live.diff, retryMessage: live.retryMessage,
-            ...observedState(live), historyOwned: true as const,
+            ...observedState(live), ...workTiming(live), historyOwned: true as const,
           };
           this.turns.set(turn.id, settled);
           this.transcript.replaceTurn(settled);
@@ -491,7 +536,8 @@ export class TurnStream {
     const queuedSteers = this.pendingSteers.get(turn.id);
     if (queuedSteers) this.pendingSteers.delete(turn.id);
     const incoming = queuedSteers?.length ? items(turn.items, queuedSteers) : turn.items;
-    const nextTurn = previous ? { ...previous, ...turn, items: replaceItems ? incoming : items(previous.items, incoming) } : { ...turn, items: incoming };
+    const marker = this.interruptedByClient.has(turn.id) ? { interruptedByThisClient: true as const } : {};
+    const nextTurn = previous ? { ...previous, ...turn, ...marker, items: replaceItems ? incoming : items(previous.items, incoming) } : { ...turn, ...marker, items: incoming };
     this.turns.set(turn.id, nextTurn);
     this.transcript.replaceTurn(nextTurn);
     this.rememberSources(turn.id, incoming, turn.itemsView === 'full' && turn.status !== 'inProgress');

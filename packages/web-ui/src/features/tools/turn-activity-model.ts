@@ -1,6 +1,6 @@
 import type { AppServerItem, AppServerTurn } from '@agent-yard/protocol';
 import { record } from '@agent-yard/protocol';
-import { isDisplayBubble } from '@agent-yard/agent-core';
+import { isDisplayBubble, type WorkspaceTurn } from '@agent-yard/agent-core';
 
 export function isImageView(item: AppServerItem) {
   return item.type === 'imageView' || item.type === 'image-view';
@@ -71,8 +71,8 @@ export function formatActivityDuration(elapsedMs: number) {
   return parts.join(' ') || '0s';
 }
 
-/** XSEO: working turns tick from the server start time; completed turns use
- * the server duration, then fall back to startedAt/completedAt (both seconds). */
+/** XSEO: working turns tick from the turn start; completed turns use the
+ * server duration, then fall back to startedAt/completedAt (both seconds). */
 export function activityElapsedMs(turn: AppServerTurn, nowMs?: number) {
   if (typeof turn.durationMs === 'number' && Number.isFinite(turn.durationMs)) {
     return Math.max(turn.durationMs, 0);
@@ -86,13 +86,47 @@ export function activityElapsedMs(turn: AppServerTurn, nowMs?: number) {
   return null;
 }
 
-export function activityLabel(turn: AppServerTurn) {
-  const elapsed = activityElapsedMs(turn);
+/** 785732 worked-for: start at the turn start, else the first work item. */
+export function turnWorkStartedAtMs(turn: Pick<WorkspaceTurn, 'startedAt' | 'firstTurnWorkItemStartedAtMs'>) {
+  if (typeof turn.startedAt === 'number' && Number.isFinite(turn.startedAt)) return turn.startedAt * 1000;
+  const first = turn.firstTurnWorkItemStartedAtMs;
+  return typeof first === 'number' && Number.isFinite(first) ? first : null;
+}
+
+/** Live completed turns end Work at the terminal assistant start, like the
+ * App's synthesized worked-for item. Saved history falls back to durationMs. */
+export function workedForElapsedMs(turn: Pick<WorkspaceTurn, 'startedAt' | 'completedAt' | 'durationMs' |
+  'firstTurnWorkItemStartedAtMs' | 'finalAssistantStartedAtMs'>) {
+  const start = turnWorkStartedAtMs(turn);
+  const finalStarted = turn.finalAssistantStartedAtMs;
+  if (start != null && typeof finalStarted === 'number' && Number.isFinite(finalStarted) && finalStarted >= start) {
+    return finalStarted - start;
+  }
+  if (typeof turn.durationMs === 'number' && Number.isFinite(turn.durationMs)) {
+    return Math.max(turn.durationMs, 0);
+  }
+  if (start != null && typeof turn.completedAt === 'number' && Number.isFinite(turn.completedAt)) {
+    return Math.max(turn.completedAt * 1000 - start, 0);
+  }
+  return null;
+}
+
+/** XSEO status labels. Only a stop initiated in this client shows You stopped;
+ * other interrupted turns keep the App's unknown -> Activity label. */
+export function activityLabel(turn: WorkspaceTurn) {
   const status: string = turn.status;
   if (status === 'interrupted' || status === 'cancelled') {
+    if (!turn.interruptedByThisClient) return 'Activity';
+    const elapsed = workedForElapsedMs(turn);
     return elapsed == null ? 'You stopped' : 'You stopped after ' + formatActivityDuration(elapsed);
   }
+  const elapsed = workedForElapsedMs(turn);
   return elapsed == null ? 'Worked' : 'Worked for ' + formatActivityDuration(elapsed);
+}
+
+export function workingElapsedMs(turn: WorkspaceTurn, nowMs: number) {
+  const started = turnWorkStartedAtMs(turn);
+  return started == null ? null : Math.max(nowMs - started, 0);
 }
 
 export function workingActivityLabel(elapsedMs: number | null) {
