@@ -1,3 +1,7 @@
+## v0.29.3
+
+- fix(transcript): stop duplicate Work header and align worked-for timing
+
 ## v0.29.2
 
 - fix(yard): keep background sidebar and conversation refresh active
