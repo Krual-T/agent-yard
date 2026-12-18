@@ -26,6 +26,11 @@ class BrowserTransport implements HostTransport {
       void this.connect().catch(() => {});
       return;
     }
+    if (socket.readyState === WebSocket.CLOSING || socket.readyState === WebSocket.CLOSED) {
+      this.drop(socket);
+      void this.connect().catch(() => {});
+      return;
+    }
     if (socket.readyState !== WebSocket.OPEN || this.probe !== undefined) return;
     const nonce = ++this.nonce;
     this.probe = window.setTimeout(() => {
@@ -75,7 +80,7 @@ class BrowserTransport implements HostTransport {
       this.started = true;
       document.addEventListener('visibilitychange', this.wake);
       for (const event of ['focus', 'online', 'pageshow']) window.addEventListener(event, this.wake);
-      window.setInterval(() => { if (this.socket) this.wake(); }, 15_000);
+      window.setInterval(() => { if (this.socket) this.wake(); }, 3_000);
     }
     window.clearTimeout(this.retry);
     return this.opening = new Promise<WebSocket>((resolve, reject) => {
