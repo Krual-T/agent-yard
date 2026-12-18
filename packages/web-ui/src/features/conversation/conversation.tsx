@@ -335,9 +335,9 @@ export function useConversation(view?: ConversationView, onPersisted?: (id: stri
     window.addEventListener('pageshow', foreground);
     window.addEventListener('online', foreground);
     document.addEventListener('visibilitychange', foreground);
-    // Foreground reconciliation also catches a missed peer event while the
+    // Periodic reconciliation also catches a missed peer event while the
     // transport stayed open. Writes are never replayed by this recovery path.
-    const timer = window.setInterval(() => { if (!document.hidden) void refresh(); }, 15_000);
+    const timer = window.setInterval(() => { void refresh(); }, 15_000);
     observeAttachment();
     void refresh();
     return () => {

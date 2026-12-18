@@ -1,4 +1,4 @@
-import { WebSocketServer } from 'ws';
+import { WebSocket, WebSocketServer } from 'ws';
 import { CodexConnection } from '../../codex/codex.ts';
 import type { HostMessage } from '@agent-yard/protocol';
 import { TerminalHost } from '../../features/terminal/terminal.ts';
@@ -11,7 +11,7 @@ import type { HostServices } from '../../server.ts';
 
 type Dependencies = Pick<HostServices,
   'chromeClients' | 'clients' | 'send' | 'currentSidebarBootstrap' | 'chromeConnection' |
-  'publicOrigin' | 'browsers' | 'workspace' | 'terminals'> & {
+  'publicOrigin' | 'browsers' | 'workspace' | 'terminals' | 'options'> & {
   server: ReturnType<typeof createHttpServer>['server'];
   allowed: ReturnType<typeof createHttpServer>['allowed'];
   connectedFor: ReturnType<typeof createConnections>['connectedFor'];
@@ -21,10 +21,22 @@ type Dependencies = Pick<HostServices,
 export function registerSessions({
   server, allowed, chromeClients, clients, send,
   currentSidebarBootstrap, chromeConnection, publicOrigin, browsers, workspace,
-  connectedFor, terminals, handle
+  connectedFor, terminals, handle, options
 }: Dependencies) {
   const webSockets = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 * 1024 });
   const chromeSockets = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 * 1024 });
+  const heartbeatMisses = new Map<WebSocket, number>();
+  const heartbeat = setInterval(() => {
+    for (const client of webSockets.clients) {
+      if (client.readyState !== WebSocket.OPEN) continue;
+      const misses = heartbeatMisses.get(client) ?? 0;
+      if (misses >= 3) { client.terminate(); continue; }
+      heartbeatMisses.set(client, misses + 1);
+      client.ping();
+    }
+  }, options.socketHeartbeatIntervalMs ?? 30_000);
+  heartbeat.unref();
+  webSockets.on('close', () => clearInterval(heartbeat));
   server.on('upgrade', (request, socket, head) => {
     if (request.url === clientChromePath && allowed(request, true)) {
       let label: string;
@@ -41,6 +53,8 @@ export function registerSessions({
   webSockets.on('connection', client => {
     const connections = new Map<string, CodexConnection>();
     clients.set(client, connections);
+    heartbeatMisses.set(client, 0);
+    client.on('pong', () => heartbeatMisses.set(client, 0));
     // Seed the pinned renderer's existing query-cache bootstrap before its
     // modules mount, avoiding a separate request/update for each sidebar key.
     send(client, { type: 'yard-sidebar-bootstrap', value: currentSidebarBootstrap() });
@@ -66,6 +80,7 @@ export function registerSessions({
     });
     client.on('close', () => {
       clients.delete(client);
+      heartbeatMisses.delete(client);
       void browser.close().finally(() => browsers.delete(client));
       // Hang up page-owned shells before closing their daemon connection, so
       // an interactive shell can notify its background jobs before exiting.

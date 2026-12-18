@@ -1,3 +1,8 @@
+## v0.29.2
+
+- fix(yard): keep background sidebar and conversation refresh active
+- fix(yard): improve WebSocket heartbeat and reconnect
+
 ## v0.29.1
 
 - fix(transcript): align work headers, image groups and action bars with the Codex App
