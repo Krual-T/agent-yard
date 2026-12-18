@@ -288,11 +288,11 @@ function App() {
     let disposed = false, timer: number | undefined;
     const pending = new Set<string>(), reading = new Set<string>();
     const schedule = () => {
-      if (!disposed && timer === undefined && !document.hidden) timer = window.setTimeout(flush, 100);
+      if (!disposed && timer === undefined) timer = window.setTimeout(flush, 100);
     };
     function flush() {
       timer = undefined;
-      if (disposed || document.hidden) return;
+      if (disposed) return;
       for (const hostId of pending) {
         if (reading.has(hostId)) continue;
         pending.delete(hostId); reading.add(hostId);
@@ -345,7 +345,7 @@ function App() {
     const unsubscribe = onSidebarChanged(refresh);
     window.addEventListener('focus', foreground); window.addEventListener('pageshow', foreground);
     window.addEventListener('online', foreground); document.addEventListener('visibilitychange', foreground);
-    const reconcile = window.setInterval(foreground, 15_000);
+    const reconcile = window.setInterval(refresh, 15_000);
     return () => {
       disposed = true; if (timer !== undefined) clearTimeout(timer); clearInterval(reconcile); unsubscribe();
       window.removeEventListener('focus', foreground); window.removeEventListener('pageshow', foreground);

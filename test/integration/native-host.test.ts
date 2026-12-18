@@ -8,6 +8,7 @@ import { promisify } from 'node:util';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
 import WebSocket from 'ws';
 import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
 import { record, updatedAtom } from '@agent-yard/protocol';
@@ -24,7 +25,7 @@ import { fileMethods } from '../../packages/host-server/src/features/files/files
 import { sidechatBoundary, sidechatInstructions } from '@agent-yard/agent-core';
 
 async function fixture(t: import('node:test').TestContext, httpFetch?: typeof fetch, snapshot?: { data: string; metadata: unknown },
-  remote: { hostCatalog?: HostCatalog; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand; embeddingOrigins?: string[]; sourceWorkspace?: boolean } = {}, legacy?: object) {
+  remote: { hostCatalog?: HostCatalog; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand; embeddingOrigins?: string[]; sourceWorkspace?: boolean; socketHeartbeatIntervalMs?: number } = {}, legacy?: object) {
   const root = await mkdtemp('/tmp/aw-native-test-');
   if (legacy) {
     await mkdir(join(root, 'data'));
@@ -1295,6 +1296,19 @@ test('native bridge restricts Host and Origin including the HTTPS port before op
   rejected.on('error', () => {});
   await new Promise<void>(resolve => rejected.once('close', () => resolve()));
   assert.equal(h.fake.calls('initialize').length, baseline);
+});
+
+test('server heartbeats keep responsive pages connected and reclaim silent sockets', async t => {
+  const h = await fixture(t, undefined, undefined, { socketHeartbeatIntervalMs: 20 });
+  const responsive = await h.connect();
+  const silent = new WebSocket(h.app.url.replace('http', 'ws') + '/native-host', { origin: h.app.url, autoPong: false });
+  t.after(() => silent.terminate());
+  await once(silent, 'open');
+  await once(silent, 'close', { signal: AbortSignal.timeout(2000) });
+  await delay(100);
+  assert.equal(responsive.socket.readyState, WebSocket.OPEN);
+  responsive.send({ type: 'yard-ping', nonce: 17 });
+  await responsive.until(message => message.type === 'yard-pong' && message.nonce === 17);
 });
 
 test('external main-document links load while cross-site API, iframe, script and bridge requests remain blocked', async t => {
