@@ -1,3 +1,7 @@
+## v0.37.1
+
+- fix(transcript): tune sliding turn window to 3/+2/8 and guard scroll direction
+
 ## v0.37.0
 
 - feat(transcript): add shared bounded sliding-window viewport and reusable message navigation rail
