@@ -1,3 +1,7 @@
+## v0.35.0
+
+- feat(acp): translate ACP tool calls and reuse native TurnActivity UI
+
 ## v0.34.0
 
 - feat(acp): align ACP composer with native Yard primitives, Full access, effort slider, images, and slash commands
