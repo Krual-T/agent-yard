@@ -1,3 +1,7 @@
+## v0.38.0
+
+- feat(acp): add long-press send options, ACP steer/queue, wait timer UI, and model recovery
+
 ## v0.37.1
 
 - fix(transcript): tune sliding turn window to 3/+2/8 and guard scroll direction
