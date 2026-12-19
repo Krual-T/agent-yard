@@ -1,5 +1,5 @@
 import { SidebarProfile } from './sidebar-profile.tsx';
-import { Blocks, Bot, CalendarClock, Download, Gauge, GitPullRequest, House, Network, Send } from 'lucide-react';
+import { Blocks, CalendarClock, Download, Gauge, GitPullRequest, House, Network, Send } from 'lucide-react';
 import * as React from 'react';
 import { boundFeishu, feishuRoute, feishuSettingsRoute, useFeishu } from '../integrations/feishu/feishu-connection.tsx';
 import { codeupRoute, codeupSettingsRoute, useCodeup } from '../integrations/codeup/codeup-connection.tsx';
@@ -82,7 +82,6 @@ export function ActivityRail({ page, chat, navigate }: { page?: string; chat: st
   }
   const items = [
     { label: 'Agent Yard', route: chat, Icon: House, current: !page },
-    { label: 'Antigravity', route: '/acp', Icon: Bot, current: page?.startsWith('/acp') },
     { label: 'Feishu', route: feishu ? feishuRoute : feishuSettingsRoute, Icon: Send, current: page?.startsWith(feishuRoute) || page === feishuSettingsRoute },
     { label: 'Codeup', route: codeup && codeup.state !== 'disconnected' ? codeupRoute : codeupSettingsRoute, Icon: GitPullRequest, current: page?.startsWith(codeupRoute) || page === codeupSettingsRoute },
     { label: 'Plugins', route: '/plugins', Icon: Blocks, current: /^\/(plugins|skills)/.test(page ?? '') },
@@ -108,7 +107,7 @@ export function ActivityRail({ page, chat, navigate }: { page?: string; chat: st
         <path d="M4 3h3V1h2v2h6V1h2v2h2q3 0 3 3v4a8 8 0 0 0-12 12H5q-3 0-3-3V6q0-3 2-3Z" />
         <circle cx="16" cy="16" r="6.5" />
         <path d="M16 12v4l2.5 2M3 8h14" stroke="var(--color-surface-secondary)" strokeWidth="1.6" fill="none" />
-      </svg> : <Icon size={20} strokeWidth={current && Icon === Bot ? 2.1 : 1.7} fill="none" aria-hidden="true" />}
+      </svg> : <Icon size={20} strokeWidth={1.7} fill="none" aria-hidden="true" />}
     </a>)}
     {state && <button type="button" className="yard-rail-update" data-state={state} aria-label={updateLabel} title={updateLabel}
       aria-busy={state === 'downloading' || undefined} onClick={() => {

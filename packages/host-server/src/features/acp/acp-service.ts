@@ -8,12 +8,20 @@ import {
   type AcpSessionStateSnapshot,
   type AcpTranscriptEvent,
 } from '@agent-yard/agent-core';
+import type { StartupThread } from '@agent-yard/protocol';
 import { AcpProcess, type AcpProcessOptions, type JsonRpcNotification, type JsonRpcRequest } from './acp-process.ts';
+import { AcpStore, matchProjectForCwd, type LocalProjectRoot } from './acp-store.ts';
 
 export type AcpStreamPayload =
   | { type: 'snapshot'; session: AcpSessionStateSnapshot }
   | { type: 'event'; sessionId: string; event: AcpTranscriptEvent }
   | { type: 'meta'; sessionId: string; running: boolean; currentModelId: string | null; currentModeId: string | null; title: string };
+
+export type AcpChangeEvent =
+  | { kind: 'sidebar'; sessionId?: string }
+  | { kind: 'turn_complete'; sessionId: string; title: string; stopReason: string }
+  | { kind: 'turn_error'; sessionId: string; title: string; message: string }
+  | { kind: 'permission_request'; sessionId: string; title: string; requestId: string; toolTitle: string };
 
 interface PendingPermission {
   rpcId: number | string;
@@ -34,8 +42,23 @@ interface SessionRecord {
   pendingPermissions: Map<string, PendingPermission>;
 }
 
+export interface CreateAcpSessionInput {
+  cwd?: string;
+  modelId?: string;
+  modeId?: string;
+  prompt?: string;
+  title?: string;
+  projectId?: string | null;
+}
+
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
+}
+
+function parseTimestampSeconds(iso: string | null | undefined): number | undefined {
+  if (!iso) return undefined;
+  const ms = Date.parse(iso);
+  return Number.isFinite(ms) ? Math.floor(ms / 1000) : undefined;
 }
 
 function extractModels(raw: Record<string, unknown>): { models: AcpModelOption[]; currentModelId: string | null } {
@@ -72,21 +95,26 @@ function extractModes(raw: Record<string, unknown>): { modes: AcpModeOption[]; c
 
 export interface AcpServiceOptions extends AcpProcessOptions {
   defaultCwd?: string;
+  dataDir?: string;
   getProjectRoots?: () => string[];
 }
 
 export class AcpService {
   readonly process: AcpProcess;
   readonly defaultCwd: string;
+  readonly store: AcpStore;
   private readonly getProjectRoots: () => string[];
   private readonly sessions = new Map<string, SessionRecord>();
+  private readonly remoteCache = new Map<string, AcpSessionInfo>();
   private readonly listeners = new Map<string, Set<(payload: AcpStreamPayload) => void>>();
+  private readonly changeListeners = new Set<(event: AcpChangeEvent) => void>();
   private authenticated = false;
   private seq = 0;
 
   constructor(options: AcpServiceOptions = {}) {
     this.defaultCwd = options.defaultCwd || process.cwd();
     this.getProjectRoots = options.getProjectRoots ?? (() => []);
+    this.store = new AcpStore(options.dataDir);
     this.process = new AcpProcess(options);
     this.process.on('notification', msg => this.handleNotification(msg));
     this.process.on('serverRequest', req => this.handleServerRequest(req));
@@ -95,10 +123,36 @@ export class AcpService {
       for (const session of this.sessions.values()) {
         if (session.running) {
           session.running = false;
-          this.pushEvent(session, { kind: 'error', id: `acp-exit-${++this.seq}`, message: 'ACP process exited unexpectedly.', timestampMs: Date.now() });
+          session.pendingPermissions.clear();
+          const message = 'ACP process exited unexpectedly.';
+          this.pushEvent(session, { kind: 'error', id: `acp-exit-${++this.seq}`, message, timestampMs: Date.now() });
           this.broadcastMeta(session);
+          this.emitChange({ kind: 'turn_error', sessionId: session.sessionId, title: session.title, message });
+          this.emitChange({ kind: 'sidebar', sessionId: session.sessionId });
         }
       }
+    });
+  }
+
+  onChange(listener: (event: AcpChangeEvent) => void): () => void {
+    this.changeListeners.add(listener);
+    return () => { this.changeListeners.delete(listener); };
+  }
+
+  private emitChange(event: AcpChangeEvent) {
+    for (const listener of this.changeListeners) {
+      try { listener(event); } catch { /* Listener errors must not break ACP event dispatch. */ }
+    }
+  }
+
+  private updateCatalog(models: AcpModelOption[], defaultModelId: string | null, modes: AcpModeOption[], defaultModeId: string | null) {
+    if (!models.length && !modes.length) return;
+    const prev = this.store.getCatalog();
+    this.store.setCatalog({
+      models: models.length ? models : (prev?.models ?? []),
+      modes: modes.length ? modes : (prev?.modes ?? []),
+      defaultModelId: defaultModelId ?? prev?.defaultModelId ?? null,
+      defaultModeId: defaultModeId ?? prev?.defaultModeId ?? null,
     });
   }
 
@@ -121,6 +175,7 @@ export class AcpService {
 
   async status() {
     const projectRoots = [...new Set(this.getProjectRoots().filter(p => typeof p === 'string' && p.startsWith('/')))];
+    const catalog = this.store.getCatalog();
     try {
       const init = await this.ensureReady();
       return {
@@ -131,6 +186,10 @@ export class AcpService {
         projectRoots,
         agentInfo: init.agentInfo ?? null,
         capabilities: init.agentCapabilities ?? null,
+        models: catalog?.models ?? [],
+        defaultModelId: catalog?.defaultModelId ?? null,
+        modes: catalog?.modes ?? [],
+        defaultModeId: catalog?.defaultModeId ?? null,
       };
     } catch (error) {
       return {
@@ -141,47 +200,123 @@ export class AcpService {
         projectRoots,
         agentInfo: null,
         capabilities: null,
+        models: catalog?.models ?? [],
+        defaultModelId: catalog?.defaultModelId ?? null,
+        modes: catalog?.modes ?? [],
+        defaultModeId: catalog?.defaultModeId ?? null,
         error: error instanceof Error ? error.message : String(error),
       };
     }
   }
 
+  private buildSessionInfo(sessionId: string): AcpSessionInfo {
+    const live = this.sessions.get(sessionId);
+    const meta = this.store.get(sessionId);
+    const remote = this.remoteCache.get(sessionId);
+    return {
+      sessionId,
+      cwd: live?.cwd ?? meta?.cwd ?? remote?.cwd,
+      title: meta?.customTitle || live?.title || meta?.title || remote?.title || null,
+      updatedAt: live?.updatedAt ?? meta?.updatedAt ?? remote?.updatedAt ?? null,
+      pinned: meta?.pinned ?? false,
+      archived: meta?.archived ?? false,
+      projectId: meta?.projectId,
+      running: live?.running ?? false,
+      awaitingApproval: (live?.pendingPermissions.size ?? 0) > 0,
+    };
+  }
+
+  /** Fast non-spawning projection of ACP sessions into Yard's local sidebar DTOs. */
+  listSidebarThreads(projects: readonly LocalProjectRoot[], searchTerm = ''): { threads: StartupThread[]; pinnedIds: string[] } {
+    const ids = new Set<string>([
+      ...this.sessions.keys(),
+      ...this.remoteCache.keys(),
+      ...this.store.list().map(item => item.sessionId),
+    ]);
+    const query = searchTerm.trim().toLocaleLowerCase();
+    const threads: StartupThread[] = [];
+    const pinnedIds: string[] = [];
+
+    for (const sessionId of ids) {
+      const meta = this.store.get(sessionId);
+      if (meta?.archived) continue;
+      const live = this.sessions.get(sessionId);
+      const remote = this.remoteCache.get(sessionId);
+      const cwd = live?.cwd ?? meta?.cwd ?? remote?.cwd;
+      const title = (meta?.customTitle || live?.title || meta?.title || remote?.title || 'Antigravity chat').trim();
+      if (query && !title.toLocaleLowerCase().includes(query) && !(cwd && cwd.toLocaleLowerCase().includes(query))) continue;
+
+      const projectId = meta?.projectId !== undefined ? meta.projectId : matchProjectForCwd(cwd, projects);
+      const updatedAt = live?.updatedAt ?? meta?.updatedAt ?? remote?.updatedAt ?? undefined;
+      const recencyAt = parseTimestampSeconds(updatedAt);
+      const awaitingApproval = (live?.pendingPermissions.size ?? 0) > 0;
+      const lastEvent = live?.events.at(-1);
+      const error = !live?.running && lastEvent?.kind === 'error' ? lastEvent.message : undefined;
+
+      const thread: StartupThread = {
+        id: sessionId,
+        title,
+        projectId,
+        engine: 'acp',
+        ...(cwd ? { cwd } : {}),
+        ...(recencyAt !== undefined ? { recencyAt } : {}),
+        ...(awaitingApproval ? { attention: 'approval' as const } : live?.running ? { active: true as const } : {}),
+        ...(error ? { error } : {}),
+      };
+      threads.push(thread);
+      if (meta?.pinned) pinnedIds.push(sessionId);
+    }
+
+    threads.sort((a, b) => (b.recencyAt ?? 0) - (a.recencyAt ?? 0));
+    return { threads, pinnedIds };
+  }
+
   async listSessions(cwd?: string): Promise<{ sessions: AcpSessionInfo[]; warning?: string }> {
-    const localList = [...this.sessions.values()].map(s => ({
-      sessionId: s.sessionId,
-      cwd: s.cwd,
-      title: s.title,
-      updatedAt: s.updatedAt,
-    }));
+    let warning: string | undefined;
+    let discoveredNew = false;
     try {
       await this.ensureReady();
       const params: Record<string, unknown> = {};
       if (cwd) params.cwd = cwd;
       const result = asRecord(await this.process.request('session/list', params, 10_000));
       const rawSessions = Array.isArray(result.sessions) ? result.sessions : [];
-      const merged = new Map<string, AcpSessionInfo>();
-      for (const s of localList) merged.set(s.sessionId, s);
       for (const entry of rawSessions) {
         const item = asRecord(entry);
         if (typeof item.sessionId !== 'string') continue;
-        const existing = merged.get(item.sessionId);
-        merged.set(item.sessionId, {
-          sessionId: item.sessionId,
-          cwd: typeof item.cwd === 'string' ? item.cwd : existing?.cwd,
-          title: typeof item.title === 'string' && item.title ? item.title : (existing?.title ?? null),
-          updatedAt: typeof item.updatedAt === 'string' ? item.updatedAt : (existing?.updatedAt ?? null),
+        const sessionId = item.sessionId;
+        const info: AcpSessionInfo = {
+          sessionId,
+          cwd: typeof item.cwd === 'string' ? item.cwd : undefined,
+          title: typeof item.title === 'string' && item.title ? item.title : null,
+          updatedAt: typeof item.updatedAt === 'string' ? item.updatedAt : null,
+        };
+        if (!this.remoteCache.has(sessionId) && !this.store.get(sessionId)) discoveredNew = true;
+        this.remoteCache.set(sessionId, info);
+        const existingMeta = this.store.get(sessionId);
+        this.store.upsert(sessionId, {
+          ...(info.cwd ? { cwd: info.cwd } : {}),
+          ...(info.title && !existingMeta?.title ? { title: info.title } : {}),
+          ...(info.updatedAt && !existingMeta?.updatedAt ? { updatedAt: info.updatedAt } : {}),
         });
       }
-      return { sessions: [...merged.values()] };
+      if (discoveredNew) this.emitChange({ kind: 'sidebar' });
     } catch (error) {
-      return {
-        sessions: localList,
-        warning: error instanceof Error ? error.message : String(error),
-      };
+      warning = error instanceof Error ? error.message : String(error);
     }
+
+    const ids = new Set<string>([
+      ...this.sessions.keys(),
+      ...this.remoteCache.keys(),
+      ...this.store.list().map(item => item.sessionId),
+    ]);
+    const sessions = [...ids]
+      .map(id => this.buildSessionInfo(id))
+      .filter(info => !info.archived && (!cwd || info.cwd === cwd))
+      .sort((a, b) => (parseTimestampSeconds(b.updatedAt) ?? 0) - (parseTimestampSeconds(a.updatedAt) ?? 0));
+    return warning ? { sessions, warning } : { sessions };
   }
 
-  async createSession(input: { cwd?: string } = {}): Promise<AcpSessionStateSnapshot> {
+  async createSession(input: CreateAcpSessionInput = {}): Promise<AcpSessionStateSnapshot> {
     await this.ensureReady();
     const cwd = input.cwd?.trim() || this.defaultCwd;
     const result = asRecord(await this.process.request('session/new', { cwd, mcpServers: [] }, 30_000));
@@ -189,11 +324,15 @@ export class AcpService {
     if (!sessionId) throw new Error('ACP session/new did not return a sessionId.');
     const { models, currentModelId } = extractModels(result);
     const { modes, currentModeId } = extractModes(result);
+    this.updateCatalog(models, currentModelId, modes, currentModeId);
+
+    const now = new Date().toISOString();
+    const initialTitle = input.title?.trim() || (input.prompt?.trim() ? input.prompt.trim().split('\n')[0]!.slice(0, 60) : 'New Antigravity chat');
     const record: SessionRecord = {
       sessionId,
       cwd,
-      title: 'New Antigravity chat',
-      updatedAt: new Date().toISOString(),
+      title: initialTitle,
+      updatedAt: now,
       running: false,
       models,
       currentModelId,
@@ -203,6 +342,29 @@ export class AcpService {
       pendingPermissions: new Map(),
     };
     this.sessions.set(sessionId, record);
+
+    if (input.modelId && input.modelId !== record.currentModelId) {
+      await this.process.request('session/set_model', { sessionId, modelId: input.modelId }, 15_000);
+      record.currentModelId = input.modelId;
+    }
+    if (input.modeId && input.modeId !== record.currentModeId) {
+      await this.process.request('session/set_mode', { sessionId, modeId: input.modeId }, 15_000);
+      record.currentModeId = input.modeId;
+    }
+
+    this.store.upsert(sessionId, {
+      cwd,
+      title: initialTitle,
+      ...(input.title?.trim() ? { customTitle: input.title.trim() } : {}),
+      ...(input.projectId !== undefined ? { projectId: input.projectId } : {}),
+      archived: false,
+      updatedAt: now,
+    });
+    this.emitChange({ kind: 'sidebar', sessionId });
+
+    if (input.prompt?.trim()) {
+      await this.sendPrompt(sessionId, input.prompt);
+    }
     return this.snapshotOf(record);
   }
 
@@ -210,12 +372,14 @@ export class AcpService {
     const existing = this.sessions.get(sessionId);
     if (existing) return this.snapshotOf(existing);
     await this.ensureReady();
-    const targetCwd = cwd?.trim() || this.defaultCwd;
+    const meta = this.store.get(sessionId);
+    const remote = this.remoteCache.get(sessionId);
+    const targetCwd = cwd?.trim() || meta?.cwd || remote?.cwd || this.defaultCwd;
     const record: SessionRecord = {
       sessionId,
       cwd: targetCwd,
-      title: sessionId.slice(0, 12),
-      updatedAt: new Date().toISOString(),
+      title: meta?.customTitle || meta?.title || remote?.title || sessionId.slice(0, 12),
+      updatedAt: meta?.updatedAt || remote?.updatedAt || new Date().toISOString(),
       running: false,
       models: [],
       currentModelId: null,
@@ -233,6 +397,8 @@ export class AcpService {
       if (currentModelId) record.currentModelId = currentModelId;
       if (modes.length) record.modes = modes;
       if (currentModeId) record.currentModeId = currentModeId;
+      this.updateCatalog(models, currentModelId, modes, currentModeId);
+      this.store.upsert(sessionId, { cwd: targetCwd, title: record.title, updatedAt: record.updatedAt });
       return this.snapshotOf(record);
     } catch (error) {
       this.sessions.delete(sessionId);
@@ -245,6 +411,44 @@ export class AcpService {
     return record ? this.snapshotOf(record) : null;
   }
 
+  isRunning(sessionId: string): boolean {
+    return this.sessions.get(sessionId)?.running ?? false;
+  }
+
+  renameSession(sessionId: string, title: string): AcpSessionInfo {
+    const trimmed = title.trim();
+    if (!trimmed) throw new Error('Title cannot be empty.');
+    const record = this.sessions.get(sessionId);
+    if (record) {
+      record.title = trimmed;
+      this.broadcastMeta(record);
+    }
+    this.store.upsert(sessionId, { customTitle: trimmed, title: trimmed });
+    this.emitChange({ kind: 'sidebar', sessionId });
+    return this.buildSessionInfo(sessionId);
+  }
+
+  setPinned(sessionId: string, pinned: boolean): AcpSessionInfo {
+    this.store.upsert(sessionId, { pinned });
+    this.emitChange({ kind: 'sidebar', sessionId });
+    return this.buildSessionInfo(sessionId);
+  }
+
+  async setArchived(sessionId: string, archived: boolean, options: { stop?: boolean } = {}): Promise<AcpSessionInfo> {
+    if (archived && options.stop && this.sessions.get(sessionId)?.running) {
+      await this.cancelTurn(sessionId).catch(() => {});
+    }
+    this.store.upsert(sessionId, { archived, ...(archived ? { pinned: false } : {}) });
+    this.emitChange({ kind: 'sidebar', sessionId });
+    return this.buildSessionInfo(sessionId);
+  }
+
+  setProject(sessionId: string, projectId: string | null): AcpSessionInfo {
+    this.store.upsert(sessionId, { projectId });
+    this.emitChange({ kind: 'sidebar', sessionId });
+    return this.buildSessionInfo(sessionId);
+  }
+
   async sendPrompt(sessionId: string, text: string): Promise<{ accepted: true }> {
     const record = this.sessions.get(sessionId);
     if (!record) throw new Error('ACP session not found.');
@@ -253,13 +457,16 @@ export class AcpService {
     if (record.running) throw new Error('This session already has a running turn.');
 
     await this.ensureReady();
-    if (record.events.length === 0) {
+    const meta = this.store.get(sessionId);
+    if (record.events.length === 0 && !meta?.customTitle) {
       record.title = trimmed.split('\n')[0]!.slice(0, 60);
     }
     record.running = true;
     record.updatedAt = new Date().toISOString();
+    this.store.upsert(sessionId, { cwd: record.cwd, title: record.title, updatedAt: record.updatedAt, archived: false });
     this.pushEvent(record, { kind: 'user_message', id: `acp-user-${++this.seq}`, text: trimmed, timestampMs: Date.now() });
     this.broadcastMeta(record);
+    this.emitChange({ kind: 'sidebar', sessionId });
 
     // Run turn asynchronously so the HTTP POST returns immediately while SSE streams updates.
     void this.process.request('session/prompt', {
@@ -267,24 +474,34 @@ export class AcpService {
       prompt: [{ type: 'text', text: trimmed }],
     }, 30 * 60_000).then(res => {
       const obj = asRecord(res);
+      const stopReason = typeof obj.stopReason === 'string' ? obj.stopReason : 'end_turn';
       record.running = false;
+      record.pendingPermissions.clear();
       record.updatedAt = new Date().toISOString();
+      this.store.upsert(sessionId, { updatedAt: record.updatedAt });
       this.pushEvent(record, {
         kind: 'turn_complete',
-        stopReason: typeof obj.stopReason === 'string' ? obj.stopReason : 'end_turn',
+        stopReason,
         timestampMs: Date.now(),
       });
       this.broadcastMeta(record);
+      this.emitChange({ kind: 'turn_complete', sessionId, title: record.title, stopReason });
+      this.emitChange({ kind: 'sidebar', sessionId });
     }).catch(error => {
+      const message = error instanceof Error ? error.message : String(error);
       record.running = false;
+      record.pendingPermissions.clear();
       record.updatedAt = new Date().toISOString();
+      this.store.upsert(sessionId, { updatedAt: record.updatedAt });
       this.pushEvent(record, {
         kind: 'error',
         id: `acp-err-${++this.seq}`,
-        message: error instanceof Error ? error.message : String(error),
+        message,
         timestampMs: Date.now(),
       });
       this.broadcastMeta(record);
+      this.emitChange({ kind: 'turn_error', sessionId, title: record.title, message });
+      this.emitChange({ kind: 'sidebar', sessionId });
     });
 
     return { accepted: true };
@@ -304,6 +521,7 @@ export class AcpService {
     await this.ensureReady();
     await this.process.request('session/set_model', { sessionId, modelId }, 15_000);
     record.currentModelId = modelId;
+    this.updateCatalog(record.models, modelId, record.modes, record.currentModeId);
     this.broadcastMeta(record);
     return this.snapshotOf(record);
   }
@@ -314,6 +532,7 @@ export class AcpService {
     await this.ensureReady();
     await this.process.request('session/set_mode', { sessionId, modeId }, 15_000);
     record.currentModeId = modeId;
+    this.updateCatalog(record.models, record.currentModelId, record.modes, modeId);
     this.broadcastMeta(record);
     return this.snapshotOf(record);
   }
@@ -338,6 +557,7 @@ export class AcpService {
       timestampMs: Date.now(),
     };
     this.pushEvent(record, resolved);
+    this.emitChange({ kind: 'sidebar', sessionId });
     return { resolved: true };
   }
 
@@ -396,11 +616,12 @@ export class AcpService {
         }];
       });
       const requestId = `perm-${++this.seq}`;
+      const toolTitle = typeof toolCall.title === 'string' && toolCall.title ? toolCall.title : 'Permission requested';
       const event: AcpPermissionRequestEvent = {
         kind: 'permission_request',
         requestId,
         toolCallId: typeof toolCall.toolCallId === 'string' ? toolCall.toolCallId : undefined,
-        title: typeof toolCall.title === 'string' && toolCall.title ? toolCall.title : 'Permission requested',
+        title: toolTitle,
         toolKind: typeof toolCall.kind === 'string' ? toolCall.kind : undefined,
         rawInput: toolCall.rawInput,
         options,
@@ -410,6 +631,8 @@ export class AcpService {
       };
       record.pendingPermissions.set(requestId, { rpcId: req.id, event });
       this.pushEvent(record, event);
+      this.emitChange({ kind: 'permission_request', sessionId, title: record.title, requestId, toolTitle });
+      this.emitChange({ kind: 'sidebar', sessionId });
       return;
     }
     this.process.respondError(req.id, -32601, `Unsupported client method: ${req.method}`);
@@ -438,11 +661,15 @@ export class AcpService {
   }
 
   private snapshotOf(record: SessionRecord): AcpSessionStateSnapshot {
+    const meta = this.store.get(record.sessionId);
     return {
       sessionId: record.sessionId,
       cwd: record.cwd,
-      title: record.title,
+      title: meta?.customTitle || record.title,
       running: record.running,
+      pinned: meta?.pinned ?? false,
+      archived: meta?.archived ?? false,
+      projectId: meta?.projectId,
       models: record.models,
       currentModelId: record.currentModelId,
       modes: record.modes,
@@ -454,6 +681,8 @@ export class AcpService {
 
   async close() {
     this.listeners.clear();
+    this.changeListeners.clear();
+    await this.store.flush();
     await this.process.close();
   }
 }

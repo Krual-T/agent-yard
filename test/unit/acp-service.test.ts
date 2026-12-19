@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createAcpService, type AcpStreamPayload } from '../../packages/host-server/src/features/acp/acp-service.ts';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createAcpService, type AcpChangeEvent, type AcpStreamPayload } from '../../packages/host-server/src/features/acp/acp-service.ts';
 
 const mockAcpScript = `
 const readline = require('node:readline');
@@ -81,5 +84,44 @@ test('AcpService handles session creation, streaming updates, permission approva
     assert.ok(kinds.includes('turn_complete'));
   } finally {
     await service.close();
+  }
+});
+
+test('AcpService projects sidebar threads, persists pin/rename/archive, and emits notifications', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'yard-acp-svc-'));
+  const events: AcpChangeEvent[] = [];
+  const service = createAcpService({
+    bin: process.execPath,
+    args: ['-e', mockAcpScript],
+    defaultCwd: '/workspace/proj',
+    dataDir: dir,
+  });
+  service.onChange(event => events.push(event));
+  try {
+    const created = await service.createSession({ cwd: '/workspace/proj', projectId: 'proj-1' });
+    assert.equal(created.sessionId, 'sess-1');
+
+    service.renameSession('sess-1', 'My AGY Thread');
+    service.setPinned('sess-1', true);
+
+    const sidebar = service.listSidebarThreads([{ id: 'proj-1', roots: ['/workspace/proj'] }]);
+    assert.equal(sidebar.threads.length, 1);
+    assert.equal(sidebar.threads[0]?.engine, 'acp');
+    assert.equal(sidebar.threads[0]?.title, 'My AGY Thread');
+    assert.equal(sidebar.threads[0]?.projectId, 'proj-1');
+    assert.deepEqual(sidebar.pinnedIds, ['sess-1']);
+
+    await service.setArchived('sess-1', true);
+    const afterArchive = service.listSidebarThreads([{ id: 'proj-1', roots: ['/workspace/proj'] }]);
+    assert.equal(afterArchive.threads.length, 0);
+    assert.deepEqual(afterArchive.pinnedIds, []);
+
+    await service.setArchived('sess-1', false);
+    const afterRestore = service.listSidebarThreads([{ id: 'proj-1', roots: ['/workspace/proj'] }]);
+    assert.equal(afterRestore.threads.length, 1);
+    assert.ok(events.some(e => e.kind === 'sidebar'));
+  } finally {
+    await service.close();
+    await rm(dir, { recursive: true, force: true });
   }
 });

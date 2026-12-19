@@ -1,7 +1,7 @@
 import type { AppServerTurn } from '@agent-yard/protocol';
 import { displayItemEntries, isDisplayReadableReply } from '@agent-yard/agent-core';
 import { writeClipboardText } from '../../platform/browser-clipboard.ts';
-import { workspaceThreadRoute } from '../../platform/history-startup.ts';
+import { workspaceAcpRoute, workspaceThreadRoute } from '../../platform/history-startup.ts';
 import { readTranscriptTurns } from '../../platform/host.ts';
 
 export type ChatCopy = 'link' | 'markdown' | 'directory';
@@ -20,8 +20,11 @@ export function formatThreadMarkdown(title: string, turns: AppServerTurn[]) {
   return sections.join('\n\n') + '\n';
 }
 
-export async function copyChat(action: ChatCopy, id: string, hostId: string, title: string, cwd?: string) {
+export async function copyChat(action: ChatCopy, id: string, hostId: string, title: string, cwd?: string, engine?: 'codex' | 'acp') {
   if (action === 'link') {
+    if (engine === 'acp') {
+      return writeClipboardText(new URL(workspaceAcpRoute(id), location.origin).href);
+    }
     return writeClipboardText(hostId === 'local' ? 'codex://threads/' + encodeURIComponent(id)
       : new URL(workspaceThreadRoute(hostId, id), location.origin).href);
   }

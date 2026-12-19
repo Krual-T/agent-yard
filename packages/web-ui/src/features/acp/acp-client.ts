@@ -1,4 +1,6 @@
 import type {
+  AcpModeOption,
+  AcpModelOption,
   AcpSessionInfo,
   AcpSessionStateSnapshot,
   AcpTranscriptEvent,
@@ -11,7 +13,20 @@ export interface AcpStatusResponse {
   defaultCwd: string;
   projectRoots?: string[];
   agentInfo: { name?: string; version?: string } | null;
+  models?: AcpModelOption[];
+  defaultModelId?: string | null;
+  modes?: AcpModeOption[];
+  defaultModeId?: string | null;
   error?: string;
+}
+
+export interface CreateAcpSessionPayload {
+  cwd?: string;
+  modelId?: string;
+  modeId?: string;
+  prompt?: string;
+  title?: string;
+  projectId?: string | null;
 }
 
 export type AcpStreamPayload =
@@ -43,10 +58,11 @@ export function fetchAcpSessions(cwd?: string) {
   return requestJson<{ sessions: AcpSessionInfo[]; warning?: string }>(`/api/acp/sessions${query}`);
 }
 
-export async function createAcpSession(cwd?: string) {
+export async function createAcpSession(input: CreateAcpSessionPayload | string = {}) {
+  const body = typeof input === 'string' ? { cwd: input } : input;
   const { session } = await requestJson<{ session: AcpSessionStateSnapshot }>('/api/acp/sessions', {
     method: 'POST',
-    body: JSON.stringify({ cwd }),
+    body: JSON.stringify(body),
   });
   return session;
 }
@@ -85,6 +101,38 @@ export async function setAcpMode(sessionId: string, modeId: string) {
   const { session } = await requestJson<{ session: AcpSessionStateSnapshot }>(
     `/api/acp/sessions/${encodeURIComponent(sessionId)}/mode`,
     { method: 'POST', body: JSON.stringify({ modeId }) },
+  );
+  return session;
+}
+
+export async function renameAcpSession(sessionId: string, title: string) {
+  const { session } = await requestJson<{ session: AcpSessionInfo }>(
+    `/api/acp/sessions/${encodeURIComponent(sessionId)}/title`,
+    { method: 'POST', body: JSON.stringify({ title }) },
+  );
+  return session;
+}
+
+export async function setAcpSessionPinned(sessionId: string, pinned: boolean) {
+  const { session } = await requestJson<{ session: AcpSessionInfo }>(
+    `/api/acp/sessions/${encodeURIComponent(sessionId)}/pin`,
+    { method: 'POST', body: JSON.stringify({ pinned }) },
+  );
+  return session;
+}
+
+export async function setAcpSessionArchived(sessionId: string, archived: boolean, stop = false) {
+  const { session } = await requestJson<{ session: AcpSessionInfo }>(
+    `/api/acp/sessions/${encodeURIComponent(sessionId)}/archive`,
+    { method: 'POST', body: JSON.stringify({ archived, stop }) },
+  );
+  return session;
+}
+
+export async function setAcpSessionProject(sessionId: string, projectId: string | null) {
+  const { session } = await requestJson<{ session: AcpSessionInfo }>(
+    `/api/acp/sessions/${encodeURIComponent(sessionId)}/project`,
+    { method: 'POST', body: JSON.stringify({ projectId }) },
   );
   return session;
 }

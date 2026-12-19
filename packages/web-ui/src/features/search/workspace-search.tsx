@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { workspaceThreadRoute } from '../../platform/history-startup.ts';
+import { workspaceChatRoute } from '../../platform/history-startup.ts';
 import type { StartupSidebar } from '@agent-yard/agent-core';
 import { sidebar } from '../../platform/host.ts';
 
@@ -58,9 +58,10 @@ export function WorkspaceSearch({ sources, commands, select, close }: {
       if (!data) return;
       for (const thread of data.threads) {
         if (match && !thread.title.toLocaleLowerCase().includes(normalized)) continue;
-        const key = workspaceThreadRoute(source.hostId, thread.id);
+        const key = workspaceChatRoute(source.hostId, thread.id, thread.engine);
         const project = data.projects.find(row => row.id === thread.projectId)?.label;
-        chats.set(key, { key, label: thread.title, detail: [source.label, project].filter(Boolean).join(' · '), run: () => select(key) });
+        const engineLabel = thread.engine === 'acp' ? 'Antigravity' : undefined;
+        chats.set(key, { key, label: thread.title, detail: [engineLabel, source.label, project].filter(Boolean).join(' · '), run: () => select(key) });
       }
     };
     add(source.data, true);

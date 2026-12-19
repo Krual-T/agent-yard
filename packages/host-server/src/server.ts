@@ -153,7 +153,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
   const feishu = await createFeishu({ dataDir, configuration: feishuConfiguration,
     fetch: options.feishuFetch ?? network.route('feishu') });
   const codeup = await createCodeup({ dataDir, fetch: options.codeupFetch ?? network.route('codeup') });
-  const acp = createAcpService({ defaultCwd: workspace, getProjectRoots: () => projectRoots('local') });
+  const acp = createAcpService({ defaultCwd: workspace, dataDir, getProjectRoots: () => projectRoots('local') });
   // Browser processes belong to Yard, independently of a page or REPL kernel.
   // Opening Chromium remains lazy and requires an explicit independent binary.
   const iabOptions = process.env.YARD_BROWSER_EXECUTABLE ? {
@@ -496,6 +496,23 @@ async function createServices(options: Options, getServer: () => import('node:ht
     hostIds: () => ['local', ...remoteProfiles().filter(host => host.autoConnect).map(host => host.hostId)],
     fetch: options.notificationFetch ?? network.route('push'), intervalMs: options.notificationIntervalMs, subject: process.env.YARD_WEB_PUSH_SUBJECT })
     .catch(async error => { await automations.close(); await hostTools.close(); await nativeTools.close(); throw error; });
+  acp.onChange(event => {
+    if (event.kind === 'sidebar') {
+      broadcast({ type: 'yard-acp-sidebar-updated', sessionId: event.sessionId });
+      return;
+    }
+    const route = '/?initialRoute=' + encodeURIComponent('/acp/' + encodeURIComponent(event.sessionId));
+    if (event.kind === 'turn_complete') {
+      void notifications.publish({ id: 'acp-done:' + event.sessionId + ':' + Date.now(), kind: 'completed',
+        title: 'Antigravity · ' + event.title, body: '回合已完成', url: route });
+    } else if (event.kind === 'turn_error') {
+      void notifications.publish({ id: 'acp-err:' + event.sessionId + ':' + Date.now(), kind: 'failed',
+        title: 'Antigravity · ' + event.title, body: event.message.slice(0, 140), url: route });
+    } else if (event.kind === 'permission_request') {
+      void notifications.publish({ id: 'acp-perm:' + event.sessionId + ':' + event.requestId, kind: 'waiting',
+        title: 'Antigravity · 等待审批', body: `${event.title}: ${event.toolTitle}`, url: route });
+    }
+  });
   const liveReplies = new LiveReplies();
   const controlSource = control.eventSource;
   control.on('disconnected', () => liveReplies.detach(controlSource));

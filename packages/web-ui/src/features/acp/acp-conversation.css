@@ -1,0 +1,397 @@
+.yard-engine-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border-subtle, rgba(0, 0, 0, 0.1));
+  background: var(--color-background-composer-action-bar, rgba(0, 0, 0, 0.04));
+}
+
+.yard-engine-switch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: var(--color-text-secondary, #666);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.yard-engine-switch-btn:hover:not(:disabled) {
+  color: var(--color-text-primary, #111);
+}
+
+.yard-engine-switch-btn[aria-selected="true"] {
+  background: var(--color-surface, #fff);
+  color: var(--color-text-primary, #111);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.yard-engine-switch-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.yard-acp-composer-wrap {
+  width: 100%;
+}
+
+.yard-acp-composer-shell {
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 12px;
+}
+
+.yard-acp-composer-input {
+  width: 100%;
+  box-sizing: border-box;
+  border: none;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: var(--color-text-primary, inherit);
+  font: inherit;
+  font-size: var(--font-ui-size, 14px);
+  line-height: 1.5;
+  padding: 2px 4px 8px;
+  min-height: 44px;
+  max-height: 220px;
+}
+
+.yard-acp-composer-input::placeholder {
+  color: var(--color-text-tertiary, #888);
+}
+
+.yard-acp-composer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 4px;
+  flex-wrap: wrap;
+}
+
+.yard-acp-composer-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.yard-acp-engine-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--color-background-primary-ghost-hover, rgba(0, 0, 0, 0.05));
+  color: var(--color-text-secondary, #555);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.yard-acp-pill-select {
+  height: 26px;
+  max-width: 220px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border-subtle, rgba(0, 0, 0, 0.12));
+  background: transparent;
+  color: var(--color-text-secondary, inherit);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.yard-acp-pill-select:hover:not(:disabled) {
+  background: var(--color-background-primary-ghost-hover, rgba(0, 0, 0, 0.05));
+  color: var(--color-text-primary, inherit);
+}
+
+.yard-acp-sync-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--color-text-tertiary, #777);
+  cursor: pointer;
+}
+
+.yard-acp-sync-btn:hover:not(:disabled) {
+  background: var(--color-background-primary-ghost-hover, rgba(0, 0, 0, 0.05));
+  color: var(--color-text-primary, inherit);
+}
+
+.yard-acp-status-note {
+  font-size: 12px;
+  color: var(--color-text-tertiary, #777);
+}
+
+.yard-acp-composer-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.yard-acp-send-circle,
+.yard-acp-stop-circle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: none;
+  cursor: pointer;
+}
+
+.yard-acp-send-circle {
+  background: var(--color-text-primary, #111);
+  color: var(--color-surface, #fff);
+}
+
+.yard-acp-send-circle:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.yard-acp-stop-circle {
+  background: #dc2626;
+  color: #fff;
+}
+
+.yard-acp-loading-state {
+  text-align: center;
+  padding: 40px 16px;
+  font-size: 13.5px;
+  color: var(--color-text-tertiary, #777);
+}
+
+.yard-acp-work {
+  border: 1px solid var(--color-border-subtle, rgba(0, 0, 0, 0.1));
+  border-radius: 12px;
+  background: var(--color-surface-secondary, rgba(0, 0, 0, 0.02));
+  overflow: hidden;
+}
+
+.yard-acp-work-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: none;
+  background: transparent;
+  color: var(--color-text-secondary, #555);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+}
+
+.yard-acp-chevron {
+  transition: transform 0.15s ease;
+}
+
+.yard-acp-work[data-open] .yard-acp-chevron {
+  transform: rotate(90deg);
+}
+
+.yard-acp-work-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 12px 12px;
+}
+
+.yard-acp-work-item {
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: var(--color-surface, #fff);
+  border: 1px solid var(--color-border-subtle, rgba(0, 0, 0, 0.08));
+}
+
+.yard-acp-work-item-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-text-secondary, #555);
+  margin-bottom: 4px;
+}
+
+.yard-acp-work-item pre {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 220px;
+  overflow-y: auto;
+  font-family: var(--font-mono, ui-monospace, monospace);
+}
+
+.yard-acp-badge {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--color-background-primary-ghost-hover, rgba(0, 0, 0, 0.06));
+}
+
+.yard-acp-plan {
+  border: 1px solid var(--color-border-subtle, rgba(0, 0, 0, 0.1));
+  border-radius: 12px;
+  padding: 10px 14px;
+  background: var(--color-surface-secondary, rgba(0, 0, 0, 0.02));
+}
+
+.yard-acp-plan-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-secondary, #555);
+  margin-bottom: 6px;
+}
+
+.yard-acp-plan ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.yard-acp-plan li {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.yard-acp-plan li[data-status="completed"] {
+  color: var(--color-text-tertiary, #777);
+  text-decoration: line-through;
+}
+
+.yard-acp-plan-check {
+  width: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.yard-acp-permission {
+  border: 1px solid rgba(217, 119, 6, 0.45);
+  background: rgba(254, 243, 199, 0.25);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.yard-acp-permission-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #b45309;
+  font-size: 13.5px;
+}
+
+.yard-acp-permission-input {
+  margin: 0;
+  font-size: 12px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--color-surface, #fff);
+  border: 1px solid var(--color-border-subtle, rgba(0, 0, 0, 0.08));
+  max-height: 180px;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+
+.yard-acp-permission-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.yard-acp-perm-allow {
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: none;
+  background: var(--color-text-primary, #111);
+  color: var(--color-surface, #fff);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.yard-acp-perm-btn {
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border-subtle, rgba(0, 0, 0, 0.16));
+  background: var(--color-surface, #fff);
+  color: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.yard-acp-error-banner {
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(220, 38, 38, 0.35);
+  background: rgba(254, 226, 226, 0.25);
+  color: #b91c1c;
+  font-size: 13px;
+}
+
+.yard-acp-working-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--color-text-tertiary, #777);
+  padding: 4px 2px;
+}
+
+.yard-acp-pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--color-text-secondary, #555);
+  animation: yard-acp-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes yard-acp-pulse {
+  0%, 100% { opacity: 0.3; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+
+.yard-sidebar-engine-badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-inline-end: 4px;
+  color: var(--yard-sidebar-label, var(--color-text-tertiary));
+  opacity: 0.82;
+}

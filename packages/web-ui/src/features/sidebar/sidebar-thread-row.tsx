@@ -1,4 +1,4 @@
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, Bot } from 'lucide-react';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { ProjectColor, StartupThread } from '@agent-yard/agent-core';
 import { ThreadNameEditor } from './thread-title.tsx';
@@ -79,6 +79,7 @@ export function SidebarThreadRow({ thread, hostId, hostLabel, projectLabel, sele
           if (!pending) menu(trigger, box.x, box.bottom);
         }}>
         {pinnedSection && <span className="yard-sidebar-pinned-leading" aria-hidden="true"><WorkspaceIcon name="pinnedChat" size={16} /></span>}
+        {thread.engine === 'acp' && <span className="yard-sidebar-engine-badge" title="Antigravity" aria-label="Antigravity"><Bot size={13} aria-hidden="true" /></span>}
         <span ref={title} dir="auto" className="yard-sidebar-thread-title" data-overflow={overflow ? 'true' : undefined}><span>{thread.title}</span></span>
         <span className="yard-sidebar-status-rail">
           {needsApproval ? <span className="yard-source-approval-badge">Awaiting approval</span>
@@ -105,6 +106,7 @@ export function SidebarThreadRow({ thread, hostId, hostLabel, projectLabel, sele
       onPointerLeave={dismiss}>
       <strong dir="auto">{thread.title}</strong>
       <dl>{projectLabel && <><dt>Project</dt><dd>{projectLabel}</dd></>}
+        {thread.engine === 'acp' && <><dt>Engine</dt><dd>Antigravity</dd></>}
         <dt>Connection</dt><dd>{hostLabel}</dd>{thread.cwd && <><dt>Folder</dt><dd dir="auto">{thread.cwd}</dd></>}
         <dt>Status</dt><dd>{status}</dd></dl>
       {thread.error && <p className="yard-sidebar-thread-error">{thread.error}</p>}

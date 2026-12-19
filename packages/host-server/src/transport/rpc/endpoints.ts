@@ -15,7 +15,7 @@ import type { ConnectionRequest } from '@agent-yard/protocol';
 import type { ChromeRequest } from '@agent-yard/protocol';
 import { automationEndpoints } from '../../features/automations/automations.ts';
 import { usageEndpoints } from '../../features/usage/usage.ts';
-import { sidebarProjectRoots, sidebarThreadProject, startupProjectSelection, startupSidebar, startupSidebarProjects } from '@agent-yard/agent-core';
+import { compareStartupThreads, sidebarProjectRoots, sidebarThreadProject, startupProjectSelection, startupSidebar, startupSidebarProjects } from '@agent-yard/agent-core';
 import type { SidebarProjectDetails } from '@agent-yard/agent-core';
 import { readProjectAppearance } from '@agent-yard/agent-core';
 import type { ThreadListResponse } from '@agent-yard/protocol';
@@ -24,7 +24,7 @@ import type { createConnections } from '../websocket/connections.ts';
 import type { HostServices } from '../../server.ts';
 
 type Dependencies = Pick<HostServices,
-  'validHost' | 'sidebar' | 'files' | 'automations' | 'usage' | 'plugins' |
+  'validHost' | 'sidebar' | 'files' | 'automations' | 'usage' | 'plugins' | 'acp' |
   'broadcast' | 'hostPaths' | 'developmentPreviews' | 'workspace' | 'modelProviders' |
   'control' | 'prewarmedThreads' | 'workspaceLocale' | 'settings' | 'globals' |
   'remoteProfiles' | 'persist' | 'toolConnection' | 'portForwarding' | 'notifications' |
@@ -38,7 +38,7 @@ type Dependencies = Pick<HostServices,
 };
 
 export function createEndpoints({
-  validHost, sidebar, files, automations, usage, plugins,
+  validHost, sidebar, files, automations, usage, plugins, acp,
   broadcast, connectedFor, hostPaths, developmentPreviews, workspace,
   modelProviders, control, prewarmedThreads, workspaceLocale, settings,
   globals, remoteProfiles, persist, toolConnection, connectionFor,
@@ -130,6 +130,20 @@ export function createEndpoints({
               } while (missing.size);
             } catch (error) { console.error('Pinned sidebar rows:', error instanceof Error ? error.message : error); }
             snapshot.pinnedThreads = pinnedThreads;
+          }
+        }
+        if (hostId === 'local' && cursor === undefined) {
+          const localProjects = sidebar.supportsHost('local')
+            ? sidebar.projects('local').map(project => ({ id: project.id, roots: project.roots.map(root => root.path) }))
+            : sidebarProjectRoots(globals, 'local').map(project => ({ id: project.id, roots: project.paths }));
+          const acpSidebar = acp.listSidebarThreads(localProjects, searchTerm);
+          if (acpSidebar.threads.length) {
+            const existingIds = new Set(snapshot.threads.map(thread => thread.id));
+            const merged = [...snapshot.threads, ...acpSidebar.threads.filter(thread => !existingIds.has(thread.id))];
+            snapshot.threads = merged.sort(compareStartupThreads);
+          }
+          if (acpSidebar.pinnedIds.length) {
+            snapshot.pinnedIds = [...new Set([...snapshot.pinnedIds, ...acpSidebar.pinnedIds])];
           }
         }
         if (!searchTerm) {

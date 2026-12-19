@@ -1,7 +1,8 @@
 import { hostClient as events } from '../../platform/host-transport-browser.ts';
 import { Check, ChevronDown, LoaderCircle, Monitor } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
-import { workspaceThreadRoute } from '../../platform/history-startup.ts';
+import { workspaceAcpRoute, workspaceChatRoute, workspaceThreadRoute } from '../../platform/history-startup.ts';
+import { setAcpSessionArchived, setAcpSessionProject } from '../acp/acp-client.ts';
 import { modelProviderOptions, sidebarActivity, visibleSidebarThreads, type ModelProviderOption, type StartupHost, type StartupProject, type StartupSidebar, type StartupThread } from '@agent-yard/agent-core';
 import { activeTurnBeforeArchive, archiveProjectTargets, archiveThread, browserAtoms, composerModels, forkConversation, onSidebarChanged, projectSections, request, updateSidebarProject, writeAtom } from '../../platform/host.ts';
 import { DeleteChatConfirmation, SidebarThreadMenu, type ThreadAction } from './sidebar-thread-menu.tsx';
@@ -26,11 +27,11 @@ const projectPreviewRows = 5;
 const recentPageRows = 20;
 const AddProject = lazy(() => import('../settings/project-settings.tsx').then(module => ({ default: module.AddSidebarProject })));
 export type RemoteSidebar = { data?: StartupSidebar; pending?: boolean; disconnected?: boolean; error?: string };
-export type ArchiveTarget = { id: string; hostId: string; title: string };
+export type ArchiveTarget = { id: string; hostId: string; title: string; engine?: 'codex' | 'acp' };
 type ThreadTarget = ArchiveTarget & Omit<StartupThread, 'id' | 'title'> & { pinned: boolean; key: string };
 type HostedThread = StartupThread & { hostId: string };
 type HostedProject = StartupProject & { hostId: string };
-const sidebarIdentity = ({ hostId, id }: { hostId: string; id: string }) => workspaceThreadRoute(hostId, id);
+const sidebarIdentity = ({ hostId, id, engine }: { hostId: string; id: string; engine?: 'codex' | 'acp' }) => workspaceChatRoute(hostId, id, engine);
 
 function SidebarActivity({ text }: { text: string }) {
   return text ? <span className="yard-source-sidebar-activity" title={'Loaded chats: ' + text} aria-hidden="true">{text}</span> : null;
@@ -62,8 +63,8 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
   newChat(project?: { id: string; hostId: string }): void;
   updateProject(hostId: string, projectId: string, action: Parameters<typeof updateSidebarProject>[2]): Promise<void>;
   connect(hostId: string): void;
-  rename(id: string, name: string, hostId: string): Promise<void>;
-  pin(id: string, pinned: boolean, hostId: string): Promise<void>;
+  rename(id: string, name: string, hostId: string, engine?: 'codex' | 'acp'): Promise<void>;
+  pin(id: string, pinned: boolean, hostId: string, engine?: 'codex' | 'acp'): Promise<void>;
   archive(target: ArchiveTarget, trigger: HTMLElement): Promise<void>;
   projectArchived(hostId: string, ids: string[], failed: number): void;
   loadOlder(hostId: string, cursor: string): Promise<void>;
@@ -130,7 +131,7 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
     list: (hostId, params) => request('thread/list', params, { hostId }), subscribe: onSidebarChanged,
   });
   function decorateThread(thread: StartupThread, hostId: string): StartupThread {
-    const route = workspaceThreadRoute(hostId, thread.id);
+    const route = workspaceChatRoute(hostId, thread.id, thread.engine);
     const historyError = currentThread?.id === thread.id && currentThread.hostId === hostId && currentThread.latestTurn?.status === 'failed'
       ? currentThread.latestTurn.error?.message : undefined;
     const error = runtimeErrors.has(route) ? runtimeErrors.get(route) : historyError && !thread.active && !thread.attention ? historyError : thread.error;
@@ -151,12 +152,15 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
   const allThreads = loadedThreads.filter(thread => matchesProviderFilter(providerFilters, thread));
   const threadsByKey = new Map(loadedThreads.map(thread => [sidebarIdentity(thread), thread]));
   for (const source of sources) for (const thread of source.data.pinnedThreads ?? []) {
-    const key = workspaceThreadRoute(source.hostId, thread.id);
+    const key = workspaceChatRoute(source.hostId, thread.id, thread.engine);
     if (visibility.visible(source.hostId, thread.projectId) && !threadsByKey.has(key) && source.data.pinnedIds.includes(thread.id)) {
       threadsByKey.set(key, { ...decorateThread(thread, source.hostId), hostId: source.hostId });
     }
   }
-  const pinned = sources.flatMap(source => source.data.pinnedIds.flatMap(id => threadsByKey.get(workspaceThreadRoute(source.hostId, id)) ?? []));
+  const pinned = sources.flatMap(source => source.data.pinnedIds.flatMap(id =>
+    threadsByKey.get(workspaceThreadRoute(source.hostId, id))
+    ?? (source.hostId === 'local' ? threadsByKey.get(workspaceAcpRoute(id)) : undefined)
+    ?? []));
   const pinnedKeys = new Set(pinned.map(sidebarIdentity));
   const sectionByThread = new Map(customSections.flatMap(section => (section.threads ?? []).map(thread => [sidebarIdentity(thread), section.id] as const)));
   const sectionByProject = new Map(customSections.flatMap(section => section.projectIds.map(id => [id, section.id] as const)));
@@ -220,8 +224,9 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
     if (!undo || undo.pending) return;
     setUndo({ ...undo, pending: true });
     try {
-      await request('thread/unarchive', { threadId: undo.id }, { hostId: undo.hostId });
-      if (undo.pinned) await pin(undo.id, true, undo.hostId);
+      if (undo.engine === 'acp') await setAcpSessionArchived(undo.id, false);
+      else await request('thread/unarchive', { threadId: undo.id }, { hostId: undo.hostId });
+      if (undo.pinned) await pin(undo.id, true, undo.hostId, undo.engine);
       await refresh(undo.hostId);
       setUndo(undefined);
     } catch (error) { showError(error); setUndo(previous => previous && { ...previous, pending: false }); }
@@ -260,18 +265,21 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
     trigger.focus({ preventScroll: true });
     setPending(key);
     try {
-      if (action === 'pin') await pin(id, !pinned, hostId);
+      if (action === 'pin') await pin(id, !pinned, hostId, target.engine);
       else if (action === 'archive') await archive(target, trigger);
       else if (action === 'read' || action === 'unread') { await markSidebarThread(id, hostId, action === 'unread'); await refresh(hostId); }
       else if (action === 'fork') { const thread = await forkConversation(id, undefined, hostId); await refresh(hostId); select(workspaceThreadRoute(hostId, thread.id)); }
-      else await copyChat(action === 'copy-link' ? 'link' : action === 'copy-directory' ? 'directory' : 'markdown', id, hostId, target.title, target.cwd);
+      else await copyChat(action === 'copy-link' ? 'link' : action === 'copy-directory' ? 'directory' : 'markdown', id, hostId, target.title, target.cwd, target.engine);
     } catch (error) { showError(error); }
     finally { setPending(undefined); }
   }
   async function moveThread(target: ThreadTarget, kind: 'project' | 'section', id: string | null) {
     setMenu(undefined); setActionError(undefined); setPending(target.key);
     try {
-      if (kind === 'project') await moveSidebarThreadProject(target.id, target.hostId, id);
+      if (kind === 'project') {
+        if (target.engine === 'acp') await setAcpSessionProject(target.id, id);
+        else await moveSidebarThreadProject(target.id, target.hostId, id);
+      }
       else setCustomSections(await projectSections.moveThread(target.id, target.hostId, id ? { id } : null));
       await refresh(target.hostId);
     } catch (error) { showError(error); }
@@ -367,7 +375,7 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
   }
   type RowSection = 'pinned' | 'project' | 'recent' | `custom:${string}`;
   function row(thread: StartupThread, hostId: string, section: RowSection, selectedSection: string) {
-    const route = workspaceThreadRoute(hostId, thread.id);
+    const route = workspaceChatRoute(hostId, thread.id, thread.engine);
     const selected = route === active && section === selectedSection;
     const key = section + ':' + route;
     const source = sources.find(source => source.hostId === hostId);
@@ -382,7 +390,7 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
       connectionColor={hostId === 'local' ? undefined : source?.color}
       editing={editing === key} pending={!!pending}
       menuOpen={menu?.key === key} needsApproval={needsApproval} needsInput={needsInput} running={isRunning}
-      select={() => { closeMenu(); select(route); }} rename={name => rename(thread.id, name, hostId)} finishEdit={() => setEditing(undefined)}
+      select={() => { closeMenu(); select(route); }} rename={name => rename(thread.id, name, hostId, thread.engine)} finishEdit={() => setEditing(undefined)}
       menu={(trigger, x, y) => setMenu({ ...target, x, y, trigger })} pin={trigger => void act('pin', target, trigger)} archive={trigger => void act('archive', target, trigger)}
       />;
   }
@@ -699,7 +707,7 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
       {navigationSections()}
     </nav>
     {menu && <SidebarThreadMenu key={menu.key} x={menu.x} y={menu.y} trigger={menu.trigger} pinned={menu.pinned}
-      unread={menu.unread} running={!!menu.active || !!menu.attention} hasDirectory={!!menu.cwd}
+      unread={menu.unread} running={!!menu.active || !!menu.attention} hasDirectory={!!menu.cwd} engine={menu.engine}
       projects={sources.find(source => source.hostId === menu.hostId)?.data.projects} projectId={menu.projectId}
       sections={customSections} sectionId={customSections.find(section => section.threads?.some(thread => thread.id === menu.id && thread.hostId === menu.hostId))?.id}
       moveProject={id => void moveThread(menu, 'project', id)} moveSection={id => void moveThread(menu, 'section', id)}

@@ -47,7 +47,12 @@ export async function handleAcpHttp(
     if (path === '/api/acp/sessions' && method === 'POST') {
       const body = await readJsonBody(request);
       const cwd = typeof body.cwd === 'string' ? body.cwd : undefined;
-      const session = await service.createSession({ cwd });
+      const modelId = typeof body.modelId === 'string' && body.modelId ? body.modelId : undefined;
+      const modeId = typeof body.modeId === 'string' && body.modeId ? body.modeId : undefined;
+      const prompt = typeof body.prompt === 'string' && body.prompt.trim() ? body.prompt : undefined;
+      const title = typeof body.title === 'string' && body.title.trim() ? body.title : undefined;
+      const projectId = body.projectId === null || typeof body.projectId === 'string' ? body.projectId : undefined;
+      const session = await service.createSession({ cwd, modelId, modeId, prompt, title, projectId });
       sendJson(response, 200, { session });
       return;
     }
@@ -124,6 +129,37 @@ export async function handleAcpHttp(
       if (!modeId) { sendJson(response, 400, { error: 'modeId is required.' }); return; }
       const session = await service.setMode(sessionId, modeId);
       sendJson(response, 200, { session });
+      return;
+    }
+
+    if (action === 'title' && method === 'POST') {
+      const body = await readJsonBody(request);
+      const title = typeof body.title === 'string' ? body.title : '';
+      if (!title.trim()) { sendJson(response, 400, { error: 'title is required.' }); return; }
+      sendJson(response, 200, { session: service.renameSession(sessionId, title) });
+      return;
+    }
+
+    if (action === 'pin' && method === 'POST') {
+      const body = await readJsonBody(request);
+      const pinned = body.pinned === true;
+      sendJson(response, 200, { session: service.setPinned(sessionId, pinned) });
+      return;
+    }
+
+    if (action === 'archive' && method === 'POST') {
+      const body = await readJsonBody(request);
+      const archived = body.archived !== false;
+      const stop = body.stop === true;
+      sendJson(response, 200, { session: await service.setArchived(sessionId, archived, { stop }) });
+      return;
+    }
+
+    if (action === 'project' && method === 'POST') {
+      const body = await readJsonBody(request);
+      const projectId = body.projectId === null ? null : typeof body.projectId === 'string' ? body.projectId : undefined;
+      if (projectId === undefined) { sendJson(response, 400, { error: 'projectId must be a string or null.' }); return; }
+      sendJson(response, 200, { session: service.setProject(sessionId, projectId) });
       return;
     }
 

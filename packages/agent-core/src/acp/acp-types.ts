@@ -36,6 +36,11 @@ export interface AcpSessionInfo {
   cwd?: string;
   title?: string | null;
   updatedAt?: string | null;
+  pinned?: boolean;
+  archived?: boolean;
+  projectId?: string | null;
+  running?: boolean;
+  awaitingApproval?: boolean;
 }
 
 export interface AcpModelOption {
@@ -55,6 +60,9 @@ export interface AcpSessionStateSnapshot {
   cwd: string;
   title: string;
   running: boolean;
+  pinned?: boolean;
+  archived?: boolean;
+  projectId?: string | null;
   models: AcpModelOption[];
   currentModelId: string | null;
   modes: AcpModeOption[];

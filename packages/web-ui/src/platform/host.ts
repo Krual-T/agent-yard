@@ -607,6 +607,8 @@ export function onSidebarChanged(update: (change: SidebarChange) => void) {
     }
     if (message.type === 'codex-app-server-connection-changed') {
       update({ hostId: typeof message.hostId === 'string' ? message.hostId : undefined, disconnected: message.state !== 'connected' });
+    } else if (message.type === 'yard-acp-sidebar-updated') {
+      update({ hostId: 'local' });
     } else if (message.type === 'pinned-threads-updated' || message.type === 'thread-project-memberships-updated' ||
         message.type === 'global-state-updated' && Array.isArray(message.keys) && message.keys.some(key => keys.has(String(key)))) update({});
   });

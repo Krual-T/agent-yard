@@ -546,10 +546,10 @@ export function mountPromptEditor(mount: HTMLElement, text: string, label: strin
   return editor;
 }
 
-type ProjectOption = StartupProject & { hostId: string; hostLabel?: string };
-type ProjectPicker = { menuId: string; options: ProjectOption[]; selected?: ProjectOption; select(id?: string, hostId?: string): void };
+export type ProjectOption = StartupProject & { hostId: string; hostLabel?: string };
+export type ProjectPicker = { menuId: string; options: ProjectOption[]; selected?: ProjectOption; select(id?: string, hostId?: string): void };
 
-function ProjectRail({ menuId, options, selected, select }: ProjectPicker) {
+export function ProjectRail({ menuId, options, selected, select }: ProjectPicker) {
   const menu = useRef<HTMLDivElement>(null);
   const projectLabel = (option: ProjectOption) => option.hostLabel ? option.label + ' (' + option.hostLabel + ')' : option.label;
   const label = selected ? projectLabel(selected) : 'Choose project';

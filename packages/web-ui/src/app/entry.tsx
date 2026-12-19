@@ -1,14 +1,16 @@
 import '../styles/reset.css';
 import '../styles/tokens.css';
 import '../styles/utilities.css';
-import { Archive, ArrowLeft, ArrowRight, AtSign, CalendarClock, ChevronDown, PanelLeft, Pin, PinOff, SquarePen, SquareTerminal } from 'lucide-react';
+import { Archive, ArrowLeft, ArrowRight, AtSign, Bot, CalendarClock, ChevronDown, PanelLeft, Pin, PinOff, SquarePen, SquareTerminal } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
-import { isWorkspacePageRoute, parseWorkspaceThreadRoute, sourceWorkspaceRoute, workspaceThreadRoute } from './routing.ts';
-import { compareStartupThreads, reconcileSidebarThread, sidebarActivity, visibleSidebarThreads } from '@agent-yard/agent-core';
+import { isWorkspacePageRoute, parseWorkspaceAcpRoute, parseWorkspaceThreadRoute, sourceWorkspaceRoute, workspaceAcpRoute, workspaceChatRoute, workspaceThreadRoute } from './routing.ts';
+import { compareStartupThreads, reconcileSidebarThread, sidebarActivity, visibleSidebarThreads, type AcpSessionStateSnapshot } from '@agent-yard/agent-core';
 import type { StartupHost, StartupProject, StartupProjectSelection, StartupSidebar, StartupThread } from '@agent-yard/protocol';
 import { installMobileInput } from '../platform/mobile-input.ts';
-import { activeTurnBeforeArchive, archiveThread, browserAtoms, forkConversation, initialHistory, interruptTurn, olderSidebar, onHostListChanged, onSidebarChanged, onThreadName, readSidebarThread, remoteHosts, renameThread, selectLocalProject, sendExistingThread, sendHostMessage, sendNewThread, setThreadPinned, sidebar, sidechats, updateSidebarProject, WorkspaceRequestError, type SidebarChange } from '../platform/host.ts';
+import { activeTurnBeforeArchive, archiveThread, browserAtoms, forkConversation, initialHistory, interruptTurn, olderSidebar, onHostListChanged, onSidebarChanged, onThreadName, readProjectFolders, readSidebarThread, remoteHosts, renameThread, selectLocalProject, sendExistingThread, sendHostMessage, sendNewThread, setThreadPinned, sidebar, sidechats, updateSidebarProject, WorkspaceRequestError, type SidebarChange } from '../platform/host.ts';
+import { AcpComposer, AcpConversation, type AcpComposerHandle } from '../features/acp/acp-conversation.tsx';
+import { createAcpSession, fetchAcpSessions, fetchAcpStatus, renameAcpSession, setAcpSessionArchived, setAcpSessionPinned, type AcpStatusResponse } from '../features/acp/acp-client.ts';
 import { Composer, moveComposerDraft, type ComposerHandle } from '../features/composer/composer.tsx';
 import { threadDisplayTitle } from '../features/composer/composer-input.ts';
 import { AsyncQuestionsProvider } from '../features/tools/async-questions.tsx';
@@ -50,7 +52,6 @@ const ScheduledPage = lazy(() => import('../features/automations/scheduled.tsx')
 const SettingsPage = lazy(() => import('../features/settings/settings.tsx'));
 const FeishuPage = lazy(() => import('../features/integrations/feishu/feishu-page.tsx'));
 const CodeupPage = lazy(() => import('../features/integrations/codeup/codeup-page.tsx'));
-const AcpPage = lazy(() => import('../features/acp/acp-page.tsx'));
 const PluginsPage = lazy(() => import('../features/settings/plugins.tsx'));
 const UsagePage = lazy(() => import('../features/usage/usage-page.tsx'));
 
@@ -104,7 +105,25 @@ function App() {
   const stream = view?.stream;
   const id = stream?.threadId;
   const hostId = stream?.hostId ?? 'local';
-  const route = id ? workspaceThreadRoute(hostId, id) : undefined;
+  const acpSessionId = parseWorkspaceAcpRoute(pageRoute)?.sessionId;
+  const activeChatId = id ?? acpSessionId;
+  const activeEngine: 'codex' | 'acp' | undefined = id ? 'codex' : acpSessionId ? 'acp' : undefined;
+  const route = id ? workspaceThreadRoute(hostId, id) : acpSessionId ? workspaceAcpRoute(acpSessionId) : undefined;
+  const [homeEngine, setHomeEngineState] = useState<'codex' | 'acp'>(() => {
+    try { return localStorage.getItem('yard:home-engine') === 'acp' ? 'acp' : 'codex'; } catch { return 'codex'; }
+  });
+  const setHomeEngine = useCallback((engine: 'codex' | 'acp') => {
+    setHomeEngineState(engine);
+    try { localStorage.setItem('yard:home-engine', engine); } catch { /* ignore storage restrictions */ }
+  }, []);
+  const [acpStatus, setAcpStatus] = useState<AcpStatusResponse | null>(null);
+  const [acpHomeModelId, setAcpHomeModelId] = useState<string | null>(null);
+  const [acpHomeModeId, setAcpHomeModeId] = useState<string | null>(null);
+  const [acpSyncing, setAcpSyncing] = useState(false);
+  const acpSyncedOnce = useRef(false);
+  const acpComposer = useRef<AcpComposerHandle>(null);
+  const [acpSnapshot, setAcpSnapshot] = useState<AcpSessionStateSnapshot | null>(null);
+  useEffect(() => { setAcpSnapshot(null); }, [acpSessionId]);
   const backEnabled = useSyncExternalStore(subscribeNavigation, canGoBack);
   const forwardEnabled = useSyncExternalStore(subscribeNavigation, canGoForward);
   const [data, setData] = useState<StartupSidebar>();
@@ -189,8 +208,8 @@ function App() {
       if ((sidebarRevisions.current.get('local') ?? 0) === revision) setFault(String(error));
     });
   }, []);
-  const rememberName = useCallback((id: string, name: string, hostId: string) => {
-    const key = workspaceThreadRoute(hostId, id);
+  const rememberName = useCallback((id: string, name: string, hostId: string, engine?: 'codex' | 'acp') => {
+    const key = workspaceChatRoute(hostId, id, engine);
     setNames(previous => previous.get(key) === name ? previous : new Map(previous).set(key, name));
   }, [pageRoute]);
   useEffect(() => { const unsubscribe = onThreadName(rememberName); return () => { unsubscribe(); }; }, [rememberName]);
@@ -265,7 +284,7 @@ function App() {
         if (revisions.get(hostId) !== revision) return previous;
         const names = new Map(previous);
         for (const thread of [...next.threads, ...next.pinnedThreads ?? []]) {
-          const key = workspaceThreadRoute(hostId, thread.id);
+          const key = workspaceChatRoute(hostId, thread.id, thread.engine);
           if (names.get(key) === thread.title) names.delete(key);
         }
         return names.size === previous.size ? previous : names;
@@ -431,18 +450,22 @@ function App() {
   const imageHistory = useRef(page?.turns);
   imageHistory.current = page?.turns;
   const subagents = useSubagentDirectory(page?.thread ? id : undefined, hostId);
-  const terminalCwd = page?.thread?.cwd;
-  const terminalAvailable = id ? !!terminalCwd : homeDestinationKnown;
+  const selectedAcpRow = acpSessionId
+    ? (data?.threads.find(thread => thread.id === acpSessionId && thread.engine === 'acp')
+      ?? data?.pinnedThreads?.find(thread => thread.id === acpSessionId && thread.engine === 'acp'))
+    : undefined;
+  const terminalCwd = id ? page?.thread?.cwd : acpSessionId ? (acpSnapshot?.cwd ?? selectedAcpRow?.cwd) : undefined;
+  const terminalAvailable = activeChatId ? !!terminalCwd : homeDestinationKnown;
   const toggleTerminal = useCallback(() => {
     if (!terminalAvailable) return;
     const sessionId = crypto.randomUUID();
     setTerminalSessions(previous => {
       const next = new Map(previous);
-      if (!next.delete(terminalKey)) next.set(terminalKey, { sessionId, hostId: id ? hostId : homeHostId, cwd: terminalCwd,
-        conversationId: id, projectId: id ? undefined : projectId });
+      if (!next.delete(terminalKey)) next.set(terminalKey, { sessionId, hostId: id ? hostId : acpSessionId ? 'local' : homeHostId, cwd: terminalCwd,
+        conversationId: id, projectId: activeChatId ? undefined : projectId });
       return next;
     });
-  }, [terminalAvailable, terminalKey, terminalCwd, hostId, homeHostId, id, projectId]);
+  }, [terminalAvailable, terminalKey, terminalCwd, hostId, homeHostId, id, acpSessionId, activeChatId, projectId]);
   useEffect(() => {
     const shortcut = (event: MessageEvent) => {
       if (event.source === window && event.origin === location.origin && event.data?.type === 'toggle-terminal') toggleTerminal();
@@ -476,7 +499,7 @@ function App() {
     const receive = (event: MessageEvent) => {
       if (event.source !== window || event.origin !== location.origin || event.data?.type !== 'navigate-to-route' ||
           typeof event.data.path !== 'string') return;
-      if (event.data.path === '/' || isWorkspacePageRoute(event.data.path) || parseWorkspaceThreadRoute(event.data.path)) navigate(event.data.path);
+      if (event.data.path === '/' || isWorkspacePageRoute(event.data.path) || parseWorkspaceThreadRoute(event.data.path) || parseWorkspaceAcpRoute(event.data.path)) navigate(event.data.path);
     };
     window.addEventListener('message', receive);
     return () => window.removeEventListener('message', receive);
@@ -526,22 +549,75 @@ function App() {
       saveProject(value);
     }
   }
-  async function rename(id: string, name: string, hostId: string) {
-    await renameThread(id, name, hostId);
-    rememberName(id, name, hostId);
+  const effectiveHomeEngine: 'codex' | 'acp' = homeHostId === 'local' ? homeEngine : 'codex';
+  const syncAcpHistory = useCallback(async () => {
+    setAcpSyncing(true);
+    try {
+      const status = await fetchAcpStatus();
+      setAcpStatus(status);
+      setAcpHomeModelId(prev => prev ?? status.defaultModelId ?? status.models?.[0]?.modelId ?? null);
+      setAcpHomeModeId(prev => prev ?? status.defaultModeId ?? status.modes?.[0]?.id ?? null);
+      if (status.available) {
+        await fetchAcpSessions();
+        await refreshSidebar('local').catch(() => {});
+      }
+    } catch (error) {
+      setFault(error instanceof Error ? error.message : String(error));
+    } finally {
+      setAcpSyncing(false);
+    }
+  }, [refreshSidebar]);
+  useEffect(() => {
+    if (pageRoute === '/acp' || pageRoute === '/acp/') {
+      setHomeEngine('acp');
+      navigate('/');
+    }
+  }, [pageRoute, setHomeEngine, navigate]);
+  useEffect(() => {
+    if (activeChatId || toolPage || effectiveHomeEngine !== 'acp') return;
+    if (acpStatus && acpSyncedOnce.current) return;
+    acpSyncedOnce.current = true;
+    void syncAcpHistory();
+  }, [activeChatId, toolPage, effectiveHomeEngine, acpStatus, syncAcpHistory]);
+
+  function isAcpThread(threadId: string, ownerHostId: string, engine?: 'codex' | 'acp') {
+    if (engine === 'acp') return true;
+    if (engine === 'codex' || ownerHostId !== 'local') return false;
+    return acpSessionId === threadId || !!(data?.threads.some(row => row.id === threadId && row.engine === 'acp')
+      || data?.pinnedThreads?.some(row => row.id === threadId && row.engine === 'acp'));
   }
-  async function pin(id: string, pinned: boolean, hostId: string) {
+  async function rename(id: string, name: string, hostId: string, engine?: 'codex' | 'acp') {
+    if (isAcpThread(id, hostId, engine)) {
+      await renameAcpSession(id, name);
+      rememberName(id, name, 'local', 'acp');
+      await refreshSidebar('local');
+      return;
+    }
+    await renameThread(id, name, hostId);
+    rememberName(id, name, hostId, 'codex');
+  }
+  async function pin(id: string, pinned: boolean, hostId: string, engine?: 'codex' | 'acp') {
+    if (isAcpThread(id, hostId, engine)) {
+      await setAcpSessionPinned(id, pinned);
+      await refreshSidebar('local');
+      return;
+    }
     await setThreadPinned(id, pinned, hostId);
     await refreshSidebar(hostId);
   }
-  async function archive(id: string, hostId: string) {
+  async function archive(id: string, hostId: string, engine?: 'codex' | 'acp', stop = false) {
+    if (isAcpThread(id, hostId, engine)) {
+      await setAcpSessionArchived(id, true, stop);
+      archiveRows('local', [id], 0);
+      return;
+    }
     await archiveThread(id, hostId);
     archiveRows(hostId, [id], 0);
   }
   function archiveRows(hostId: string, ids: string[], failed: number) {
     if (failed) setFault(`${failed} ${failed === 1 ? 'chat was' : 'chats were'} not archived. Reopen the project menu to review the remaining chats.`);
     if (!ids.length) return;
-    tabs.forget(ids.map(id => workspaceThreadRoute(hostId, id)));
+    tabs.forget(ids.flatMap(id => [workspaceThreadRoute(hostId, id), ...(hostId === 'local' ? [workspaceAcpRoute(id)] : [])]));
     const archived = new Set(ids);
     const removeThread = (previous?: StartupSidebar) => previous && { ...previous, threads: previous.threads.filter(thread => !archived.has(thread.id)),
       pinnedThreads: previous.pinnedThreads?.filter(thread => !archived.has(thread.id)),
@@ -554,7 +630,8 @@ function App() {
       return new Map(previous).set(hostId, { ...snapshot, data: removeThread(snapshot?.data) });
     });
     const selected = parseWorkspaceThreadRoute(currentRoute());
-    if (selected?.hostId === hostId && archived.has(selected.threadId)) navigate('/');
+    const selectedAcp = parseWorkspaceAcpRoute(currentRoute());
+    if ((selected?.hostId === hostId && archived.has(selected.threadId)) || (hostId === 'local' && selectedAcp && archived.has(selectedAcp.sessionId))) navigate('/');
     void refreshSidebar(hostId).catch(console.error);
   }
   function reportFault(error: unknown) { setFault(error instanceof Error ? error.message : String(error)); }
@@ -563,30 +640,46 @@ function App() {
     archiving.current = true;
     setConfirmation(undefined);
     try {
+      if (isAcpThread(target.id, target.hostId, target.engine)) {
+        const running = (acpSessionId === target.id && !!acpSnapshot?.running)
+          || !!data?.threads.find(row => row.id === target.id && row.engine === 'acp')?.active;
+        if (running && !approvedTurn) {
+          setConfirmation({ target: { ...target, engine: 'acp' }, turnId: 'acp-running', trigger });
+          return;
+        }
+        await archive(target.id, 'local', 'acp', !!approvedTurn);
+        window.dispatchEvent(new CustomEvent('yard-thread-archived', { detail: { ...target, hostId: 'local', engine: 'acp' } }));
+        return;
+      }
       const turnId = await activeTurnBeforeArchive(target.id, target.hostId);
       if (turnId && turnId !== approvedTurn) {
         setConfirmation({ target, turnId, trigger });
         return;
       }
       if (turnId) await interruptTurn(target.id, turnId, target.hostId);
-      await archive(target.id, target.hostId);
+      await archive(target.id, target.hostId, 'codex');
       window.dispatchEvent(new CustomEvent('yard-thread-archived', { detail: target }));
     } finally { archiving.current = false; }
   }
   const threadSidebar = hostId === 'local' ? data : snapshots.get(hostId)?.data;
-  const selectedThread = threadSidebar?.threads.find(thread => thread.id === id) ?? threadSidebar?.pinnedThreads?.find(thread => thread.id === id);
-  const title = route ? names.get(route) ?? (page?.thread?.name?.trim() || selectedThread?.title ||
-    (page?.thread ? threadDisplayTitle(page.thread.name, page.thread.preview) : undefined)) : undefined;
+  const selectedThread = id
+    ? (threadSidebar?.threads.find(thread => thread.id === id) ?? threadSidebar?.pinnedThreads?.find(thread => thread.id === id))
+    : selectedAcpRow;
+  const title = route ? names.get(route) ?? (id
+    ? (page?.thread?.name?.trim() || selectedThread?.title || (page?.thread ? threadDisplayTitle(page.thread.name, page.thread.preview) : undefined))
+    : (acpSnapshot?.title || selectedAcpRow?.title || 'Antigravity chat')) : undefined;
   const tabs = useWorkspaceTabs(route, title);
-  const threadProject = threadSidebar?.projects.find(project => project.id === (page?.thread?.projectId ?? selectedThread?.projectId));
-  const localThreadProjectId = id && hostId === 'local' ? threadProject?.id : undefined;
+  const threadProject = id
+    ? threadSidebar?.projects.find(project => project.id === (page?.thread?.projectId ?? selectedThread?.projectId))
+    : data?.projects.find(project => project.id === (acpSnapshot?.projectId ?? selectedAcpRow?.projectId));
+  const localThreadProjectId = ((id && hostId === 'local') || acpSessionId) ? threadProject?.id : undefined;
   useEffect(() => {
     if (data && localThreadProjectId && localThreadProjectId !== localProjectId) saveProject(localThreadProjectId);
   }, [data, localThreadProjectId, localProjectId, saveProject]);
   function displayNames(data: StartupSidebar | undefined, hostId: string) {
     if (!data || !names.size) return data;
     const applyName = (thread: StartupThread) => {
-      const name = names.get(workspaceThreadRoute(hostId, thread.id));
+      const name = names.get(workspaceChatRoute(hostId, thread.id, thread.engine));
       return name ? { ...thread, title: name } : thread;
     };
     return { ...data, threads: data.threads.map(applyName), pinnedThreads: data.pinnedThreads?.map(applyName) };
@@ -604,9 +697,41 @@ function App() {
   function newChat(target?: { id: string; hostId: string }) {
     navigate('/');
     if (target) chooseProject(target.id, target.hostId);
-    else if (id && hostId === 'local') setRemoteProject(undefined);
+    else if (activeChatId && hostId === 'local') setRemoteProject(undefined);
     else if (id && threadProject && snapshots.get(hostId)?.data) chooseProject(threadProject.id, hostId);
-    requestAnimationFrame(() => composer.current?.focus());
+    requestAnimationFrame(() => {
+      if (effectiveHomeEngine === 'acp' && (target?.hostId ?? homeHostId) === 'local') acpComposer.current?.focus();
+      else composer.current?.focus();
+    });
+  }
+  async function sendHomeAcp(text: string) {
+    setFault(undefined);
+    let cwd = acpStatus?.defaultCwd;
+    if (projectId) {
+      try {
+        const folders = await readProjectFolders('local', projectId);
+        if (folders.roots[0]) cwd = folders.roots[0];
+      } catch { /* fall back to defaultCwd */ }
+    }
+    const session = await createAcpSession({
+      cwd,
+      modelId: acpHomeModelId ?? undefined,
+      modeId: acpHomeModeId ?? undefined,
+      prompt: text,
+      projectId: projectId ?? null,
+    });
+    const item: StartupThread = {
+      id: session.sessionId,
+      projectId: projectId ?? null,
+      active: true,
+      engine: 'acp',
+      cwd: session.cwd,
+      recencyAt: Math.floor(Date.now() / 1000),
+      title: session.title,
+    };
+    setData(prev => recentThread(prev, item));
+    navigate(workspaceAcpRoute(session.sessionId));
+    void refreshSidebar('local').catch(() => {});
   }
   function commands(): WorkspaceCommand[] {
     return [
@@ -626,7 +751,7 @@ function App() {
   }
   return <div ref={frame} className="yard-source-frame relative flex flex-col _Layout_etoz9_2" data-app-shell-frame="true" data-module={toolPage} data-document={!!tabs.active && !toolPage}
     data-app-shell-sidebar-open={sidebarOpen} data-app-shell-responsive-sidebar="true">
-    <header className="yard-source-titlebar" data-app-shell-titlebar="true" data-source-chat={!toolPage && id ? '' : undefined}>
+    <header className="yard-source-titlebar" data-app-shell-titlebar="true" data-source-chat={!toolPage && activeChatId ? '' : undefined}>
       <button type="button" title={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'} aria-label={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
         data-app-shell-sidebar-trigger="true" aria-controls="app-shell-sidebar" aria-expanded={sidebarOpen}
         onPointerMove={() => desktop.hover(true)} onPointerLeave={() => desktop.hover(false)}
@@ -635,8 +760,8 @@ function App() {
         onClick={() => window.history.back()}><WorkspaceIcon name="back" /></button>
       <button type="button" title="Forward" aria-label="Forward" disabled={!forwardEnabled}
         onClick={() => window.history.forward()}><WorkspaceIcon name="back" className="rotate-180" /></button>
-      {!toolPage && tabs.bar(id && title && <ThreadTitle key={route} ref={titleControl} actions={button => chatActions.current?.show(button)} name={title} project={threadProject?.label}
-        rename={name => rename(id, name, hostId)} />, (owner, threadId) => {
+      {!toolPage && tabs.bar(activeChatId && title && <ThreadTitle key={route} ref={titleControl} actions={button => chatActions.current?.show(button)} name={title} project={threadProject?.label}
+        rename={name => rename(activeChatId, name, activeEngine === 'acp' ? 'local' : hostId, activeEngine)} />, (owner, threadId) => {
           const source = owner === 'local' ? data : snapshots.get(owner)?.data;
           return source?.threads.find(row => row.id === threadId) ?? source?.pinnedThreads?.find(row => row.id === threadId);
         }, navigate, names)}
@@ -647,7 +772,7 @@ function App() {
         onPointerEnter={() => { if (desktop.peek) desktop.hover(true); }} onPointerLeave={() => desktop.hover(false)}>
         <ActivityRail page={toolPage ? pageRoute : undefined} chat={route ?? '/'} navigate={navigate} />
         <Sidebar data={displayNames(data, 'local')} remotes={remotes} active={pageRoute}
-          selectedHomeProject={!id && projectId ? { id: projectId, hostId: homeHostId } : undefined} syncError={sidebarError}
+          selectedHomeProject={!activeChatId && projectId ? { id: projectId, hostId: homeHostId } : undefined} syncError={sidebarError}
           currentThread={page?.thread ? { id: page.thread.id, hostId, latestTurn: page.turns.at(-1) } : undefined}
           newChat={newChat} rename={rename} updateProject={async (owner, projectId, action) => {
             await updateSidebarProject(owner, projectId, action);
@@ -669,7 +794,6 @@ function App() {
             (source.data?.projects ?? []).map(project => ({ id: project.id, label: project.label, hostId: source.hostId }))) };
           return pageRoute.startsWith('/feishu') ? <FeishuPage route={pageRoute} navigate={navigate} /> :
             pageRoute.startsWith('/codeup') ? <CodeupPage navigate={navigate} /> :
-            pageRoute.startsWith('/acp') ? <AcpPage {...props} /> :
             pageRoute.startsWith('/settings') ? <SettingsPage {...props} /> : pageRoute.startsWith('/automations') ? <ScheduledPage {...props} /> :
             pageRoute.startsWith('/usage') ? <UsagePage {...props} /> : <PluginsPage {...props} />;
         })()}
@@ -679,16 +803,19 @@ function App() {
         insertReference={reference => composer.current?.insertReference(reference)} appendPrompt={text => composer.current?.appendPrompt(text)}>
       <WorkspaceMessageActions value={{ navigate, suggestTask: text => { navigate('/'); setSuggestedPrompt({ text }); } }}>
       <McpAppTabs value={id ? mcpAppTabs : null}>
-      {id && title && <HeaderChatActions ref={chatActions} key={'header:' + route} pinned={threadSidebar?.pinnedIds.includes(id) ?? false}
-        pending={!!confirmation} rename={() => titleControl.current?.edit()}
-        pin={() => void pin(id, !threadSidebar?.pinnedIds.includes(id), hostId).catch(reportFault)} fork={() => void branch()}
-        copy={action => void copyChat(action, id, hostId, title, page?.thread?.cwd).catch(reportFault)} hasDirectory={!!page?.thread?.cwd}
-        archive={trigger => void requestArchive({ id, hostId, title }, trigger).catch(reportFault)}
-        sidechat={sidechats.supportsHost(hostId) ? () => panels.current?.createSidechat() : undefined} />}
+      {activeChatId && title && <HeaderChatActions ref={chatActions} key={'header:' + route}
+        pinned={(activeEngine === 'acp' ? data?.pinnedIds.includes(activeChatId) : threadSidebar?.pinnedIds.includes(activeChatId)) ?? false}
+        pending={!!confirmation} engine={activeEngine} rename={() => titleControl.current?.edit()}
+        pin={() => void pin(activeChatId, !(activeEngine === 'acp' ? data?.pinnedIds.includes(activeChatId) : threadSidebar?.pinnedIds.includes(activeChatId)), activeEngine === 'acp' ? 'local' : hostId, activeEngine).catch(reportFault)}
+        fork={activeEngine === 'acp' ? undefined : () => void branch()}
+        copy={action => void copyChat(action, activeChatId, activeEngine === 'acp' ? 'local' : hostId, title, terminalCwd, activeEngine).catch(reportFault)}
+        hasDirectory={!!terminalCwd}
+        archive={trigger => void requestArchive({ id: activeChatId, hostId: activeEngine === 'acp' ? 'local' : hostId, title, engine: activeEngine }, trigger).catch(reportFault)}
+        sidechat={activeEngine === 'codex' && sidechats.supportsHost(hostId) ? () => panels.current?.createSidechat() : undefined} />}
       <main className="yard-source-main" data-app-shell-main-content-layout="default">
         <AsyncQuestionsProvider key={route ?? '/'} stream={stream} history={page?.turns}>
         {(fault || historyFault) && <p role="alert">{fault ?? historyFault}</p>}
-        {!id && (data || remoteProject) && !homeDestinationKnown && <p role="status">
+        {!activeChatId && (data || remoteProject) && !homeDestinationKnown && <p role="status">
           {homeHost && (homeSnapshot?.pending || homeSnapshot?.disconnected)
             ? homeSnapshot.pending ? 'Connecting to ' + homeHost.displayName + '…' : homeHost.displayName + ' is offline.'
             : 'Choose a project for this chat.'}
@@ -706,15 +833,56 @@ function App() {
             subagents={subagents} openSubagent={(childId, name) => panels.current?.openSubagent(childId, name)}
             stop={turnId => composer.current?.stop(turnId) ?? Promise.resolve()}
             runMessageEdit={run => composer.current?.runMessageEdit(run) ?? Promise.reject(new Error('The editor is not ready.'))} />
+        </WorkspaceOutputLinks> : acpSessionId ? <WorkspaceOutputLinks value={{
+          cwd: acpSnapshot?.cwd ?? selectedAcpRow?.cwd ?? '',
+          hostId: 'local',
+          threadId: acpSessionId,
+          open: file => tabs.open(route!, 'local', acpSnapshot?.cwd ?? selectedAcpRow?.cwd, file),
+          appendPrompt: text => acpComposer.current?.appendPrompt(text),
+        }}>
+          <AcpConversation
+            key={acpSessionId}
+            sessionId={acpSessionId}
+            cwd={selectedAcpRow?.cwd}
+            composerRef={acpComposer}
+            onSnapshot={setAcpSnapshot}
+            onError={setFault}
+          />
         </WorkspaceOutputLinks> : <HomePendingMessages scope={homeScope} hostId={homeHostId}><div className="yard-source-welcome">
           <div className="relative size-14" data-testid="home-icon" aria-hidden="true" />
           <div className="heading-xl text-center text-default">{project ? <>
             <span className="inline-block max-w-full">What should we work on in <button type="button" popoverTarget={projectMenu}
               aria-haspopup="dialog" className="yard-source-home-project inline-block max-w-full cursor-interaction align-baseline break-words whitespace-normal underline decoration-text-tertiary decoration-dotted decoration-[1px] underline-offset-4 hover:text-secondary">{project.label}?</button></span>
           </> : 'What should we build?'}</div>
+          <div className="yard-engine-switch" role="tablist" aria-label="Agent engine">
+            <button type="button" role="tab" className="yard-engine-switch-btn" aria-selected={effectiveHomeEngine === 'codex'}
+              onClick={() => setHomeEngine('codex')}>Codex</button>
+            <button type="button" role="tab" className="yard-engine-switch-btn" aria-selected={effectiveHomeEngine === 'acp'}
+              disabled={homeHostId !== 'local'}
+              title={homeHostId !== 'local' ? 'Antigravity 仅支持本机项目' : '使用 Antigravity (ACP) 发起对话'}
+              onClick={() => setHomeEngine('acp')}>
+              <Bot size={14} aria-hidden="true" />Antigravity
+            </button>
+          </div>
         </div></HomePendingMessages>}
-        <div className="yard-source-composer">
-          {!returningToPendingSend && <Composer ref={composer} key={route ?? homeScope} scope={id ? conversationScope(id, hostId) : homeScope} label={id ? 'Work with Codex' : 'Do anything'}
+        {!acpSessionId && <div className="yard-source-composer">
+          {!stream && effectiveHomeEngine === 'acp' ? <AcpComposer
+            ref={acpComposer}
+            placeholder={acpStatus && !acpStatus.available ? (acpStatus.error || 'Antigravity CLI 不可用') : '用 Antigravity 开始新对话（Enter 发送，Shift+Enter 换行）'}
+            disabled={!homeDestinationKnown || (acpStatus !== null && !acpStatus.available)}
+            models={acpStatus?.models ?? []}
+            currentModelId={acpHomeModelId}
+            modes={acpStatus?.modes ?? []}
+            currentModeId={acpHomeModeId}
+            statusNote={acpStatus?.available && acpStatus.agentInfo?.version ? `v${acpStatus.agentInfo.version}` : undefined}
+            projects={{ menuId: projectMenu, options: homeProjects,
+              selected: project && { ...project, hostId: homeHostId, hostLabel: homeHost?.displayName }, select: chooseProject }}
+            onSelectModel={setAcpHomeModelId}
+            onSelectMode={setAcpHomeModeId}
+            onSync={() => void syncAcpHistory()}
+            syncing={acpSyncing}
+            onSend={sendHomeAcp}
+          /> : !returningToPendingSend && <Composer ref={composer} key={route ?? homeScope} scope={id ? conversationScope(id, hostId) : homeScope} label={id ? 'Work with Codex' : 'Do anything'}
             openGoal={(threadId, hostId) => panels.current?.openGoal(threadId, hostId)}
             stream={stream} historyTurns={page?.turns} projectId={id ? undefined : projectId} draftHostId={homeHostId}
             destinationKnown={!!id || homeDestinationKnown}
@@ -769,12 +937,12 @@ function App() {
                 throw error;
               }
             } : undefined} />}
-        </div>
+        </div>}
         </AsyncQuestionsProvider>
         {[...terminalSessions].map(([key, session]) => <TerminalPanel key={session.sessionId} session={session} visible={key === terminalKey}
           close={() => setTerminalSessions(previous => { const next = new Map(previous); next.delete(key); return next; })} />)}
       </main>
-      <HomeFiles key={terminalKey} scope={id ? undefined : terminalKey} projectId={projectId} hostId={homeHostId} ready={homeDestinationKnown} />
+      <HomeFiles key={terminalKey} scope={activeChatId ? undefined : terminalKey} projectId={projectId} hostId={homeHostId} ready={homeDestinationKnown} />
       {id && <ConversationPanels key={route} ref={panels} parentId={id} hostId={hostId} title={title} workspace={workspace} cwd={page?.thread?.cwd} turns={page?.turns} stream={stream}
         subagents={subagents} openDocument={file => tabs.open(route!, hostId, page?.thread?.cwd, file)}
         attachSource={() => composer.current?.openAttachmentPicker()}

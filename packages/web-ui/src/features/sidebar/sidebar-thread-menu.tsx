@@ -34,12 +34,12 @@ export function ArchiveConfirmation({ title, cancel, accept }: { title: string; 
   </dialog>;
 }
 
-export function SidebarThreadMenu({ x, y, trigger, pinned, unread, running, hasDirectory, projects = [], sections = [], projectId, sectionId, moveProject, moveSection, choose, close }: {
+export function SidebarThreadMenu({ x, y, trigger, pinned, unread, running, hasDirectory, engine, projects = [], sections = [], projectId, sectionId, moveProject, moveSection, choose, close }: {
   x: number;
   y: number;
   trigger: HTMLElement;
   pinned: boolean;
-  unread?: boolean; running?: boolean; hasDirectory?: boolean;
+  unread?: boolean; running?: boolean; hasDirectory?: boolean; engine?: 'codex' | 'acp';
   projects?: { id: string; label: string }[]; sections?: { id: string; name: string }[];
   projectId?: string | null; sectionId?: string;
   moveProject?(id: string | null): void;
@@ -47,6 +47,7 @@ export function SidebarThreadMenu({ x, y, trigger, pinned, unread, running, hasD
   choose(action: ThreadAction): void;
   close(): void;
 }) {
+  const isAcp = engine === 'acp';
   const menu = useRef<HTMLDivElement>(null);
   const [subview, setSubview] = useState<'project' | 'section' | 'copy'>();
   useLayoutEffect(() => {
@@ -92,7 +93,7 @@ export function SidebarThreadMenu({ x, y, trigger, pinned, unread, running, hasD
         <button type="button" role="menuitem" onClick={() => choose('new-section')}>New section…</button>
       </> : <>
         <button type="button" role="menuitem" onClick={() => choose('copy-link')}><Copy size={16} />Copy deeplink</button>
-        <button type="button" role="menuitem" onClick={() => choose('copy-markdown')}><Copy size={16} />Copy as Markdown</button>
+        {!isAcp && <button type="button" role="menuitem" onClick={() => choose('copy-markdown')}><Copy size={16} />Copy as Markdown</button>}
         <button type="button" role="menuitem" disabled={!hasDirectory} onClick={() => choose('copy-directory')}><Copy size={16} />Copy working directory</button>
       </>}
     </> : <>
@@ -100,18 +101,18 @@ export function SidebarThreadMenu({ x, y, trigger, pinned, unread, running, hasD
     <button type="button" role="menuitem" onClick={() => choose('pin')}>
       <WorkspaceIcon name={pinned ? 'unpin' : 'pin'} />{pinned ? 'Unpin' : 'Pin'}
     </button>
-    <button type="button" role="menuitem" onClick={() => choose(unread ? 'read' : 'unread')}>
+    {!isAcp && <button type="button" role="menuitem" onClick={() => choose(unread ? 'read' : 'unread')}>
       {unread ? <MailOpen size={16} /> : <Mail size={16} />}{unread ? 'Mark as read' : 'Mark as unread'}
-    </button>
+    </button>}
     <div role="separator" />
     <button type="button" role="menuitem" aria-haspopup="menu" onClick={() => setSubview('project')}><Folder size={16} />Project<ChevronRight size={14} className="yard-source-submenu-caret" /></button>
-    <button type="button" role="menuitem" aria-haspopup="menu" onClick={() => setSubview('section')}><List size={16} />Section<ChevronRight size={14} className="yard-source-submenu-caret" /></button>
-    <button type="button" role="menuitem" onClick={() => choose('fork')}><GitFork size={16} />Fork chat</button>
+    {!isAcp && <button type="button" role="menuitem" aria-haspopup="menu" onClick={() => setSubview('section')}><List size={16} />Section<ChevronRight size={14} className="yard-source-submenu-caret" /></button>}
+    {!isAcp && <button type="button" role="menuitem" onClick={() => choose('fork')}><GitFork size={16} />Fork chat</button>}
     <button type="button" role="menuitem" aria-haspopup="menu" onClick={() => setSubview('copy')}><Copy size={16} />Copy<ChevronRight size={14} className="yard-source-submenu-caret" /></button>
     <div role="separator" />
     <button type="button" role="menuitem" onClick={() => choose('archive')}><WorkspaceIcon name="archive" />Archive</button>
-    <button type="button" role="menuitem" disabled={running} title={running ? 'Stop this chat before permanently deleting it.' : undefined}
-      className="yard-sidebar-danger" onClick={() => choose('delete')}><Trash2 size={16} />Permanently delete</button>
+    {!isAcp && <button type="button" role="menuitem" disabled={running} title={running ? 'Stop this chat before permanently deleting it.' : undefined}
+      className="yard-sidebar-danger" onClick={() => choose('delete')}><Trash2 size={16} />Permanently delete</button>}
     </>}
   </div>;
 }
@@ -132,11 +133,12 @@ export function DeleteChatConfirmation({ title, pending, error, cancel, accept }
   </dialog>;
 }
 
-export function HeaderChatActions({ ref, pinned, pending, rename, pin, fork, archive, sidechat, copy, hasDirectory }: {
-  ref: Ref<{ show(button: HTMLButtonElement): void }>; pinned: boolean; pending: boolean;
-  rename(): void; pin(): void; fork(): void; archive(trigger: HTMLButtonElement): void; sidechat?(): void;
+export function HeaderChatActions({ ref, pinned, pending, engine, rename, pin, fork, archive, sidechat, copy, hasDirectory }: {
+  ref: Ref<{ show(button: HTMLButtonElement): void }>; pinned: boolean; pending: boolean; engine?: 'codex' | 'acp';
+  rename(): void; pin(): void; fork?(): void; archive(trigger: HTMLButtonElement): void; sidechat?(): void;
   copy(action: ChatCopy): void; hasDirectory: boolean;
 }) {
+  const isAcp = engine === 'acp';
   const id = useId();
   const menu = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -216,11 +218,11 @@ export function HeaderChatActions({ ref, pinned, pending, rename, pin, fork, arc
       </button>
       <div role="separator" />
       {sidechat && <button type="button" role="menuitem" onClick={() => choose(sidechat)}><MessageSquarePlus size={16} />New side chat</button>}
-      <button type="button" role="menuitem" ref={forkTrigger} aria-haspopup="menu" aria-expanded={subview === 'fork'}
+      {!isAcp && fork && <button type="button" role="menuitem" ref={forkTrigger} aria-haspopup="menu" aria-expanded={subview === 'fork'}
         aria-controls={id + '-fork'} onClick={() => setSubview(subview === 'fork' ? undefined : 'fork')}
         onKeyDown={event => openSubmenu(event, 'fork')}>
         <GitFork size={16} />Fork<ChevronRight size={14} className="yard-source-submenu-caret" />
-      </button>
+      </button>}
       <div role="separator" />
       <button type="button" role="menuitem" ref={copyTrigger} aria-haspopup="menu" aria-expanded={subview === 'copy'}
         aria-controls={id + '-copy'} onClick={() => setSubview(subview === 'copy' ? undefined : 'copy')}
@@ -239,9 +241,9 @@ export function HeaderChatActions({ ref, pinned, pending, rename, pin, fork, arc
             moveMenuFocus(event);
           }
         }}>
-        {subview === 'fork' ? <button type="button" role="menuitem" onClick={() => choose(fork)}><GitFork size={16} />Fork chat</button> : <>
+        {subview === 'fork' && fork ? <button type="button" role="menuitem" onClick={() => choose(fork)}><GitFork size={16} />Fork chat</button> : <>
         <button type="button" role="menuitem" onClick={() => choose(() => copy('link'))}><Copy size={16} />Copy deeplink</button>
-        <button type="button" role="menuitem" onClick={() => choose(() => copy('markdown'))}><Copy size={16} />Copy as Markdown</button>
+        {!isAcp && <button type="button" role="menuitem" onClick={() => choose(() => copy('markdown'))}><Copy size={16} />Copy as Markdown</button>}
         <button type="button" role="menuitem" disabled={!hasDirectory} onClick={() => choose(() => copy('directory'))}>
           <Copy size={16} />Copy working directory
         </button>
