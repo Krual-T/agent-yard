@@ -1,3 +1,7 @@
+## v0.31.0
+
+- feat(ui): remove top workspace tab strip
+
 ## v0.30.1
 
 - fix(acp): use full workspace width, real project paths, and clean rail icon
