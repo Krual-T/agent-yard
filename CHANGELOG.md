@@ -1,3 +1,7 @@
+## v0.36.0
+
+- feat(acp): add multi-ACP harnessId registry and @ workspace file mentions
+
 ## v0.35.0
 
 - feat(acp): translate ACP tool calls and reuse native TurnActivity UI
