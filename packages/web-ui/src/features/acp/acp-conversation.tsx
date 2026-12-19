@@ -1,16 +1,25 @@
 import {
-  acpDisplayRows,
+  acpEventsToTurns,
+  displayItemEntries,
+  sectionCollapsed,
+  transcriptActivityLabel,
+  TurnStream,
+  turnTranscriptBlocks,
   type AcpPermissionOption,
   type AcpPermissionPolicy,
+  type AcpPermissionRequestEvent,
   type AcpPromptAttachment,
   type AcpSessionStateSnapshot,
-  type DisplayItemEntry,
 } from '@agent-yard/agent-core';
-import { Check, ChevronRight, FileText, ShieldAlert, Wrench } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState, type Ref } from 'react';
+import { record } from '@agent-yard/protocol';
+import { CircleAlert, FileText, ShieldAlert } from 'lucide-react';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react';
+import { ActivityShimmer } from '../../ui/activity-shimmer.tsx';
 import { MessageActions } from '../messages/message-actions.tsx';
 import { MessageBody } from '../messages/message-body.tsx';
 import { MessageCopy } from '../messages/message-copy.tsx';
+import { TurnActivity } from '../tools/turn-activity.tsx';
+import { PlanCard, PlanProgress, TodoListCard } from '../tools/turn-plan.tsx';
 import {
   cancelAcpTurn,
   loadAcpSession,
@@ -27,66 +36,52 @@ import './acp-conversation.css';
 
 export { AcpComposer, type AcpComposerHandle, type AcpComposerProps } from './acp-composer.tsx';
 
-function workSummaryLabel(entries: DisplayItemEntry[]) {
-  const tools = entries.filter(e => e.item.type === 'mcpToolCall');
-  const runningTool = tools.find(e => (e.item as Record<string, unknown>).status === 'inProgress');
-  if (runningTool) {
-    return `正在执行: ${String((runningTool.item as Record<string, unknown>).tool ?? 'Tool')}`;
-  }
-  const parts: string[] = [];
-  if (tools.length > 0) parts.push(`${tools.length} 次工具调用`);
-  const thoughts = entries.filter(e => e.item.type === 'reasoning').length;
-  if (thoughts > 0) parts.push(`${thoughts} 段思考`);
-  const notes = entries.filter(e => e.item.type === 'agentMessage').length;
-  if (notes > 0) parts.push(`${notes} 条过程说明`);
-  return parts.length > 0 ? `Work · ${parts.join(' · ')}` : `Work (${entries.length})`;
+function turnStatusLabel(status: unknown) {
+  return transcriptActivityLabel(status) ?? 'Working';
 }
 
-function WorkSection({ entries, defaultOpen }: { entries: DisplayItemEntry[]; defaultOpen: boolean }) {
-  const [open, setOpen] = useState(defaultOpen);
+function PermissionCard({
+  permission,
+  onRespond,
+}: {
+  permission: AcpPermissionRequestEvent;
+  onRespond(requestId: string, optionId: string | null): void;
+}) {
+  const options: AcpPermissionOption[] = permission.options ?? [];
   return (
-    <div className="yard-acp-work" data-open={open ? '' : undefined}>
-      <button type="button" className="yard-acp-work-toggle" onClick={() => setOpen(v => !v)}>
-        <ChevronRight size={14} className="yard-acp-chevron" />
-        <Wrench size={13} />
-        <span>{workSummaryLabel(entries)}</span>
-      </button>
-      {open && (
-        <div className="yard-acp-work-body">
-          {entries.map(entry => {
-            const raw = entry.item as unknown as Record<string, unknown>;
-            if (entry.item.type === 'reasoning') {
-              const text = Array.isArray(raw.content) ? String(raw.content[0] ?? '') : entry.displayText;
-              return (
-                <div key={entry.item.id} className="yard-acp-work-item yard-acp-thought">
-                  <div className="yard-acp-work-item-title">思考过程</div>
-                  <pre>{text}</pre>
-                </div>
-              );
-            }
-            if (entry.item.type === 'mcpToolCall') {
-              const status = String(raw.status ?? 'inProgress');
-              const resultObj = raw.result as { content?: Array<{ text?: string }> } | null | undefined;
-              const output = resultObj?.content?.[0]?.text ?? '';
-              return (
-                <div key={entry.item.id} className="yard-acp-work-item yard-acp-tool" data-status={status}>
-                  <div className="yard-acp-work-item-title">
-                    <span>{String(raw.tool ?? 'Tool')}</span>
-                    <span className="yard-acp-badge">{status}</span>
-                  </div>
-                  {output && <pre>{output.slice(0, 2000)}</pre>}
-                </div>
-              );
-            }
-            if (entry.item.type === 'agentMessage') {
-              return (
-                <div key={entry.item.id} className="yard-acp-work-item yard-acp-note">
-                  <MessageBody text={entry.displayText} />
-                </div>
-              );
-            }
-            return null;
-          })}
+    <div className="yard-acp-permission" role="region" aria-label="Permission request">
+      <div className="yard-acp-permission-head">
+        <ShieldAlert size={15} aria-hidden="true" />
+        <strong>{permission.title}</strong>
+      </div>
+      {permission.rawInput !== undefined && (
+        <pre className="yard-acp-permission-input">
+          {typeof permission.rawInput === 'string'
+            ? permission.rawInput
+            : JSON.stringify(permission.rawInput, null, 2)}
+        </pre>
+      )}
+      {permission.resolvedLabel ? (
+        <div className="yard-acp-status-note">已处理：{permission.resolvedLabel}</div>
+      ) : (
+        <div className="yard-acp-permission-actions">
+          {options.map(opt => (
+            <button
+              key={opt.optionId}
+              type="button"
+              className={opt.kind?.startsWith('allow') ? 'yard-acp-perm-allow' : 'yard-acp-perm-btn'}
+              onClick={() => onRespond(permission.requestId, opt.optionId)}
+            >
+              {opt.name}
+            </button>
+          ))}
+          <button
+            type="button"
+            className="yard-acp-perm-btn"
+            onClick={() => onRespond(permission.requestId, null)}
+          >
+            Cancel
+          </button>
         </div>
       )}
     </div>
@@ -105,11 +100,24 @@ export function AcpConversation({ sessionId, cwd, composerRef, onSnapshot, onErr
   const [session, setSession] = useState<AcpSessionStateSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
   const [localError, setLocalError] = useState<string>();
-  const endRef = useRef<HTMLDivElement>(null);
+  const [workOpen, setWorkOpen] = useState<ReadonlyMap<string, boolean>>(() => new Map());
+  const [canScrollToEnd, setCanScrollToEnd] = useState(false);
+  const scroller = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  const follow = useRef(true);
   const onSnapshotRef = useRef(onSnapshot);
   const onErrorRef = useRef(onError);
   onSnapshotRef.current = onSnapshot;
   onErrorRef.current = onError;
+
+  // Lightweight local TurnStream handle so Yard's native <TurnActivity /> works
+  // identically for ACP turns without touching Codex transports or RPCs.
+  const localStream = useMemo(() => new TurnStream(sessionId, 'local'), [sessionId]);
+
+  useEffect(() => {
+    setWorkOpen(new Map());
+    follow.current = true;
+  }, [sessionId]);
 
   useEffect(() => {
     let active = true;
@@ -184,14 +192,26 @@ export function AcpConversation({ sessionId, cwd, composerRef, onSnapshot, onErr
     };
   }, [sessionId, cwd]);
 
-  const rows = useMemo(
-    () => (session ? acpDisplayRows(session.events, { streaming: session.running }) : []),
+  const turns = useMemo(
+    () => (session ? acpEventsToTurns(session.events, { running: session.running, cwd: session.cwd }) : []),
     [session],
   );
 
-  useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [session?.events.length, session?.running]);
+  useLayoutEffect(() => {
+    const node = scroller.current;
+    const body = content.current;
+    if (!node || !body) return;
+    const syncScroll = () => {
+      const bottom = node.scrollHeight - node.clientHeight;
+      if (follow.current && bottom > 0 && bottom !== node.scrollTop) node.scrollTop = bottom;
+      setCanScrollToEnd(bottom - node.scrollTop > 12);
+    };
+    syncScroll();
+    const observer = new ResizeObserver(syncScroll);
+    observer.observe(node);
+    observer.observe(body);
+    return () => observer.disconnect();
+  }, [sessionId, turns.length]);
 
   const reportError = useCallback((cause: unknown) => {
     const message = cause instanceof Error ? cause.message : String(cause);
@@ -202,6 +222,7 @@ export function AcpConversation({ sessionId, cwd, composerRef, onSnapshot, onErr
   const handleSend = useCallback(async (text: string, attachments: AcpPromptAttachment[]) => {
     setLocalError(undefined);
     onErrorRef.current?.(undefined);
+    follow.current = true;
     try {
       await sendAcpPrompt(sessionId, text, attachments);
     } catch (cause) {
@@ -250,162 +271,266 @@ export function AcpConversation({ sessionId, cwd, composerRef, onSnapshot, onErr
     void respondAcpPermission(sessionId, requestId, optionId).catch(reportError);
   }, [sessionId, reportError]);
 
+  const latestTurn = turns.at(-1)?.turn;
+  const activePlan = latestTurn?.status === 'inProgress' && latestTurn.plan?.steps.length ? latestTurn.plan : undefined;
+
   return (
     <>
-      <div className="yard-source-transcript overflow-y-auto" role="region" aria-label="Antigravity conversation">
-        <div className="yard-source-transcript-content">
-          {localError && <div className="yard-acp-error-banner" role="alert">{localError}</div>}
+      <div
+        className="yard-source-transcript overflow-y-auto"
+        role="region"
+        aria-label="Antigravity conversation"
+        ref={scroller}
+        onClickCapture={event => {
+          if (event.target instanceof Element && event.target.closest('[data-source-inspect]')) follow.current = false;
+        }}
+        onScroll={event => {
+          const node = event.currentTarget;
+          const distance = node.scrollHeight - node.scrollTop - node.clientHeight;
+          follow.current = distance <= 12;
+          setCanScrollToEnd(!follow.current);
+        }}
+      >
+        <div className="yard-source-transcript-content" ref={content}>
+          {localError && (
+            <div className="yard-source-turn-error" role="alert">
+              <CircleAlert size={16} aria-hidden="true" />
+              <p dir="auto">{localError}</p>
+            </div>
+          )}
 
           {loading && !session && (
             <div className="yard-acp-loading-state">正在加载 Antigravity 对话…</div>
           )}
 
-          {session && rows.length === 0 && !session.running && (
+          {session && turns.length === 0 && !session.running && (
             <div className="yard-acp-loading-state">已连接 Antigravity，发送消息即可开始。</div>
           )}
 
-          {rows.map((row, rowIdx) => {
-            if (row.kind === 'work-section' && row.workEntries) {
-              return <WorkSection key={row.key} entries={row.workEntries} defaultOpen={!!session?.running} />;
-            }
-            const entry = row.entry;
-            if (!entry) return null;
-            const raw = entry.item as unknown as Record<string, unknown>;
-            if (entry.item.type === 'userMessage') {
-              const parts = Array.isArray(raw.content) ? (raw.content as Array<{ text?: string }>) : [];
-              const text = parts.map(p => p.text ?? '').join('\n');
-              const acpAttachments = Array.isArray(raw.acpAttachments)
-                ? (raw.acpAttachments as Array<{ kind: 'image' | 'text'; name: string; mimeType: string; dataUrl?: string }>)
-                : [];
-              const images = acpAttachments.filter(a => a.kind === 'image' && a.dataUrl);
-              const textFiles = acpAttachments.filter(a => a.kind === 'text');
-              return (
-                <div key={row.key} className="yard-source-user-turn">
-                  <h4 className="sr-only">You said:</h4>
-                  {images.length > 0 && (
-                    <div className="yard-acp-user-images">
-                      {images.map((img, i) => (
-                        <img key={i} src={img.dataUrl} alt={img.name} className="yard-acp-user-image" />
-                      ))}
-                    </div>
-                  )}
-                  {(text || textFiles.length > 0) && (
-                    <div className="yard-source-user-message bg-user-message text-user-message rounded-2xl _bubble_168sz_1" data-user-message-bubble="true">
-                      {textFiles.length > 0 && (
-                        <div className="yard-acp-user-files">
-                          {textFiles.map((file, i) => (
-                            <span key={i} className="yard-acp-user-file-pill">
-                              <FileText size={13} aria-hidden="true" />
-                              <span>{file.name}</span>
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                      {text && <MessageBody text={text} user />}
-                    </div>
-                  )}
-                  <MessageActions>
-                    {text && <MessageCopy label="Copy message" text={text} messageAction />}
-                  </MessageActions>
-                </div>
-              );
-            }
-            if (entry.item.type === 'agentMessage') {
-              const streaming = !!session?.running && rowIdx === rows.length - 1;
-              return (
-                <article key={row.key} className="yard-source-agent-message">
-                  <h4 className="sr-only">Antigravity said:</h4>
-                  <MessageBody text={entry.displayText} normalized streaming={streaming} />
-                  {!streaming && (
-                    <MessageActions>
-                      <MessageCopy label="Copy" text={entry.displayText} messageAction />
-                    </MessageActions>
-                  )}
-                </article>
-              );
-            }
-            if (raw.type === 'todo-list' && Array.isArray(raw.plan)) {
-              const steps = raw.plan as Array<{ step?: string; status?: string }>;
-              return (
-                <div key={row.key} className="yard-acp-plan">
-                  <div className="yard-acp-plan-title">Plan</div>
-                  <ul>
-                    {steps.map((step, idx) => (
-                      <li key={idx} data-status={step.status}>
-                        <span className="yard-acp-plan-check">
-                          {step.status === 'completed' ? <Check size={12} /> : '•'}
-                        </span>
-                        <span>{step.step}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              );
-            }
-            if (raw.type === 'permissionRequest') {
-              const requestId = String(raw.requestId ?? '');
-              const title = String(raw.title ?? 'Permission requested');
-              const options = Array.isArray(raw.options) ? (raw.options as AcpPermissionOption[]) : [];
-              const resolvedLabel = typeof raw.resolvedLabel === 'string' ? raw.resolvedLabel : null;
-              return (
-                <div key={row.key} className="yard-acp-permission" role="region" aria-label="Permission request">
-                  <div className="yard-acp-permission-head">
-                    <ShieldAlert size={15} />
-                    <strong>{title}</strong>
+          {turns.map((adapted, index) => {
+            const { turn, permissions, errors } = adapted;
+            const active = turn.status === 'inProgress';
+            const displayEntries = displayItemEntries(turn.items, { streaming: active, turnStatus: turn.status });
+            const projection = turnTranscriptBlocks(turn.items, active, false, {
+              streaming: active,
+              turnStatus: turn.status,
+            });
+            const transcript = projection.transcript;
+            const expandedFor = (sectionKey: string | undefined) =>
+              workOpen.get(turn.id + ':' + (sectionKey ?? 'inline')) ?? workOpen.get(turn.id);
+            const sectionExpanded = (sectionKey: string | undefined) => {
+              const section = sectionKey ? transcript.sections.get(sectionKey) : undefined;
+              if (!section || section.kind !== 'disclosure') return true;
+              const override = expandedFor(sectionKey);
+              if (override !== undefined) return override;
+              return !sectionCollapsed(transcript.sections, sectionKey);
+            };
+            const itemsById = new Map(turn.items.map(item => [item.id, item]));
+            const sectionHasRenderableBody = (sectionKey: string) =>
+              projection.blocks.some(b => {
+                if (b.sectionKey !== sectionKey) return false;
+                if (b.kind === 'activity' && b.headerOnly === true) return false;
+                if (b.kind !== 'activity') return true;
+                if (!b.itemIds?.length) return false;
+                return b.itemIds.some(id => itemsById.get(id)?.type !== 'reasoning');
+              });
+            const blocks = projection.blocks.filter(block => {
+              if (!block.sectionKey) return true;
+              const section = transcript.sections.get(block.sectionKey);
+              if (!section || section.kind !== 'disclosure') return true;
+              if (block.kind === 'activity' && block.headerOnly === true) {
+                return active || sectionHasRenderableBody(block.sectionKey);
+              }
+              return sectionExpanded(block.sectionKey);
+            });
+            const renderedAnswerIds = new Set(blocks.filter(block => block.kind === 'answer').map(block => block.item.id));
+            const answers = blocks.filter(block => block.kind === 'answer');
+            const lastAnswer = answers.at(-1);
+            const lastActivity = blocks.filter(block => block.kind === 'activity' && block.headerOnly !== true).at(-1);
+            const hasPendingPermission = permissions.some(p => !p.resolvedOptionId);
+            const nonTerminalErrors = turn.status === 'failed' ? errors.slice(0, -1) : errors;
+
+            return (
+              <div
+                className="yard-source-turn"
+                key={turn.id}
+                data-turn-status={turn.status}
+                data-source-earlier-turn={index < turns.length - 1 || undefined}
+              >
+                {blocks.map(block => {
+                  if (block.kind === 'status') {
+                    const value = record(block.status);
+                    const text = turnStatusLabel(block.status);
+                    return (
+                      <p key={block.key} className="yard-source-thinking" role="status">
+                        {value.kind === 'thinking' || value.kind === 'starting' || value.kind === 'wait'
+                          ? <ActivityShimmer text={text} />
+                          : text}
+                      </p>
+                    );
+                  }
+
+                  if (block.kind === 'activity') {
+                    const section = block.sectionKey ? transcript.sections.get(block.sectionKey) : undefined;
+                    const sectionDisclosure = section?.kind === 'disclosure';
+                    const sectionOpen = sectionDisclosure ? sectionExpanded(block.sectionKey) : true;
+                    const liveHeader = block.live === true;
+                    const showHeader = liveHeader || (sectionDisclosure
+                      ? block.sectionHeader === true
+                      : block.headerKind === 'inline-recap' || block.ownsWorkHeader === true);
+                    const stateKey = sectionDisclosure ? block.sectionKey! : 'inline';
+                    return (
+                      <Fragment key={block.key}>
+                        <TurnActivity
+                          stream={localStream}
+                          turn={turn}
+                          range={block}
+                          displayProjection={displayEntries}
+                          headerOnly={block.headerOnly === true}
+                          headerKind={block.headerKind}
+                          recapLabel={block.recapLabel}
+                          recapDescription={block.recapDescription}
+                          recapHeaderAction={block.recapHeaderAction}
+                          responseStatus={block.responseStatus}
+                          renderedAnswerIds={renderedAnswerIds}
+                          showHeader={showHeader}
+                          disclosure={{
+                            expanded: sectionDisclosure ? sectionOpen : expandedFor(undefined) ?? true,
+                            change: next => setWorkOpen(previous => new Map(previous).set(turn.id + ':' + stateKey, next)),
+                          }}
+                          toolInspected={false}
+                          pendingRequest={block === lastActivity && hasPendingPermission}
+                        />
+                      </Fragment>
+                    );
+                  }
+
+                  if (block.kind === 'plan') {
+                    return <PlanCard key={block.key} item={block.item} active={active} />;
+                  }
+
+                  if (block.kind === 'todo-list') {
+                    return <TodoListCard key={block.key} item={block.item} />;
+                  }
+
+                  if (block.kind === 'answer') {
+                    const finalAnswer = block.item === lastAnswer?.item;
+                    return (
+                      <article key={block.key} className="yard-source-agent-message" data-response-id={block.item.id}>
+                        <h4 className="sr-only">Antigravity said:</h4>
+                        <MessageBody text={block.displayText} normalized streaming={active && finalAnswer} />
+                        {!active && finalAnswer && (
+                          <MessageActions>
+                            <MessageCopy label="Copy" text={block.displayText} messageAction />
+                          </MessageActions>
+                        )}
+                      </article>
+                    );
+                  }
+
+                  if (block.kind === 'prompt') {
+                    const raw = block.item as unknown as Record<string, unknown>;
+                    const parts = Array.isArray(raw.content) ? (raw.content as Array<{ text?: string }>) : [];
+                    const text = parts.map(p => p.text ?? '').join('\n');
+                    const hasText = text.trim().length > 0;
+                    const acpAttachments = Array.isArray(raw.acpAttachments)
+                      ? (raw.acpAttachments as Array<{ kind: 'image' | 'text'; name: string; mimeType: string; dataUrl?: string }>)
+                      : [];
+                    const images = acpAttachments.filter(a => a.kind === 'image' && a.dataUrl);
+                    const textFiles = acpAttachments.filter(a => a.kind === 'text');
+                    if (!hasText && images.length === 0 && textFiles.length === 0) return null;
+                    return (
+                      <div key={block.key} className="yard-source-user-turn">
+                        <h4 className="sr-only">You said:</h4>
+                        {images.length > 0 && (
+                          <div className="yard-acp-user-images">
+                            {images.map((img, i) => (
+                              <img key={i} src={img.dataUrl} alt={img.name} className="yard-acp-user-image" />
+                            ))}
+                          </div>
+                        )}
+                        {(hasText || textFiles.length > 0) && (
+                          <div className="yard-source-user-message bg-user-message text-user-message rounded-2xl _bubble_168sz_1" data-user-message-bubble="true">
+                            {textFiles.length > 0 && (
+                              <div className="yard-acp-user-files">
+                                {textFiles.map((file, i) => (
+                                  <span key={i} className="yard-acp-user-file-pill">
+                                    <FileText size={13} aria-hidden="true" />
+                                    <span>{file.name}</span>
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                            {hasText && <MessageBody text={text} user />}
+                          </div>
+                        )}
+                        <MessageActions>
+                          {hasText && <MessageCopy label="Copy message" text={text} messageAction />}
+                        </MessageActions>
+                      </div>
+                    );
+                  }
+
+                  return null;
+                })}
+
+                {permissions.map(permission => (
+                  <PermissionCard
+                    key={permission.requestId}
+                    permission={permission}
+                    onRespond={handlePermission}
+                  />
+                ))}
+
+                {nonTerminalErrors.map(err => (
+                  <div key={err.id} className="yard-source-turn-error" role="alert">
+                    <CircleAlert size={16} aria-hidden="true" />
+                    <p dir="auto">{err.message}</p>
                   </div>
-                  {raw.rawInput !== undefined && (
-                    <pre className="yard-acp-permission-input">
-                      {typeof raw.rawInput === 'string' ? raw.rawInput : JSON.stringify(raw.rawInput, null, 2)}
-                    </pre>
-                  )}
-                  {resolvedLabel ? (
-                    <div className="yard-acp-status-note">已处理：{resolvedLabel}</div>
-                  ) : (
-                    <div className="yard-acp-permission-actions">
-                      {options.map(opt => (
-                        <button
-                          key={opt.optionId}
-                          type="button"
-                          className={opt.kind?.startsWith('allow') ? 'yard-acp-perm-allow' : 'yard-acp-perm-btn'}
-                          onClick={() => handlePermission(requestId, opt.optionId)}
-                        >
-                          {opt.name}
-                        </button>
-                      ))}
-                      <button
-                        type="button"
-                        className="yard-acp-perm-btn"
-                        onClick={() => handlePermission(requestId, null)}
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  )}
-                </div>
-              );
-            }
-            if (raw.type === 'error') {
-              return (
-                <div key={row.key} className="yard-acp-error-banner" role="alert">
-                  {String(raw.message ?? 'Error')}
-                </div>
-              );
-            }
-            return null;
+                ))}
+
+                {turn.status === 'failed' && (
+                  <div className="yard-source-turn-error" role="alert">
+                    <CircleAlert size={16} aria-hidden="true" />
+                    <p dir="auto">{turn.error?.message || 'The response failed.'}</p>
+                  </div>
+                )}
+              </div>
+            );
           })}
+        </div>
 
-          {session?.running && (
-            <div className="yard-acp-working-indicator">
-              <span className="yard-acp-pulse-dot" />
-              <span>Antigravity 正在思考与执行…</span>
-            </div>
-          )}
-
-          <div ref={endRef} />
+        <div
+          className="yard-source-scroll-end"
+          data-visible={canScrollToEnd}
+          aria-hidden={!canScrollToEnd}
+          inert={!canScrollToEnd}
+        >
+          <button
+            type="button"
+            aria-label="Scroll to bottom"
+            title="Scroll to bottom"
+            onClick={() => {
+              const node = scroller.current;
+              if (!node) return;
+              follow.current = true;
+              node.scrollTop = node.scrollHeight - node.clientHeight;
+              setCanScrollToEnd(false);
+            }}
+          >
+            {session?.running && canScrollToEnd && (
+              <span aria-hidden="true" className="yard-scroll-wave"><i /><i /><i /></span>
+            )}
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.3"
+              strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M10 3.32v13.19M4.15 10.8 10 16.51l5.85-5.71" />
+            </svg>
+          </button>
         </div>
       </div>
 
       <div className="yard-source-composer">
+        {activePlan && <PlanProgress key={latestTurn!.id} plan={activePlan} />}
         <AcpComposer
           ref={composerRef}
           scope={`acp:${sessionId}`}

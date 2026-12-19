@@ -51,6 +51,7 @@ interface SessionRecord {
   title: string;
   updatedAt: string;
   running: boolean;
+  replaying?: boolean;
   permissionPolicy: AcpPermissionPolicy;
   planMode: boolean;
   models: AcpModelOption[];
@@ -199,6 +200,7 @@ export class AcpService {
   private readonly getProjectRoots: () => string[];
   private getMcpServers: (sessionId?: string) => AcpMcpServerSpec[];
   private readonly sessions = new Map<string, SessionRecord>();
+  private readonly earlyUpdates = new Map<string, { commands?: AcpCommandInfo[]; usage?: AcpContextUsage }>();
   private readonly remoteCache = new Map<string, AcpSessionInfo>();
   private readonly listeners = new Map<string, Set<(payload: AcpStreamPayload) => void>>();
   private readonly changeListeners = new Set<(event: AcpChangeEvent) => void>();
@@ -455,7 +457,9 @@ export class AcpService {
       ? input.prompt.trim().split('\n')[0]!.slice(0, 60)
       : input.attachments?.length ? input.attachments[0]!.name.slice(0, 60) : 'New Antigravity chat';
     const initialTitle = input.title?.trim() || fallbackTitle;
-    const cachedCommands = this.store.getCatalog()?.commands ?? [];
+    const early = this.earlyUpdates.get(sessionId);
+    if (early) this.earlyUpdates.delete(sessionId);
+    const cachedCommands = early?.commands ?? this.store.getCatalog()?.commands ?? [];
 
     const record: SessionRecord = {
       sessionId,
@@ -471,7 +475,7 @@ export class AcpService {
       currentModeId,
       configOptions,
       commands: cachedCommands,
-      usage: null,
+      usage: early?.usage ?? null,
       events: [],
       pendingPermissions: new Map(),
     };
@@ -559,8 +563,10 @@ export class AcpService {
       pendingPermissions: new Map(),
     };
     this.sessions.set(sessionId, record);
+    record.replaying = true;
     try {
       const result = asRecord(await this.process.request('session/load', { sessionId, cwd: targetCwd, mcpServers: this.getMcpServers(sessionId) }, 30_000));
+      record.replaying = false;
       const { models, currentModelId } = extractModels(result);
       const { modes, currentModeId } = extractModes(result);
       const configOptions = extractConfigOptions(result.configOptions);
@@ -585,6 +591,7 @@ export class AcpService {
       this.store.upsert(sessionId, { cwd: targetCwd, title: record.title, updatedAt: record.updatedAt });
       return this.snapshotOf(record);
     } catch (error) {
+      record.replaying = false;
       this.sessions.delete(sessionId);
       throw error;
     }
@@ -856,10 +863,29 @@ export class AcpService {
     if (msg.method !== 'session/update') return;
     const params = asRecord(msg.params);
     const sessionId = typeof params.sessionId === 'string' ? params.sessionId : '';
-    const record = this.sessions.get(sessionId);
-    if (!record) return;
     const update = asRecord(params.update);
     const kind = update.sessionUpdate;
+    const record = this.sessions.get(sessionId);
+    if (!record) {
+      // Notifications sent immediately after `session/new` can arrive in the
+      // same stdout chunk before the `createSession` microtask registers `record`.
+      if (sessionId && kind === 'available_commands_update') {
+        const commands = extractCommands(update.availableCommands);
+        if (commands.length) this.updateCatalog({ commands });
+        const pending = this.earlyUpdates.get(sessionId) ?? {};
+        pending.commands = commands;
+        this.earlyUpdates.set(sessionId, pending);
+      } else if (sessionId && kind === 'usage_update') {
+        const used = typeof update.used === 'number' && Number.isFinite(update.used) ? update.used : null;
+        const size = typeof update.size === 'number' && Number.isFinite(update.size) ? update.size : null;
+        if (used !== null && size !== null && size > 0) {
+          const pending = this.earlyUpdates.get(sessionId) ?? {};
+          pending.usage = { used, size };
+          this.earlyUpdates.set(sessionId, pending);
+        }
+      }
+      return;
+    }
     if (kind === 'current_mode_update' && typeof update.currentModeId === 'string') {
       record.currentModeId = update.currentModeId;
       record.planMode = update.currentModeId === 'plan';
@@ -893,9 +919,13 @@ export class AcpService {
       }
       return;
     }
-    const event = parseAcpSessionUpdate(update, Date.now());
+    const event = parseAcpSessionUpdate(
+      update,
+      record.replaying ? undefined : Date.now(),
+      record.replaying ? { replayed: true } : undefined,
+    );
     if (event) {
-      record.updatedAt = new Date().toISOString();
+      if (!record.replaying) record.updatedAt = new Date().toISOString();
       this.pushEvent(record, event);
     }
   }

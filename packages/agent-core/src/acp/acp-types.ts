@@ -117,18 +117,21 @@ export interface AcpUserMessageEvent {
   text: string;
   attachments?: Array<{ kind: 'image' | 'text'; name: string; mimeType: string; dataUrl?: string }>;
   timestampMs?: number;
+  replayed?: boolean;
 }
 
 export interface AcpAgentMessageChunkEvent {
   kind: 'agent_message_chunk';
   text: string;
   timestampMs?: number;
+  replayed?: boolean;
 }
 
 export interface AcpAgentThoughtChunkEvent {
   kind: 'agent_thought_chunk';
   text: string;
   timestampMs?: number;
+  replayed?: boolean;
 }
 
 export interface AcpToolCallEvent {
@@ -142,6 +145,7 @@ export interface AcpToolCallEvent {
   content?: AcpToolCallContent[];
   locations?: Array<{ path: string; line?: number }>;
   timestampMs?: number;
+  replayed?: boolean;
 }
 
 export interface AcpToolCallUpdateEvent {
@@ -155,12 +159,14 @@ export interface AcpToolCallUpdateEvent {
   content?: AcpToolCallContent[];
   locations?: Array<{ path: string; line?: number }>;
   timestampMs?: number;
+  replayed?: boolean;
 }
 
 export interface AcpPlanEvent {
   kind: 'plan';
   entries: AcpPlanEntry[];
   timestampMs?: number;
+  replayed?: boolean;
 }
 
 export interface AcpPermissionRequestEvent {
@@ -175,6 +181,7 @@ export interface AcpPermissionRequestEvent {
   resolvedLabel?: string | null;
   autoApproved?: boolean;
   timestampMs?: number;
+  replayed?: boolean;
 }
 
 export interface AcpErrorEvent {
@@ -182,12 +189,14 @@ export interface AcpErrorEvent {
   id: string;
   message: string;
   timestampMs?: number;
+  replayed?: boolean;
 }
 
 export interface AcpTurnCompleteEvent {
   kind: 'turn_complete';
   stopReason?: string;
   timestampMs?: number;
+  replayed?: boolean;
 }
 
 export type AcpTranscriptEvent =
@@ -201,23 +210,35 @@ export type AcpTranscriptEvent =
   | AcpErrorEvent
   | AcpTurnCompleteEvent;
 
+let acpFallbackSeq = 0;
+
 /** Parse a raw ACP `session/update` notification payload into a normalized transcript event. */
-export function parseAcpSessionUpdate(update: Record<string, unknown>, timestampMs = Date.now()): AcpTranscriptEvent | null {
+export function parseAcpSessionUpdate(
+  update: Record<string, unknown>,
+  timestampMs?: number,
+  options?: { replayed?: boolean },
+): AcpTranscriptEvent | null {
+  const replayed = options?.replayed === true;
+  const ts = replayed ? timestampMs : (timestampMs ?? Date.now());
+  const meta = {
+    ...(ts !== undefined ? { timestampMs: ts } : {}),
+    ...(replayed ? { replayed: true as const } : {}),
+  };
   const kind = typeof update.sessionUpdate === 'string' ? update.sessionUpdate : '';
   if (kind === 'agent_message_chunk' || kind === 'agent_thought_chunk') {
     const content = update.content as { type?: unknown; text?: unknown } | undefined;
     const text = typeof content?.text === 'string' ? content.text : '';
     if (!text) return null;
-    return { kind, text, timestampMs };
+    return { kind, text, ...meta };
   }
   if (kind === 'user_message_chunk') {
     const content = update.content as { type?: unknown; text?: unknown } | undefined;
     const text = typeof content?.text === 'string' ? content.text : '';
     if (!text) return null;
-    return { kind: 'user_message', id: `acp-user-replay-${timestampMs}`, text, timestampMs };
+    return { kind: 'user_message', id: `acp-user-replay-${++acpFallbackSeq}`, text, ...meta };
   }
   if (kind === 'tool_call') {
-    const toolCallId = typeof update.toolCallId === 'string' ? update.toolCallId : `tool-${timestampMs}`;
+    const toolCallId = typeof update.toolCallId === 'string' ? update.toolCallId : `tool-${++acpFallbackSeq}`;
     return {
       kind: 'tool_call',
       toolCallId,
@@ -228,7 +249,7 @@ export function parseAcpSessionUpdate(update: Record<string, unknown>, timestamp
       rawOutput: update.rawOutput,
       content: Array.isArray(update.content) ? update.content as AcpToolCallContent[] : undefined,
       locations: Array.isArray(update.locations) ? update.locations as Array<{ path: string; line?: number }> : undefined,
-      timestampMs,
+      ...meta,
     };
   }
   if (kind === 'tool_call_update') {
@@ -244,7 +265,7 @@ export function parseAcpSessionUpdate(update: Record<string, unknown>, timestamp
       rawOutput: update.rawOutput,
       content: Array.isArray(update.content) ? update.content as AcpToolCallContent[] : undefined,
       locations: Array.isArray(update.locations) ? update.locations as Array<{ path: string; line?: number }> : undefined,
-      timestampMs,
+      ...meta,
     };
   }
   if (kind === 'plan' && Array.isArray(update.entries)) {
@@ -255,7 +276,7 @@ export function parseAcpSessionUpdate(update: Record<string, unknown>, timestamp
         priority: typeof e.priority === 'string' ? e.priority : undefined,
         status: typeof e.status === 'string' ? e.status : 'pending',
       }));
-    return { kind: 'plan', entries, timestampMs };
+    return { kind: 'plan', entries, ...meta };
   }
   return null;
 }

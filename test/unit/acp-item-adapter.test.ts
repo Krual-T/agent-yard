@@ -3,25 +3,44 @@ import assert from 'node:assert/strict';
 import {
   acpDisplayRows,
   acpEventsToItems,
+  acpEventsToTurns,
+  buildUnifiedDiff,
+  classifyShellCommand,
   displayItemEntries,
   parseAcpSessionUpdate,
+  turnTranscriptBlocks,
   type AcpTranscriptEvent,
 } from '@agent-yard/agent-core';
 
-test('acpEventsToItems + displayItemEntries folds earlier reply and tools into Work while keeping final reply top-level', () => {
+test('acpEventsToItems + displayItemEntries folds earlier reply and native tool items into Work while keeping final reply top-level', () => {
   const events: AcpTranscriptEvent[] = [
-    { kind: 'user_message', id: 'u1', text: 'Check package.json', timestampMs: 1 },
-    { kind: 'agent_thought_chunk', text: 'Let me inspect ', timestampMs: 2 },
-    { kind: 'agent_thought_chunk', text: 'the file.', timestampMs: 3 },
-    { kind: 'agent_message_chunk', text: 'I will read package.json now.', timestampMs: 4 },
-    { kind: 'tool_call', toolCallId: 't1', title: 'Read package.json', toolKind: 'read', status: 'in_progress', timestampMs: 5 },
-    { kind: 'tool_call_update', toolCallId: 't1', status: 'completed', rawOutput: '{"name":"agent-yard"}', timestampMs: 6 },
-    { kind: 'agent_message_chunk', text: 'The package name is ', timestampMs: 7 },
-    { kind: 'agent_message_chunk', text: '`agent-yard`.', timestampMs: 8 },
-    { kind: 'turn_complete', stopReason: 'end_turn', timestampMs: 9 },
+    { kind: 'user_message', id: 'u1', text: 'Check package.json', timestampMs: 1_000 },
+    { kind: 'agent_thought_chunk', text: 'Let me inspect ', timestampMs: 2_000 },
+    { kind: 'agent_thought_chunk', text: 'the file.', timestampMs: 2_500 },
+    { kind: 'agent_message_chunk', text: 'I will read package.json now.', timestampMs: 3_000 },
+    {
+      kind: 'tool_call',
+      toolCallId: 't1',
+      title: 'File package.json',
+      toolKind: 'read',
+      status: 'in_progress',
+      rawInput: { Path: '/repo/package.json', StartLine: 1, EndLine: 20 },
+      locations: [{ path: '/repo/package.json' }],
+      timestampMs: 4_000,
+    },
+    {
+      kind: 'tool_call_update',
+      toolCallId: 't1',
+      status: 'completed',
+      rawOutput: '{"name":"agent-yard"}',
+      timestampMs: 5_000,
+    },
+    { kind: 'agent_message_chunk', text: 'The package name is ', timestampMs: 6_000 },
+    { kind: 'agent_message_chunk', text: '`agent-yard`.', timestampMs: 6_500 },
+    { kind: 'turn_complete', stopReason: 'end_turn', timestampMs: 7_000 },
   ];
 
-  const items = acpEventsToItems(events);
+  const items = acpEventsToItems(events, { cwd: '/repo' });
   const entries = displayItemEntries(items);
 
   assert.equal(entries.length, 5);
@@ -31,17 +50,292 @@ test('acpEventsToItems + displayItemEntries folds earlier reply and tools into W
       ['userMessage', 'bubble', 'start-slice'],
       ['reasoning', 'work', 'fold'],
       ['agentMessage', 'final', 'fold'],
-      ['mcpToolCall', 'work', 'fold'],
+      ['commandExecution', 'work', 'fold'],
       ['agentMessage', 'final', 'readable-reply'],
     ],
   );
 
-  const rows = acpDisplayRows(events);
+  const readItem = entries[3]!.item as Record<string, unknown>;
+  assert.equal(readItem.status, 'completed');
+  assert.deepEqual(readItem.commandActions, [
+    { type: 'read', command: '/repo/package.json (L1-L20)', name: 'package.json', path: '/repo/package.json' },
+  ]);
+
+  const rows = acpDisplayRows(events, { cwd: '/repo' });
   assert.deepEqual(
     rows.map(r => r.kind === 'work-section' ? `work(${r.workEntries?.length})` : r.entry?.item.type),
     ['userMessage', 'work(3)', 'agentMessage'],
   );
   assert.equal(rows[2]?.entry?.displayText, 'The package name is `agent-yard`.');
+
+  const turns = acpEventsToTurns(events, { cwd: '/repo' });
+  assert.equal(turns.length, 1);
+  assert.equal(turns[0]!.turn.itemsView, 'full');
+  assert.equal(turns[0]!.turn.status, 'completed');
+  assert.equal(turns[0]!.turn.startedAt, 1);
+  assert.equal(turns[0]!.turn.completedAt, 7);
+  assert.equal(turns[0]!.turn.durationMs, 6_000);
+  assert.equal(turns[0]!.turn.firstTurnWorkItemStartedAtMs, 2_000);
+  assert.equal(turns[0]!.turn.finalAssistantStartedAtMs, 6_000);
+
+  const projection = turnTranscriptBlocks(turns[0]!.turn.items, false, false, { turnStatus: 'completed' });
+  assert.equal(projection.blocks.some(b => b.kind === 'activity' && b.headerOnly === true), true);
+  assert.equal(projection.blocks.at(-1)?.kind, 'answer');
+});
+
+test('toolKind translations map read(image), execute, edit/diff, search(web & local), fetch, mcp, and heartbeat tools', () => {
+  const events: AcpTranscriptEvent[] = [
+    { kind: 'user_message', id: 'u1', text: 'Inspect and patch', replayed: true },
+    // update_focus -> reasoning (live caption only, omitted from finished Work cards)
+    {
+      kind: 'tool_call',
+      toolCallId: 'focus-1',
+      title: 'Run update_focus',
+      toolKind: 'other',
+      status: 'completed',
+      rawInput: { focus: 'Inspecting workspace files' },
+      replayed: true,
+    },
+    // update_steps -> turn.plan (no tool row clutter)
+    {
+      kind: 'tool_call',
+      toolCallId: 'steps-1',
+      title: 'Run update_steps',
+      toolKind: 'other',
+      status: 'completed',
+      rawInput: {
+        steps: [
+          { title: 'Inspect files', status: 'done' },
+          { title: 'Apply patch', status: 'in_progress' },
+        ],
+      },
+      replayed: true,
+    },
+    // image read -> imageView
+    {
+      kind: 'tool_call',
+      toolCallId: 'img-1',
+      title: 'File screenshot.png',
+      toolKind: 'read',
+      status: 'completed',
+      rawInput: { Path: '/repo/screenshot.png', ImageOptions: { MediaResolution: 'high' } },
+      locations: [{ path: '/repo/screenshot.png' }],
+      rawOutput: 'Showing binary file of type image/png (MediaResolution=high)',
+      replayed: true,
+    },
+    // execute with AGY envelope output + non-zero exit code
+    {
+      kind: 'tool_call',
+      toolCallId: 'exec-1',
+      title: 'ssh dev "pytest"',
+      toolKind: 'execute',
+      status: 'completed',
+      rawInput: { CommandLine: 'ssh dev "pytest"', WaitMsBeforeAsync: 10000 },
+      rawOutput: JSON.stringify({
+        output: 'Duration: 12s\nCommand exited with code 1.\n\nCommand output:\n1 failed in 12.0s\n',
+        exit_code: 1,
+      }),
+      replayed: true,
+    },
+    // edit with ACP diff block -> fileChange with unified diff
+    {
+      kind: 'tool_call',
+      toolCallId: 'edit-1',
+      title: 'File src/app.ts',
+      toolKind: 'edit',
+      status: 'completed',
+      rawInput: { Path: '/repo/src/app.ts' },
+      content: [{ type: 'diff', path: '/repo/src/app.ts', oldText: 'const a = 1;\nconst b = 2;\n', newText: 'const a = 1;\nconst b = 3;\nconst c = 4;\n' }],
+      locations: [{ path: '/repo/src/app.ts' }],
+      replayed: true,
+    },
+    // web search -> webSearch
+    {
+      kind: 'tool_call',
+      toolCallId: 'web-1',
+      title: '"agent client protocol" on Web',
+      toolKind: 'search',
+      status: 'completed',
+      rawInput: { query: 'agent client protocol', domain: 'antigravity.google' },
+      replayed: true,
+    },
+    // local search -> commandExecution with search commandAction
+    {
+      kind: 'tool_call',
+      toolCallId: 'grep-1',
+      title: 'Search TurnActivity',
+      toolKind: 'search',
+      status: 'completed',
+      rawInput: { pattern: 'TurnActivity', path: 'packages/web-ui' },
+      replayed: true,
+    },
+    // fetch -> webSearch openPage
+    {
+      kind: 'tool_call',
+      toolCallId: 'fetch-1',
+      title: 'Fetch docs',
+      toolKind: 'fetch',
+      status: 'completed',
+      rawInput: { url: 'https://example.com/docs' },
+      replayed: true,
+    },
+    // MCP call -> mcpToolCall with server & tool
+    {
+      kind: 'tool_call',
+      toolCallId: 'mcp-1',
+      title: 'Run call_mcp_tool',
+      toolKind: 'other',
+      status: 'completed',
+      rawInput: { ServerName: 'mneme_mneme', ToolName: 'mneme_search', Arguments: { query: 'yard' } },
+      rawOutput: { hits: 2 },
+      replayed: true,
+    },
+    // autoApproved permission does not duplicate a tool row
+    {
+      kind: 'permission_request',
+      requestId: 'auto-1',
+      toolCallId: 'exec-1',
+      title: 'ssh dev "pytest"',
+      options: [{ optionId: 'allow', name: 'Allow once', kind: 'allow_once' }],
+      resolvedOptionId: 'allow',
+      resolvedLabel: 'Allow once',
+      autoApproved: true,
+      replayed: true,
+    },
+    { kind: 'agent_message_chunk', text: 'Done.', replayed: true },
+  ];
+
+  const turns = acpEventsToTurns(events, { cwd: '/repo' });
+  assert.equal(turns.length, 1);
+  const { turn } = turns[0]!;
+
+  // Replayed turns must not synthesize bogus 0s durations
+  assert.equal(turn.startedAt, undefined);
+  assert.equal(turn.completedAt, undefined);
+  assert.equal(turn.durationMs, undefined);
+
+  // update_steps populates turn.plan without emitting a tool row
+  assert.deepEqual(turn.plan, {
+    explanation: null,
+    steps: [
+      { step: 'Inspect files', status: 'completed' },
+      { step: 'Apply patch', status: 'inProgress' },
+    ],
+  });
+
+  const byId = new Map(turn.items.map(item => [item.id, item as Record<string, unknown>]));
+  assert.equal(byId.has('acp-tool-steps-1'), false);
+  assert.equal(byId.has('acp-perm-auto-1'), false);
+
+  assert.equal(byId.get('acp-tool-focus-1')?.type, 'reasoning');
+  assert.deepEqual(byId.get('acp-tool-focus-1')?.summary, ['Inspecting workspace files']);
+
+  assert.equal(byId.get('acp-tool-img-1')?.type, 'imageView');
+  assert.deepEqual(byId.get('acp-tool-img-1')?.imagePaths, ['/repo/screenshot.png']);
+
+  const execItem = byId.get('acp-tool-exec-1')!;
+  assert.equal(execItem.type, 'commandExecution');
+  assert.equal(execItem.status, 'failed');
+  assert.equal(execItem.exitCode, 1);
+  assert.equal(execItem.aggregatedOutput, '1 failed in 12.0s');
+  assert.deepEqual(execItem.commandActions, [{ type: 'unknown', command: 'ssh dev "pytest"' }]);
+
+  const editItem = byId.get('acp-tool-edit-1')!;
+  assert.equal(editItem.type, 'fileChange');
+  const changes = editItem.changes as Array<{ path: string; kind: { type: string }; diff: string }>;
+  assert.equal(changes.length, 1);
+  assert.equal(changes[0]!.path, '/repo/src/app.ts');
+  assert.equal(changes[0]!.kind.type, 'update');
+  assert.match(changes[0]!.diff, /-const b = 2;/);
+  assert.match(changes[0]!.diff, /\+const b = 3;/);
+  assert.match(changes[0]!.diff, /\+const c = 4;/);
+
+  const webItem = byId.get('acp-tool-web-1')!;
+  assert.equal(webItem.type, 'webSearch');
+  assert.equal(webItem.query, 'agent client protocol');
+
+  const localSearch = byId.get('acp-tool-grep-1')!;
+  assert.equal(localSearch.type, 'commandExecution');
+  assert.deepEqual(localSearch.commandActions, [
+    { type: 'search', command: 'TurnActivity in packages/web-ui', query: 'TurnActivity', path: 'packages/web-ui' },
+  ]);
+
+  const fetchItem = byId.get('acp-tool-fetch-1')!;
+  assert.equal(fetchItem.type, 'webSearch');
+  assert.deepEqual(fetchItem.action, { type: 'openPage', url: 'https://example.com/docs' });
+
+  const mcpItem = byId.get('acp-tool-mcp-1')!;
+  assert.equal(mcpItem.type, 'mcpToolCall');
+  assert.equal(mcpItem.server, 'mneme_mneme');
+  assert.equal(mcpItem.tool, 'mneme_search');
+  assert.deepEqual(mcpItem.arguments, { query: 'yard' });
+});
+
+test('classifyShellCommand translates pure read/search/list commands and keeps mutating/remote/compound commands unknown', () => {
+  assert.deepEqual(
+    classifyShellCommand("rg -in \"ai4ss|datgs\" memory/ -g '*.md' | head -n 80"),
+    [{ type: 'search', command: "rg -in \"ai4ss|datgs\" memory/ -g '*.md' | head -n 80", query: 'ai4ss|datgs', path: 'memory/' }],
+  );
+  assert.deepEqual(
+    classifyShellCommand("grep -Rni 'foo' src/ --include='*.ts' | head -n 20"),
+    [{ type: 'search', command: "grep -Rni 'foo' src/ --include='*.ts' | head -n 20", query: 'foo', path: 'src/' }],
+  );
+  assert.deepEqual(
+    classifyShellCommand('ls -la packages/web-ui/src 2>/dev/null'),
+    [{ type: 'listFiles', command: 'ls -la packages/web-ui/src 2>/dev/null', path: 'packages/web-ui/src' }],
+  );
+  assert.deepEqual(
+    classifyShellCommand("find memory/ -maxdepth 4 -type f -name '*.md' | sort -nr | head -n 30"),
+    [{ type: 'listFiles', command: "find memory/ -maxdepth 4 -type f -name '*.md' | sort -nr | head -n 30", path: 'memory/' }],
+  );
+  assert.deepEqual(
+    classifyShellCommand("sed -n '1,120p' packages/agent-core/src/acp/acp-types.ts"),
+    [{
+      type: 'read',
+      command: "sed -n '1,120p' packages/agent-core/src/acp/acp-types.ts",
+      name: 'acp-types.ts',
+      path: 'packages/agent-core/src/acp/acp-types.ts',
+    }],
+  );
+  assert.deepEqual(
+    classifyShellCommand("bash -lc 'cat package.json'"),
+    [{ type: 'read', command: "bash -lc 'cat package.json'", name: 'package.json', path: 'package.json' }],
+  );
+
+  // Conservative fallbacks to unknown
+  for (const cmd of [
+    "ssh fayu-dev-tsk 'ls -la'",
+    'sed -i s/a/b/ foo.txt',
+    'ls -la && git status',
+    'cat a.txt | tee b.txt',
+    'find . -name "*.tmp" -delete',
+    'npm test',
+    'curl -s https://example.com',
+  ]) {
+    assert.deepEqual(classifyShellCommand(cmd), [{ type: 'unknown', command: cmd }], `expected unknown for: ${cmd}`);
+  }
+});
+
+test('buildUnifiedDiff handles new, deleted, and edited files accurately', () => {
+  const created = buildUnifiedDiff('a.ts', undefined, 'line1\nline2\n');
+  assert.match(created, /^--- \/dev\/null\n\+\+\+ b\/a\.ts\n@@ -0,0 \+1,2 @@\n\+line1\n\+line2$/);
+
+  const deleted = buildUnifiedDiff('a.ts', 'old1\n', undefined);
+  assert.match(deleted, /^--- a\/a\.ts\n\+\+\+ \/dev\/null\n@@ -1,1 \+0,0 @@\n-old1$/);
+
+  const edited = buildUnifiedDiff('a.ts', 'l1\nl2\nl3\nl4\nl5\n', 'l1\nl2\nl3_mod\nl4\nl5\n');
+  assert.match(edited, /-l3\n\+l3_mod/);
+  assert.doesNotMatch(edited, /\+l1/);
+
+  // Multi-hunk diff separated by > 6 unchanged lines must emit 2 distinct hunks without looping
+  const baseLines = Array.from({ length: 20 }, (_, i) => `line-${i + 1}`);
+  const nextLines = [...baseLines];
+  nextLines[1] = 'line-2-changed';
+  nextLines[17] = 'line-18-changed';
+  const multiHunk = buildUnifiedDiff('multi.ts', baseLines.join('\n') + '\n', nextLines.join('\n') + '\n');
+  assert.equal((multiHunk.match(/^@@ /gm) ?? []).length, 2);
+  assert.match(multiHunk, /-line-2\n\+line-2-changed/);
+  assert.match(multiHunk, /-line-18\n\+line-18-changed/);
 });
 
 test('permission_request, plan, and error stay keep at top-level without reordering', () => {
@@ -68,9 +362,15 @@ test('permission_request, plan, and error stay keep at top-level without reorder
     rows.map(r => r.kind === 'work-section' ? `work(${r.workEntries?.length})` : r.entry?.item.type),
     ['userMessage', 'todo-list', 'work(1)', 'permissionRequest', 'error'],
   );
+
+  const turns = acpEventsToTurns(events, { running: false });
+  assert.equal(turns.length, 1);
+  assert.equal(turns[0]!.turn.status, 'failed');
+  assert.equal(turns[0]!.permissions.length, 1);
+  assert.equal(turns[0]!.errors[0]?.message, 'User rejected command');
 });
 
-test('parseAcpSessionUpdate normalizes message, thought, tool_call, and plan payloads', () => {
+test('parseAcpSessionUpdate normalizes message, thought, tool_call, plan, and replayed payloads', () => {
   assert.deepEqual(
     parseAcpSessionUpdate({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'hi' } }, 10),
     { kind: 'agent_message_chunk', text: 'hi', timestampMs: 10 },
@@ -79,6 +379,15 @@ test('parseAcpSessionUpdate normalizes message, thought, tool_call, and plan pay
     parseAcpSessionUpdate({ sessionUpdate: 'agent_thought_chunk', content: { type: 'text', text: 'hmm' } }, 11),
     { kind: 'agent_thought_chunk', text: 'hmm', timestampMs: 11 },
   );
+  const replayed = parseAcpSessionUpdate(
+    { sessionUpdate: 'user_message_chunk', content: { type: 'text', text: 'old prompt' } },
+    undefined,
+    { replayed: true },
+  );
+  assert.equal(replayed?.kind, 'user_message');
+  assert.equal(replayed?.replayed, true);
+  assert.equal(replayed?.timestampMs, undefined);
+
   const tool = parseAcpSessionUpdate({ sessionUpdate: 'tool_call', toolCallId: 'tc1', title: 'List files', kind: 'read', status: 'in_progress' }, 12);
   assert.equal(tool?.kind, 'tool_call');
   assert.equal(tool?.kind === 'tool_call' ? tool.title : '', 'List files');
