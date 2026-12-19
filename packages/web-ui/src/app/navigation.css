@@ -52,7 +52,7 @@
 }
 .yard-rail > a:not([aria-current]):hover { color: var(--color-text-primary); background: var(--color-background-primary-ghost-hover); }
 .yard-rail > a[aria-current] { color: var(--color-text-primary); }
-.yard-rail > a[aria-current] :is(.lucide-send path:first-child, rect, .lucide-git-pull-request circle) { fill: currentColor; }
+.yard-rail > a[aria-current] :is(.lucide-send path:first-child, :not(.lucide-bot) > rect, .lucide-git-pull-request circle) { fill: currentColor; }
 .yard-rail > a[aria-current] .lucide-send path:last-child { stroke: var(--color-surface-secondary); }
 .yard-rail > a[aria-current] .lucide-blocks path { fill: currentColor; fill-rule: evenodd; }
 

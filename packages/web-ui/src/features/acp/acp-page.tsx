@@ -101,10 +101,9 @@ function WorkSection({ entries, defaultOpen }: { entries: DisplayItemEntry[]; de
   );
 }
 
-export default function AcpPage({ projects = [] }: AcpPageProps) {
-  const localProjects = useMemo(() => projects.filter(p => p.hostId === 'local'), [projects]);
+export default function AcpPage(_props: AcpPageProps) {
   const [status, setStatus] = useState<AcpStatusResponse | null>(null);
-  const [cwd, setCwd] = useState(() => localProjects[0]?.id ?? '');
+  const [cwd, setCwd] = useState('');
   const [sessions, setSessions] = useState<AcpSessionInfo[]>([]);
   const [listWarning, setListWarning] = useState<string>();
   const [active, setActive] = useState<AcpSessionStateSnapshot | null>(null);
@@ -113,12 +112,16 @@ export default function AcpPage({ projects = [] }: AcpPageProps) {
   const [error, setError] = useState<string>();
   const listEndRef = useRef<HTMLDivElement>(null);
 
+  const projectRoots = status?.projectRoots ?? [];
+
   const refreshStatusAndSessions = useCallback(async (targetCwd?: string) => {
     try {
       const nextStatus = await fetchAcpStatus();
       setStatus(nextStatus);
-      const effectiveCwd = targetCwd || cwd || nextStatus.defaultCwd;
-      if (!cwd && effectiveCwd) setCwd(effectiveCwd);
+      const effectiveCwd = (targetCwd && targetCwd.startsWith('/'))
+        ? targetCwd
+        : (cwd && cwd.startsWith('/') ? cwd : nextStatus.defaultCwd);
+      if (effectiveCwd && effectiveCwd !== cwd) setCwd(effectiveCwd);
       if (nextStatus.available) {
         const res = await fetchAcpSessions(effectiveCwd || undefined);
         setSessions(res.sessions);
@@ -258,10 +261,21 @@ export default function AcpPage({ projects = [] }: AcpPageProps) {
 
         <div className="yard-acp-cwd-box">
           <label className="yard-acp-label"><FolderOpen size={13} /> 工作目录</label>
-          {localProjects.length > 0 && (
-            <select className="yard-acp-select" value={localProjects.some(p => p.id === cwd) ? cwd : ''} onChange={e => { if (e.target.value) setCwd(e.target.value); }}>
+          {projectRoots.length > 0 && (
+            <select
+              className="yard-acp-select"
+              value={projectRoots.includes(cwd) ? cwd : ''}
+              onChange={e => {
+                if (e.target.value) {
+                  setCwd(e.target.value);
+                  void refreshStatusAndSessions(e.target.value);
+                }
+              }}
+            >
               <option value="">选择本地项目…</option>
-              {localProjects.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
+              {projectRoots.map(root => (
+                <option key={root} value={root}>{root.split('/').filter(Boolean).pop() || root}</option>
+              ))}
             </select>
           )}
           <input

@@ -72,11 +72,13 @@ function extractModes(raw: Record<string, unknown>): { modes: AcpModeOption[]; c
 
 export interface AcpServiceOptions extends AcpProcessOptions {
   defaultCwd?: string;
+  getProjectRoots?: () => string[];
 }
 
 export class AcpService {
   readonly process: AcpProcess;
   readonly defaultCwd: string;
+  private readonly getProjectRoots: () => string[];
   private readonly sessions = new Map<string, SessionRecord>();
   private readonly listeners = new Map<string, Set<(payload: AcpStreamPayload) => void>>();
   private authenticated = false;
@@ -84,6 +86,7 @@ export class AcpService {
 
   constructor(options: AcpServiceOptions = {}) {
     this.defaultCwd = options.defaultCwd || process.cwd();
+    this.getProjectRoots = options.getProjectRoots ?? (() => []);
     this.process = new AcpProcess(options);
     this.process.on('notification', msg => this.handleNotification(msg));
     this.process.on('serverRequest', req => this.handleServerRequest(req));
@@ -117,13 +120,15 @@ export class AcpService {
   }
 
   async status() {
+    const projectRoots = [...new Set(this.getProjectRoots().filter(p => typeof p === 'string' && p.startsWith('/')))];
     try {
       const init = await this.ensureReady();
       return {
         available: true,
         running: this.process.isRunning,
         bin: this.process.bin,
-        defaultCwd: this.defaultCwd,
+        defaultCwd: projectRoots[0] || this.defaultCwd,
+        projectRoots,
         agentInfo: init.agentInfo ?? null,
         capabilities: init.agentCapabilities ?? null,
       };
@@ -132,7 +137,8 @@ export class AcpService {
         available: false,
         running: false,
         bin: this.process.bin,
-        defaultCwd: this.defaultCwd,
+        defaultCwd: projectRoots[0] || this.defaultCwd,
+        projectRoots,
         agentInfo: null,
         capabilities: null,
         error: error instanceof Error ? error.message : String(error),

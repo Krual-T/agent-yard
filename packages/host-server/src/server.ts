@@ -153,7 +153,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
   const feishu = await createFeishu({ dataDir, configuration: feishuConfiguration,
     fetch: options.feishuFetch ?? network.route('feishu') });
   const codeup = await createCodeup({ dataDir, fetch: options.codeupFetch ?? network.route('codeup') });
-  const acp = createAcpService({ defaultCwd: workspace });
+  const acp = createAcpService({ defaultCwd: workspace, getProjectRoots: () => projectRoots('local') });
   // Browser processes belong to Yard, independently of a page or REPL kernel.
   // Opening Chromium remains lazy and requires an explicit independent binary.
   const iabOptions = process.env.YARD_BROWSER_EXECUTABLE ? {

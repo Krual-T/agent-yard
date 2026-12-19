@@ -9,6 +9,7 @@ export interface AcpStatusResponse {
   running: boolean;
   bin: string;
   defaultCwd: string;
+  projectRoots?: string[];
   agentInfo: { name?: string; version?: string } | null;
   error?: string;
 }

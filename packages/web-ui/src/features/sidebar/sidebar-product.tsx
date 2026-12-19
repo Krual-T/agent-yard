@@ -108,7 +108,7 @@ export function ActivityRail({ page, chat, navigate }: { page?: string; chat: st
         <path d="M4 3h3V1h2v2h6V1h2v2h2q3 0 3 3v4a8 8 0 0 0-12 12H5q-3 0-3-3V6q0-3 2-3Z" />
         <circle cx="16" cy="16" r="6.5" />
         <path d="M16 12v4l2.5 2M3 8h14" stroke="var(--color-surface-secondary)" strokeWidth="1.6" fill="none" />
-      </svg> : <Icon size={20} strokeWidth={1.7} aria-hidden="true" />}
+      </svg> : <Icon size={20} strokeWidth={current && Icon === Bot ? 2.1 : 1.7} fill="none" aria-hidden="true" />}
     </a>)}
     {state && <button type="button" className="yard-rail-update" data-state={state} aria-label={updateLabel} title={updateLabel}
       aria-busy={state === 'downloading' || undefined} onClick={() => {
