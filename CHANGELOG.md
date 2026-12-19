@@ -1,3 +1,7 @@
+## v0.38.1
+
+- perf(acp): lazy-load folded turn activity and eliminate duplicate replay snapshots
+
 ## v0.38.0
 
 - feat(acp): add long-press send options, ACP steer/queue, wait timer UI, and model recovery
