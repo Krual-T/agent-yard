@@ -66,7 +66,8 @@ export function acpEventsToItems(events: readonly AcpTranscriptEvent[]): AppServ
           id: event.id || `acp-user-${++seq}`,
           type: 'userMessage',
           content: [{ type: 'text', text: event.text }],
-        } as AppServerItem);
+          ...(event.attachments?.length ? { acpAttachments: event.attachments } : {}),
+        } as unknown as AppServerItem);
         break;
       }
 
@@ -184,6 +185,19 @@ export function acpEventsToItems(events: readonly AcpTranscriptEvent[]): AppServ
 
       case 'permission_request': {
         closeActiveStreams(event.timestampMs);
+        if (event.autoApproved) {
+          items.push({
+            id: `acp-perm-auto-${event.requestId}`,
+            type: 'mcpToolCall',
+            server: 'acp-auto',
+            tool: `Auto-approved: ${event.title}`,
+            status: 'completed',
+            arguments: event.rawInput ?? {},
+            result: event.resolvedLabel ? { content: [{ type: 'text', text: event.resolvedLabel }] } : null,
+            error: null,
+          } as unknown as AppServerItem);
+          break;
+        }
         const existingIdx = permissionIndexById.get(event.requestId);
         const permItem = {
           id: `acp-perm-${event.requestId}`,

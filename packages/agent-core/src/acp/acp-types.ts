@@ -55,6 +55,41 @@ export interface AcpModeOption {
   description?: string | null;
 }
 
+export type AcpPermissionPolicy = 'ask' | 'accept-edits' | 'full-access';
+
+export interface AcpConfigOptionValue {
+  value: string;
+  name: string;
+  description?: string | null;
+}
+
+export interface AcpConfigOption {
+  id: string;
+  name: string;
+  category?: string | null;
+  type?: string;
+  currentValue: string;
+  options: AcpConfigOptionValue[];
+}
+
+export interface AcpCommandInfo {
+  name: string;
+  description?: string | null;
+}
+
+export interface AcpContextUsage {
+  used: number;
+  size: number;
+}
+
+export interface AcpPromptAttachment {
+  kind: 'image' | 'text';
+  name: string;
+  mimeType: string;
+  /** Base64 payload for images; UTF-8 text content for text files. */
+  data: string;
+}
+
 export interface AcpSessionStateSnapshot {
   sessionId: string;
   cwd: string;
@@ -63,10 +98,15 @@ export interface AcpSessionStateSnapshot {
   pinned?: boolean;
   archived?: boolean;
   projectId?: string | null;
+  permissionPolicy: AcpPermissionPolicy;
+  planMode: boolean;
   models: AcpModelOption[];
   currentModelId: string | null;
   modes: AcpModeOption[];
   currentModeId: string | null;
+  configOptions: AcpConfigOption[];
+  commands: AcpCommandInfo[];
+  usage: AcpContextUsage | null;
   events: AcpTranscriptEvent[];
   pendingPermissions: AcpPermissionRequestEvent[];
 }
@@ -75,6 +115,7 @@ export interface AcpUserMessageEvent {
   kind: 'user_message';
   id: string;
   text: string;
+  attachments?: Array<{ kind: 'image' | 'text'; name: string; mimeType: string; dataUrl?: string }>;
   timestampMs?: number;
 }
 
@@ -132,6 +173,7 @@ export interface AcpPermissionRequestEvent {
   options: AcpPermissionOption[];
   resolvedOptionId?: string | null;
   resolvedLabel?: string | null;
+  autoApproved?: boolean;
   timestampMs?: number;
 }
 

@@ -5,7 +5,7 @@ import { Archive, ArrowLeft, ArrowRight, AtSign, Bot, CalendarClock, ChevronDown
 import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { isWorkspacePageRoute, parseWorkspaceAcpRoute, parseWorkspaceThreadRoute, sourceWorkspaceRoute, workspaceAcpRoute, workspaceChatRoute, workspaceThreadRoute } from './routing.ts';
-import { compareStartupThreads, reconcileSidebarThread, sidebarActivity, visibleSidebarThreads, type AcpSessionStateSnapshot } from '@agent-yard/agent-core';
+import { compareStartupThreads, reconcileSidebarThread, sidebarActivity, visibleSidebarThreads, type AcpPermissionPolicy, type AcpPromptAttachment, type AcpSessionStateSnapshot } from '@agent-yard/agent-core';
 import type { StartupHost, StartupProject, StartupProjectSelection, StartupSidebar, StartupThread } from '@agent-yard/protocol';
 import { installMobileInput } from '../platform/mobile-input.ts';
 import { activeTurnBeforeArchive, archiveThread, browserAtoms, forkConversation, initialHistory, interruptTurn, olderSidebar, onHostListChanged, onSidebarChanged, onThreadName, readProjectFolders, readSidebarThread, remoteHosts, renameThread, selectLocalProject, sendExistingThread, sendHostMessage, sendNewThread, setThreadPinned, sidebar, sidechats, updateSidebarProject, WorkspaceRequestError, type SidebarChange } from '../platform/host.ts';
@@ -118,7 +118,18 @@ function App() {
   }, []);
   const [acpStatus, setAcpStatus] = useState<AcpStatusResponse | null>(null);
   const [acpHomeModelId, setAcpHomeModelId] = useState<string | null>(null);
-  const [acpHomeModeId, setAcpHomeModeId] = useState<string | null>(null);
+  const [acpHomeThoughtLevel, setAcpHomeThoughtLevel] = useState<string | null>(null);
+  const [acpHomePermissionPolicy, setAcpHomePermissionPolicyState] = useState<AcpPermissionPolicy>(() => {
+    try {
+      const saved = localStorage.getItem('yard:acp-permission-policy');
+      return saved === 'accept-edits' || saved === 'full-access' ? saved : 'ask';
+    } catch { return 'ask'; }
+  });
+  const setAcpHomePermissionPolicy = useCallback((policy: AcpPermissionPolicy) => {
+    setAcpHomePermissionPolicyState(policy);
+    try { localStorage.setItem('yard:acp-permission-policy', policy); } catch { /* ignore storage restrictions */ }
+  }, []);
+  const [acpHomePlanMode, setAcpHomePlanMode] = useState(false);
   const [acpSyncing, setAcpSyncing] = useState(false);
   const acpSyncedOnce = useRef(false);
   const acpComposer = useRef<AcpComposerHandle>(null);
@@ -555,8 +566,10 @@ function App() {
     try {
       const status = await fetchAcpStatus();
       setAcpStatus(status);
-      setAcpHomeModelId(prev => prev ?? status.defaultModelId ?? status.models?.[0]?.modelId ?? null);
-      setAcpHomeModeId(prev => prev ?? status.defaultModeId ?? status.modes?.[0]?.id ?? null);
+      const modelOpt = status.configOptions?.find(o => o.id === 'model' || o.category === 'model');
+      const thoughtOpt = status.configOptions?.find(o => o.id === 'thought_level' || o.category === 'thought_level');
+      setAcpHomeModelId(prev => prev ?? modelOpt?.currentValue ?? status.defaultModelId ?? status.models?.[0]?.modelId ?? null);
+      setAcpHomeThoughtLevel(prev => prev ?? thoughtOpt?.currentValue ?? null);
       if (status.available) {
         await fetchAcpSessions();
         await refreshSidebar('local').catch(() => {});
@@ -704,7 +717,7 @@ function App() {
       else composer.current?.focus();
     });
   }
-  async function sendHomeAcp(text: string) {
+  async function sendHomeAcp(text: string, attachments: AcpPromptAttachment[]) {
     setFault(undefined);
     let cwd = acpStatus?.defaultCwd;
     if (projectId) {
@@ -716,8 +729,11 @@ function App() {
     const session = await createAcpSession({
       cwd,
       modelId: acpHomeModelId ?? undefined,
-      modeId: acpHomeModeId ?? undefined,
+      thoughtLevel: acpHomeThoughtLevel ?? undefined,
+      permissionPolicy: acpHomePermissionPolicy,
+      planMode: acpHomePlanMode,
       prompt: text,
+      attachments,
       projectId: projectId ?? null,
     });
     const item: StartupThread = {
@@ -868,17 +884,23 @@ function App() {
         {!acpSessionId && <div className="yard-source-composer">
           {!stream && effectiveHomeEngine === 'acp' ? <AcpComposer
             ref={acpComposer}
-            placeholder={acpStatus && !acpStatus.available ? (acpStatus.error || 'Antigravity CLI 不可用') : '用 Antigravity 开始新对话（Enter 发送，Shift+Enter 换行）'}
+            scope={`acp-home:${projectId ?? 'standalone'}`}
+            placeholder={acpStatus && !acpStatus.available ? (acpStatus.error || 'Antigravity CLI unavailable') : 'Do anything'}
             disabled={!homeDestinationKnown || (acpStatus !== null && !acpStatus.available)}
-            models={acpStatus?.models ?? []}
-            currentModelId={acpHomeModelId}
-            modes={acpStatus?.modes ?? []}
-            currentModeId={acpHomeModeId}
-            statusNote={acpStatus?.available && acpStatus.agentInfo?.version ? `v${acpStatus.agentInfo.version}` : undefined}
             projects={{ menuId: projectMenu, options: homeProjects,
               selected: project && { ...project, hostId: homeHostId, hostLabel: homeHost?.displayName }, select: chooseProject }}
+            configOptions={acpStatus?.configOptions ?? []}
+            fallbackModels={acpStatus?.models ?? []}
+            fallbackModelId={acpStatus?.defaultModelId ?? null}
+            selectedModel={acpHomeModelId}
+            selectedThoughtLevel={acpHomeThoughtLevel}
+            permissionPolicy={acpHomePermissionPolicy}
+            planMode={acpHomePlanMode}
+            commands={acpStatus?.commands ?? []}
             onSelectModel={setAcpHomeModelId}
-            onSelectMode={setAcpHomeModeId}
+            onSelectThoughtLevel={setAcpHomeThoughtLevel}
+            onSelectPermissionPolicy={setAcpHomePermissionPolicy}
+            onTogglePlanMode={setAcpHomePlanMode}
             onSync={() => void syncAcpHistory()}
             syncing={acpSyncing}
             onSend={sendHomeAcp}

@@ -1,5 +1,8 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { AcpPermissionPolicy, AcpPromptAttachment } from '@agent-yard/agent-core';
 import type { AcpService } from './acp-service.ts';
+
+const MAX_BODY_BYTES = 20 * 1024 * 1024;
 
 async function readJsonBody(request: IncomingMessage): Promise<Record<string, unknown>> {
   const chunks: Buffer[] = [];
@@ -7,7 +10,7 @@ async function readJsonBody(request: IncomingMessage): Promise<Record<string, un
   for await (const chunk of request) {
     const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
     size += buf.length;
-    if (size > 1024 * 1024) throw new Error('Request body too large.');
+    if (size > MAX_BODY_BYTES) throw new Error('Request body too large.');
     chunks.push(buf);
   }
   const raw = Buffer.concat(chunks).toString('utf8').trim();
@@ -48,11 +51,18 @@ export async function handleAcpHttp(
       const body = await readJsonBody(request);
       const cwd = typeof body.cwd === 'string' ? body.cwd : undefined;
       const modelId = typeof body.modelId === 'string' && body.modelId ? body.modelId : undefined;
+      const thoughtLevel = typeof body.thoughtLevel === 'string' && body.thoughtLevel ? body.thoughtLevel : undefined;
       const modeId = typeof body.modeId === 'string' && body.modeId ? body.modeId : undefined;
+      const permissionPolicy: AcpPermissionPolicy | undefined = body.permissionPolicy === 'ask' || body.permissionPolicy === 'accept-edits' || body.permissionPolicy === 'full-access'
+        ? body.permissionPolicy : undefined;
+      const planMode = typeof body.planMode === 'boolean' ? body.planMode : undefined;
       const prompt = typeof body.prompt === 'string' && body.prompt.trim() ? body.prompt : undefined;
+      const attachments = Array.isArray(body.attachments) ? body.attachments as AcpPromptAttachment[] : undefined;
       const title = typeof body.title === 'string' && body.title.trim() ? body.title : undefined;
       const projectId = body.projectId === null || typeof body.projectId === 'string' ? body.projectId : undefined;
-      const session = await service.createSession({ cwd, modelId, modeId, prompt, title, projectId });
+      const session = await service.createSession({
+        cwd, modelId, thoughtLevel, modeId, permissionPolicy, planMode, prompt, attachments, title, projectId,
+      });
       sendJson(response, 200, { session });
       return;
     }
@@ -105,7 +115,8 @@ export async function handleAcpHttp(
     if (action === 'prompt' && method === 'POST') {
       const body = await readJsonBody(request);
       const text = typeof body.text === 'string' ? body.text : '';
-      sendJson(response, 200, await service.sendPrompt(sessionId, text));
+      const attachments = Array.isArray(body.attachments) ? body.attachments as AcpPromptAttachment[] : undefined;
+      sendJson(response, 200, await service.sendPrompt(sessionId, text, attachments));
       return;
     }
 
@@ -128,6 +139,33 @@ export async function handleAcpHttp(
       const modeId = typeof body.modeId === 'string' ? body.modeId : '';
       if (!modeId) { sendJson(response, 400, { error: 'modeId is required.' }); return; }
       const session = await service.setMode(sessionId, modeId);
+      sendJson(response, 200, { session });
+      return;
+    }
+
+    if (action === 'config' && method === 'POST') {
+      const body = await readJsonBody(request);
+      const configId = typeof body.configId === 'string' ? body.configId : '';
+      const value = typeof body.value === 'string' ? body.value : '';
+      if (!configId || !value) { sendJson(response, 400, { error: 'configId and value are required.' }); return; }
+      const session = await service.setConfigOption(sessionId, configId, value);
+      sendJson(response, 200, { session });
+      return;
+    }
+
+    if (action === 'permission-policy' && method === 'POST') {
+      const body = await readJsonBody(request);
+      const policy = body.policy === 'ask' || body.policy === 'accept-edits' || body.policy === 'full-access' ? body.policy : null;
+      if (!policy) { sendJson(response, 400, { error: 'policy must be ask, accept-edits, or full-access.' }); return; }
+      const session = await service.setPermissionPolicy(sessionId, policy);
+      sendJson(response, 200, { session });
+      return;
+    }
+
+    if (action === 'plan' && method === 'POST') {
+      const body = await readJsonBody(request);
+      const enabled = body.enabled === true;
+      const session = await service.setPlanMode(sessionId, enabled);
       sendJson(response, 200, { session });
       return;
     }

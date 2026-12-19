@@ -125,3 +125,131 @@ test('AcpService projects sidebar threads, persists pin/rename/archive, and emit
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+const richMockAcpScript = `
+const readline = require('node:readline');
+const rl = readline.createInterface({ input: process.stdin });
+function send(msg) { process.stdout.write(JSON.stringify(msg) + '\\n'); }
+let lastPromptBlocks = null;
+let lastPermissionReply = null;
+const modeHistory = [];
+let pendingPrompt = null;
+rl.on('line', line => {
+  if (!line.trim()) return;
+  const msg = JSON.parse(line);
+  if (msg.method === 'initialize') {
+    send({ jsonrpc: '2.0', id: msg.id, result: { protocolVersion: 1, agentInfo: { name: 'Rich Mock', version: '1.6.1' }, agentCapabilities: {}, authMethods: [] } });
+  } else if (msg.method === 'session/new') {
+    send({ jsonrpc: '2.0', id: msg.id, result: {
+      sessionId: 'rich-1',
+      models: { currentModelId: 'gemini-4-neon-high', availableModels: [{ modelId: 'gemini-4-neon-high', name: 'Gemini Neon (High)' }] },
+      modes: { currentModeId: 'default', availableModes: [
+        { id: 'default', name: 'Default' },
+        { id: 'accept-edits', name: 'Accept edits' },
+        { id: 'plan', name: 'Plan' },
+      ] },
+      configOptions: [
+        { id: 'model', name: 'Model', category: 'model', type: 'select', currentValue: 'gemini-4-neon', options: [{ value: 'gemini-4-neon', name: 'Gemini Neon' }, { value: 'claude-opus-5-5', name: 'Claude Opus 5.5' }] },
+        { id: 'thought_level', name: 'Thinking Level', category: 'thought_level', type: 'select', currentValue: 'high', options: [{ value: 'low', name: 'Low' }, { value: 'high', name: 'High' }, { value: 'xhigh', name: 'Extra' }] },
+      ],
+    } });
+    send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: 'rich-1', update: { sessionUpdate: 'available_commands_update', availableCommands: [{ name: 'plan', description: 'Plan carefully' }, { name: 'using-mneme', description: 'Memory skill' }] } } });
+    send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: 'rich-1', update: { sessionUpdate: 'usage_update', used: 24000, size: 1048576 } } });
+  } else if (msg.method === 'session/set_mode') {
+    modeHistory.push(msg.params.modeId);
+    send({ jsonrpc: '2.0', id: msg.id, result: {} });
+  } else if (msg.method === 'session/set_config_option') {
+    send({ jsonrpc: '2.0', id: msg.id, result: { configOptions: [
+      { id: 'model', name: 'Model', category: 'model', type: 'select', currentValue: msg.params.configId === 'model' ? msg.params.value : 'gemini-4-neon', options: [{ value: 'gemini-4-neon', name: 'Gemini Neon' }, { value: 'claude-opus-5-5', name: 'Claude Opus 5.5' }] },
+      { id: 'thought_level', name: 'Thinking Level', category: 'thought_level', type: 'select', currentValue: msg.params.configId === 'thought_level' ? msg.params.value : 'high', options: [{ value: 'low', name: 'Low' }, { value: 'high', name: 'High' }, { value: 'xhigh', name: 'Extra' }] },
+    ] } });
+  } else if (msg.method === 'session/prompt') {
+    pendingPrompt = msg.id;
+    lastPromptBlocks = msg.params.prompt;
+    send({ jsonrpc: '2.0', id: 'auto-perm-1', method: 'session/request_permission', params: {
+      sessionId: 'rich-1',
+      toolCall: { toolCallId: 'tc-auto', title: 'Run npm test', kind: 'execute' },
+      options: [
+        { optionId: 'allow_always', name: 'Always allow', kind: 'allow_always' },
+        { optionId: 'allow_once', name: 'Allow once', kind: 'allow_once' },
+        { optionId: 'reject_once', name: 'Reject', kind: 'reject_once' },
+      ],
+    } });
+  } else if (msg.id === 'auto-perm-1' && pendingPrompt !== null) {
+    lastPermissionReply = msg.result;
+    send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: 'rich-1', update: {
+      sessionUpdate: 'agent_message_chunk',
+      content: { type: 'text', text: JSON.stringify({ blocks: lastPromptBlocks.map(b => b.type), perm: lastPermissionReply, modes: modeHistory }) },
+    } } });
+    send({ jsonrpc: '2.0', id: pendingPrompt, result: { stopReason: 'end_turn' } });
+    pendingPrompt = null;
+  }
+});
+`;
+
+test('AcpService supports Full access fast-path allow_once, configOptions, Plan toggle, usage/commands, and image attachments', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'yard-acp-rich-'));
+  const notifications: AcpChangeEvent[] = [];
+  const service = createAcpService({
+    bin: process.execPath,
+    args: ['-e', richMockAcpScript],
+    defaultCwd: '/workspace',
+    dataDir: dir,
+  });
+  service.onChange(e => notifications.push(e));
+  try {
+    const created = await service.createSession({
+      cwd: '/workspace',
+      modelId: 'claude-opus-5-5',
+      thoughtLevel: 'xhigh',
+      permissionPolicy: 'full-access',
+    });
+    assert.equal(created.permissionPolicy, 'full-access');
+    assert.equal(created.planMode, false);
+    assert.equal(created.configOptions.find(o => o.id === 'thought_level')?.currentValue, 'xhigh');
+
+    // Toggle Plan on then off: permissionPolicy stays full-access and mode restores to accept-edits
+    const planned = await service.setPlanMode('rich-1', true);
+    assert.equal(planned.planMode, true);
+    assert.equal(planned.currentModeId, 'plan');
+    const unplanned = await service.setPlanMode('rich-1', false);
+    assert.equal(unplanned.planMode, false);
+    assert.equal(unplanned.currentModeId, 'accept-edits');
+
+    let doneResolve!: () => void;
+    const done = new Promise<void>(r => { doneResolve = r; });
+    const unsub = service.subscribe('rich-1', payload => {
+      if (payload.type === 'event' && payload.event.kind === 'turn_complete') doneResolve();
+    });
+
+    await service.sendPrompt('rich-1', 'Check image', [
+      { kind: 'image', name: 'shot.png', mimeType: 'image/png', data: 'iVBORw0KGgo=' },
+      { kind: 'text', name: 'note.txt', mimeType: 'text/plain', data: 'hello file' },
+    ]);
+    await done;
+    unsub();
+
+    const final = service.getSession('rich-1')!;
+    assert.equal(final.pendingPermissions.length, 0);
+    assert.equal(final.usage?.used, 24000);
+    assert.equal(final.usage?.size, 1048576);
+    assert.ok(final.commands.some(c => c.name === 'using-mneme'));
+
+    // Auto-approval must never fire a blocking permission_request notification
+    assert.equal(notifications.some(n => n.kind === 'permission_request'), false);
+    const autoPerm = final.events.find(e => e.kind === 'permission_request');
+    assert.ok(autoPerm && autoPerm.kind === 'permission_request');
+    assert.equal(autoPerm.autoApproved, true);
+    assert.equal(autoPerm.resolvedOptionId, 'allow_once');
+
+    const replyEvent = final.events.find(e => e.kind === 'agent_message_chunk');
+    assert.ok(replyEvent && replyEvent.kind === 'agent_message_chunk');
+    const echoed = JSON.parse(replyEvent.text);
+    assert.deepEqual(echoed.blocks, ['image', 'resource', 'text']);
+    assert.equal(echoed.perm.outcome.optionId, 'allow_once');
+    assert.deepEqual(echoed.modes, ['accept-edits', 'plan', 'accept-edits']);
+  } finally {
+    await service.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});

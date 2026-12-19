@@ -1,201 +1,31 @@
 import {
   acpDisplayRows,
-  type AcpModeOption,
-  type AcpModelOption,
   type AcpPermissionOption,
+  type AcpPermissionPolicy,
+  type AcpPromptAttachment,
   type AcpSessionStateSnapshot,
   type DisplayItemEntry,
 } from '@agent-yard/agent-core';
-import { ArrowUp, Bot, Check, ChevronRight, RefreshCw, ShieldAlert, Square, Wrench } from 'lucide-react';
-import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
+import { Check, ChevronRight, FileText, ShieldAlert, Wrench } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState, type Ref } from 'react';
 import { MessageActions } from '../messages/message-actions.tsx';
 import { MessageBody } from '../messages/message-body.tsx';
 import { MessageCopy } from '../messages/message-copy.tsx';
-import { ProjectRail, type ProjectPicker } from '../composer/composer.tsx';
 import {
   cancelAcpTurn,
   loadAcpSession,
   respondAcpPermission,
   sendAcpPrompt,
-  setAcpMode,
+  setAcpConfigOption,
   setAcpModel,
+  setAcpPermissionPolicy,
+  setAcpPlanMode,
   subscribeAcpSession,
 } from './acp-client.ts';
+import { AcpComposer, type AcpComposerHandle } from './acp-composer.tsx';
 import './acp-conversation.css';
 
-export interface AcpComposerHandle {
-  focus(): void;
-  appendPrompt(text: string): void;
-}
-
-export interface AcpComposerProps {
-  ref?: Ref<AcpComposerHandle>;
-  placeholder: string;
-  running?: boolean;
-  disabled?: boolean;
-  models: AcpModelOption[];
-  currentModelId: string | null;
-  modes: AcpModeOption[];
-  currentModeId: string | null;
-  statusNote?: string;
-  projects?: ProjectPicker;
-  onSelectModel?(modelId: string): void;
-  onSelectMode?(modeId: string): void;
-  onSend(text: string): Promise<void>;
-  onCancel?(): void;
-  onSync?(): void;
-  syncing?: boolean;
-}
-
-export function AcpComposer({
-  ref,
-  placeholder,
-  running = false,
-  disabled = false,
-  models,
-  currentModelId,
-  modes,
-  currentModeId,
-  statusNote,
-  projects,
-  onSelectModel,
-  onSelectMode,
-  onSend,
-  onCancel,
-  onSync,
-  syncing = false,
-}: AcpComposerProps) {
-  const [draft, setDraft] = useState('');
-  const [sending, setSending] = useState(false);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-
-  useImperativeHandle(ref, () => ({
-    focus() { textareaRef.current?.focus(); },
-    appendPrompt(text: string) {
-      setDraft(prev => prev ? `${prev}\n${text}` : text);
-      requestAnimationFrame(() => textareaRef.current?.focus());
-    },
-  }), []);
-
-  useEffect(() => {
-    const el = textareaRef.current;
-    if (!el) return;
-    el.style.height = 'auto';
-    el.style.height = `${Math.min(220, Math.max(44, el.scrollHeight))}px`;
-  }, [draft]);
-
-  const submit = useCallback(async () => {
-    const text = draft.trim();
-    if (!text || running || sending || disabled) return;
-    setSending(true);
-    setDraft('');
-    try {
-      await onSend(text);
-    } catch {
-      setDraft(text);
-    } finally {
-      setSending(false);
-    }
-  }, [draft, running, sending, disabled, onSend]);
-
-  return (
-    <div className="yard-acp-composer-wrap" data-composer-placement={projects ? 'home' : 'thread'}>
-      {projects && <ProjectRail {...projects} />}
-      <div className="yard-acp-composer-shell" data-composer-body="">
-      <textarea
-        ref={textareaRef}
-        className="yard-acp-composer-input"
-        rows={2}
-        placeholder={placeholder}
-        value={draft}
-        disabled={disabled || sending}
-        onChange={event => setDraft(event.target.value)}
-        onKeyDown={event => {
-          if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-            event.preventDefault();
-            void submit();
-          }
-        }}
-      />
-      <div className="yard-acp-composer-bar">
-        <div className="yard-acp-composer-controls">
-          <span className="yard-acp-engine-chip" title="Antigravity (ACP)">
-            <Bot size={13} aria-hidden="true" />
-            <span>Antigravity</span>
-          </span>
-          {models.length > 0 && (
-            <select
-              className="yard-acp-pill-select"
-              aria-label="Antigravity model"
-              value={currentModelId ?? ''}
-              disabled={running || disabled}
-              onChange={event => onSelectModel?.(event.target.value)}
-            >
-              {models.map(model => (
-                <option key={model.modelId} value={model.modelId}>
-                  {model.name}
-                </option>
-              ))}
-            </select>
-          )}
-          {modes.length > 0 && (
-            <select
-              className="yard-acp-pill-select"
-              aria-label="Antigravity mode"
-              value={currentModeId ?? ''}
-              disabled={running || disabled}
-              onChange={event => onSelectMode?.(event.target.value)}
-            >
-              {modes.map(mode => (
-                <option key={mode.id} value={mode.id}>
-                  {mode.name}
-                </option>
-              ))}
-            </select>
-          )}
-          {onSync && (
-            <button
-              type="button"
-              className="yard-acp-sync-btn"
-              title="同步 Antigravity 历史对话"
-              aria-label="同步 Antigravity 历史对话"
-              disabled={syncing}
-              onClick={onSync}
-            >
-              <RefreshCw size={13} className={syncing ? 'motion-safe:animate-spin' : undefined} />
-            </button>
-          )}
-          {statusNote && <span className="yard-acp-status-note">{statusNote}</span>}
-        </div>
-        <div className="yard-acp-composer-actions">
-          {running && onCancel ? (
-            <button
-              type="button"
-              className="yard-acp-stop-circle"
-              aria-label="Stop"
-              title="Stop"
-              onClick={onCancel}
-            >
-              <Square size={12} fill="currentColor" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="yard-acp-send-circle"
-              aria-label="Send message"
-              title="Send message"
-              disabled={!draft.trim() || sending || disabled}
-              onClick={() => void submit()}
-            >
-              <ArrowUp size={16} strokeWidth={2.2} />
-            </button>
-          )}
-        </div>
-      </div>
-      </div>
-    </div>
-  );
-}
+export { AcpComposer, type AcpComposerHandle, type AcpComposerProps } from './acp-composer.tsx';
 
 function workSummaryLabel(entries: DisplayItemEntry[]) {
   const tools = entries.filter(e => e.item.type === 'mcpToolCall');
@@ -224,7 +54,7 @@ function WorkSection({ entries, defaultOpen }: { entries: DisplayItemEntry[]; de
       {open && (
         <div className="yard-acp-work-body">
           {entries.map(entry => {
-            const raw = entry.item as Record<string, unknown>;
+            const raw = entry.item as unknown as Record<string, unknown>;
             if (entry.item.type === 'reasoning') {
               const text = Array.isArray(raw.content) ? String(raw.content[0] ?? '') : entry.displayText;
               return (
@@ -314,7 +144,7 @@ export function AcpConversation({ sessionId, cwd, composerRef, onSnapshot, onErr
           if (!prev || prev.sessionId !== payload.sessionId) return prev;
           const nextEvents = [...prev.events, event];
           let nextPerms = prev.pendingPermissions;
-          if (event.kind === 'permission_request') {
+          if (event.kind === 'permission_request' && !event.autoApproved) {
             if (event.resolvedOptionId) {
               nextPerms = prev.pendingPermissions.filter(p => p.requestId !== event.requestId);
             } else {
@@ -330,12 +160,17 @@ export function AcpConversation({ sessionId, cwd, composerRef, onSnapshot, onErr
       if (payload.type === 'meta') {
         setSession(prev => {
           if (!prev || prev.sessionId !== payload.sessionId) return prev;
-          const updated = {
+          const updated: AcpSessionStateSnapshot = {
             ...prev,
             running: payload.running,
             currentModelId: payload.currentModelId,
             currentModeId: payload.currentModeId,
             title: payload.title,
+            permissionPolicy: payload.permissionPolicy,
+            planMode: payload.planMode,
+            configOptions: payload.configOptions,
+            commands: payload.commands,
+            usage: payload.usage,
           };
           onSnapshotRef.current?.(updated);
           return updated;
@@ -358,56 +193,62 @@ export function AcpConversation({ sessionId, cwd, composerRef, onSnapshot, onErr
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [session?.events.length, session?.running]);
 
-  const handleSend = useCallback(async (text: string) => {
+  const reportError = useCallback((cause: unknown) => {
+    const message = cause instanceof Error ? cause.message : String(cause);
+    setLocalError(message);
+    onErrorRef.current?.(message);
+  }, []);
+
+  const handleSend = useCallback(async (text: string, attachments: AcpPromptAttachment[]) => {
     setLocalError(undefined);
     onErrorRef.current?.(undefined);
     try {
-      await sendAcpPrompt(sessionId, text);
+      await sendAcpPrompt(sessionId, text, attachments);
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : String(cause);
-      setLocalError(message);
-      onErrorRef.current?.(message);
+      reportError(cause);
       throw cause;
     }
-  }, [sessionId]);
+  }, [sessionId, reportError]);
 
   const handleCancel = useCallback(() => {
-    void cancelAcpTurn(sessionId).catch(cause => {
-      const message = cause instanceof Error ? cause.message : String(cause);
-      setLocalError(message);
-      onErrorRef.current?.(message);
-    });
-  }, [sessionId]);
+    void cancelAcpTurn(sessionId).catch(reportError);
+  }, [sessionId, reportError]);
 
-  const handleModel = useCallback((modelId: string) => {
-    void setAcpModel(sessionId, modelId).then(updated => {
+  const handleSelectModel = useCallback((modelValue: string) => {
+    const hasConfigModel = session?.configOptions.some(o => o.id === 'model' || o.category === 'model');
+    const op = hasConfigModel
+      ? setAcpConfigOption(sessionId, 'model', modelValue)
+      : setAcpModel(sessionId, modelValue);
+    void op.then(updated => {
       setSession(updated);
       onSnapshotRef.current?.(updated);
-    }, cause => {
-      const message = cause instanceof Error ? cause.message : String(cause);
-      setLocalError(message);
-      onErrorRef.current?.(message);
-    });
-  }, [sessionId]);
+    }, reportError);
+  }, [sessionId, session?.configOptions, reportError]);
 
-  const handleMode = useCallback((modeId: string) => {
-    void setAcpMode(sessionId, modeId).then(updated => {
+  const handleSelectThoughtLevel = useCallback((level: string) => {
+    void setAcpConfigOption(sessionId, 'thought_level', level).then(updated => {
       setSession(updated);
       onSnapshotRef.current?.(updated);
-    }, cause => {
-      const message = cause instanceof Error ? cause.message : String(cause);
-      setLocalError(message);
-      onErrorRef.current?.(message);
-    });
-  }, [sessionId]);
+    }, reportError);
+  }, [sessionId, reportError]);
+
+  const handleSelectPermissionPolicy = useCallback((policy: AcpPermissionPolicy) => {
+    void setAcpPermissionPolicy(sessionId, policy).then(updated => {
+      setSession(updated);
+      onSnapshotRef.current?.(updated);
+    }, reportError);
+  }, [sessionId, reportError]);
+
+  const handleTogglePlanMode = useCallback((enabled: boolean) => {
+    void setAcpPlanMode(sessionId, enabled).then(updated => {
+      setSession(updated);
+      onSnapshotRef.current?.(updated);
+    }, reportError);
+  }, [sessionId, reportError]);
 
   const handlePermission = useCallback((requestId: string, optionId: string | null) => {
-    void respondAcpPermission(sessionId, requestId, optionId).catch(cause => {
-      const message = cause instanceof Error ? cause.message : String(cause);
-      setLocalError(message);
-      onErrorRef.current?.(message);
-    });
-  }, [sessionId]);
+    void respondAcpPermission(sessionId, requestId, optionId).catch(reportError);
+  }, [sessionId, reportError]);
 
   return (
     <>
@@ -433,12 +274,36 @@ export function AcpConversation({ sessionId, cwd, composerRef, onSnapshot, onErr
             if (entry.item.type === 'userMessage') {
               const parts = Array.isArray(raw.content) ? (raw.content as Array<{ text?: string }>) : [];
               const text = parts.map(p => p.text ?? '').join('\n');
+              const acpAttachments = Array.isArray(raw.acpAttachments)
+                ? (raw.acpAttachments as Array<{ kind: 'image' | 'text'; name: string; mimeType: string; dataUrl?: string }>)
+                : [];
+              const images = acpAttachments.filter(a => a.kind === 'image' && a.dataUrl);
+              const textFiles = acpAttachments.filter(a => a.kind === 'text');
               return (
                 <div key={row.key} className="yard-source-user-turn">
                   <h4 className="sr-only">You said:</h4>
-                  <div className="yard-source-user-message bg-user-message text-user-message rounded-2xl _bubble_168sz_1" data-user-message-bubble="true">
-                    <MessageBody text={text} user />
-                  </div>
+                  {images.length > 0 && (
+                    <div className="yard-acp-user-images">
+                      {images.map((img, i) => (
+                        <img key={i} src={img.dataUrl} alt={img.name} className="yard-acp-user-image" />
+                      ))}
+                    </div>
+                  )}
+                  {(text || textFiles.length > 0) && (
+                    <div className="yard-source-user-message bg-user-message text-user-message rounded-2xl _bubble_168sz_1" data-user-message-bubble="true">
+                      {textFiles.length > 0 && (
+                        <div className="yard-acp-user-files">
+                          {textFiles.map((file, i) => (
+                            <span key={i} className="yard-acp-user-file-pill">
+                              <FileText size={13} aria-hidden="true" />
+                              <span>{file.name}</span>
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      {text && <MessageBody text={text} user />}
+                    </div>
+                  )}
                   <MessageActions>
                     {text && <MessageCopy label="Copy message" text={text} messageAction />}
                   </MessageActions>
@@ -543,15 +408,21 @@ export function AcpConversation({ sessionId, cwd, composerRef, onSnapshot, onErr
       <div className="yard-source-composer">
         <AcpComposer
           ref={composerRef}
-          placeholder={session?.running ? 'Antigravity 正在执行…' : '向 Antigravity 发送消息（Enter 发送，Shift+Enter 换行）'}
+          scope={`acp:${sessionId}`}
+          placeholder={session?.running ? 'Antigravity is working…' : 'Work with Antigravity'}
           running={session?.running ?? false}
           disabled={!session}
-          models={session?.models ?? []}
-          currentModelId={session?.currentModelId ?? null}
-          modes={session?.modes ?? []}
-          currentModeId={session?.currentModeId ?? null}
-          onSelectModel={handleModel}
-          onSelectMode={handleMode}
+          configOptions={session?.configOptions ?? []}
+          fallbackModels={session?.models ?? []}
+          fallbackModelId={session?.currentModelId ?? null}
+          permissionPolicy={session?.permissionPolicy ?? 'ask'}
+          planMode={session?.planMode ?? false}
+          commands={session?.commands ?? []}
+          usage={session?.usage ?? null}
+          onSelectModel={handleSelectModel}
+          onSelectThoughtLevel={handleSelectThoughtLevel}
+          onSelectPermissionPolicy={handleSelectPermissionPolicy}
+          onTogglePlanMode={handleTogglePlanMode}
           onSend={handleSend}
           onCancel={handleCancel}
         />

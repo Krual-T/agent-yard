@@ -2,13 +2,15 @@ import { existsSync, readFileSync } from 'node:fs';
 import { chmod, mkdir, rename, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 
-import type { AcpModeOption, AcpModelOption } from '@agent-yard/agent-core';
+import type { AcpCommandInfo, AcpConfigOption, AcpModeOption, AcpModelOption, AcpPermissionPolicy } from '@agent-yard/agent-core';
 
 export interface AcpCatalogCache {
   models: AcpModelOption[];
   modes: AcpModeOption[];
   defaultModelId: string | null;
   defaultModeId: string | null;
+  configOptions?: AcpConfigOption[];
+  commands?: AcpCommandInfo[];
 }
 
 export interface AcpSessionMetadata {
@@ -19,6 +21,7 @@ export interface AcpSessionMetadata {
   pinned?: boolean;
   archived?: boolean;
   projectId?: string | null;
+  permissionPolicy?: AcpPermissionPolicy;
   updatedAt?: string;
 }
 
@@ -80,6 +83,8 @@ export class AcpStore {
           modes: raw.catalog.modes,
           defaultModelId: typeof raw.catalog.defaultModelId === 'string' ? raw.catalog.defaultModelId : null,
           defaultModeId: typeof raw.catalog.defaultModeId === 'string' ? raw.catalog.defaultModeId : null,
+          ...(Array.isArray(raw.catalog.configOptions) ? { configOptions: raw.catalog.configOptions } : {}),
+          ...(Array.isArray(raw.catalog.commands) ? { commands: raw.catalog.commands } : {}),
         };
       }
       const entries = raw?.sessions;
@@ -87,6 +92,8 @@ export class AcpStore {
       for (const [id, value] of Object.entries(entries)) {
         if (!value || typeof value !== 'object') continue;
         const sessionId = typeof value.sessionId === 'string' && value.sessionId ? value.sessionId : id;
+        const policy = value.permissionPolicy === 'ask' || value.permissionPolicy === 'accept-edits' || value.permissionPolicy === 'full-access'
+          ? value.permissionPolicy : undefined;
         this.sessions.set(sessionId, {
           sessionId,
           ...(typeof value.cwd === 'string' ? { cwd: value.cwd } : {}),
@@ -95,6 +102,7 @@ export class AcpStore {
           ...(typeof value.pinned === 'boolean' ? { pinned: value.pinned } : {}),
           ...(typeof value.archived === 'boolean' ? { archived: value.archived } : {}),
           ...(value.projectId === null || typeof value.projectId === 'string' ? { projectId: value.projectId } : {}),
+          ...(policy ? { permissionPolicy: policy } : {}),
           ...(typeof value.updatedAt === 'string' ? { updatedAt: value.updatedAt } : {}),
         });
       }
@@ -130,6 +138,7 @@ export class AcpStore {
       ...(patch.pinned !== undefined ? { pinned: patch.pinned } : {}),
       ...(patch.archived !== undefined ? { archived: patch.archived } : {}),
       ...(patch.projectId !== undefined ? { projectId: patch.projectId } : {}),
+      ...(patch.permissionPolicy !== undefined ? { permissionPolicy: patch.permissionPolicy } : {}),
       ...(patch.updatedAt !== undefined ? { updatedAt: patch.updatedAt } : {}),
     };
     this.sessions.set(sessionId, next);

@@ -1,6 +1,11 @@
 import type {
+  AcpCommandInfo,
+  AcpConfigOption,
+  AcpContextUsage,
   AcpModeOption,
   AcpModelOption,
+  AcpPermissionPolicy,
+  AcpPromptAttachment,
   AcpSessionInfo,
   AcpSessionStateSnapshot,
   AcpTranscriptEvent,
@@ -17,14 +22,20 @@ export interface AcpStatusResponse {
   defaultModelId?: string | null;
   modes?: AcpModeOption[];
   defaultModeId?: string | null;
+  configOptions?: AcpConfigOption[];
+  commands?: AcpCommandInfo[];
   error?: string;
 }
 
 export interface CreateAcpSessionPayload {
   cwd?: string;
   modelId?: string;
+  thoughtLevel?: string;
   modeId?: string;
+  permissionPolicy?: AcpPermissionPolicy;
+  planMode?: boolean;
   prompt?: string;
+  attachments?: AcpPromptAttachment[];
   title?: string;
   projectId?: string | null;
 }
@@ -32,7 +43,19 @@ export interface CreateAcpSessionPayload {
 export type AcpStreamPayload =
   | { type: 'snapshot'; session: AcpSessionStateSnapshot }
   | { type: 'event'; sessionId: string; event: AcpTranscriptEvent }
-  | { type: 'meta'; sessionId: string; running: boolean; currentModelId: string | null; currentModeId: string | null; title: string };
+  | {
+    type: 'meta';
+    sessionId: string;
+    running: boolean;
+    currentModelId: string | null;
+    currentModeId: string | null;
+    title: string;
+    permissionPolicy: AcpPermissionPolicy;
+    planMode: boolean;
+    configOptions: AcpConfigOption[];
+    commands: AcpCommandInfo[];
+    usage: AcpContextUsage | null;
+  };
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, {
@@ -75,10 +98,10 @@ export async function loadAcpSession(sessionId: string, cwd?: string) {
   return session;
 }
 
-export function sendAcpPrompt(sessionId: string, text: string) {
+export function sendAcpPrompt(sessionId: string, text: string, attachments?: AcpPromptAttachment[]) {
   return requestJson<{ accepted: true }>(
     `/api/acp/sessions/${encodeURIComponent(sessionId)}/prompt`,
-    { method: 'POST', body: JSON.stringify({ text }) },
+    { method: 'POST', body: JSON.stringify({ text, ...(attachments?.length ? { attachments } : {}) }) },
   );
 }
 
@@ -101,6 +124,30 @@ export async function setAcpMode(sessionId: string, modeId: string) {
   const { session } = await requestJson<{ session: AcpSessionStateSnapshot }>(
     `/api/acp/sessions/${encodeURIComponent(sessionId)}/mode`,
     { method: 'POST', body: JSON.stringify({ modeId }) },
+  );
+  return session;
+}
+
+export async function setAcpConfigOption(sessionId: string, configId: string, value: string) {
+  const { session } = await requestJson<{ session: AcpSessionStateSnapshot }>(
+    `/api/acp/sessions/${encodeURIComponent(sessionId)}/config`,
+    { method: 'POST', body: JSON.stringify({ configId, value }) },
+  );
+  return session;
+}
+
+export async function setAcpPermissionPolicy(sessionId: string, policy: AcpPermissionPolicy) {
+  const { session } = await requestJson<{ session: AcpSessionStateSnapshot }>(
+    `/api/acp/sessions/${encodeURIComponent(sessionId)}/permission-policy`,
+    { method: 'POST', body: JSON.stringify({ policy }) },
+  );
+  return session;
+}
+
+export async function setAcpPlanMode(sessionId: string, enabled: boolean) {
+  const { session } = await requestJson<{ session: AcpSessionStateSnapshot }>(
+    `/api/acp/sessions/${encodeURIComponent(sessionId)}/plan`,
+    { method: 'POST', body: JSON.stringify({ enabled }) },
   );
   return session;
 }
