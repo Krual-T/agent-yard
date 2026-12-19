@@ -237,6 +237,7 @@ export function TranscriptViewport({
 }: TranscriptViewportProps) {
   const [canScrollToEnd, setCanScrollToEnd] = useState(false);
   const lastEdgeTrigger = useRef(0);
+  const prevScrollTop = useRef<number | null>(null);
   const onScrollStateChangeRef = useRef(onScrollStateChange);
   onScrollStateChangeRef.current = onScrollStateChange;
 
@@ -272,6 +273,7 @@ export function TranscriptViewport({
       if (followRef.current && !isViewingPast && !hasLater && bottom > 0 && bottom !== node.scrollTop) {
         node.scrollTop = bottom;
       }
+      prevScrollTop.current = node.scrollTop;
       updateScrollButton(bottom - node.scrollTop > 12);
     };
     sync();
@@ -305,13 +307,17 @@ export function TranscriptViewport({
       }}
       onScroll={event => {
         const node = event.currentTarget;
-        const wasNearEnd = followRef.current;
-        const distance = node.scrollHeight - node.scrollTop - node.clientHeight;
+        const previousTop = prevScrollTop.current;
+        const currentTop = node.scrollTop;
+        prevScrollTop.current = currentTop;
+        const movedUp = previousTop !== null && currentTop < previousTop - 0.5;
+        const movedDown = previousTop !== null && currentTop > previousTop + 0.5;
+        const distance = node.scrollHeight - currentTop - node.clientHeight;
         followRef.current = !isViewingPast && !hasLater && distance <= 12;
         updateScrollButton(!followRef.current);
-        if (!wasNearEnd && node.scrollTop <= EDGE_THRESHOLD_PX) {
+        if (movedUp && currentTop <= EDGE_THRESHOLD_PX) {
           maybeLoadEarlier(true);
-        } else if (hasLater && distance <= EDGE_THRESHOLD_PX) {
+        } else if (movedDown && hasLater && distance <= EDGE_THRESHOLD_PX) {
           maybeLoadLater(true);
         }
       }}

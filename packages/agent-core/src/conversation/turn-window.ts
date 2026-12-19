@@ -14,9 +14,9 @@ export interface TurnWindowConfig {
 }
 
 export const DEFAULT_TURN_WINDOW_CONFIG: TurnWindowConfig = {
-  initialSize: 12,
-  stepSize: 10,
-  maxSize: 28,
+  initialSize: 3,
+  stepSize: 2,
+  maxSize: 8,
 };
 
 export interface TurnWindowState {
