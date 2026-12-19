@@ -22,6 +22,7 @@ import { TurnActivity } from '../tools/turn-activity.tsx';
 import { PlanCard, PlanProgress, TodoListCard } from '../tools/turn-plan.tsx';
 import {
   cancelAcpTurn,
+  formatAcpHarnessLabel,
   loadAcpSession,
   respondAcpPermission,
   sendAcpPrompt,
@@ -90,13 +91,14 @@ function PermissionCard({
 
 export interface AcpConversationProps {
   sessionId: string;
+  harnessId?: string;
   cwd?: string;
   composerRef?: Ref<AcpComposerHandle>;
   onSnapshot?(snapshot: AcpSessionStateSnapshot): void;
   onError?(message: string | undefined): void;
 }
 
-export function AcpConversation({ sessionId, cwd, composerRef, onSnapshot, onError }: AcpConversationProps) {
+export function AcpConversation({ sessionId, harnessId, cwd, composerRef, onSnapshot, onError }: AcpConversationProps) {
   const [session, setSession] = useState<AcpSessionStateSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
   const [localError, setLocalError] = useState<string>();
@@ -125,7 +127,7 @@ export function AcpConversation({ sessionId, cwd, composerRef, onSnapshot, onErr
     setLocalError(undefined);
     onErrorRef.current?.(undefined);
 
-    void loadAcpSession(sessionId, cwd).then(loaded => {
+    void loadAcpSession(sessionId, cwd, harnessId).then(loaded => {
       if (!active) return;
       setSession(loaded);
       onSnapshotRef.current?.(loaded);
@@ -190,7 +192,7 @@ export function AcpConversation({ sessionId, cwd, composerRef, onSnapshot, onErr
       active = false;
       unsubscribe();
     };
-  }, [sessionId, cwd]);
+  }, [sessionId, cwd, harnessId]);
 
   const turns = useMemo(
     () => (session ? acpEventsToTurns(session.events, { running: session.running, cwd: session.cwd }) : []),
@@ -273,13 +275,14 @@ export function AcpConversation({ sessionId, cwd, composerRef, onSnapshot, onErr
 
   const latestTurn = turns.at(-1)?.turn;
   const activePlan = latestTurn?.status === 'inProgress' && latestTurn.plan?.steps.length ? latestTurn.plan : undefined;
+  const harnessLabel = session?.harnessLabel || formatAcpHarnessLabel(session?.harnessId ?? harnessId);
 
   return (
     <>
       <div
         className="yard-source-transcript overflow-y-auto"
         role="region"
-        aria-label="Antigravity conversation"
+        aria-label={`${harnessLabel} conversation`}
         ref={scroller}
         onClickCapture={event => {
           if (event.target instanceof Element && event.target.closest('[data-source-inspect]')) follow.current = false;
@@ -300,11 +303,11 @@ export function AcpConversation({ sessionId, cwd, composerRef, onSnapshot, onErr
           )}
 
           {loading && !session && (
-            <div className="yard-acp-loading-state">正在加载 Antigravity 对话…</div>
+            <div className="yard-acp-loading-state">正在加载 {harnessLabel} 对话…</div>
           )}
 
           {session && turns.length === 0 && !session.running && (
-            <div className="yard-acp-loading-state">已连接 Antigravity，发送消息即可开始。</div>
+            <div className="yard-acp-loading-state">已连接 {harnessLabel}，发送消息即可开始。</div>
           )}
 
           {turns.map((adapted, index) => {
@@ -417,7 +420,7 @@ export function AcpConversation({ sessionId, cwd, composerRef, onSnapshot, onErr
                     const finalAnswer = block.item === lastAnswer?.item;
                     return (
                       <article key={block.key} className="yard-source-agent-message" data-response-id={block.item.id}>
-                        <h4 className="sr-only">Antigravity said:</h4>
+                        <h4 className="sr-only">{harnessLabel} said:</h4>
                         <MessageBody text={block.displayText} normalized streaming={active && finalAnswer} />
                         {!active && finalAnswer && (
                           <MessageActions>
@@ -534,7 +537,9 @@ export function AcpConversation({ sessionId, cwd, composerRef, onSnapshot, onErr
         <AcpComposer
           ref={composerRef}
           scope={`acp:${sessionId}`}
-          placeholder={session?.running ? 'Antigravity is working…' : 'Work with Antigravity'}
+          cwd={session?.cwd ?? cwd}
+          harnessLabel={harnessLabel}
+          placeholder={session?.running ? `${harnessLabel} is working…` : `Work with ${harnessLabel}`}
           running={session?.running ?? false}
           disabled={!session}
           configOptions={session?.configOptions ?? []}

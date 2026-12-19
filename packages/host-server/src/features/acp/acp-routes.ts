@@ -1,5 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { AcpPermissionPolicy, AcpPromptAttachment } from '@agent-yard/agent-core';
+import { searchWorkspaceFiles } from './acp-file-search.ts';
+import { AcpHarnessRegistry, isExecutableAvailable } from './acp-registry.ts';
 import type { AcpService } from './acp-service.ts';
 
 const MAX_BODY_BYTES = 20 * 1024 * 1024;
@@ -27,8 +29,18 @@ function sendJson(response: ServerResponse, status: number, body: unknown) {
   response.end(JSON.stringify(body));
 }
 
+function resolveService(target: AcpHarnessRegistry | AcpService, harnessId?: string): AcpService {
+  if (target instanceof AcpHarnessRegistry) return target.get(harnessId);
+  return target;
+}
+
+function resolveSessionService(target: AcpHarnessRegistry | AcpService, sessionId: string, hintHarnessId?: string): AcpService {
+  if (target instanceof AcpHarnessRegistry) return target.serviceForSession(sessionId, hintHarnessId);
+  return target;
+}
+
 export async function handleAcpHttp(
-  service: AcpService,
+  target: AcpHarnessRegistry | AcpService,
   request: IncomingMessage,
   response: ServerResponse,
   url: URL,
@@ -36,19 +48,78 @@ export async function handleAcpHttp(
 ): Promise<void> {
   const method = request.method ?? 'GET';
   try {
+    if (path === '/api/acp/harnesses' && method === 'GET') {
+      if (target instanceof AcpHarnessRegistry) {
+        sendJson(response, 200, {
+          defaultHarnessId: target.defaultHarnessId,
+          defaultCwd: target.defaultCwd,
+          harnesses: target.listHarnesses(),
+        });
+      } else {
+        const catalog = target.store.getCatalog(target.harnessId);
+        const running = target.process.isRunning;
+        const available = running || isExecutableAvailable(target.process.bin);
+        sendJson(response, 200, {
+          defaultHarnessId: target.harnessId,
+          defaultCwd: target.defaultCwd,
+          harnesses: [{
+            id: target.harnessId,
+            label: target.harnessLabel,
+            bin: target.process.bin,
+            args: target.process.args,
+            available,
+            running,
+            builtIn: true,
+            agentInfo: target.process.initializeResult?.agentInfo ?? null,
+            models: catalog?.models ?? [],
+            defaultModelId: catalog?.defaultModelId ?? null,
+            modes: catalog?.modes ?? [],
+            defaultModeId: catalog?.defaultModeId ?? null,
+            configOptions: catalog?.configOptions ?? [],
+            commands: catalog?.commands ?? [],
+          }],
+        });
+      }
+      return;
+    }
+
+    if (path === '/api/acp/files' && method === 'GET') {
+      const cwd = url.searchParams.get('cwd')?.trim() || target.defaultCwd;
+      const query = url.searchParams.get('query') ?? '';
+      const rawLimit = Number(url.searchParams.get('limit') ?? '25');
+      const files = await searchWorkspaceFiles(cwd, query, Number.isFinite(rawLimit) ? rawLimit : 25);
+      sendJson(response, 200, { cwd, files });
+      return;
+    }
+
     if (path === '/api/acp/status' && method === 'GET') {
-      sendJson(response, 200, await service.status());
+      const harnessId = url.searchParams.get('harnessId')?.trim() || undefined;
+      const service = resolveService(target, harnessId);
+      const status = await service.status();
+      if (target instanceof AcpHarnessRegistry) {
+        sendJson(response, 200, {
+          ...status,
+          defaultHarnessId: target.defaultHarnessId,
+          harnesses: target.listHarnesses(),
+        });
+      } else {
+        sendJson(response, 200, status);
+      }
       return;
     }
 
     if (path === '/api/acp/sessions' && method === 'GET') {
       const cwd = url.searchParams.get('cwd')?.trim() || undefined;
+      const harnessId = url.searchParams.get('harnessId')?.trim() || undefined;
+      const service = resolveService(target, harnessId);
       sendJson(response, 200, await service.listSessions(cwd));
       return;
     }
 
     if (path === '/api/acp/sessions' && method === 'POST') {
       const body = await readJsonBody(request);
+      const harnessId = typeof body.harnessId === 'string' && body.harnessId.trim() ? body.harnessId.trim() : undefined;
+      const service = resolveService(target, harnessId);
       const cwd = typeof body.cwd === 'string' ? body.cwd : undefined;
       const modelId = typeof body.modelId === 'string' && body.modelId ? body.modelId : undefined;
       const thoughtLevel = typeof body.thoughtLevel === 'string' && body.thoughtLevel ? body.thoughtLevel : undefined;
@@ -74,8 +145,10 @@ export async function handleAcpHttp(
     }
     const sessionId = decodeURIComponent(sessionMatch[1]!);
     const action = sessionMatch[2];
+    const queryHarnessId = url.searchParams.get('harnessId')?.trim() || undefined;
 
     if (!action && method === 'GET') {
+      const service = resolveSessionService(target, sessionId, queryHarnessId);
       const session = service.getSession(sessionId);
       if (!session) { sendJson(response, 404, { error: 'ACP session not found.' }); return; }
       sendJson(response, 200, { session });
@@ -83,6 +156,7 @@ export async function handleAcpHttp(
     }
 
     if (action === 'events' && method === 'GET') {
+      const service = resolveSessionService(target, sessionId, queryHarnessId);
       response.writeHead(200, {
         'Content-Type': 'text/event-stream; charset=utf-8',
         'Cache-Control': 'no-cache, no-transform',
@@ -106,11 +180,15 @@ export async function handleAcpHttp(
 
     if (action === 'load' && method === 'POST') {
       const body = await readJsonBody(request);
+      const bodyHarnessId = typeof body.harnessId === 'string' && body.harnessId.trim() ? body.harnessId.trim() : queryHarnessId;
+      const service = resolveSessionService(target, sessionId, bodyHarnessId);
       const cwd = typeof body.cwd === 'string' ? body.cwd : undefined;
       const session = await service.loadSession(sessionId, cwd);
       sendJson(response, 200, { session });
       return;
     }
+
+    const service = resolveSessionService(target, sessionId, queryHarnessId);
 
     if (action === 'prompt' && method === 'POST') {
       const body = await readJsonBody(request);

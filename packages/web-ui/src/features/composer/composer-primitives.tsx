@@ -212,15 +212,28 @@ export interface SlashSuggestionItem {
   title: string;
   description?: string | null;
   group?: string;
+  icon?: ReactNode;
 }
 
-/** Shared anchored suggestion popover styled identically to Yard's composer command menu. */
-export function SlashCommandPopover({ anchorRef, items, selectedIndex, onHover, onSelect }: {
+/** Shared anchored suggestion popover styled identically to Yard's composer command/mention menu. */
+export function SlashCommandPopover({
+  anchorRef,
+  items,
+  selectedIndex,
+  onHover,
+  onSelect,
+  prefix = '/',
+  label = 'Slash commands',
+  emptyText,
+}: {
   anchorRef: RefObject<HTMLElement | null>;
   items: readonly SlashSuggestionItem[];
   selectedIndex: number;
   onHover(index: number): void;
   onSelect(item: SlashSuggestionItem): void;
+  prefix?: string;
+  label?: string;
+  emptyText?: string;
 }) {
   const surfaceRef = useRef<HTMLDivElement>(null);
 
@@ -236,9 +249,9 @@ export function SlashCommandPopover({ anchorRef, items, selectedIndex, onHover, 
       bottom: (innerHeight - rect.top + 8) + 'px',
       maxHeight: Math.min(300, Math.max(120, rect.top - 16)) + 'px',
     });
-  }, [anchorRef, items.length]);
+  }, [anchorRef, items.length, emptyText]);
 
-  if (!items.length) return null;
+  if (!items.length && !emptyText) return null;
 
   let lastGroup: string | undefined;
   return (
@@ -246,9 +259,12 @@ export function SlashCommandPopover({ anchorRef, items, selectedIndex, onHover, 
       ref={surfaceRef}
       className="yard-composer-commands yard-acp-slash-popover bg-surface-elevated-secondary text-default"
       role="listbox"
-      aria-label="Slash commands"
+      aria-label={label}
     >
       <div role="presentation" className="yard-acp-slash-scroll">
+        {!items.length && emptyText && (
+          <div className="yard-composer-command-empty text-xs text-tertiary">{emptyText}</div>
+        )}
         {items.map((item, idx) => {
           const showGroup = item.group && item.group !== lastGroup;
           lastGroup = item.group;
@@ -267,7 +283,8 @@ export function SlashCommandPopover({ anchorRef, items, selectedIndex, onHover, 
                 onMouseDown={event => { event.preventDefault(); onSelect(item); }}
                 onMouseEnter={() => onHover(idx)}
               >
-                <span className="yard-composer-command-title font-medium">/{item.title}</span>
+                {item.icon}
+                <span className="yard-composer-command-title font-medium">{prefix}{item.title}</span>
                 {item.description && (
                   <span className="yard-composer-command-description text-xs text-tertiary">
                     {item.description}

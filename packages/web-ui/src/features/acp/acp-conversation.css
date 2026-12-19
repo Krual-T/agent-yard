@@ -137,6 +137,15 @@
   min-height: 0;
 }
 
+.yard-acp-mention-icon {
+  flex: none;
+  color: var(--color-text-tertiary, #777);
+}
+
+.yard-composer-command-empty {
+  padding: 10px 12px;
+}
+
 .yard-acp-user-images {
   display: flex;
   flex-wrap: wrap;

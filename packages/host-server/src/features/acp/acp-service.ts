@@ -1,4 +1,5 @@
 import {
+  DEFAULT_ACP_HARNESS_ID,
   parseAcpSessionUpdate,
   type AcpCommandInfo,
   type AcpConfigOption,
@@ -35,10 +36,10 @@ export type AcpStreamPayload =
   };
 
 export type AcpChangeEvent =
-  | { kind: 'sidebar'; sessionId?: string }
-  | { kind: 'turn_complete'; sessionId: string; title: string; stopReason: string }
-  | { kind: 'turn_error'; sessionId: string; title: string; message: string }
-  | { kind: 'permission_request'; sessionId: string; title: string; requestId: string; toolTitle: string };
+  | { kind: 'sidebar'; harnessId?: string; harnessLabel?: string; sessionId?: string }
+  | { kind: 'turn_complete'; harnessId?: string; harnessLabel?: string; sessionId: string; title: string; stopReason: string }
+  | { kind: 'turn_error'; harnessId?: string; harnessLabel?: string; sessionId: string; title: string; message: string }
+  | { kind: 'permission_request'; harnessId?: string; harnessLabel?: string; sessionId: string; title: string; requestId: string; toolTitle: string };
 
 interface PendingPermission {
   rpcId: number | string;
@@ -187,13 +188,18 @@ export interface AcpMcpServerSpec {
 }
 
 export interface AcpServiceOptions extends AcpProcessOptions {
+  harnessId?: string;
+  harnessLabel?: string;
   defaultCwd?: string;
   dataDir?: string;
+  store?: AcpStore;
   getProjectRoots?: () => string[];
   getMcpServers?: (sessionId?: string) => AcpMcpServerSpec[];
 }
 
 export class AcpService {
+  readonly harnessId: string;
+  readonly harnessLabel: string;
   readonly process: AcpProcess;
   readonly defaultCwd: string;
   readonly store: AcpStore;
@@ -208,10 +214,12 @@ export class AcpService {
   private seq = 0;
 
   constructor(options: AcpServiceOptions = {}) {
+    this.harnessId = options.harnessId?.trim() || DEFAULT_ACP_HARNESS_ID;
+    this.harnessLabel = options.harnessLabel?.trim() || (this.harnessId === DEFAULT_ACP_HARNESS_ID ? 'Antigravity' : this.harnessId);
     this.defaultCwd = options.defaultCwd || process.cwd();
     this.getProjectRoots = options.getProjectRoots ?? (() => []);
     this.getMcpServers = options.getMcpServers ?? (() => []);
-    this.store = new AcpStore(options.dataDir);
+    this.store = options.store ?? new AcpStore(options.dataDir);
     this.process = new AcpProcess(options);
     this.process.on('notification', msg => this.handleNotification(msg));
     this.process.on('serverRequest', req => this.handleServerRequest(req));
@@ -241,8 +249,13 @@ export class AcpService {
   }
 
   private emitChange(event: AcpChangeEvent) {
+    const tagged: AcpChangeEvent = {
+      ...event,
+      harnessId: event.harnessId ?? this.harnessId,
+      harnessLabel: event.harnessLabel ?? this.harnessLabel,
+    };
     for (const listener of this.changeListeners) {
-      try { listener(event); } catch { /* Listener errors must not break ACP event dispatch. */ }
+      try { listener(tagged); } catch { /* Listener errors must not break ACP event dispatch. */ }
     }
   }
 
@@ -254,7 +267,7 @@ export class AcpService {
     configOptions?: AcpConfigOption[];
     commands?: AcpCommandInfo[];
   }) {
-    const prev = this.store.getCatalog();
+    const prev = this.store.getCatalog(this.harnessId);
     const models = patch.models?.length ? patch.models : (prev?.models ?? []);
     const modes = patch.modes?.length ? patch.modes : (prev?.modes ?? []);
     const configOptions = patch.configOptions?.length ? patch.configOptions : prev?.configOptions;
@@ -267,7 +280,7 @@ export class AcpService {
       defaultModeId: patch.defaultModeId !== undefined ? patch.defaultModeId : (prev?.defaultModeId ?? null),
       ...(configOptions ? { configOptions } : {}),
       ...(commands ? { commands } : {}),
-    });
+    }, this.harnessId);
   }
 
   private async ensureReady() {
@@ -289,13 +302,15 @@ export class AcpService {
 
   async status() {
     const projectRoots = [...new Set(this.getProjectRoots().filter(p => typeof p === 'string' && p.startsWith('/')))];
-    const catalog = this.store.getCatalog();
+    const catalog = this.store.getCatalog(this.harnessId);
     const latestSession = [...this.sessions.values()].at(-1);
     const configOptions = catalog?.configOptions?.length ? catalog.configOptions : (latestSession?.configOptions ?? []);
     const commands = catalog?.commands?.length ? catalog.commands : (latestSession?.commands ?? []);
     try {
       const init = await this.ensureReady();
       return {
+        harnessId: this.harnessId,
+        harnessLabel: this.harnessLabel,
         available: true,
         running: this.process.isRunning,
         bin: this.process.bin,
@@ -312,6 +327,8 @@ export class AcpService {
       };
     } catch (error) {
       return {
+        harnessId: this.harnessId,
+        harnessLabel: this.harnessLabel,
         available: false,
         running: false,
         bin: this.process.bin,
@@ -336,6 +353,8 @@ export class AcpService {
     const remote = this.remoteCache.get(sessionId);
     return {
       sessionId,
+      harnessId: meta?.harnessId ?? this.harnessId,
+      harnessLabel: this.harnessLabel,
       cwd: live?.cwd ?? meta?.cwd ?? remote?.cwd,
       title: meta?.customTitle || live?.title || meta?.title || remote?.title || null,
       updatedAt: live?.updatedAt ?? meta?.updatedAt ?? remote?.updatedAt ?? null,
@@ -347,12 +366,18 @@ export class AcpService {
     };
   }
 
+  hasSession(sessionId: string): boolean {
+    if (this.sessions.has(sessionId) || this.remoteCache.has(sessionId)) return true;
+    const meta = this.store.get(sessionId);
+    return !!meta && (meta.harnessId ?? DEFAULT_ACP_HARNESS_ID) === this.harnessId;
+  }
+
   /** Fast non-spawning projection of ACP sessions into Yard's local sidebar DTOs. */
   listSidebarThreads(projects: readonly LocalProjectRoot[], searchTerm = ''): { threads: StartupThread[]; pinnedIds: string[] } {
     const ids = new Set<string>([
       ...this.sessions.keys(),
       ...this.remoteCache.keys(),
-      ...this.store.list().map(item => item.sessionId),
+      ...this.store.listByHarness(this.harnessId).map(item => item.sessionId),
     ]);
     const query = searchTerm.trim().toLocaleLowerCase();
     const threads: StartupThread[] = [];
@@ -364,7 +389,7 @@ export class AcpService {
       const live = this.sessions.get(sessionId);
       const remote = this.remoteCache.get(sessionId);
       const cwd = live?.cwd ?? meta?.cwd ?? remote?.cwd;
-      const title = (meta?.customTitle || live?.title || meta?.title || remote?.title || 'Antigravity chat').trim();
+      const title = (meta?.customTitle || live?.title || meta?.title || remote?.title || `${this.harnessLabel} chat`).trim();
       if (query && !title.toLocaleLowerCase().includes(query) && !(cwd && cwd.toLocaleLowerCase().includes(query))) continue;
 
       const projectId = meta?.projectId !== undefined ? meta.projectId : matchProjectForCwd(cwd, projects);
@@ -379,6 +404,7 @@ export class AcpService {
         title,
         projectId,
         engine: 'acp',
+        harnessId: this.harnessId,
         ...(cwd ? { cwd } : {}),
         ...(recencyAt !== undefined ? { recencyAt } : {}),
         ...(awaitingApproval ? { attention: 'approval' as const } : live?.running ? { active: true as const } : {}),
@@ -407,6 +433,8 @@ export class AcpService {
         const sessionId = item.sessionId;
         const info: AcpSessionInfo = {
           sessionId,
+          harnessId: this.harnessId,
+          harnessLabel: this.harnessLabel,
           cwd: typeof item.cwd === 'string' ? item.cwd : undefined,
           title: typeof item.title === 'string' && item.title ? item.title : null,
           updatedAt: typeof item.updatedAt === 'string' ? item.updatedAt : null,
@@ -415,6 +443,7 @@ export class AcpService {
         this.remoteCache.set(sessionId, info);
         const existingMeta = this.store.get(sessionId);
         this.store.upsert(sessionId, {
+          harnessId: this.harnessId,
           ...(info.cwd ? { cwd: info.cwd } : {}),
           ...(info.title && !existingMeta?.title ? { title: info.title } : {}),
           ...(info.updatedAt && !existingMeta?.updatedAt ? { updatedAt: info.updatedAt } : {}),
@@ -428,7 +457,7 @@ export class AcpService {
     const ids = new Set<string>([
       ...this.sessions.keys(),
       ...this.remoteCache.keys(),
-      ...this.store.list().map(item => item.sessionId),
+      ...this.store.listByHarness(this.harnessId).map(item => item.sessionId),
     ]);
     const sessions = [...ids]
       .map(id => this.buildSessionInfo(id))
@@ -455,11 +484,11 @@ export class AcpService {
     const now = new Date().toISOString();
     const fallbackTitle = input.prompt?.trim()
       ? input.prompt.trim().split('\n')[0]!.slice(0, 60)
-      : input.attachments?.length ? input.attachments[0]!.name.slice(0, 60) : 'New Antigravity chat';
+      : input.attachments?.length ? input.attachments[0]!.name.slice(0, 60) : `New ${this.harnessLabel} chat`;
     const initialTitle = input.title?.trim() || fallbackTitle;
     const early = this.earlyUpdates.get(sessionId);
     if (early) this.earlyUpdates.delete(sessionId);
-    const cachedCommands = early?.commands ?? this.store.getCatalog()?.commands ?? [];
+    const cachedCommands = early?.commands ?? this.store.getCatalog(this.harnessId)?.commands ?? [];
 
     const record: SessionRecord = {
       sessionId,
@@ -520,6 +549,7 @@ export class AcpService {
     });
 
     this.store.upsert(sessionId, {
+      harnessId: this.harnessId,
       cwd,
       title: initialTitle,
       ...(input.title?.trim() ? { customTitle: input.title.trim() } : {}),
@@ -557,7 +587,7 @@ export class AcpService {
       modes: [],
       currentModeId: null,
       configOptions: [],
-      commands: this.store.getCatalog()?.commands ?? [],
+      commands: this.store.getCatalog(this.harnessId)?.commands ?? [],
       usage: null,
       events: [],
       pendingPermissions: new Map(),
@@ -588,7 +618,7 @@ export class AcpService {
         defaultModeId: currentModeId,
         configOptions,
       });
-      this.store.upsert(sessionId, { cwd: targetCwd, title: record.title, updatedAt: record.updatedAt });
+      this.store.upsert(sessionId, { harnessId: this.harnessId, cwd: targetCwd, title: record.title, updatedAt: record.updatedAt });
       return this.snapshotOf(record);
     } catch (error) {
       record.replaying = false;
@@ -1032,6 +1062,8 @@ export class AcpService {
     const meta = this.store.get(record.sessionId);
     return {
       sessionId: record.sessionId,
+      harnessId: this.harnessId,
+      harnessLabel: this.harnessLabel,
       cwd: record.cwd,
       title: meta?.customTitle || record.title,
       running: record.running,

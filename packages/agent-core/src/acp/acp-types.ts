@@ -1,5 +1,41 @@
 /** Minimal Agent Client Protocol (ACP v1) wire types used by Yard's isolated ACP adapter. */
 
+export const DEFAULT_ACP_HARNESS_ID = 'antigravity';
+
+export interface AcpHarnessConfig {
+  id: string;
+  label: string;
+  bin: string;
+  args: string[];
+  env?: Record<string, string>;
+  enabled?: boolean;
+  builtIn?: boolean;
+}
+
+export interface AcpHarnessSummary {
+  id: string;
+  label: string;
+  bin: string;
+  args: string[];
+  available: boolean;
+  running: boolean;
+  builtIn?: boolean;
+  agentInfo: { name?: string; version?: string } | null;
+  models: AcpModelOption[];
+  defaultModelId: string | null;
+  modes: AcpModeOption[];
+  defaultModeId: string | null;
+  configOptions: AcpConfigOption[];
+  commands: AcpCommandInfo[];
+  error?: string;
+}
+
+export interface AcpFileSearchItem {
+  path: string;
+  fullPath: string;
+  kind: 'file' | 'directory';
+}
+
 export interface AcpTextContent {
   type: 'text';
   text: string;
@@ -33,6 +69,8 @@ export interface AcpPermissionOption {
 
 export interface AcpSessionInfo {
   sessionId: string;
+  harnessId?: string;
+  harnessLabel?: string;
   cwd?: string;
   title?: string | null;
   updatedAt?: string | null;
@@ -92,6 +130,8 @@ export interface AcpPromptAttachment {
 
 export interface AcpSessionStateSnapshot {
   sessionId: string;
+  harnessId?: string;
+  harnessLabel?: string;
   cwd: string;
   title: string;
   running: boolean;

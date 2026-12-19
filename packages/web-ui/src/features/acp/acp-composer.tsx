@@ -2,12 +2,14 @@ import type {
   AcpCommandInfo,
   AcpConfigOption,
   AcpContextUsage,
+  AcpFileSearchItem,
   AcpModelOption,
   AcpPermissionPolicy,
   AcpPromptAttachment,
 } from '@agent-yard/agent-core';
 import {
   ArrowUp,
+  AtSign,
   Brain,
   Check,
   ChevronDown,
@@ -15,6 +17,7 @@ import {
   ChevronRight,
   Compass,
   FileText,
+  Folder,
   ImagePlus,
   Maximize2,
   Minimize2,
@@ -47,8 +50,10 @@ import {
   type PermissionOptionItem,
   type SlashSuggestionItem,
 } from '../composer/composer-primitives.tsx';
+import { composerTrigger } from '../composer/composer-trigger.ts';
 import { DictationButton } from '../composer/dictation.tsx';
 import { ContextUsageIndicator, type ContextUsage } from '../conversation/conversation-usage.tsx';
+import { searchAcpFiles } from './acp-client.ts';
 
 const MAX_IMAGE_BYTES = 12 * 1024 * 1024;
 const MAX_TEXT_BYTES = 512 * 1024;
@@ -90,6 +95,8 @@ export interface AcpComposerHandle {
 export interface AcpComposerProps {
   ref?: Ref<AcpComposerHandle>;
   scope: string;
+  cwd?: string;
+  harnessLabel?: string;
   placeholder: string;
   running?: boolean;
   disabled?: boolean;
@@ -210,6 +217,8 @@ function AcpModelMenuBody({
 export function AcpComposer({
   ref,
   scope,
+  cwd,
+  harnessLabel = 'Antigravity',
   placeholder,
   running = false,
   disabled = false,
@@ -233,25 +242,31 @@ export function AcpComposer({
   syncing = false,
 }: AcpComposerProps) {
   const [draft, setDraft] = useState(() => readDraft(scope));
+  const [caretPos, setCaretPos] = useState(() => readDraft(scope).length);
   const [attachments, setAttachments] = useState<DraftAttachment[]>([]);
   const [attachError, setAttachError] = useState<string>();
   const [sending, setSending] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [expandable, setExpandable] = useState(false);
   const [dragOver, setDragOver] = useState(false);
-  const [slashIndex, setSlashIndex] = useState(0);
-  const [slashDismissed, setSlashDismissed] = useState(false);
+  const [menuIndex, setMenuIndex] = useState(0);
+  const [menuDismissed, setMenuDismissed] = useState(false);
+  const [mentionFiles, setMentionFiles] = useState<AcpFileSearchItem[]>([]);
+  const [mentionLoading, setMentionLoading] = useState(false);
 
   const shellRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    setDraft(readDraft(scope));
+    const restored = readDraft(scope);
+    setDraft(restored);
+    setCaretPos(restored.length);
     setAttachments([]);
     setAttachError(undefined);
     setExpanded(false);
-    setSlashDismissed(false);
+    setMenuDismissed(false);
+    setMentionFiles([]);
   }, [scope]);
 
   useEffect(() => {
@@ -287,7 +302,7 @@ export function AcpComposer({
 
   const activeModelValue = selectedModel ?? modelConfig?.currentValue ?? fallbackModelId ?? modelChoices[0]?.value ?? null;
   const activeModelObj = modelChoices.find(m => m.value === activeModelValue) ?? modelChoices[0];
-  const modelLabel = activeModelObj?.name ?? 'Antigravity';
+  const modelLabel = activeModelObj?.name ?? harnessLabel;
 
   const effortChoices = useMemo(() => thoughtConfig?.options ?? [], [thoughtConfig]);
   const effortLabels = useMemo(() => {
@@ -314,22 +329,58 @@ export function AcpComposer({
     };
   }, [usage]);
 
-  // Slash command completion when draft starts with `/<token>` without whitespace.
-  const slashQuery = useMemo(() => {
-    if (slashDismissed || running || disabled) return null;
-    const match = /^\/([^\s]*)$/.exec(draft);
-    return match ? match[1]!.toLocaleLowerCase() : null;
-  }, [draft, slashDismissed, running, disabled]);
+  // Detect `/` slash command or `@` workspace file mention at the current caret.
+  const activeTrigger = useMemo(() => {
+    if (menuDismissed || running || disabled) return null;
+    const boundedCaret = Math.max(0, Math.min(caretPos, draft.length));
+    const trigger = composerTrigger(draft.slice(0, boundedCaret));
+    if (!trigger) return null;
+    if (trigger.source === 'slash') {
+      if (trigger.from > 0 && draft[trigger.from - 1] !== '\n') return null;
+      return trigger;
+    }
+    if (trigger.source === 'mention' && cwd) return trigger;
+    return null;
+  }, [draft, caretPos, menuDismissed, running, disabled, cwd]);
+
+  const mentionQuery = activeTrigger?.source === 'mention' ? activeTrigger.query : null;
+
+  useEffect(() => {
+    if (mentionQuery === null || !cwd) {
+      setMentionFiles([]);
+      setMentionLoading(false);
+      return;
+    }
+    let active = true;
+    const controller = new AbortController();
+    setMentionLoading(true);
+    const timer = window.setTimeout(() => {
+      void searchAcpFiles(cwd, mentionQuery, 25, controller.signal).then(res => {
+        if (!active) return;
+        setMentionFiles(res.files ?? []);
+        setMentionLoading(false);
+      }).catch(() => {
+        if (!active) return;
+        setMentionLoading(false);
+      });
+    }, mentionQuery ? 65 : 0);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [cwd, mentionQuery]);
 
   const slashItems = useMemo<SlashSuggestionItem[]>(() => {
-    if (slashQuery === null) return [];
+    if (activeTrigger?.source !== 'slash') return [];
+    const query = activeTrigger.query.toLocaleLowerCase();
     const seen = new Set<string>();
     const list: SlashSuggestionItem[] = [];
     for (const cmd of commands) {
       if (seen.has(cmd.name)) continue;
       seen.add(cmd.name);
-      if (slashQuery && !cmd.name.toLocaleLowerCase().includes(slashQuery)
-        && !(cmd.description && cmd.description.toLocaleLowerCase().includes(slashQuery))) continue;
+      if (query && !cmd.name.toLocaleLowerCase().includes(query)
+        && !(cmd.description && cmd.description.toLocaleLowerCase().includes(query))) continue;
       list.push({
         id: cmd.name,
         title: cmd.name,
@@ -339,24 +390,93 @@ export function AcpComposer({
     }
     list.sort((a, b) => (a.group === b.group ? a.title.localeCompare(b.title) : a.group === 'Commands' ? -1 : 1));
     return list;
-  }, [commands, slashQuery]);
+  }, [commands, activeTrigger]);
+
+  const mentionItems = useMemo<SlashSuggestionItem[]>(() => {
+    if (activeTrigger?.source !== 'mention') return [];
+    return mentionFiles.map(file => {
+      const slashIdx = file.path.lastIndexOf('/');
+      const name = slashIdx >= 0 ? file.path.slice(slashIdx + 1) : file.path;
+      const parent = slashIdx >= 0 ? file.path.slice(0, slashIdx) : 'Workspace root';
+      return {
+        id: file.path,
+        title: file.kind === 'directory' ? `${name}/` : name,
+        description: parent,
+        group: 'Workspace files',
+        icon: file.kind === 'directory'
+          ? <Folder size={14} className="yard-acp-mention-icon" aria-hidden="true" />
+          : <FileText size={14} className="yard-acp-mention-icon" aria-hidden="true" />,
+      };
+    });
+  }, [activeTrigger, mentionFiles]);
+
+  const activeMenuItems = activeTrigger?.source === 'mention' ? mentionItems : slashItems;
 
   useEffect(() => {
-    setSlashIndex(0);
-  }, [slashQuery]);
+    setMenuIndex(0);
+  }, [activeTrigger?.source, activeTrigger?.query]);
 
-  const applySlashCommand = useCallback((item: SlashSuggestionItem) => {
-    if (item.title === 'plan') {
-      onTogglePlanMode(!planMode);
-      setDraft('');
-      setSlashDismissed(false);
-      textareaRef.current?.focus();
+  const applySuggestion = useCallback((item: SlashSuggestionItem) => {
+    if (!activeTrigger) return;
+    if (activeTrigger.source === 'slash') {
+      if (item.title === 'plan') {
+        onTogglePlanMode(!planMode);
+        setDraft('');
+        setCaretPos(0);
+        setMenuDismissed(false);
+        textareaRef.current?.focus();
+        return;
+      }
+      const boundedCaret = Math.max(activeTrigger.from, Math.min(caretPos, draft.length));
+      const insertion = `/${item.title} `;
+      const next = `${draft.slice(0, activeTrigger.from)}${insertion}${draft.slice(boundedCaret)}`;
+      const nextCaret = activeTrigger.from + insertion.length;
+      setDraft(next);
+      setCaretPos(nextCaret);
+      setMenuDismissed(false);
+      requestAnimationFrame(() => {
+        const el = textareaRef.current;
+        if (!el) return;
+        el.focus();
+        el.setSelectionRange(nextCaret, nextCaret);
+      });
       return;
     }
-    setDraft(`/${item.title} `);
-    setSlashDismissed(false);
-    requestAnimationFrame(() => textareaRef.current?.focus());
-  }, [onTogglePlanMode, planMode]);
+
+    const rawFile = mentionFiles.find(f => f.path === item.id);
+    const suffix = rawFile?.kind === 'directory' ? '/' : '';
+    const insertion = `@${item.id}${suffix} `;
+    const boundedCaret = Math.max(activeTrigger.from, Math.min(caretPos, draft.length));
+    const next = `${draft.slice(0, activeTrigger.from)}${insertion}${draft.slice(boundedCaret)}`;
+    const nextCaret = activeTrigger.from + insertion.length;
+    setDraft(next);
+    setCaretPos(nextCaret);
+    setMenuDismissed(false);
+    requestAnimationFrame(() => {
+      const el = textareaRef.current;
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(nextCaret, nextCaret);
+    });
+  }, [activeTrigger, draft, caretPos, mentionFiles, onTogglePlanMode, planMode]);
+
+  const triggerMentionFromMenu = useCallback(() => {
+    const el = textareaRef.current;
+    const pos = el?.selectionStart ?? draft.length;
+    const needsSpace = pos > 0 && !/\s/.test(draft[pos - 1]!);
+    const prefix = needsSpace ? ' @' : '@';
+    const next = `${draft.slice(0, pos)}${prefix}${draft.slice(pos)}`;
+    const nextCaret = pos + prefix.length;
+    setDraft(next);
+    setCaretPos(nextCaret);
+    setMenuDismissed(false);
+    requestAnimationFrame(() => {
+      const node = textareaRef.current;
+      if (!node) return;
+      node.focus();
+      node.setSelectionRange(nextCaret, nextCaret);
+    });
+  }, [draft]);
 
   const addFiles = useCallback(async (files: File[]) => {
     if (!files.length) return;
@@ -484,13 +604,18 @@ export function AcpComposer({
     >
       {projects && <ProjectRail {...projects} />}
 
-      {slashItems.length > 0 && (
+      {activeTrigger && (activeMenuItems.length > 0 || (activeTrigger.source === 'mention' && (mentionLoading || activeTrigger.query.length > 0))) && (
         <SlashCommandPopover
           anchorRef={shellRef}
-          items={slashItems}
-          selectedIndex={Math.min(slashIndex, slashItems.length - 1)}
-          onHover={setSlashIndex}
-          onSelect={applySlashCommand}
+          items={activeMenuItems}
+          selectedIndex={Math.min(menuIndex, Math.max(0, activeMenuItems.length - 1))}
+          prefix={activeTrigger.source === 'mention' ? '' : '/'}
+          label={activeTrigger.source === 'mention' ? 'Workspace files' : 'Slash commands'}
+          emptyText={activeTrigger.source === 'mention'
+            ? (mentionLoading ? 'Searching workspace files…' : 'No matching workspace files')
+            : undefined}
+          onHover={setMenuIndex}
+          onSelect={applySuggestion}
         />
       )}
 
@@ -534,33 +659,41 @@ export function AcpComposer({
             value={draft}
             disabled={disabled || sending}
             onPaste={handlePaste}
+            onClick={event => setCaretPos(event.currentTarget.selectionStart ?? draft.length)}
+            onSelect={event => setCaretPos(event.currentTarget.selectionStart ?? draft.length)}
+            onKeyUp={event => setCaretPos(event.currentTarget.selectionStart ?? draft.length)}
             onChange={event => {
               setDraft(event.target.value);
-              setSlashDismissed(false);
+              setCaretPos(event.target.selectionStart ?? event.target.value.length);
+              setMenuDismissed(false);
             }}
             onKeyDown={event => {
-              if (slashItems.length > 0) {
+              if (activeMenuItems.length > 0) {
                 if (event.key === 'ArrowDown') {
                   event.preventDefault();
-                  setSlashIndex(i => (i + 1) % slashItems.length);
+                  setMenuIndex(i => (i + 1) % activeMenuItems.length);
                   return;
                 }
                 if (event.key === 'ArrowUp') {
                   event.preventDefault();
-                  setSlashIndex(i => (i - 1 + slashItems.length) % slashItems.length);
+                  setMenuIndex(i => (i - 1 + activeMenuItems.length) % activeMenuItems.length);
                   return;
                 }
                 if ((event.key === 'Enter' || event.key === 'Tab') && !event.shiftKey && !event.nativeEvent.isComposing) {
                   event.preventDefault();
-                  const chosen = slashItems[Math.min(slashIndex, slashItems.length - 1)];
-                  if (chosen) applySlashCommand(chosen);
+                  const chosen = activeMenuItems[Math.min(menuIndex, activeMenuItems.length - 1)];
+                  if (chosen) applySuggestion(chosen);
                   return;
                 }
                 if (event.key === 'Escape') {
                   event.preventDefault();
-                  setSlashDismissed(true);
+                  setMenuDismissed(true);
                   return;
                 }
+              } else if (activeTrigger && event.key === 'Escape') {
+                event.preventDefault();
+                setMenuDismissed(true);
+                return;
               }
               if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
                 event.preventDefault();
@@ -598,6 +731,17 @@ export function AcpComposer({
                 <ImagePlus size={15} aria-hidden="true" />
                 <span>Add images or files</span>
               </button>
+              {cwd && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="yard-source-toolbar-row"
+                  onClick={() => { close(); triggerMentionFromMenu(); }}
+                >
+                  <AtSign size={15} aria-hidden="true" />
+                  <span>Mention workspace file</span>
+                </button>
+              )}
               <button
                 type="button"
                 role="menuitem"

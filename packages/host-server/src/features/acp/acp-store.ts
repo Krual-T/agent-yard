@@ -2,7 +2,14 @@ import { existsSync, readFileSync } from 'node:fs';
 import { chmod, mkdir, rename, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 
-import type { AcpCommandInfo, AcpConfigOption, AcpModeOption, AcpModelOption, AcpPermissionPolicy } from '@agent-yard/agent-core';
+import {
+  DEFAULT_ACP_HARNESS_ID,
+  type AcpCommandInfo,
+  type AcpConfigOption,
+  type AcpModeOption,
+  type AcpModelOption,
+  type AcpPermissionPolicy,
+} from '@agent-yard/agent-core';
 
 export interface AcpCatalogCache {
   models: AcpModelOption[];
@@ -15,6 +22,7 @@ export interface AcpCatalogCache {
 
 export interface AcpSessionMetadata {
   sessionId: string;
+  harnessId?: string;
   cwd?: string;
   title?: string;
   customTitle?: string;
@@ -27,7 +35,10 @@ export interface AcpSessionMetadata {
 
 interface PersistedState {
   version: 1;
+  /** Legacy single-harness catalog retained for backward compatibility with older snapshots. */
   catalog?: AcpCatalogCache;
+  /** Per-harness cached catalog keyed by `harnessId`. */
+  catalogs?: Record<string, AcpCatalogCache>;
   sessions: Record<string, AcpSessionMetadata>;
 }
 
@@ -39,6 +50,20 @@ export interface LocalProjectRoot {
 function normalizePath(value: string): string {
   const resolved = resolve(value);
   return resolved.length > 1 && resolved.endsWith('/') ? resolved.slice(0, -1) : resolved;
+}
+
+function normalizeCatalog(raw: unknown): AcpCatalogCache | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const obj = raw as Partial<AcpCatalogCache>;
+  if (!Array.isArray(obj.models) || !Array.isArray(obj.modes)) return null;
+  return {
+    models: obj.models,
+    modes: obj.modes,
+    defaultModelId: typeof obj.defaultModelId === 'string' ? obj.defaultModelId : null,
+    defaultModeId: typeof obj.defaultModeId === 'string' ? obj.defaultModeId : null,
+    ...(Array.isArray(obj.configOptions) ? { configOptions: obj.configOptions } : {}),
+    ...(Array.isArray(obj.commands) ? { commands: obj.commands } : {}),
+  };
 }
 
 /** Longest normalized root-path prefix match against local Yard projects. */
@@ -65,7 +90,7 @@ export function matchProjectForCwd(cwd: string | undefined, projects: readonly L
 export class AcpStore {
   private readonly filePath: string | null;
   private readonly sessions = new Map<string, AcpSessionMetadata>();
-  private catalog: AcpCatalogCache | null = null;
+  private readonly catalogs = new Map<string, AcpCatalogCache>();
   private writeQueue: Promise<void> = Promise.resolve();
 
   constructor(dataDir?: string) {
@@ -77,15 +102,15 @@ export class AcpStore {
     if (!this.filePath || !existsSync(this.filePath)) return;
     try {
       const raw = JSON.parse(readFileSync(this.filePath, 'utf8')) as Partial<PersistedState>;
-      if (raw?.catalog && Array.isArray(raw.catalog.models) && Array.isArray(raw.catalog.modes)) {
-        this.catalog = {
-          models: raw.catalog.models,
-          modes: raw.catalog.modes,
-          defaultModelId: typeof raw.catalog.defaultModelId === 'string' ? raw.catalog.defaultModelId : null,
-          defaultModeId: typeof raw.catalog.defaultModeId === 'string' ? raw.catalog.defaultModeId : null,
-          ...(Array.isArray(raw.catalog.configOptions) ? { configOptions: raw.catalog.configOptions } : {}),
-          ...(Array.isArray(raw.catalog.commands) ? { commands: raw.catalog.commands } : {}),
-        };
+      const legacyCatalog = normalizeCatalog(raw?.catalog);
+      if (legacyCatalog) {
+        this.catalogs.set(DEFAULT_ACP_HARNESS_ID, legacyCatalog);
+      }
+      if (raw?.catalogs && typeof raw.catalogs === 'object' && !Array.isArray(raw.catalogs)) {
+        for (const [harnessId, entry] of Object.entries(raw.catalogs)) {
+          const parsed = normalizeCatalog(entry);
+          if (harnessId && parsed) this.catalogs.set(harnessId, parsed);
+        }
       }
       const entries = raw?.sessions;
       if (!entries || typeof entries !== 'object') return;
@@ -96,6 +121,7 @@ export class AcpStore {
           ? value.permissionPolicy : undefined;
         this.sessions.set(sessionId, {
           sessionId,
+          ...(typeof value.harnessId === 'string' && value.harnessId.trim() ? { harnessId: value.harnessId.trim() } : {}),
           ...(typeof value.cwd === 'string' ? { cwd: value.cwd } : {}),
           ...(typeof value.title === 'string' ? { title: value.title } : {}),
           ...(typeof value.customTitle === 'string' ? { customTitle: value.customTitle } : {}),
@@ -111,12 +137,12 @@ export class AcpStore {
     }
   }
 
-  getCatalog(): AcpCatalogCache | null {
-    return this.catalog;
+  getCatalog(harnessId = DEFAULT_ACP_HARNESS_ID): AcpCatalogCache | null {
+    return this.catalogs.get(harnessId) ?? null;
   }
 
-  setCatalog(catalog: AcpCatalogCache): void {
-    this.catalog = catalog;
+  setCatalog(catalog: AcpCatalogCache, harnessId = DEFAULT_ACP_HARNESS_ID): void {
+    this.catalogs.set(harnessId, catalog);
     this.scheduleSave();
   }
 
@@ -128,10 +154,15 @@ export class AcpStore {
     return [...this.sessions.values()];
   }
 
+  listByHarness(harnessId: string): AcpSessionMetadata[] {
+    return [...this.sessions.values()].filter(meta => (meta.harnessId ?? DEFAULT_ACP_HARNESS_ID) === harnessId);
+  }
+
   upsert(sessionId: string, patch: Partial<Omit<AcpSessionMetadata, 'sessionId'>>): AcpSessionMetadata {
     const existing = this.sessions.get(sessionId) ?? { sessionId };
     const next: AcpSessionMetadata = {
       ...existing,
+      ...(patch.harnessId !== undefined ? { harnessId: patch.harnessId } : {}),
       ...(patch.cwd !== undefined ? { cwd: patch.cwd } : {}),
       ...(patch.title !== undefined ? { title: patch.title } : {}),
       ...(patch.customTitle !== undefined ? { customTitle: patch.customTitle } : {}),
@@ -149,9 +180,11 @@ export class AcpStore {
   private scheduleSave() {
     if (!this.filePath) return;
     const targetPath = this.filePath;
+    const defaultCatalog = this.catalogs.get(DEFAULT_ACP_HARNESS_ID);
     const snapshot: PersistedState = {
       version: 1,
-      ...(this.catalog ? { catalog: this.catalog } : {}),
+      ...(defaultCatalog ? { catalog: defaultCatalog } : {}),
+      ...(this.catalogs.size ? { catalogs: Object.fromEntries(this.catalogs.entries()) } : {}),
       sessions: Object.fromEntries(this.sessions.entries()),
     };
     const body = JSON.stringify(snapshot, null, 2) + '\n';

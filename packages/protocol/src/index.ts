@@ -282,6 +282,7 @@ export interface StartupThread {
   id: string; title: string; projectId: string | null; active?: true; unread?: true; recencyAt?: number;
   createdAt?: number; cwd?: string; error?: string; attention?: 'approval' | 'input'; modelProvider?: string;
   engine?: 'codex' | 'acp';
+  harnessId?: string;
 }
 export interface StartupProject { id: string; label: string; pinned?: true; appearance?: ProjectAppearance; threadOrder?: string[] }
 export interface SidebarProjectDetails { roots: string[]; count: number; active: number; partial: boolean }

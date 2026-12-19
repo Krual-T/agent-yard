@@ -2,6 +2,8 @@ import type {
   AcpCommandInfo,
   AcpConfigOption,
   AcpContextUsage,
+  AcpFileSearchItem,
+  AcpHarnessSummary,
   AcpModeOption,
   AcpModelOption,
   AcpPermissionPolicy,
@@ -11,7 +13,17 @@ import type {
   AcpTranscriptEvent,
 } from '@agent-yard/agent-core';
 
+export interface AcpHarnessesResponse {
+  defaultHarnessId: string;
+  defaultCwd?: string;
+  harnesses: AcpHarnessSummary[];
+}
+
 export interface AcpStatusResponse {
+  harnessId?: string;
+  harnessLabel?: string;
+  defaultHarnessId?: string;
+  harnesses?: AcpHarnessSummary[];
   available: boolean;
   running: boolean;
   bin: string;
@@ -28,6 +40,7 @@ export interface AcpStatusResponse {
 }
 
 export interface CreateAcpSessionPayload {
+  harnessId?: string;
   cwd?: string;
   modelId?: string;
   thoughtLevel?: string;
@@ -57,6 +70,19 @@ export type AcpStreamPayload =
     usage: AcpContextUsage | null;
   };
 
+export function formatAcpHarnessLabel(harnessId?: string | null): string {
+  const id = harnessId?.trim();
+  if (!id || id === 'antigravity') return 'Antigravity';
+  if (id === 'claude-code') return 'Claude Code';
+  if (id === 'gemini-cli') return 'Gemini CLI';
+  if (id === 'opencode') return 'OpenCode';
+  return id
+    .split(/[-_]+/)
+    .filter(Boolean)
+    .map(part => part[0]!.toUpperCase() + part.slice(1))
+    .join(' ');
+}
+
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, {
     ...init,
@@ -72,13 +98,26 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   return data as T;
 }
 
-export function fetchAcpStatus() {
-  return requestJson<AcpStatusResponse>('/api/acp/status');
+export function fetchAcpHarnesses() {
+  return requestJson<AcpHarnessesResponse>('/api/acp/harnesses');
 }
 
-export function fetchAcpSessions(cwd?: string) {
-  const query = cwd ? `?cwd=${encodeURIComponent(cwd)}` : '';
+export function fetchAcpStatus(harnessId?: string) {
+  const query = harnessId ? `?harnessId=${encodeURIComponent(harnessId)}` : '';
+  return requestJson<AcpStatusResponse>(`/api/acp/status${query}`);
+}
+
+export function fetchAcpSessions(cwd?: string, harnessId?: string) {
+  const params = new URLSearchParams();
+  if (cwd) params.set('cwd', cwd);
+  if (harnessId) params.set('harnessId', harnessId);
+  const query = params.toString() ? `?${params.toString()}` : '';
   return requestJson<{ sessions: AcpSessionInfo[]; warning?: string }>(`/api/acp/sessions${query}`);
+}
+
+export function searchAcpFiles(cwd: string, query: string, limit = 25, signal?: AbortSignal) {
+  const params = new URLSearchParams({ cwd, query, limit: String(limit) });
+  return requestJson<{ cwd: string; files: AcpFileSearchItem[] }>(`/api/acp/files?${params.toString()}`, { signal });
 }
 
 export async function createAcpSession(input: CreateAcpSessionPayload | string = {}) {
@@ -90,10 +129,10 @@ export async function createAcpSession(input: CreateAcpSessionPayload | string =
   return session;
 }
 
-export async function loadAcpSession(sessionId: string, cwd?: string) {
+export async function loadAcpSession(sessionId: string, cwd?: string, harnessId?: string) {
   const { session } = await requestJson<{ session: AcpSessionStateSnapshot }>(
     `/api/acp/sessions/${encodeURIComponent(sessionId)}/load`,
-    { method: 'POST', body: JSON.stringify({ cwd }) },
+    { method: 'POST', body: JSON.stringify({ cwd, ...(harnessId ? { harnessId } : {}) }) },
   );
   return session;
 }
@@ -195,8 +234,10 @@ export function subscribeAcpSession(
   sessionId: string,
   onPayload: (payload: AcpStreamPayload) => void,
   onError?: () => void,
+  harnessId?: string,
 ): () => void {
-  const source = new EventSource(`/api/acp/sessions/${encodeURIComponent(sessionId)}/events`);
+  const query = harnessId ? `?harnessId=${encodeURIComponent(harnessId)}` : '';
+  const source = new EventSource(`/api/acp/sessions/${encodeURIComponent(sessionId)}/events${query}`);
   source.onmessage = event => {
     try {
       onPayload(JSON.parse(event.data) as AcpStreamPayload);

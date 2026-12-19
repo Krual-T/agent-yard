@@ -5,12 +5,12 @@ import { Archive, ArrowLeft, ArrowRight, AtSign, Bot, CalendarClock, ChevronDown
 import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { isWorkspacePageRoute, parseWorkspaceAcpRoute, parseWorkspaceThreadRoute, sourceWorkspaceRoute, workspaceAcpRoute, workspaceChatRoute, workspaceThreadRoute } from './routing.ts';
-import { compareStartupThreads, reconcileSidebarThread, sidebarActivity, visibleSidebarThreads, type AcpPermissionPolicy, type AcpPromptAttachment, type AcpSessionStateSnapshot } from '@agent-yard/agent-core';
+import { compareStartupThreads, DEFAULT_ACP_HARNESS_ID, reconcileSidebarThread, sidebarActivity, visibleSidebarThreads, type AcpHarnessSummary, type AcpPermissionPolicy, type AcpPromptAttachment, type AcpSessionStateSnapshot } from '@agent-yard/agent-core';
 import type { StartupHost, StartupProject, StartupProjectSelection, StartupSidebar, StartupThread } from '@agent-yard/protocol';
 import { installMobileInput } from '../platform/mobile-input.ts';
 import { activeTurnBeforeArchive, archiveThread, browserAtoms, forkConversation, initialHistory, interruptTurn, olderSidebar, onHostListChanged, onSidebarChanged, onThreadName, readProjectFolders, readSidebarThread, remoteHosts, renameThread, selectLocalProject, sendExistingThread, sendHostMessage, sendNewThread, setThreadPinned, sidebar, sidechats, updateSidebarProject, WorkspaceRequestError, type SidebarChange } from '../platform/host.ts';
 import { AcpComposer, AcpConversation, type AcpComposerHandle } from '../features/acp/acp-conversation.tsx';
-import { createAcpSession, fetchAcpSessions, fetchAcpStatus, renameAcpSession, setAcpSessionArchived, setAcpSessionPinned, type AcpStatusResponse } from '../features/acp/acp-client.ts';
+import { createAcpSession, fetchAcpHarnesses, fetchAcpSessions, fetchAcpStatus, formatAcpHarnessLabel, renameAcpSession, setAcpSessionArchived, setAcpSessionPinned, type AcpStatusResponse } from '../features/acp/acp-client.ts';
 import { Composer, moveComposerDraft, type ComposerHandle } from '../features/composer/composer.tsx';
 import { threadDisplayTitle } from '../features/composer/composer-input.ts';
 import { AsyncQuestionsProvider } from '../features/tools/async-questions.tsx';
@@ -109,16 +109,27 @@ function App() {
   const activeChatId = id ?? acpSessionId;
   const activeEngine: 'codex' | 'acp' | undefined = id ? 'codex' : acpSessionId ? 'acp' : undefined;
   const route = id ? workspaceThreadRoute(hostId, id) : acpSessionId ? workspaceAcpRoute(acpSessionId) : undefined;
-  const [homeEngine, setHomeEngineState] = useState<'codex' | 'acp'>(() => {
-    try { return localStorage.getItem('yard:home-engine') === 'acp' ? 'acp' : 'codex'; } catch { return 'codex'; }
+  const [homeTarget, setHomeTargetState] = useState<string>(() => {
+    try {
+      const savedTarget = localStorage.getItem('yard:home-target');
+      if (savedTarget) return savedTarget;
+      return localStorage.getItem('yard:home-engine') === 'acp' ? DEFAULT_ACP_HARNESS_ID : 'codex';
+    } catch { return 'codex'; }
   });
-  const setHomeEngine = useCallback((engine: 'codex' | 'acp') => {
-    setHomeEngineState(engine);
-    try { localStorage.setItem('yard:home-engine', engine); } catch { /* ignore storage restrictions */ }
+  const setHomeTarget = useCallback((target: string) => {
+    setHomeTargetState(target);
+    try {
+      localStorage.setItem('yard:home-target', target);
+      localStorage.setItem('yard:home-engine', target === 'codex' ? 'codex' : 'acp');
+    } catch { /* ignore storage restrictions */ }
   }, []);
-  const [acpStatus, setAcpStatus] = useState<AcpStatusResponse | null>(null);
-  const [acpHomeModelId, setAcpHomeModelId] = useState<string | null>(null);
-  const [acpHomeThoughtLevel, setAcpHomeThoughtLevel] = useState<string | null>(null);
+  const [acpHarnesses, setAcpHarnesses] = useState<AcpHarnessSummary[]>([]);
+  const [defaultAcpHarnessId, setDefaultAcpHarnessId] = useState(DEFAULT_ACP_HARNESS_ID);
+  const [acpDefaultCwd, setAcpDefaultCwd] = useState<string | undefined>(undefined);
+  const [acpStatusByHarness, setAcpStatusByHarness] = useState<Record<string, AcpStatusResponse>>({});
+  const [acpHomeModelByHarness, setAcpHomeModelByHarness] = useState<Record<string, string | null>>({});
+  const [acpHomeThoughtByHarness, setAcpHomeThoughtByHarness] = useState<Record<string, string | null>>({});
+  const [acpHomeCwd, setAcpHomeCwd] = useState<string | undefined>(undefined);
   const [acpHomePermissionPolicy, setAcpHomePermissionPolicyState] = useState<AcpPermissionPolicy>(() => {
     try {
       const saved = localStorage.getItem('yard:acp-permission-policy');
@@ -131,7 +142,7 @@ function App() {
   }, []);
   const [acpHomePlanMode, setAcpHomePlanMode] = useState(false);
   const [acpSyncing, setAcpSyncing] = useState(false);
-  const acpSyncedOnce = useRef(false);
+  const acpSyncedHarnesses = useRef<Set<string>>(new Set());
   const acpComposer = useRef<AcpComposerHandle>(null);
   const [acpSnapshot, setAcpSnapshot] = useState<AcpSessionStateSnapshot | null>(null);
   useEffect(() => { setAcpSnapshot(null); }, [acpSessionId]);
@@ -560,18 +571,88 @@ function App() {
       saveProject(value);
     }
   }
-  const effectiveHomeEngine: 'codex' | 'acp' = homeHostId === 'local' ? homeEngine : 'codex';
-  const syncAcpHistory = useCallback(async () => {
+  const visibleAcpHarnesses = useMemo<AcpHarnessSummary[]>(() => {
+    if (acpHarnesses.length) return acpHarnesses;
+    return [{
+      id: defaultAcpHarnessId,
+      label: formatAcpHarnessLabel(defaultAcpHarnessId),
+      bin: 'agy',
+      args: ['acp'],
+      available: true,
+      running: false,
+      builtIn: true,
+      agentInfo: null,
+      models: [],
+      defaultModelId: null,
+      modes: [],
+      defaultModeId: null,
+      configOptions: [],
+      commands: [],
+    }];
+  }, [acpHarnesses, defaultAcpHarnessId]);
+  const activeHomeHarnessId: string | null = homeHostId !== 'local' || homeTarget === 'codex'
+    ? null
+    : (visibleAcpHarnesses.some(h => h.id === homeTarget) ? homeTarget : defaultAcpHarnessId);
+  const effectiveHomeEngine: 'codex' | 'acp' = activeHomeHarnessId ? 'acp' : 'codex';
+  const activeHomeHarness = activeHomeHarnessId
+    ? visibleAcpHarnesses.find(h => h.id === activeHomeHarnessId) ?? visibleAcpHarnesses[0]
+    : undefined;
+  const acpStatus = activeHomeHarnessId ? acpStatusByHarness[activeHomeHarnessId] ?? null : null;
+  const acpHomeModelId = activeHomeHarnessId ? (acpHomeModelByHarness[activeHomeHarnessId] ?? null) : null;
+  const acpHomeThoughtLevel = activeHomeHarnessId ? (acpHomeThoughtByHarness[activeHomeHarnessId] ?? null) : null;
+  const setAcpHomeModelId = useCallback((modelId: string) => {
+    if (!activeHomeHarnessId) return;
+    setAcpHomeModelByHarness(prev => ({ ...prev, [activeHomeHarnessId]: modelId }));
+  }, [activeHomeHarnessId]);
+  const setAcpHomeThoughtLevel = useCallback((level: string) => {
+    if (!activeHomeHarnessId) return;
+    setAcpHomeThoughtByHarness(prev => ({ ...prev, [activeHomeHarnessId]: level }));
+  }, [activeHomeHarnessId]);
+
+  useEffect(() => {
+    let active = true;
+    void fetchAcpHarnesses().then(res => {
+      if (!active) return;
+      if (res.defaultHarnessId) setDefaultAcpHarnessId(res.defaultHarnessId);
+      if (res.defaultCwd) setAcpDefaultCwd(res.defaultCwd);
+      if (Array.isArray(res.harnesses)) setAcpHarnesses(res.harnesses);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    if (homeHostId !== 'local' || !projectId) {
+      setAcpHomeCwd(undefined);
+      return;
+    }
+    void readProjectFolders('local', projectId).then(folders => {
+      if (active) setAcpHomeCwd(folders.roots[0]);
+    }).catch(() => {
+      if (active) setAcpHomeCwd(undefined);
+    });
+    return () => { active = false; };
+  }, [homeHostId, projectId]);
+
+  const syncAcpHistory = useCallback(async (targetHarnessId?: string) => {
+    const harnessId = targetHarnessId ?? activeHomeHarnessId ?? defaultAcpHarnessId;
     setAcpSyncing(true);
     try {
-      const status = await fetchAcpStatus();
-      setAcpStatus(status);
+      const status = await fetchAcpStatus(harnessId);
+      setAcpStatusByHarness(prev => ({ ...prev, [harnessId]: status }));
+      if (status.harnesses?.length) setAcpHarnesses(status.harnesses);
       const modelOpt = status.configOptions?.find(o => o.id === 'model' || o.category === 'model');
       const thoughtOpt = status.configOptions?.find(o => o.id === 'thought_level' || o.category === 'thought_level');
-      setAcpHomeModelId(prev => prev ?? modelOpt?.currentValue ?? status.defaultModelId ?? status.models?.[0]?.modelId ?? null);
-      setAcpHomeThoughtLevel(prev => prev ?? thoughtOpt?.currentValue ?? null);
+      setAcpHomeModelByHarness(prev => ({
+        ...prev,
+        [harnessId]: prev[harnessId] ?? modelOpt?.currentValue ?? status.defaultModelId ?? status.models?.[0]?.modelId ?? null,
+      }));
+      setAcpHomeThoughtByHarness(prev => ({
+        ...prev,
+        [harnessId]: prev[harnessId] ?? thoughtOpt?.currentValue ?? null,
+      }));
       if (status.available) {
-        await fetchAcpSessions();
+        await fetchAcpSessions(undefined, harnessId);
         await refreshSidebar('local').catch(() => {});
       }
     } catch (error) {
@@ -579,19 +660,19 @@ function App() {
     } finally {
       setAcpSyncing(false);
     }
-  }, [refreshSidebar]);
+  }, [activeHomeHarnessId, defaultAcpHarnessId, refreshSidebar]);
   useEffect(() => {
     if (pageRoute === '/acp' || pageRoute === '/acp/') {
-      setHomeEngine('acp');
+      setHomeTarget(defaultAcpHarnessId);
       navigate('/');
     }
-  }, [pageRoute, setHomeEngine, navigate]);
+  }, [pageRoute, defaultAcpHarnessId, setHomeTarget, navigate]);
   useEffect(() => {
-    if (activeChatId || toolPage || effectiveHomeEngine !== 'acp') return;
-    if (acpStatus && acpSyncedOnce.current) return;
-    acpSyncedOnce.current = true;
-    void syncAcpHistory();
-  }, [activeChatId, toolPage, effectiveHomeEngine, acpStatus, syncAcpHistory]);
+    if (activeChatId || toolPage || !activeHomeHarnessId) return;
+    if (acpStatusByHarness[activeHomeHarnessId] && acpSyncedHarnesses.current.has(activeHomeHarnessId)) return;
+    acpSyncedHarnesses.current.add(activeHomeHarnessId);
+    void syncAcpHistory(activeHomeHarnessId);
+  }, [activeChatId, toolPage, activeHomeHarnessId, acpStatusByHarness, syncAcpHistory]);
 
   function isAcpThread(threadId: string, ownerHostId: string, engine?: 'codex' | 'acp') {
     if (engine === 'acp') return true;
@@ -719,14 +800,16 @@ function App() {
   }
   async function sendHomeAcp(text: string, attachments: AcpPromptAttachment[]) {
     setFault(undefined);
-    let cwd = acpStatus?.defaultCwd;
-    if (projectId) {
+    const harnessId = activeHomeHarnessId ?? defaultAcpHarnessId;
+    let cwd = acpHomeCwd ?? acpStatus?.defaultCwd;
+    if (!cwd && projectId) {
       try {
         const folders = await readProjectFolders('local', projectId);
         if (folders.roots[0]) cwd = folders.roots[0];
       } catch { /* fall back to defaultCwd */ }
     }
     const session = await createAcpSession({
+      harnessId,
       cwd,
       modelId: acpHomeModelId ?? undefined,
       thoughtLevel: acpHomeThoughtLevel ?? undefined,
@@ -741,6 +824,7 @@ function App() {
       projectId: projectId ?? null,
       active: true,
       engine: 'acp',
+      harnessId: session.harnessId ?? harnessId,
       cwd: session.cwd,
       recencyAt: Math.floor(Date.now() / 1000),
       title: session.title,
@@ -859,6 +943,7 @@ function App() {
           <AcpConversation
             key={acpSessionId}
             sessionId={acpSessionId}
+            harnessId={selectedAcpRow?.harnessId}
             cwd={selectedAcpRow?.cwd}
             composerRef={acpComposer}
             onSnapshot={setAcpSnapshot}
@@ -870,38 +955,54 @@ function App() {
             <span className="inline-block max-w-full">What should we work on in <button type="button" popoverTarget={projectMenu}
               aria-haspopup="dialog" className="yard-source-home-project inline-block max-w-full cursor-interaction align-baseline break-words whitespace-normal underline decoration-text-tertiary decoration-dotted decoration-[1px] underline-offset-4 hover:text-secondary">{project.label}?</button></span>
           </> : 'What should we build?'}</div>
-          <div className="yard-engine-switch" role="tablist" aria-label="Agent engine">
+          <div className="yard-engine-switch" role="tablist" aria-label="Agent harness">
             <button type="button" role="tab" className="yard-engine-switch-btn" aria-selected={effectiveHomeEngine === 'codex'}
-              onClick={() => setHomeEngine('codex')}>Codex</button>
-            <button type="button" role="tab" className="yard-engine-switch-btn" aria-selected={effectiveHomeEngine === 'acp'}
-              disabled={homeHostId !== 'local'}
-              title={homeHostId !== 'local' ? 'Antigravity 仅支持本机项目' : '使用 Antigravity (ACP) 发起对话'}
-              onClick={() => setHomeEngine('acp')}>
-              <Bot size={14} aria-hidden="true" />Antigravity
-            </button>
+              onClick={() => setHomeTarget('codex')}>Codex</button>
+            {visibleAcpHarnesses.map(harness => (
+              <button
+                key={harness.id}
+                type="button"
+                role="tab"
+                className="yard-engine-switch-btn"
+                aria-selected={activeHomeHarnessId === harness.id}
+                disabled={homeHostId !== 'local'}
+                title={homeHostId !== 'local'
+                  ? `${harness.label} 仅支持本机项目`
+                  : harness.available
+                    ? `使用 ${harness.label} (ACP) 发起对话`
+                    : (harness.error || `${harness.label} CLI 不可用`)}
+                onClick={() => setHomeTarget(harness.id)}
+              >
+                <Bot size={14} aria-hidden="true" />{harness.label}
+              </button>
+            ))}
           </div>
         </div></HomePendingMessages>}
         {!acpSessionId && <div className="yard-source-composer">
-          {!stream && effectiveHomeEngine === 'acp' ? <AcpComposer
+          {!stream && activeHomeHarnessId ? <AcpComposer
             ref={acpComposer}
-            scope={`acp-home:${projectId ?? 'standalone'}`}
-            placeholder={acpStatus && !acpStatus.available ? (acpStatus.error || 'Antigravity CLI unavailable') : 'Do anything'}
+            scope={`acp-home:${activeHomeHarnessId}:${projectId ?? 'standalone'}`}
+            cwd={acpHomeCwd ?? acpStatus?.defaultCwd ?? acpDefaultCwd}
+            harnessLabel={activeHomeHarness?.label ?? formatAcpHarnessLabel(activeHomeHarnessId)}
+            placeholder={acpStatus && !acpStatus.available
+              ? (acpStatus.error || `${activeHomeHarness?.label ?? activeHomeHarnessId} CLI unavailable`)
+              : 'Do anything'}
             disabled={!homeDestinationKnown || (acpStatus !== null && !acpStatus.available)}
             projects={{ menuId: projectMenu, options: homeProjects,
               selected: project && { ...project, hostId: homeHostId, hostLabel: homeHost?.displayName }, select: chooseProject }}
-            configOptions={acpStatus?.configOptions ?? []}
-            fallbackModels={acpStatus?.models ?? []}
-            fallbackModelId={acpStatus?.defaultModelId ?? null}
+            configOptions={acpStatus?.configOptions ?? activeHomeHarness?.configOptions ?? []}
+            fallbackModels={acpStatus?.models ?? activeHomeHarness?.models ?? []}
+            fallbackModelId={acpStatus?.defaultModelId ?? activeHomeHarness?.defaultModelId ?? null}
             selectedModel={acpHomeModelId}
             selectedThoughtLevel={acpHomeThoughtLevel}
             permissionPolicy={acpHomePermissionPolicy}
             planMode={acpHomePlanMode}
-            commands={acpStatus?.commands ?? []}
+            commands={acpStatus?.commands ?? activeHomeHarness?.commands ?? []}
             onSelectModel={setAcpHomeModelId}
             onSelectThoughtLevel={setAcpHomeThoughtLevel}
             onSelectPermissionPolicy={setAcpHomePermissionPolicy}
             onTogglePlanMode={setAcpHomePlanMode}
-            onSync={() => void syncAcpHistory()}
+            onSync={() => void syncAcpHistory(activeHomeHarnessId)}
             syncing={acpSyncing}
             onSend={sendHomeAcp}
           /> : !returningToPendingSend && <Composer ref={composer} key={route ?? homeScope} scope={id ? conversationScope(id, hostId) : homeScope} label={id ? 'Work with Codex' : 'Do anything'}
