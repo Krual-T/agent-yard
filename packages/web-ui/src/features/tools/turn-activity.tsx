@@ -1,3 +1,4 @@
+import { Clock } from 'lucide-react';
 import { lazy, Suspense, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { AppServerItem, AppServerThread } from '@agent-yard/protocol';
 import { record } from '@agent-yard/protocol';
@@ -23,7 +24,7 @@ import { ConversationImages } from '../conversation/conversation-images.tsx';
 import { activityRange } from '@agent-yard/agent-core';
 import { ApprovalReviewActivity } from './turn-state-notices.tsx';
 import {
-  activityLabel, groupImageViews, imageViewCount, imageViewPaths, isImageView, isPythonExecution,
+  activityLabel, formatActivityDuration, groupImageViews, imageViewCount, imageViewPaths, isImageView, isPythonExecution,
   pythonExecutionLabel, pythonExecutionOutput, userInputQuestions, workingActivityLabel,
   workingElapsedMs,
 } from './turn-activity-model.ts';
@@ -218,6 +219,109 @@ function ToolContent({ item }: { item: AppServerItem }) {
   return item.type === 'mcpToolCall' ? <McpCallOutput item={item} /> : <ToolResult item={item} />;
 }
 
+function SleepActivityItem({ item, live }: { item: AppServerItem; live: boolean }) {
+  const running = live && (item.status === 'inProgress' || item.status === 'in_progress' || item.status === 'running');
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    if (!running) return;
+    let timer: number | undefined;
+    const update = () => setNow(Date.now());
+    const syncVisibility = () => {
+      window.clearInterval(timer);
+      if (document.hidden) return;
+      update();
+      timer = window.setInterval(update, 1_000);
+    };
+    syncVisibility();
+    document.addEventListener('visibilitychange', syncVisibility);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', syncVisibility);
+    };
+  }, [running]);
+
+  const durationMs = typeof item.durationMs === 'number' && Number.isFinite(item.durationMs) && item.durationMs > 0
+    ? item.durationMs
+    : 0;
+  const startedAtMs = typeof item.startedAtMs === 'number' && Number.isFinite(item.startedAtMs)
+    ? item.startedAtMs
+    : undefined;
+  const prompt = typeof item.prompt === 'string' && item.prompt.trim() ? item.prompt.trim() : undefined;
+  const cron = typeof item.cronExpression === 'string' && item.cronExpression.trim() ? item.cronExpression.trim() : undefined;
+  const condition = typeof item.timerCondition === 'string' && item.timerCondition.trim() ? item.timerCondition.trim() : undefined;
+  const output = typeof item.output === 'string' && item.output.trim() ? item.output.trim() : undefined;
+  const interrupted = item.status === 'failed' || item.status === 'interrupted';
+
+  const durationLabel = durationMs > 0 ? formatActivityDuration(durationMs) : undefined;
+  const elapsedMs = running && startedAtMs != null ? Math.max(0, now - startedAtMs) : undefined;
+  const remainingMs = running && durationMs > 0 && elapsedMs != null ? Math.max(0, durationMs - elapsedMs) : undefined;
+  const progressPct = running && durationMs > 0 && elapsedMs != null
+    ? Math.max(2, Math.min(100, Math.round((elapsedMs / durationMs) * 100)))
+    : undefined;
+
+  const title = cron
+    ? (running ? `Scheduling cron ${cron}` : `Scheduled cron ${cron}`)
+    : running
+      ? (remainingMs != null && durationLabel
+          ? (remainingMs >= 1_000 ? `Waiting ${durationLabel} · ${formatActivityDuration(remainingMs)} left` : `Waiting ${durationLabel} · waking up`)
+          : elapsedMs != null && elapsedMs >= 1_000
+            ? `Waiting · ${formatActivityDuration(elapsedMs)}`
+            : durationLabel ? `Waiting ${durationLabel}` : 'Waiting')
+      : interrupted
+        ? (durationLabel ? `Wait interrupted (${durationLabel})` : 'Wait interrupted')
+        : (durationLabel ? `Waited ${durationLabel}` : 'Waited');
+
+  if (running) {
+    return (
+      <div className="yard-sleep-live-card" role="status" data-sleep-status="running">
+        <div className="yard-sleep-live-head">
+          <Clock size={14} className="yard-sleep-icon-live" aria-hidden="true" />
+          <ActivityShimmer text={title} />
+          {condition && condition !== 'never' && (
+            <span className="yard-sleep-badge">until {condition}</span>
+          )}
+        </div>
+        {progressPct !== undefined && (
+          <div className="yard-sleep-progress-track" aria-hidden="true">
+            <span className="yard-sleep-progress-fill" style={{ width: `${progressPct}%` }} />
+          </div>
+        )}
+        {prompt && <p className="yard-sleep-live-prompt" dir="auto">{prompt}</p>}
+      </div>
+    );
+  }
+
+  const hasDetail = !!(prompt || cron || condition || output);
+  if (!hasDetail) {
+    return (
+      <p className="yard-source-waiting-activity" data-sleep-status="completed">
+        <Clock size={14} className="yard-sleep-icon" aria-hidden="true" />
+        {title}
+      </p>
+    );
+  }
+
+  return (
+    <ActivityDetails
+      icon={<Clock size={14} className="yard-sleep-icon" aria-hidden="true" />}
+      title={title}
+      description={prompt ? <span className="yard-sleep-summary-prompt" title={prompt}>{prompt}</span> : undefined}
+    >
+      {() => (
+        <div className="yard-sleep-detail" data-sleep-status={interrupted ? 'interrupted' : 'completed'}>
+          <div className="yard-sleep-detail-meta">
+            {durationLabel && <span className="yard-sleep-badge">Timer · {durationLabel}</span>}
+            {cron && <span className="yard-sleep-badge">Cron · {cron}</span>}
+            {condition && condition !== 'never' && <span className="yard-sleep-badge">Cancel on · {condition}</span>}
+          </div>
+          {prompt && <p className="yard-sleep-detail-prompt" dir="auto">{prompt}</p>}
+          {output && <OutputText label="Wait output" text={output} />}
+        </div>
+      )}
+    </ActivityDetails>
+  );
+}
+
 function ActivityItem({ item, live, threadId, hostId, subagents, openSubagent, displayText }: {
   item: AppServerItem; live: boolean; threadId: string; hostId: string;
   subagents: ReadonlyMap<string, AppServerThread>; openSubagent?: OpenSubagent; displayText?: string;
@@ -297,6 +401,9 @@ function ActivityItem({ item, live, threadId, hostId, subagents, openSubagent, d
     return <p className="yard-source-waiting-activity" role="status" data-source-context-compaction="">
       <WorkspaceIcon name="contextCompaction" size={14} />{title}
     </p>;
+  }
+  if (item.type === 'sleep') {
+    return <SleepActivityItem item={item} live={live} />;
   }
   if (item.type === 'automaticApprovalReview' || item.type === 'automatic-approval-review') return <ApprovalReviewActivity item={item} active={live} />;
   if (item.type === 'collabAgentToolCall' || item.type === 'multi-agent-action') {
@@ -622,6 +729,7 @@ export function TurnActivity({ stream, turn, range, restorePrompts, disclosure, 
       return entry ? entry.displayText.trim().length > 0 : hasDisplayContent(item);
     }
     if (item.type === 'contextCompaction' || item.type === 'context-compaction') return true;
+    if (item.type === 'sleep') return true;
     if (item.type === 'automaticApprovalReview' || item.type === 'automatic-approval-review') return item.status !== 'approved';
     if (item.type === 'reasoning') return Array.isArray(item.summary) && item.summary.some(Boolean);
     if (isImageView(item)) return imageViewCount(item) > 0;
@@ -737,7 +845,9 @@ export function TurnActivity({ stream, turn, range, restorePrompts, disclosure, 
     {open && showThought && <div className="yard-source-reasoning-title" dir="auto"><SummaryCaption key={latestThought.id} item={latestThought} /></div>}
     {open && live && !thinking && !showThought && !pendingRequest && !turn.retryMessage && tail &&
       'item' in tail && !tail.appUri && !hasAnswer && !toolFollowup &&
-      tail.item.type !== 'reasoning' && <p className="yard-source-thinking" role="status"><ActivityShimmer text="Thinking" /></p>}
+      tail.item.type !== 'reasoning' &&
+      !(tail.item.type === 'sleep' && (tail.item.status === 'inProgress' || tail.item.status === 'in_progress')) &&
+      <p className="yard-source-thinking" role="status"><ActivityShimmer text="Thinking" /></p>}
   </>;
   if (headerOnly && headerKind === 'inline-recap') {
     return <div className="yard-source-turn-activity" data-turn-recap-inline="">

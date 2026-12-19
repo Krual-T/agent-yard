@@ -4,12 +4,14 @@ import {
   type AcpCommandInfo,
   type AcpConfigOption,
   type AcpContextUsage,
+  type AcpFollowUpMode,
   type AcpModeOption,
   type AcpModelOption,
   type AcpPermissionOption,
   type AcpPermissionPolicy,
   type AcpPermissionRequestEvent,
   type AcpPromptAttachment,
+  type AcpQueuedPrompt,
   type AcpSessionInfo,
   type AcpSessionStateSnapshot,
   type AcpTranscriptEvent,
@@ -33,6 +35,8 @@ export type AcpStreamPayload =
     configOptions: AcpConfigOption[];
     commands: AcpCommandInfo[];
     usage: AcpContextUsage | null;
+    queuedPrompts: AcpQueuedPrompt[];
+    queuePaused: boolean;
   };
 
 export type AcpChangeEvent =
@@ -53,6 +57,10 @@ interface SessionRecord {
   updatedAt: string;
   running: boolean;
   replaying?: boolean;
+  activePromptGen: number;
+  cancelling: boolean;
+  queuedPrompts: AcpQueuedPrompt[];
+  queuePaused: boolean;
   permissionPolicy: AcpPermissionPolicy;
   planMode: boolean;
   models: AcpModelOption[];
@@ -156,6 +164,54 @@ function extractConfigOptions(rawList: unknown): AcpConfigOption[] {
   });
 }
 
+/**
+ * Merge partial ACP `configOptions` updates without losing `model` / `thought_level`
+ * when a harness emits a degraded or single-option update (e.g., mode-only during a
+ * transient upstream `loadCodeAssist` failure). If the incoming list explicitly includes
+ * `model`, an omitted `thought_level` is respected (for models without thinking levels).
+ */
+export function mergeAcpConfigOptions(
+  previous: readonly AcpConfigOption[],
+  incoming: readonly AcpConfigOption[],
+): AcpConfigOption[] {
+  if (!incoming.length) return previous.map(o => ({ ...o, options: [...o.options] }));
+  if (!previous.length) return incoming.map(o => ({ ...o, options: [...o.options] }));
+  const hasIncomingModel = incoming.some(o => o.id === 'model' || o.category === 'model');
+  const incomingById = new Map(incoming.map(o => [o.id, o]));
+  const result: AcpConfigOption[] = [];
+  const seen = new Set<string>();
+
+  for (const prevOpt of previous) {
+    const replacement = incomingById.get(prevOpt.id);
+    if (replacement) {
+      result.push({ ...replacement, options: [...replacement.options] });
+      seen.add(prevOpt.id);
+      continue;
+    }
+    const isThought = prevOpt.id === 'thought_level' || prevOpt.category === 'thought_level';
+    if (isThought && hasIncomingModel) continue;
+    result.push({ ...prevOpt, options: [...prevOpt.options] });
+    seen.add(prevOpt.id);
+  }
+  for (const nextOpt of incoming) {
+    if (seen.has(nextOpt.id)) continue;
+    result.push({ ...nextOpt, options: [...nextOpt.options] });
+    seen.add(nextOpt.id);
+  }
+  return result;
+}
+
+const TRANSIENT_MODEL_KEY_RE = /unknown model key MODEL_PLACEHOLDER_\w+|failed to construct executor:\s*unknown model key/i;
+
+export function isTransientModelResolutionError(message: string): boolean {
+  return TRANSIENT_MODEL_KEY_RE.test(message);
+}
+
+export function formatAcpPromptError(message: string): string {
+  if (!isTransientModelResolutionError(message)) return message;
+  return `${message}（Antigravity 暂未能拉取可用模型列表，通常是代理连接抖动导致 loadCodeAssist EOF；请确认代理正常后重试）`;
+}
+
 function extractCommands(rawList: unknown): AcpCommandInfo[] {
   if (!Array.isArray(rawList)) return [];
   return rawList.flatMap(entry => {
@@ -227,8 +283,11 @@ export class AcpService {
       this.authenticated = false;
       for (const session of this.sessions.values()) {
         if (session.running) {
+          session.activePromptGen++;
           session.running = false;
+          session.cancelling = false;
           session.pendingPermissions.clear();
+          if (session.queuedPrompts.length) session.queuePaused = true;
           const message = 'ACP process exited unexpectedly.';
           this.pushEvent(session, { kind: 'error', id: `acp-exit-${++this.seq}`, message, timestampMs: Date.now() });
           this.broadcastMeta(session);
@@ -270,14 +329,26 @@ export class AcpService {
     const prev = this.store.getCatalog(this.harnessId);
     const models = patch.models?.length ? patch.models : (prev?.models ?? []);
     const modes = patch.modes?.length ? patch.modes : (prev?.modes ?? []);
-    const configOptions = patch.configOptions?.length ? patch.configOptions : prev?.configOptions;
-    const commands = patch.commands?.length ? patch.commands : prev?.commands;
+    const configOptions = patch.configOptions?.length
+      ? mergeAcpConfigOptions(prev?.configOptions ?? [], patch.configOptions)
+      : prev?.configOptions;
+    const prevCommands = prev?.commands ?? [];
+    const incomingCommands = patch.commands ?? [];
+    const commands = incomingCommands.length
+      ? (incomingCommands.length <= 1 && prevCommands.length > 1 ? prevCommands : incomingCommands)
+      : (prevCommands.length ? prevCommands : undefined);
     if (!models.length && !modes.length && !configOptions?.length && !commands?.length) return;
+    const nextDefaultModelId = typeof patch.defaultModelId === 'string' && patch.defaultModelId
+      ? patch.defaultModelId
+      : (prev?.defaultModelId ?? null);
+    const nextDefaultModeId = typeof patch.defaultModeId === 'string' && patch.defaultModeId
+      ? patch.defaultModeId
+      : (prev?.defaultModeId ?? null);
     this.store.setCatalog({
       models,
       modes,
-      defaultModelId: patch.defaultModelId !== undefined ? patch.defaultModelId : (prev?.defaultModelId ?? null),
-      defaultModeId: patch.defaultModeId !== undefined ? patch.defaultModeId : (prev?.defaultModeId ?? null),
+      defaultModelId: nextDefaultModelId,
+      defaultModeId: nextDefaultModeId,
       ...(configOptions ? { configOptions } : {}),
       ...(commands ? { commands } : {}),
     }, this.harnessId);
@@ -488,7 +559,13 @@ export class AcpService {
     const initialTitle = input.title?.trim() || fallbackTitle;
     const early = this.earlyUpdates.get(sessionId);
     if (early) this.earlyUpdates.delete(sessionId);
-    const cachedCommands = early?.commands ?? this.store.getCatalog(this.harnessId)?.commands ?? [];
+    const catalog = this.store.getCatalog(this.harnessId);
+    const cachedCommands = early?.commands?.length
+      ? (early.commands.length <= 1 && (catalog?.commands?.length ?? 0) > 1 ? catalog!.commands! : early.commands)
+      : (catalog?.commands ?? []);
+    const hydratedModels = models.length ? models : (catalog?.models ?? []);
+    const hydratedCurrentModelId = currentModelId ?? catalog?.defaultModelId ?? null;
+    const hydratedConfigOptions = mergeAcpConfigOptions(catalog?.configOptions ?? [], configOptions);
 
     const record: SessionRecord = {
       sessionId,
@@ -496,13 +573,17 @@ export class AcpService {
       title: initialTitle,
       updatedAt: now,
       running: false,
+      activePromptGen: 0,
+      cancelling: false,
+      queuedPrompts: [],
+      queuePaused: false,
       permissionPolicy,
       planMode,
-      models,
-      currentModelId,
-      modes,
-      currentModeId,
-      configOptions,
+      models: hydratedModels,
+      currentModelId: hydratedCurrentModelId,
+      modes: modes.length ? modes : (catalog?.modes ?? []),
+      currentModeId: currentModeId ?? catalog?.defaultModeId ?? null,
+      configOptions: hydratedConfigOptions,
       commands: cachedCommands,
       usage: early?.usage ?? null,
       events: [],
@@ -515,18 +596,19 @@ export class AcpService {
       if (hasModelConfig && record.configOptions.find(o => o.id === 'model')?.options.some(o => o.value === input.modelId)) {
         const res = asRecord(await this.process.request('session/set_config_option', { sessionId, configId: 'model', value: input.modelId }, 15_000));
         const nextConfigs = extractConfigOptions(res.configOptions);
-        if (nextConfigs.length) record.configOptions = nextConfigs;
+        if (nextConfigs.length) record.configOptions = mergeAcpConfigOptions(record.configOptions, nextConfigs);
       } else if (input.modelId !== record.currentModelId) {
         await this.process.request('session/set_model', { sessionId, modelId: input.modelId }, 15_000);
         record.currentModelId = input.modelId;
       }
     }
-    if (input.thoughtLevel && record.configOptions.some(o => o.id === 'thought_level')) {
-      const currentThought = record.configOptions.find(o => o.id === 'thought_level')?.currentValue;
-      if (input.thoughtLevel !== currentThought) {
+    if (input.thoughtLevel) {
+      const thoughtOpt = record.configOptions.find(o => o.id === 'thought_level');
+      const offered = thoughtOpt?.options.some(o => o.value === input.thoughtLevel) ?? false;
+      if (thoughtOpt && offered && input.thoughtLevel !== thoughtOpt.currentValue) {
         const res = asRecord(await this.process.request('session/set_config_option', { sessionId, configId: 'thought_level', value: input.thoughtLevel }, 15_000));
         const nextConfigs = extractConfigOptions(res.configOptions);
-        if (nextConfigs.length) record.configOptions = nextConfigs;
+        if (nextConfigs.length) record.configOptions = mergeAcpConfigOptions(record.configOptions, nextConfigs);
       }
     }
 
@@ -574,20 +656,25 @@ export class AcpService {
     const remote = this.remoteCache.get(sessionId);
     const targetCwd = cwd?.trim() || meta?.cwd || remote?.cwd || this.defaultCwd;
     const savedPolicy: AcpPermissionPolicy = meta?.permissionPolicy ?? 'ask';
+    const catalog = this.store.getCatalog(this.harnessId);
     const record: SessionRecord = {
       sessionId,
       cwd: targetCwd,
       title: meta?.customTitle || meta?.title || remote?.title || sessionId.slice(0, 12),
       updatedAt: meta?.updatedAt || remote?.updatedAt || new Date().toISOString(),
       running: false,
+      activePromptGen: 0,
+      cancelling: false,
+      queuedPrompts: [],
+      queuePaused: false,
       permissionPolicy: savedPolicy,
       planMode: false,
-      models: [],
-      currentModelId: null,
-      modes: [],
-      currentModeId: null,
-      configOptions: [],
-      commands: this.store.getCatalog(this.harnessId)?.commands ?? [],
+      models: catalog?.models ?? [],
+      currentModelId: catalog?.defaultModelId ?? null,
+      modes: catalog?.modes ?? [],
+      currentModeId: catalog?.defaultModeId ?? null,
+      configOptions: catalog?.configOptions ? mergeAcpConfigOptions(catalog.configOptions, []) : [],
+      commands: catalog?.commands ?? [],
       usage: null,
       events: [],
       pendingPermissions: new Map(),
@@ -610,7 +697,9 @@ export class AcpService {
           record.permissionPolicy = 'accept-edits';
         }
       }
-      if (configOptions.length) record.configOptions = configOptions;
+      if (configOptions.length) {
+        record.configOptions = mergeAcpConfigOptions(record.configOptions, configOptions);
+      }
       this.updateCatalog({
         models,
         defaultModelId: currentModelId,
@@ -670,20 +759,40 @@ export class AcpService {
     return this.buildSessionInfo(sessionId);
   }
 
-  async sendPrompt(sessionId: string, text: string, rawAttachments?: AcpPromptAttachment[]): Promise<{ accepted: true }> {
+  async sendPrompt(
+    sessionId: string,
+    text: string,
+    rawAttachments?: AcpPromptAttachment[],
+    options: { mode?: AcpFollowUpMode } = {},
+  ): Promise<{ accepted: true; delivery: 'sent' | 'steered' | 'queued'; queueId?: string }> {
     const record = this.sessions.get(sessionId);
     if (!record) throw new Error('ACP session not found.');
     const trimmed = text.trim();
     const attachments = sanitizeAttachments(rawAttachments);
     if (!trimmed && attachments.length === 0) throw new Error('Prompt text or attachments cannot be empty.');
-    if (record.running) throw new Error('This session already has a running turn.');
 
+    if (record.running && options.mode === 'queue') {
+      const queued: AcpQueuedPrompt = {
+        id: `acp-q-${++this.seq}`,
+        text: trimmed,
+        ...(attachments.length ? { attachments } : {}),
+        createdAtMs: Date.now(),
+      };
+      record.queuedPrompts.push(queued);
+      this.broadcastMeta(record);
+      return { accepted: true, delivery: 'queued', queueId: queued.id };
+    }
+
+    const wasRunning = record.running;
     await this.ensureReady();
     const meta = this.store.get(sessionId);
     if (record.events.length === 0 && !meta?.customTitle) {
       record.title = trimmed ? trimmed.split('\n')[0]!.slice(0, 60) : attachments[0]!.name.slice(0, 60);
     }
+    const myGen = ++record.activePromptGen;
     record.running = true;
+    record.cancelling = false;
+    if (!wasRunning) record.queuePaused = false;
     record.updatedAt = new Date().toISOString();
     this.store.upsert(sessionId, { cwd: record.cwd, title: record.title, updatedAt: record.updatedAt, archived: false });
 
@@ -722,13 +831,30 @@ export class AcpService {
     if (trimmed) promptBlocks.push({ type: 'text', text: trimmed });
 
     // Run turn asynchronously so the HTTP POST returns immediately while SSE streams updates.
+    // Sending a second `session/prompt` while one is active steers the session natively;
+    // the superseded RPC resolves immediately and is ignored via `activePromptGen`.
+    this.dispatchPromptRpc(record, promptBlocks, myGen, false);
+
+    return { accepted: true, delivery: wasRunning ? 'steered' : 'sent' };
+  }
+
+  private dispatchPromptRpc(
+    record: SessionRecord,
+    promptBlocks: Array<Record<string, unknown>>,
+    myGen: number,
+    retried: boolean,
+  ) {
+    const sessionId = record.sessionId;
     void this.process.request('session/prompt', {
       sessionId,
       prompt: promptBlocks,
     }, 30 * 60_000).then(res => {
+      if (record.activePromptGen !== myGen) return;
       const obj = asRecord(res);
       const stopReason = typeof obj.stopReason === 'string' ? obj.stopReason : 'end_turn';
+      const interrupted = record.cancelling || stopReason === 'cancelled' || stopReason === 'interrupted';
       record.running = false;
+      record.cancelling = false;
       record.pendingPermissions.clear();
       record.updatedAt = new Date().toISOString();
       this.store.upsert(sessionId, { updatedAt: record.updatedAt });
@@ -737,13 +863,38 @@ export class AcpService {
         stopReason,
         timestampMs: Date.now(),
       });
+      if (interrupted && record.queuedPrompts.length > 0) {
+        record.queuePaused = true;
+      }
       this.broadcastMeta(record);
       this.emitChange({ kind: 'turn_complete', sessionId, title: record.title, stopReason });
       this.emitChange({ kind: 'sidebar', sessionId });
+
+      if (!interrupted && !record.queuePaused && record.queuedPrompts.length > 0) {
+        const next = record.queuedPrompts.shift()!;
+        this.broadcastMeta(record);
+        void this.sendPrompt(sessionId, next.text, next.attachments, { mode: 'steer' }).catch(err => {
+          const msg = err instanceof Error ? err.message : String(err);
+          record.queuePaused = true;
+          this.pushEvent(record, { kind: 'error', id: `acp-err-${++this.seq}`, message: msg, timestampMs: Date.now() });
+          this.broadcastMeta(record);
+        });
+      }
     }).catch(error => {
-      const message = error instanceof Error ? error.message : String(error);
+      if (record.activePromptGen !== myGen) return;
+      const rawMessage = error instanceof Error ? error.message : String(error);
+      if (!retried && !record.cancelling && isTransientModelResolutionError(rawMessage)) {
+        setTimeout(() => {
+          if (record.activePromptGen !== myGen || record.cancelling) return;
+          this.dispatchPromptRpc(record, promptBlocks, myGen, true);
+        }, 900);
+        return;
+      }
+      const message = formatAcpPromptError(rawMessage);
       record.running = false;
+      record.cancelling = false;
       record.pendingPermissions.clear();
+      if (record.queuedPrompts.length > 0) record.queuePaused = true;
       record.updatedAt = new Date().toISOString();
       this.store.upsert(sessionId, { updatedAt: record.updatedAt });
       this.pushEvent(record, {
@@ -756,16 +907,62 @@ export class AcpService {
       this.emitChange({ kind: 'turn_error', sessionId, title: record.title, message });
       this.emitChange({ kind: 'sidebar', sessionId });
     });
-
-    return { accepted: true };
   }
 
   async cancelTurn(sessionId: string) {
     const record = this.sessions.get(sessionId);
     if (!record) throw new Error('ACP session not found.');
+    record.cancelling = true;
+    if (record.queuedPrompts.length > 0) {
+      record.queuePaused = true;
+      this.broadcastMeta(record);
+    }
     await this.ensureReady();
     this.process.notify('session/cancel', { sessionId });
     return { cancelled: true };
+  }
+
+  deleteQueuedPrompt(sessionId: string, itemId: string): { deleted: boolean; item?: AcpQueuedPrompt } {
+    const record = this.sessions.get(sessionId);
+    if (!record) throw new Error('ACP session not found.');
+    const index = record.queuedPrompts.findIndex(item => item.id === itemId);
+    if (index < 0) return { deleted: false };
+    const [item] = record.queuedPrompts.splice(index, 1);
+    if (record.queuedPrompts.length === 0) record.queuePaused = false;
+    this.broadcastMeta(record);
+    return { deleted: true, item };
+  }
+
+  reorderQueuedPrompts(sessionId: string, ids: readonly string[]): { queuedPrompts: AcpQueuedPrompt[] } {
+    const record = this.sessions.get(sessionId);
+    if (!record) throw new Error('ACP session not found.');
+    const byId = new Map(record.queuedPrompts.map(item => [item.id, item]));
+    const reordered: AcpQueuedPrompt[] = [];
+    const seen = new Set<string>();
+    for (const id of ids) {
+      const entry = byId.get(id);
+      if (entry && !seen.has(id)) {
+        reordered.push(entry);
+        seen.add(id);
+      }
+    }
+    for (const entry of record.queuedPrompts) {
+      if (!seen.has(entry.id)) reordered.push(entry);
+    }
+    record.queuedPrompts = reordered;
+    this.broadcastMeta(record);
+    return { queuedPrompts: [...record.queuedPrompts] };
+  }
+
+  async sendQueuedPrompt(sessionId: string, itemId: string): Promise<{ accepted: true; delivery: 'sent' | 'steered' | 'queued' }> {
+    const record = this.sessions.get(sessionId);
+    if (!record) throw new Error('ACP session not found.');
+    const index = record.queuedPrompts.findIndex(item => item.id === itemId);
+    if (index < 0) throw new Error('Queued prompt not found.');
+    const [item] = record.queuedPrompts.splice(index, 1);
+    record.queuePaused = false;
+    this.broadcastMeta(record);
+    return this.sendPrompt(sessionId, item!.text, item!.attachments, { mode: 'steer' });
   }
 
   async setModel(sessionId: string, modelId: string) {
@@ -800,7 +997,7 @@ export class AcpService {
     const res = asRecord(await this.process.request('session/set_config_option', { sessionId, configId, value }, 15_000));
     const nextConfigs = extractConfigOptions(res.configOptions);
     if (nextConfigs.length) {
-      record.configOptions = nextConfigs;
+      record.configOptions = mergeAcpConfigOptions(record.configOptions, nextConfigs);
     } else {
       const target = record.configOptions.find(o => o.id === configId);
       if (target) target.currentValue = value;
@@ -927,15 +1124,17 @@ export class AcpService {
     if (kind === 'config_option_update') {
       const nextConfigs = extractConfigOptions(update.configOptions);
       if (nextConfigs.length) {
-        record.configOptions = nextConfigs;
-        this.updateCatalog({ configOptions: nextConfigs });
+        record.configOptions = mergeAcpConfigOptions(record.configOptions, nextConfigs);
+        this.updateCatalog({ configOptions: record.configOptions });
         this.broadcastMeta(record);
       }
       return;
     }
     if (kind === 'available_commands_update') {
       const commands = extractCommands(update.availableCommands);
-      record.commands = commands;
+      if (commands.length > 1 || record.commands.length <= 1) {
+        record.commands = commands;
+      }
       if (commands.length) this.updateCatalog({ commands });
       this.broadcastMeta(record);
       return;
@@ -1054,6 +1253,8 @@ export class AcpService {
       configOptions: record.configOptions,
       commands: record.commands,
       usage: record.usage,
+      queuedPrompts: [...record.queuedPrompts],
+      queuePaused: record.queuePaused,
     };
     for (const fn of set) fn(payload);
   }
@@ -1081,6 +1282,8 @@ export class AcpService {
       usage: record.usage,
       events: record.events,
       pendingPermissions: [...record.pendingPermissions.values()].map(p => p.event),
+      queuedPrompts: [...record.queuedPrompts],
+      queuePaused: record.queuePaused,
     };
   }
 

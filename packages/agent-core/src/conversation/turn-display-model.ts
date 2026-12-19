@@ -219,6 +219,7 @@ const transcriptActivityItemTypes = new Set([
   'imageView', 'image-view',
   'collabAgentToolCall', 'multi-agent-action',
   'realtimeTranscript', 'realtime-transcript',
+  'sleep',
   'streamError', 'stream-error',
   'strictReviewNotice', 'strict-review-notice',
   'subAgentActivity', 'subagent-activity',
@@ -389,6 +390,9 @@ export function appServerItemRole(item: AppServerItem, options: DisplayItemEntry
   if (item.type === 'contextCompaction' || item.type === 'context-compaction') {
     // E1qr.O maps context-compaction to work. It stays in the retained item
     // set for state reconciliation, but its transcript row is activity.
+    return 'work';
+  }
+  if (item.type === 'sleep') {
     return 'work';
   }
   if (item.type === 'reasoning' || item.type === 'dilReasoning' || item.type === 'dil-reasoning') {

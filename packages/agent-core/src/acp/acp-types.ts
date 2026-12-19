@@ -95,6 +95,15 @@ export interface AcpModeOption {
 
 export type AcpPermissionPolicy = 'ask' | 'accept-edits' | 'full-access';
 
+export type AcpFollowUpMode = 'steer' | 'queue';
+
+export interface AcpQueuedPrompt {
+  id: string;
+  text: string;
+  attachments?: AcpPromptAttachment[];
+  createdAtMs: number;
+}
+
 export interface AcpConfigOptionValue {
   value: string;
   name: string;
@@ -149,6 +158,8 @@ export interface AcpSessionStateSnapshot {
   usage: AcpContextUsage | null;
   events: AcpTranscriptEvent[];
   pendingPermissions: AcpPermissionRequestEvent[];
+  queuedPrompts?: AcpQueuedPrompt[];
+  queuePaused?: boolean;
 }
 
 export interface AcpUserMessageEvent {

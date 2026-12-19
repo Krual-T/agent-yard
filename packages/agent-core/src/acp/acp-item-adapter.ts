@@ -29,6 +29,8 @@ interface AcpToolCallState {
   rawOutput?: unknown;
   content?: AcpToolCallContent[];
   locations?: Array<{ path: string; line?: number }>;
+  startedAtMs?: number;
+  completedAtMs?: number;
 }
 
 const IMAGE_FILE_RE = /\.(?:png|jpe?g|webp|gif|bmp|heic|heif)$/i;
@@ -561,6 +563,55 @@ function extractUpdateStepsPlan(state: AcpToolCallState): TurnPlan | null {
   return { explanation: null, steps };
 }
 
+function extractWaitSchedule(state: AcpToolCallState): {
+  durationMs: number;
+  prompt?: string;
+  cronExpression?: string;
+  timerCondition?: string;
+  isDaemon?: boolean;
+  maxIterations?: number;
+} | null {
+  const input = asRecord(state.rawInput);
+  const titleMatch = /^(?:Run\s+)?(?:schedule|sleep|wait|delay)$/i.test(state.title.trim());
+  const rawDurSec = typeof input.DurationSeconds === 'number' ? input.DurationSeconds
+    : typeof input.durationSeconds === 'number' ? input.durationSeconds
+    : typeof input.seconds === 'number' ? input.seconds
+    : undefined;
+  const rawDurMs = typeof input.durationMs === 'number' ? input.durationMs
+    : typeof input.duration_ms === 'number' ? input.duration_ms
+    : undefined;
+  const cronExpression = firstString(input, ['CronExpression', 'cronExpression', 'cron']);
+  const timerCondition = firstString(input, ['TimerCondition', 'timerCondition']);
+  const prompt = firstString(input, ['Prompt', 'prompt', 'reason', 'message']);
+
+  const looksLikeSchedule = titleMatch
+    || rawDurSec !== undefined
+    || cronExpression !== undefined
+    || (rawDurMs !== undefined && (prompt !== undefined || timerCondition !== undefined));
+  if (!looksLikeSchedule) return null;
+
+  const durationMs = rawDurMs !== undefined && Number.isFinite(rawDurMs) && rawDurMs >= 0
+    ? Math.round(rawDurMs)
+    : rawDurSec !== undefined && Number.isFinite(rawDurSec) && rawDurSec >= 0
+      ? Math.round(rawDurSec * 1000)
+      : 0;
+  const maxIterations = typeof input.MaxIterations === 'number' && Number.isFinite(input.MaxIterations)
+    ? input.MaxIterations
+    : typeof input.maxIterations === 'number' && Number.isFinite(input.maxIterations)
+      ? input.maxIterations
+      : undefined;
+  const isDaemon = input.IsDaemon === true || input.isDaemon === true;
+
+  return {
+    durationMs,
+    ...(prompt ? { prompt } : {}),
+    ...(cronExpression ? { cronExpression } : {}),
+    ...(timerCondition ? { timerCondition } : {}),
+    ...(isDaemon ? { isDaemon: true } : {}),
+    ...(maxIterations !== undefined ? { maxIterations } : {}),
+  };
+}
+
 function extractReadPath(state: AcpToolCallState): string | null {
   const loc = state.locations?.[0]?.path;
   if (typeof loc === 'string' && loc.trim()) return loc.trim();
@@ -597,6 +648,29 @@ function translateToolCall(state: AcpToolCallState, cwd?: string): {
   const stepPlan = extractUpdateStepsPlan(state);
   if (stepPlan !== null) {
     return { item: null, ...(stepPlan.steps.length ? { plan: stepPlan } : {}) };
+  }
+
+  // 1b. Waiting / timer tools (e.g. Antigravity's `schedule` timer/cron or `sleep`)
+  const waitSchedule = extractWaitSchedule(state);
+  if (waitSchedule !== null) {
+    const outputText = extractToolText(state.content, state.rawOutput);
+    return {
+      item: {
+        id,
+        type: 'sleep',
+        durationMs: waitSchedule.durationMs,
+        status,
+        ...(waitSchedule.prompt ? { prompt: waitSchedule.prompt } : {}),
+        ...(waitSchedule.cronExpression ? { cronExpression: waitSchedule.cronExpression } : {}),
+        ...(waitSchedule.timerCondition ? { timerCondition: waitSchedule.timerCondition } : {}),
+        ...(waitSchedule.isDaemon ? { isDaemon: true } : {}),
+        ...(waitSchedule.maxIterations !== undefined ? { maxIterations: waitSchedule.maxIterations } : {}),
+        ...(state.startedAtMs !== undefined ? { startedAtMs: state.startedAtMs } : {}),
+        ...(state.completedAtMs !== undefined ? { completedAtMs: state.completedAtMs } : {}),
+        ...(outputText ? { output: outputText } : {}),
+        ...(state.rawInput !== undefined ? { arguments: state.rawInput } : {}),
+      } as unknown as AppServerItem,
+    };
   }
 
   // 2. Standard ACP `read` -> native `imageView` (for completed image reads) or `commandExecution` with `read` action
@@ -983,16 +1057,21 @@ export function acpEventsToTurns(
         if (!builders.includes(turn)) builders.push(turn);
         markWorkStart(turn, event.timestampMs, event.replayed);
         const existing = turn.toolStates.get(event.toolCallId);
+        const eventTs = !event.replayed && typeof event.timestampMs === 'number' ? event.timestampMs : undefined;
         if (existing) {
+          const nextStatus = event.status ?? existing.state.status;
+          const isTerminal = nextStatus === 'completed' || nextStatus === 'failed' || nextStatus === 'error';
           const merged: AcpToolCallState = {
             toolCallId: event.toolCallId,
             title: event.title ?? existing.state.title,
             toolKind: event.toolKind ?? existing.state.toolKind,
-            status: event.status ?? existing.state.status,
+            status: nextStatus,
             rawInput: event.rawInput !== undefined ? event.rawInput : existing.state.rawInput,
             rawOutput: event.rawOutput !== undefined ? event.rawOutput : existing.state.rawOutput,
             content: event.content !== undefined ? event.content : existing.state.content,
             locations: event.locations !== undefined ? event.locations : existing.state.locations,
+            startedAtMs: existing.state.startedAtMs ?? eventTs,
+            completedAtMs: existing.state.completedAtMs ?? (isTerminal ? eventTs : undefined),
           };
           existing.state = merged;
           const translated = translateToolCall(merged, options.cwd);
@@ -1008,6 +1087,7 @@ export function acpEventsToTurns(
             }
           }
         } else {
+          const isTerminal = event.status === 'completed' || event.status === 'failed' || event.status === 'error';
           const state: AcpToolCallState = {
             toolCallId: event.toolCallId,
             title: event.title ?? 'Tool call',
@@ -1017,6 +1097,8 @@ export function acpEventsToTurns(
             rawOutput: event.rawOutput,
             content: event.content,
             locations: event.locations,
+            startedAtMs: eventTs,
+            completedAtMs: isTerminal ? eventTs : undefined,
           };
           const translated = translateToolCall(state, options.cwd);
           if (translated.plan) turn.plan = translated.plan;

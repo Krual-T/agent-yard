@@ -358,6 +358,22 @@ function toolActivity(item: AppServerItem, state: ActivityItemState): Transcript
     case 'subagent-activity':
       return { kind: 'tool-status', action: 'subagent', label: running ? 'Working with subagent' : 'Subagent finished',
         active: running };
+    case 'sleep': {
+      const durationMs = typeof item.durationMs === 'number' && Number.isFinite(item.durationMs) ? item.durationMs : 0;
+      const secs = Math.round(durationMs / 1000);
+      const cron = typeof item.cronExpression === 'string' && item.cronExpression.trim() ? item.cronExpression.trim() : '';
+      return {
+        kind: 'tool-status',
+        action: 'sleep',
+        label: cron
+          ? (running ? `Scheduling (${cron})` : `Scheduled (${cron})`)
+          : secs > 0
+            ? (running ? `Waiting ${secs}s` : `Waited ${secs}s`)
+            : (running ? 'Waiting' : 'Waited'),
+        labelPriority: 'immediate',
+        active: running,
+      };
+    }
     case 'contextCompaction':
     case 'context-compaction':
       return running || !state.completed

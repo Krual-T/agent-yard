@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import type { AcpPermissionPolicy, AcpPromptAttachment } from '@agent-yard/agent-core';
+import type { AcpFollowUpMode, AcpPermissionPolicy, AcpPromptAttachment } from '@agent-yard/agent-core';
 import { searchWorkspaceFiles } from './acp-file-search.ts';
 import { AcpHarnessRegistry, isExecutableAvailable } from './acp-registry.ts';
 import type { AcpService } from './acp-service.ts';
@@ -138,6 +138,32 @@ export async function handleAcpHttp(
       return;
     }
 
+    const queueMatch = /^\/api\/acp\/sessions\/([^/]+)\/queue(?:\/([^/]+)(?:\/(send))?)?$/.exec(path);
+    if (queueMatch) {
+      const sessionId = decodeURIComponent(queueMatch[1]!);
+      const itemSegment = queueMatch[2] ? decodeURIComponent(queueMatch[2]) : undefined;
+      const queueSubAction = queueMatch[3];
+      const queryHarnessId = url.searchParams.get('harnessId')?.trim() || undefined;
+      const service = resolveSessionService(target, sessionId, queryHarnessId);
+
+      if (itemSegment === 'reorder' && !queueSubAction && method === 'POST') {
+        const body = await readJsonBody(request);
+        const ids = Array.isArray(body.ids) ? body.ids.filter((id): id is string => typeof id === 'string') : [];
+        sendJson(response, 200, service.reorderQueuedPrompts(sessionId, ids));
+        return;
+      }
+      if (itemSegment && queueSubAction === 'send' && method === 'POST') {
+        sendJson(response, 200, await service.sendQueuedPrompt(sessionId, itemSegment));
+        return;
+      }
+      if (itemSegment && !queueSubAction && method === 'DELETE') {
+        sendJson(response, 200, service.deleteQueuedPrompt(sessionId, itemSegment));
+        return;
+      }
+      sendJson(response, 404, { error: 'Not found.' });
+      return;
+    }
+
     const sessionMatch = /^\/api\/acp\/sessions\/([^/]+)(?:\/([a-z-]+))?$/.exec(path);
     if (!sessionMatch) {
       sendJson(response, 404, { error: 'Not found.' });
@@ -194,7 +220,8 @@ export async function handleAcpHttp(
       const body = await readJsonBody(request);
       const text = typeof body.text === 'string' ? body.text : '';
       const attachments = Array.isArray(body.attachments) ? body.attachments as AcpPromptAttachment[] : undefined;
-      sendJson(response, 200, await service.sendPrompt(sessionId, text, attachments));
+      const mode: AcpFollowUpMode | undefined = body.mode === 'queue' || body.mode === 'steer' ? body.mode : undefined;
+      sendJson(response, 200, await service.sendPrompt(sessionId, text, attachments, mode ? { mode } : undefined));
       return;
     }
 

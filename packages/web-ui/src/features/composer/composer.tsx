@@ -23,6 +23,7 @@ import { AsyncQuestionPanel, useAsyncQuestionOpen } from '../tools/async-questio
 import { ComposerChanges, type OpenTurnChanges } from '../tools/turn-changes-view.tsx';
 import { editForRequest, isBlockingRequest, TurnRequestCard, useTurnRequest } from '../tools/turn-requests.tsx';
 import { QueuedMessages, queuedPrompt, useQueuedMessages } from './queued-messages.tsx';
+import { SendActionButton } from './composer-primitives.tsx';
 import { ProjectMarker } from '../sidebar/project-marker.tsx';
 import { pendingMessages, usePendingMessages, type PendingMessage } from './pending-messages.ts';
 import { ConversationGoal, useConversationGoal } from '../conversation/conversation-goal.tsx';
@@ -1410,11 +1411,24 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
             disabled={!onSend || queuePending || status !== 'idle' || options.pending || attachments.pending}
             aria-busy={status === 'sending'} onClick={() => void resumeInterrupted()}>
             <Play size={14} fill="currentColor" aria-hidden="true" />
-          </button> : <button type="submit" title={followUp} aria-label={followUp} className="yard-source-send"
+          </button> : <SendActionButton
+            mode={queue.mode}
+            running={!!activeTurn}
+            canChooseMode={!!stream}
+            submitType="submit"
+            title={followUp}
+            ariaLabel={followUp}
             disabled={!onSend || !hasInput || queuePending || status !== 'idle' || options.pending || attachments.pending}
-            aria-busy={status === 'sending'}>
-            <ArrowUp size={16} aria-hidden="true" />
-          </button>}
+            busy={status === 'sending'}
+            onSelectMode={chosen => {
+              if (activeTurn) {
+                void submit(chosen !== queue.mode);
+              } else {
+                if (chosen !== queue.mode) void queue.setMode(chosen).catch(() => {});
+                void submit(false);
+              }
+            }}
+          />}
         </div>
       </div>
     </div>

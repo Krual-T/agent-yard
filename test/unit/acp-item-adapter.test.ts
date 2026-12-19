@@ -392,3 +392,59 @@ test('parseAcpSessionUpdate normalizes message, thought, tool_call, plan, and re
   assert.equal(tool?.kind, 'tool_call');
   assert.equal(tool?.kind === 'tool_call' ? tool.title : '', 'List files');
 });
+
+test('acpEventsToTurns translates schedule/sleep waiting tools into native sleep work items with live timestamps', () => {
+  const events: AcpTranscriptEvent[] = [
+    { kind: 'user_message', id: 'u1', text: 'Monitor build', timestampMs: 1_000 },
+    {
+      kind: 'tool_call',
+      toolCallId: 'sched-1',
+      title: 'Run schedule',
+      toolKind: 'other',
+      status: 'in_progress',
+      rawInput: { DurationSeconds: 45, Prompt: 'Check build status', TimerCondition: 'any' },
+      timestampMs: 2_000,
+    },
+    {
+      kind: 'tool_call_update',
+      toolCallId: 'sched-1',
+      status: 'completed',
+      timestampMs: 47_000,
+    },
+    {
+      kind: 'tool_call',
+      toolCallId: 'sched-cron',
+      title: 'Run schedule',
+      toolKind: 'other',
+      status: 'completed',
+      rawInput: { CronExpression: '*/5 * * * *', Prompt: 'Poll status' },
+      replayed: true,
+    },
+    { kind: 'agent_message_chunk', text: 'Build finished.', timestampMs: 48_000 },
+    { kind: 'turn_complete', stopReason: 'end_turn', timestampMs: 49_000 },
+  ];
+
+  const [adapted] = acpEventsToTurns(events, { running: false });
+  assert.ok(adapted);
+  const byId = new Map(adapted.turn.items.map(i => [i.id, i]));
+
+  const timer = byId.get('acp-tool-sched-1') as Record<string, unknown>;
+  assert.equal(timer.type, 'sleep');
+  assert.equal(timer.durationMs, 45_000);
+  assert.equal(timer.prompt, 'Check build status');
+  assert.equal(timer.timerCondition, 'any');
+  assert.equal(timer.status, 'completed');
+  assert.equal(timer.startedAtMs, 2_000);
+  assert.equal(timer.completedAtMs, 47_000);
+
+  const cron = byId.get('acp-tool-sched-cron') as Record<string, unknown>;
+  assert.equal(cron.type, 'sleep');
+  assert.equal(cron.cronExpression, '*/5 * * * *');
+  assert.equal(cron.startedAtMs, undefined);
+
+  const rows = acpDisplayRows(events, { streaming: false });
+  assert.deepEqual(
+    rows.map(r => r.kind === 'work-section' ? `work(${r.workEntries?.length})` : r.entry?.item.type),
+    ['userMessage', 'work(2)', 'agentMessage'],
+  );
+});

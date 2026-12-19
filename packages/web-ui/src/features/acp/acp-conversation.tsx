@@ -6,16 +6,20 @@ import {
   transcriptActivityLabel,
   TurnStream,
   turnTranscriptBlocks,
+  type AcpFollowUpMode,
   type AcpPermissionOption,
   type AcpPermissionPolicy,
   type AcpPermissionRequestEvent,
   type AcpPromptAttachment,
+  type AcpQueuedPrompt,
   type AcpSessionStateSnapshot,
 } from '@agent-yard/agent-core';
 import { record } from '@agent-yard/protocol';
-import { CircleAlert, FileText, ShieldAlert } from 'lucide-react';
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type Ref } from 'react';
+import { CircleAlert, CornerDownRight, FileText, ListEnd, Pencil, Play, Send, ShieldAlert, Trash2 } from 'lucide-react';
+import { Fragment, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
 import { ActivityShimmer } from '../../ui/activity-shimmer.tsx';
+import { ToolMenu, ToolMenuItem } from '../../ui/new-tab-tools.tsx';
+import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
 import { TranscriptViewport, useTurnWindow } from '../conversation/transcript-viewport.tsx';
 import { MessageActions } from '../messages/message-actions.tsx';
 import { MessageBody } from '../messages/message-body.tsx';
@@ -26,10 +30,13 @@ import { TurnActivity } from '../tools/turn-activity.tsx';
 import { PlanCard, PlanProgress, TodoListCard } from '../tools/turn-plan.tsx';
 import {
   cancelAcpTurn,
+  deleteAcpQueuedPrompt,
   formatAcpHarnessLabel,
   loadAcpSession,
+  reorderAcpQueuedPrompts,
   respondAcpPermission,
   sendAcpPrompt,
+  sendAcpQueuedPrompt,
   setAcpConfigOption,
   setAcpModel,
   setAcpPermissionPolicy,
@@ -40,6 +47,125 @@ import { AcpComposer, type AcpComposerHandle } from './acp-composer.tsx';
 import './acp-conversation.css';
 
 export { AcpComposer, type AcpComposerHandle, type AcpComposerProps } from './acp-composer.tsx';
+
+const ACP_FOLLOW_UP_MODE_KEY = 'yard:acp-followup-mode';
+
+function readAcpFollowUpMode(): AcpFollowUpMode {
+  try {
+    return localStorage.getItem(ACP_FOLLOW_UP_MODE_KEY) === 'queue' ? 'queue' : 'steer';
+  } catch {
+    return 'steer';
+  }
+}
+
+function AcpQueuedMessages({
+  items,
+  mode,
+  active,
+  paused,
+  disabled,
+  edit,
+  discard,
+  send,
+  reorder,
+  setMode,
+}: {
+  items: readonly AcpQueuedPrompt[];
+  mode: AcpFollowUpMode;
+  active: boolean;
+  paused: boolean;
+  disabled: boolean;
+  edit(item: AcpQueuedPrompt): void;
+  discard(item: AcpQueuedPrompt): void;
+  send(item: AcpQueuedPrompt): void;
+  reorder(ids: string[]): void;
+  setMode(mode: AcpFollowUpMode): void;
+}) {
+  const dragged = useRef<string>(undefined);
+  if (!items.length) return null;
+  function move(source: string, target: string) {
+    if (source === target || disabled) return;
+    const ids = items.map(item => item.id);
+    const from = ids.indexOf(source);
+    const to = ids.indexOf(target);
+    if (from < 0 || to < 0) return;
+    ids.splice(from, 1);
+    ids.splice(to, 0, source);
+    reorder(ids);
+  }
+  const action = active ? 'Steer' : 'Send';
+  return (
+    <section className="yard-source-queued" aria-label="Queued messages" data-source-queued-messages="">
+      {paused && (
+        <div className="yard-source-queue-paused">
+          <span>Queue paused because you interrupted</span>
+          <button type="button" disabled={disabled} onClick={() => send(items[0]!)}>
+            <Play size={13} aria-hidden="true" />Resume
+          </button>
+        </div>
+      )}
+      {items.map((item, index) => {
+        const text = item.text.trim()
+          || item.attachments?.map(file => file.name).join(', ')
+          || 'Queued message';
+        return (
+          <div
+            key={item.id}
+            className="yard-source-queued-row"
+            draggable={items.length > 1 && !disabled}
+            onDragStart={event => { dragged.current = item.id; event.dataTransfer.effectAllowed = 'move'; }}
+            onDragEnd={() => { dragged.current = undefined; }}
+            onDragOver={event => { if (dragged.current) { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; } }}
+            onDrop={event => { if (dragged.current) { event.preventDefault(); move(dragged.current, item.id); dragged.current = undefined; } }}
+          >
+            <ListEnd size={12} className="yard-source-queued-handle" aria-hidden="true" />
+            <div className="yard-source-queued-preview" role="group" aria-label={`Preview queued message ${index + 1}: ${text}`} title={text}>
+              <p dir="auto">{text}</p>
+            </div>
+            <button
+              type="button"
+              className="yard-source-queued-submit"
+              title={active ? 'Steer the current turn with this message' : action}
+              aria-label={action}
+              disabled={disabled}
+              onClick={() => send(item)}
+            >
+              {active ? <CornerDownRight size={12} aria-hidden="true" /> : <Send size={12} aria-hidden="true" />}
+              {action}
+            </button>
+            <button
+              type="button"
+              title="Delete queued message"
+              aria-label="Delete queued message"
+              disabled={disabled}
+              onClick={() => discard(item)}
+            >
+              <Trash2 size={12} aria-hidden="true" />
+            </button>
+            <ToolMenu
+              align="end"
+              label="Queued message actions"
+              className="yard-source-queued-menu"
+              deferContent
+              triggerButton={
+                <button type="button" aria-label="Queued message actions" title="Queued message actions" disabled={disabled}>
+                  <WorkspaceIcon name="more" size={12} />
+                </button>
+              }
+            >
+              <ToolMenuItem onSelect={() => edit(item)}>
+                <Pencil size={14} aria-hidden="true" />Edit message
+              </ToolMenuItem>
+              <ToolMenuItem onSelect={() => setMode(mode === 'queue' ? 'steer' : 'queue')}>
+                <ListEnd size={14} aria-hidden="true" />{mode === 'queue' ? 'Turn off queueing' : 'Turn on queueing'}
+              </ToolMenuItem>
+            </ToolMenu>
+          </div>
+        );
+      })}
+    </section>
+  );
+}
 
 function turnStatusLabel(status: unknown) {
   return transcriptActivityLabel(status) ?? 'Working';
@@ -107,6 +233,20 @@ export function AcpConversation({ sessionId, harnessId, cwd, composerRef, onSnap
   const [loading, setLoading] = useState(true);
   const [localError, setLocalError] = useState<string>();
   const [workOpen, setWorkOpen] = useState<ReadonlyMap<string, boolean>>(() => new Map());
+  const [followUpMode, setFollowUpModeState] = useState<AcpFollowUpMode>(() => readAcpFollowUpMode());
+  const [queuePending, setQueuePending] = useState(false);
+  const localComposerRef = useRef<AcpComposerHandle>(null);
+  useImperativeHandle(composerRef, () => ({
+    focus() { localComposerRef.current?.focus(); },
+    appendPrompt(text: string) { localComposerRef.current?.appendPrompt(text); },
+    restoreDraft(text: string, attachments?: readonly AcpPromptAttachment[]) {
+      localComposerRef.current?.restoreDraft(text, attachments);
+    },
+  }), []);
+  const setFollowUpMode = useCallback((next: AcpFollowUpMode) => {
+    setFollowUpModeState(next);
+    try { localStorage.setItem(ACP_FOLLOW_UP_MODE_KEY, next); } catch { /* ignore storage restrictions */ }
+  }, []);
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
@@ -184,6 +324,8 @@ export function AcpConversation({ sessionId, harnessId, cwd, composerRef, onSnap
             configOptions: payload.configOptions,
             commands: payload.commands,
             usage: payload.usage,
+            ...(payload.queuedPrompts !== undefined ? { queuedPrompts: payload.queuedPrompts } : {}),
+            ...(payload.queuePaused !== undefined ? { queuePaused: payload.queuePaused } : {}),
           };
           onSnapshotRef.current?.(updated);
           return updated;
@@ -232,18 +374,47 @@ export function AcpConversation({ sessionId, harnessId, cwd, composerRef, onSnap
     onErrorRef.current?.(message);
   }, []);
 
-  const handleSend = useCallback(async (text: string, attachments: AcpPromptAttachment[]) => {
+  const handleSend = useCallback(async (text: string, attachments: AcpPromptAttachment[], mode?: AcpFollowUpMode) => {
     setLocalError(undefined);
     onErrorRef.current?.(undefined);
-    navigation.clearTarget();
-    turnWindow.jumpToLatest();
-    follow.current = true;
+    if (mode !== 'queue' || !session?.running) {
+      navigation.clearTarget();
+      turnWindow.jumpToLatest();
+      follow.current = true;
+    }
     try {
-      await sendAcpPrompt(sessionId, text, attachments);
+      await sendAcpPrompt(sessionId, text, attachments, mode);
     } catch (cause) {
       reportError(cause);
       throw cause;
     }
+  }, [sessionId, session?.running, reportError, navigation, turnWindow]);
+
+  const handleEditQueued = useCallback((item: AcpQueuedPrompt) => {
+    setQueuePending(true);
+    void deleteAcpQueuedPrompt(sessionId, item.id).then(({ deleted }) => {
+      if (deleted) {
+        localComposerRef.current?.restoreDraft(item.text, item.attachments);
+      }
+    }, reportError).finally(() => setQueuePending(false));
+  }, [sessionId, reportError]);
+
+  const handleDiscardQueued = useCallback((item: AcpQueuedPrompt) => {
+    setQueuePending(true);
+    void deleteAcpQueuedPrompt(sessionId, item.id).catch(reportError).finally(() => setQueuePending(false));
+  }, [sessionId, reportError]);
+
+  const handleReorderQueued = useCallback((ids: string[]) => {
+    setQueuePending(true);
+    void reorderAcpQueuedPrompts(sessionId, ids).catch(reportError).finally(() => setQueuePending(false));
+  }, [sessionId, reportError]);
+
+  const handleSendQueued = useCallback((item: AcpQueuedPrompt) => {
+    setQueuePending(true);
+    navigation.clearTarget();
+    turnWindow.jumpToLatest();
+    follow.current = true;
+    void sendAcpQueuedPrompt(sessionId, item.id).catch(reportError).finally(() => setQueuePending(false));
   }, [sessionId, reportError, navigation, turnWindow]);
 
   const handleCancel = useCallback(() => {
@@ -529,14 +700,36 @@ export function AcpConversation({ sessionId, harnessId, cwd, composerRef, onSnap
 
       <div className="yard-source-composer">
         {activePlan && <PlanProgress key={latestTurn!.id} plan={activePlan} />}
+        <AcpQueuedMessages
+          items={session?.queuedPrompts ?? []}
+          mode={followUpMode}
+          active={session?.running ?? false}
+          paused={session?.queuePaused ?? false}
+          disabled={!session || queuePending}
+          setMode={setFollowUpMode}
+          edit={handleEditQueued}
+          discard={handleDiscardQueued}
+          send={handleSendQueued}
+          reorder={handleReorderQueued}
+        />
         <AcpComposer
-          ref={composerRef}
+          ref={localComposerRef}
           scope={`acp:${sessionId}`}
           cwd={session?.cwd ?? cwd}
           harnessLabel={harnessLabel}
-          placeholder={session?.running ? `${harnessLabel} is working…` : `Work with ${harnessLabel}`}
+          placeholder={session?.running
+            ? (followUpMode === 'queue' ? 'Queue a follow-up message…' : `Steer ${harnessLabel}…`)
+            : `Work with ${harnessLabel}`}
           running={session?.running ?? false}
           disabled={!session}
+          canFollowUp={!!session}
+          followUpMode={followUpMode}
+          onSetFollowUpMode={setFollowUpMode}
+          canResumeQueue={!session?.running && !!session?.queuePaused && (session?.queuedPrompts?.length ?? 0) > 0}
+          onResumeQueue={() => {
+            const first = session?.queuedPrompts?.[0];
+            if (first) handleSendQueued(first);
+          }}
           configOptions={session?.configOptions ?? []}
           fallbackModels={session?.models ?? []}
           fallbackModelId={session?.currentModelId ?? null}

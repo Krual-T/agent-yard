@@ -3,12 +3,12 @@ import type {
   AcpConfigOption,
   AcpContextUsage,
   AcpFileSearchItem,
+  AcpFollowUpMode,
   AcpModelOption,
   AcpPermissionPolicy,
   AcpPromptAttachment,
 } from '@agent-yard/agent-core';
 import {
-  ArrowUp,
   AtSign,
   Brain,
   Check,
@@ -21,6 +21,7 @@ import {
   ImagePlus,
   Maximize2,
   Minimize2,
+  Play,
   RefreshCw,
   SlidersHorizontal,
   Square,
@@ -44,6 +45,7 @@ import {
   EffortSlider,
   PermissionMenuList,
   PermissionOptionIcon,
+  SendActionButton,
   SlashCommandPopover,
   ToolbarPopoverMenu,
   powerLabels,
@@ -90,6 +92,7 @@ interface DraftAttachment extends AcpPromptAttachment {
 export interface AcpComposerHandle {
   focus(): void;
   appendPrompt(text: string): void;
+  restoreDraft(text: string, attachments?: readonly AcpPromptAttachment[]): void;
 }
 
 export interface AcpComposerProps {
@@ -100,6 +103,11 @@ export interface AcpComposerProps {
   placeholder: string;
   running?: boolean;
   disabled?: boolean;
+  canFollowUp?: boolean;
+  followUpMode?: AcpFollowUpMode;
+  onSetFollowUpMode?(mode: AcpFollowUpMode): void;
+  canResumeQueue?: boolean;
+  onResumeQueue?(): void;
   projects?: ProjectPicker;
   configOptions: readonly AcpConfigOption[];
   fallbackModels?: readonly AcpModelOption[];
@@ -114,7 +122,7 @@ export interface AcpComposerProps {
   onSelectThoughtLevel(level: string): void;
   onSelectPermissionPolicy(policy: AcpPermissionPolicy): void;
   onTogglePlanMode(enabled: boolean): void;
-  onSend(text: string, attachments: AcpPromptAttachment[]): Promise<void>;
+  onSend(text: string, attachments: AcpPromptAttachment[], mode?: AcpFollowUpMode): Promise<void>;
   onCancel?(): void;
   onSync?(): void;
   syncing?: boolean;
@@ -222,6 +230,11 @@ export function AcpComposer({
   placeholder,
   running = false,
   disabled = false,
+  canFollowUp = false,
+  followUpMode = 'steer',
+  onSetFollowUpMode,
+  canResumeQueue = false,
+  onResumeQueue,
   projects,
   configOptions,
   fallbackModels = [],
@@ -279,6 +292,25 @@ export function AcpComposer({
       setDraft(prev => prev ? `${prev}\n${text}` : text);
       requestAnimationFrame(() => textareaRef.current?.focus());
     },
+    restoreDraft(text: string, restoredAttachments?: readonly AcpPromptAttachment[]) {
+      setDraft(prev => prev.trim() ? `${text}\n${prev}` : text);
+      if (restoredAttachments?.length) {
+        setAttachments(prev => [
+          ...restoredAttachments.map(att => ({
+            ...att,
+            id: crypto.randomUUID(),
+            ...(att.kind === 'image' ? { previewUrl: `data:${att.mimeType};base64,${att.data}` } : {}),
+          })),
+          ...prev,
+        ]);
+      }
+      requestAnimationFrame(() => {
+        const el = textareaRef.current;
+        if (!el) return;
+        el.focus();
+        el.setSelectionRange(el.value.length, el.value.length);
+      });
+    },
   }), []);
 
   useEffect(() => {
@@ -331,7 +363,7 @@ export function AcpComposer({
 
   // Detect `/` slash command or `@` workspace file mention at the current caret.
   const activeTrigger = useMemo(() => {
-    if (menuDismissed || running || disabled) return null;
+    if (menuDismissed || disabled) return null;
     const boundedCaret = Math.max(0, Math.min(caretPos, draft.length));
     const trigger = composerTrigger(draft.slice(0, boundedCaret));
     if (!trigger) return null;
@@ -560,9 +592,13 @@ export function AcpComposer({
 
   const hasContent = draft.trim().length > 0 || attachments.length > 0;
 
-  const submit = useCallback(async () => {
+  const submit = useCallback(async (explicitMode?: AcpFollowUpMode) => {
     const text = draft.trim();
-    if ((!text && attachments.length === 0) || running || sending || disabled) return;
+    if ((!text && attachments.length === 0) || sending || disabled) return;
+    if (running && !canFollowUp) return;
+    const deliveryMode: AcpFollowUpMode | undefined = running
+      ? (explicitMode ?? followUpMode)
+      : explicitMode;
     const payloadAttachments: AcpPromptAttachment[] = attachments.map(({ kind, name, mimeType, data }) => ({
       kind, name, mimeType, data,
     }));
@@ -574,7 +610,7 @@ export function AcpComposer({
     setAttachError(undefined);
     saveDraft(scope, '');
     try {
-      await onSend(text, payloadAttachments);
+      await onSend(text, payloadAttachments, deliveryMode);
     } catch {
       setDraft(prevDraft);
       setAttachments(prevAttachments);
@@ -582,7 +618,7 @@ export function AcpComposer({
     } finally {
       setSending(false);
     }
-  }, [draft, attachments, running, sending, disabled, scope, onSend]);
+  }, [draft, attachments, running, canFollowUp, followUpMode, sending, disabled, scope, onSend]);
 
   const handleDictated = useCallback((text: string) => {
     setDraft(prev => prev ? `${prev.trimEnd()} ${text}` : text);
@@ -693,6 +729,12 @@ export function AcpComposer({
               } else if (activeTrigger && event.key === 'Escape') {
                 event.preventDefault();
                 setMenuDismissed(true);
+                return;
+              }
+              if (event.key === 'Tab' && !event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey
+                && !event.nativeEvent.isComposing && running && canFollowUp && hasContent) {
+                event.preventDefault();
+                void submit(followUpMode === 'queue' ? 'steer' : 'queue');
                 return;
               }
               if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -867,18 +909,38 @@ export function AcpComposer({
             >
               <Square size={10} fill="currentColor" aria-hidden="true" />
             </button>
-          ) : (
+          ) : !running && !hasContent && canResumeQueue && onResumeQueue ? (
             <button
               type="button"
               className="yard-source-send"
-              aria-label="Send message"
-              title="Send message"
-              disabled={!hasContent || running || sending || disabled}
+              aria-label="Resume"
+              title="Resume"
+              disabled={sending || disabled}
               aria-busy={sending}
-              onClick={() => void submit()}
+              onClick={onResumeQueue}
             >
-              <ArrowUp size={16} aria-hidden="true" />
+              <Play size={14} fill="currentColor" aria-hidden="true" />
             </button>
+          ) : (
+            <SendActionButton
+              mode={followUpMode}
+              running={running}
+              canChooseMode={canFollowUp}
+              submitType="button"
+              title={running && canFollowUp ? (followUpMode === 'queue' ? 'Queue' : 'Steer') : 'Send message'}
+              ariaLabel={running && canFollowUp ? (followUpMode === 'queue' ? 'Queue' : 'Steer') : 'Send message'}
+              disabled={!hasContent || (running && !canFollowUp) || sending || disabled}
+              busy={sending}
+              onSendDefault={() => void submit()}
+              onSelectMode={chosen => {
+                if (running) {
+                  void submit(chosen);
+                } else {
+                  if (chosen !== followUpMode) onSetFollowUpMode?.(chosen);
+                  void submit(chosen);
+                }
+              }}
+            />
           )}
         </div>
       </div>

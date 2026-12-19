@@ -3,7 +3,14 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createAcpService, type AcpChangeEvent, type AcpStreamPayload } from '../../packages/host-server/src/features/acp/acp-service.ts';
+import {
+  createAcpService,
+  formatAcpPromptError,
+  isTransientModelResolutionError,
+  mergeAcpConfigOptions,
+  type AcpChangeEvent,
+  type AcpStreamPayload,
+} from '../../packages/host-server/src/features/acp/acp-service.ts';
 
 const mockAcpScript = `
 const readline = require('node:readline');
@@ -251,5 +258,168 @@ test('AcpService supports Full access fast-path allow_once, configOptions, Plan 
   } finally {
     await service.close();
     await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('AcpService supports mid-turn steer, queueing, reordering, and auto-drain on completion', async () => {
+  const steerAndQueueMock = `
+const readline = require('node:readline');
+const rl = readline.createInterface({ input: process.stdin });
+function send(msg) { process.stdout.write(JSON.stringify(msg) + '\\n'); }
+let activePrompt = null;
+let promptCount = 0;
+rl.on('line', line => {
+  if (!line.trim()) return;
+  const msg = JSON.parse(line);
+  if (msg.method === 'initialize') {
+    send({ jsonrpc: '2.0', id: msg.id, result: { protocolVersion: 1, agentInfo: { name: 'Mock Steer', version: '1.0' } } });
+  } else if (msg.method === 'session/new') {
+    send({ jsonrpc: '2.0', id: msg.id, result: { sessionId: 'sess-sq', modes: { currentModeId: 'default', availableModes: [{ id: 'default', name: 'Default' }] } } });
+  } else if (msg.method === 'session/set_mode') {
+    send({ jsonrpc: '2.0', id: msg.id, result: {} });
+  } else if (msg.method === 'session/prompt') {
+    promptCount++;
+    const text = (msg.params?.prompt || []).map(p => p.text || '').join('');
+    if (activePrompt !== null) {
+      // Mirror agy acp handover: prior RPC resolves immediately while steered prompt finishes the run.
+      send({ jsonrpc: '2.0', id: activePrompt, result: { stopReason: 'end_turn' } });
+    }
+    activePrompt = msg.id;
+    const myId = msg.id;
+    const delay = text.includes('HOLD') ? 120 : 25;
+    setTimeout(() => {
+      if (activePrompt !== myId) return;
+      send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: 'sess-sq', update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'REPLY:' + text } } } });
+      send({ jsonrpc: '2.0', id: myId, result: { stopReason: 'end_turn' } });
+      activePrompt = null;
+    }, delay);
+  }
+});
+`;
+
+  const service = createAcpService({
+    bin: process.execPath,
+    args: ['-e', steerAndQueueMock],
+    defaultCwd: '/tmp',
+  });
+  try {
+    await service.createSession({ cwd: '/tmp' });
+    const completions: string[] = [];
+    let waitForIdle: (() => void) | null = null;
+    const unsub = service.subscribe('sess-sq', payload => {
+      if (payload.type === 'event' && payload.event.kind === 'agent_message_chunk') {
+        completions.push(payload.event.text);
+      }
+      if (payload.type === 'meta' && !payload.running && (payload.queuedPrompts?.length ?? 0) === 0 && completions.length >= 2) {
+        waitForIdle?.();
+      }
+    });
+
+    const first = await service.sendPrompt('sess-sq', 'HOLD-1');
+    assert.equal(first.delivery, 'sent');
+    assert.equal(service.isRunning('sess-sq'), true);
+
+    // Queue two follow-ups while running, reorder them, delete one, and steer immediately.
+    const q1 = await service.sendPrompt('sess-sq', 'Q-ONE', undefined, { mode: 'queue' });
+    const q2 = await service.sendPrompt('sess-sq', 'Q-TWO', undefined, { mode: 'queue' });
+    assert.equal(q1.delivery, 'queued');
+    assert.equal(q2.delivery, 'queued');
+    assert.equal(service.getSession('sess-sq')?.queuedPrompts?.length, 2);
+
+    service.reorderQueuedPrompts('sess-sq', [q2.queueId!, q1.queueId!]);
+    assert.deepEqual(service.getSession('sess-sq')?.queuedPrompts?.map(q => q.text), ['Q-TWO', 'Q-ONE']);
+    const removed = service.deleteQueuedPrompt('sess-sq', q1.queueId!);
+    assert.equal(removed.deleted, true);
+
+    // Mid-turn steer hands over active RPC without prematurely ending running state.
+    const steered = await service.sendPrompt('sess-sq', 'STEER-NOW', undefined, { mode: 'steer' });
+    assert.equal(steered.delivery, 'steered');
+    assert.equal(service.isRunning('sess-sq'), true);
+
+    await new Promise<void>(resolve => {
+      waitForIdle = resolve;
+      if (!service.isRunning('sess-sq') && completions.length >= 2) resolve();
+    });
+    unsub();
+
+    // First steered prompt finished, then queued Q-TWO auto-drained cleanly.
+    assert.deepEqual(completions, ['REPLY:STEER-NOW', 'REPLY:Q-TWO']);
+    assert.equal(service.getSession('sess-sq')?.queuedPrompts?.length, 0);
+  } finally {
+    await service.close();
+  }
+});
+
+test('mergeAcpConfigOptions preserves model/thought_level on partial updates and drops thought_level on orchestrator switch', () => {
+  const full = [
+    { id: 'model', name: 'Model', category: 'model', type: 'select', currentValue: 'gemini-4-neon', options: [{ value: 'gemini-4-neon', name: 'Gemini Neon' }, { value: 'gemini-pro-orchestrator', name: 'Orchestrator' }] },
+    { id: 'thought_level', name: 'Thinking', category: 'thought_level', type: 'select', currentValue: 'high', options: [{ value: 'low', name: 'Low' }, { value: 'high', name: 'High' }] },
+    { id: 'mode', name: 'Mode', category: 'mode', type: 'select', currentValue: 'default', options: [{ value: 'default', name: 'Default' }, { value: 'plan', name: 'Plan' }] },
+  ];
+
+  // Mode-only degraded update keeps model & thought_level intact.
+  const modeOnly = mergeAcpConfigOptions(full, [
+    { id: 'mode', name: 'Mode', category: 'mode', type: 'select', currentValue: 'plan', options: [{ value: 'default', name: 'Default' }, { value: 'plan', name: 'Plan' }] },
+  ]);
+  assert.deepEqual(modeOnly.map(o => `${o.id}=${o.currentValue}`), ['model=gemini-4-neon', 'thought_level=high', 'mode=plan']);
+
+  // Switching to Orchestrator (includes model, intentionally omits thought_level) drops thought_level cleanly.
+  const orchestrator = mergeAcpConfigOptions(full, [
+    { id: 'model', name: 'Model', category: 'model', type: 'select', currentValue: 'gemini-pro-orchestrator', options: full[0]!.options },
+    { id: 'mode', name: 'Mode', category: 'mode', type: 'select', currentValue: 'default', options: full[2]!.options },
+  ]);
+  assert.deepEqual(orchestrator.map(o => `${o.id}=${o.currentValue}`), ['model=gemini-pro-orchestrator', 'mode=default']);
+});
+
+test('AcpService retries transient MODEL_PLACEHOLDER errors once and annotates persistent failures', async () => {
+  assert.equal(isTransientModelResolutionError('failed to construct executor: unknown model key MODEL_PLACEHOLDER_M535: model not found'), true);
+  assert.match(formatAcpPromptError('failed to construct executor: unknown model key MODEL_PLACEHOLDER_M535: model not found'), /loadCodeAssist EOF/);
+
+  const flakyModelMock = `
+const readline = require('node:readline');
+const rl = readline.createInterface({ input: process.stdin });
+function send(msg) { process.stdout.write(JSON.stringify(msg) + '\\n'); }
+let attempts = 0;
+rl.on('line', line => {
+  if (!line.trim()) return;
+  const msg = JSON.parse(line);
+  if (msg.method === 'initialize') {
+    send({ jsonrpc: '2.0', id: msg.id, result: { protocolVersion: 1 } });
+  } else if (msg.method === 'session/new') {
+    send({ jsonrpc: '2.0', id: msg.id, result: { sessionId: 'sess-retry', modes: { currentModeId: 'default', availableModes: [{ id: 'default', name: 'Default' }] } } });
+  } else if (msg.method === 'session/set_mode') {
+    send({ jsonrpc: '2.0', id: msg.id, result: {} });
+  } else if (msg.method === 'session/prompt') {
+    attempts++;
+    if (attempts === 1) {
+      send({ jsonrpc: '2.0', id: msg.id, error: { code: -32603, message: 'failed to construct executor: unknown model key MODEL_PLACEHOLDER_M535: model not found' } });
+    } else {
+      send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: 'sess-retry', update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'Recovered!' } } } });
+      send({ jsonrpc: '2.0', id: msg.id, result: { stopReason: 'end_turn' } });
+    }
+  }
+});
+`;
+
+  const service = createAcpService({
+    bin: process.execPath,
+    args: ['-e', flakyModelMock],
+    defaultCwd: '/tmp',
+  });
+  try {
+    await service.createSession({ cwd: '/tmp' });
+    let doneResolve!: () => void;
+    const done = new Promise<void>(resolve => { doneResolve = resolve; });
+    const unsub = service.subscribe('sess-retry', payload => {
+      if (payload.type === 'event' && payload.event.kind === 'turn_complete') doneResolve();
+    });
+    await service.sendPrompt('sess-retry', 'Hello');
+    await done;
+    unsub();
+    const events = service.getSession('sess-retry')?.events ?? [];
+    assert.equal(events.some(e => e.kind === 'error'), false);
+    assert.equal(events.some(e => e.kind === 'agent_message_chunk' && e.text === 'Recovered!'), true);
+  } finally {
+    await service.close();
   }
 });

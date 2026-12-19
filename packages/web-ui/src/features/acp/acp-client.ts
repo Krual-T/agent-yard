@@ -3,11 +3,13 @@ import type {
   AcpConfigOption,
   AcpContextUsage,
   AcpFileSearchItem,
+  AcpFollowUpMode,
   AcpHarnessSummary,
   AcpModeOption,
   AcpModelOption,
   AcpPermissionPolicy,
   AcpPromptAttachment,
+  AcpQueuedPrompt,
   AcpSessionInfo,
   AcpSessionStateSnapshot,
   AcpTranscriptEvent,
@@ -68,6 +70,8 @@ export type AcpStreamPayload =
     configOptions: AcpConfigOption[];
     commands: AcpCommandInfo[];
     usage: AcpContextUsage | null;
+    queuedPrompts?: AcpQueuedPrompt[];
+    queuePaused?: boolean;
   };
 
 export function formatAcpHarnessLabel(harnessId?: string | null): string {
@@ -137,10 +141,43 @@ export async function loadAcpSession(sessionId: string, cwd?: string, harnessId?
   return session;
 }
 
-export function sendAcpPrompt(sessionId: string, text: string, attachments?: AcpPromptAttachment[]) {
-  return requestJson<{ accepted: true }>(
+export function sendAcpPrompt(
+  sessionId: string,
+  text: string,
+  attachments?: AcpPromptAttachment[],
+  mode?: AcpFollowUpMode,
+) {
+  return requestJson<{ accepted: true; delivery?: 'sent' | 'steered' | 'queued'; queueId?: string }>(
     `/api/acp/sessions/${encodeURIComponent(sessionId)}/prompt`,
-    { method: 'POST', body: JSON.stringify({ text, ...(attachments?.length ? { attachments } : {}) }) },
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        text,
+        ...(attachments?.length ? { attachments } : {}),
+        ...(mode ? { mode } : {}),
+      }),
+    },
+  );
+}
+
+export function deleteAcpQueuedPrompt(sessionId: string, itemId: string) {
+  return requestJson<{ deleted: boolean; item?: AcpQueuedPrompt }>(
+    `/api/acp/sessions/${encodeURIComponent(sessionId)}/queue/${encodeURIComponent(itemId)}`,
+    { method: 'DELETE' },
+  );
+}
+
+export function reorderAcpQueuedPrompts(sessionId: string, ids: readonly string[]) {
+  return requestJson<{ queuedPrompts: AcpQueuedPrompt[] }>(
+    `/api/acp/sessions/${encodeURIComponent(sessionId)}/queue/reorder`,
+    { method: 'POST', body: JSON.stringify({ ids }) },
+  );
+}
+
+export function sendAcpQueuedPrompt(sessionId: string, itemId: string) {
+  return requestJson<{ accepted: true; delivery?: 'sent' | 'steered' | 'queued' }>(
+    `/api/acp/sessions/${encodeURIComponent(sessionId)}/queue/${encodeURIComponent(itemId)}/send`,
+    { method: 'POST', body: '{}' },
   );
 }
 

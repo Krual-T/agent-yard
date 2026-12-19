@@ -1,6 +1,9 @@
-import { Check, Hand, ShieldAlert, ShieldCheck } from 'lucide-react';
-import { useId, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from 'react';
+import { ArrowUp, Check, CornerDownRight, Hand, ListEnd, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react';
 import './composer-commands.css';
+
+const LONG_PRESS_MS = 350;
+const LONG_PRESS_MOVE_PX = 10;
 
 const menuControls = '[role^="menuitem"]:not(:disabled), input:not(:disabled)';
 
@@ -297,4 +300,245 @@ export function SlashCommandPopover({
       </div>
     </div>
   );
+}
+
+export type SendFollowUpMode = 'steer' | 'queue';
+
+/**
+ * Shared Send button for Codex and ACP composers.
+ * - Short click submits using the active follow-up mode.
+ * - Long-press (350ms hold) or right-click opens a two-option popover (Steer vs Queue).
+ */
+export function SendActionButton({
+  mode,
+  running,
+  canChooseMode,
+  disabled = false,
+  busy = false,
+  title,
+  ariaLabel,
+  submitType = 'button',
+  onSendDefault,
+  onSelectMode,
+}: {
+  mode: SendFollowUpMode;
+  running: boolean;
+  canChooseMode: boolean;
+  disabled?: boolean;
+  busy?: boolean;
+  title: string;
+  ariaLabel: string;
+  submitType?: 'submit' | 'button';
+  onSendDefault?(): void;
+  onSelectMode(chosen: SendFollowUpMode): void;
+}) {
+  const menuId = useId();
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const timerRef = useRef<number | undefined>(undefined);
+  const pressOriginRef = useRef<{ x: number; y: number } | null>(null);
+  const longPressOpenedRef = useRef(false);
+  const [open, setOpen] = useState(false);
+
+  const clearTimer = () => {
+    if (timerRef.current !== undefined) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = undefined;
+    }
+    pressOriginRef.current = null;
+  };
+
+  useEffect(() => () => clearTimer(), []);
+
+  const closeMenu = (restoreFocus = false) => {
+    const menu = menuRef.current;
+    if (menu?.matches(':popover-open')) menu.hidePopover();
+    setOpen(false);
+    if (restoreFocus) buttonRef.current?.focus({ preventScroll: true });
+  };
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    menuRef.current?.focus();
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onOutsidePointerDown = (event: PointerEvent) => {
+      const target = event.target as globalThis.Node | null;
+      if (target && (menuRef.current?.contains(target) || buttonRef.current?.contains(target))) return;
+      closeMenu(false);
+    };
+    const onWindowKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeMenu(true);
+      }
+    };
+    const onResizeOrScroll = () => closeMenu(false);
+    document.addEventListener('pointerdown', onOutsidePointerDown, true);
+    window.addEventListener('keydown', onWindowKeyDown, true);
+    window.addEventListener('resize', onResizeOrScroll);
+    return () => {
+      document.removeEventListener('pointerdown', onOutsidePointerDown, true);
+      window.removeEventListener('keydown', onWindowKeyDown, true);
+      window.removeEventListener('resize', onResizeOrScroll);
+    };
+  }, [open]);
+
+  const openMenu = () => {
+    const button = buttonRef.current;
+    const menu = menuRef.current;
+    if (!button || !menu || disabled || !canChooseMode) return;
+    const rect = button.getBoundingClientRect();
+    const width = Math.min(264, innerWidth - 16);
+    const left = Math.max(8, Math.min(rect.right - width, innerWidth - width - 8));
+    Object.assign(menu.style, {
+      width: width + 'px',
+      left: left + 'px',
+      bottom: (innerHeight - rect.top + 8) + 'px',
+      maxHeight: Math.max(80, rect.top - 16) + 'px',
+    });
+    if (!menu.matches(':popover-open')) {
+      menu.showPopover();
+    }
+    setOpen(true);
+  };
+
+  const handlePointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (!canChooseMode || disabled) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    clearTimer();
+    longPressOpenedRef.current = false;
+    pressOriginRef.current = { x: event.clientX, y: event.clientY };
+    timerRef.current = window.setTimeout(() => {
+      timerRef.current = undefined;
+      pressOriginRef.current = null;
+      longPressOpenedRef.current = true;
+      openMenu();
+    }, LONG_PRESS_MS);
+  };
+
+  const handlePointerMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    const origin = pressOriginRef.current;
+    if (!origin) return;
+    if (Math.hypot(event.clientX - origin.x, event.clientY - origin.y) > LONG_PRESS_MOVE_PX) {
+      clearTimer();
+    }
+  };
+
+  const handlePointerEnd = () => {
+    clearTimer();
+  };
+
+  const handleChoose = (chosen: SendFollowUpMode) => {
+    closeMenu(false);
+    onSelectMode(chosen);
+  };
+
+  const tooltip = canChooseMode ? `${title} (hold for Steer / Queue)` : title;
+
+  return <>
+    <button
+      ref={buttonRef}
+      type={submitType}
+      className="yard-source-send"
+      title={tooltip}
+      aria-label={ariaLabel}
+      aria-haspopup={canChooseMode ? 'menu' : undefined}
+      aria-expanded={canChooseMode ? open : undefined}
+      aria-controls={canChooseMode && open ? menuId : undefined}
+      aria-busy={busy || undefined}
+      disabled={disabled}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerEnd}
+      onPointerCancel={handlePointerEnd}
+      onPointerLeave={handlePointerEnd}
+      onContextMenu={event => {
+        if (!canChooseMode || disabled) return;
+        event.preventDefault();
+        clearTimer();
+        openMenu();
+      }}
+      onClick={event => {
+        if (longPressOpenedRef.current) {
+          event.preventDefault();
+          event.stopPropagation();
+          longPressOpenedRef.current = false;
+          return;
+        }
+        if (open) {
+          event.preventDefault();
+          closeMenu(false);
+          return;
+        }
+        if (submitType === 'button') {
+          onSendDefault?.();
+        }
+      }}
+    >
+      <ArrowUp size={16} aria-hidden="true" />
+    </button>
+    {canChooseMode && (
+      <div
+        popover="manual"
+        role="menu"
+        aria-orientation="vertical"
+        aria-label="Message delivery options"
+        data-send-mode-menu=""
+        tabIndex={-1}
+        id={menuId}
+        ref={menuRef}
+        className="yard-source-toolbar-menu yard-source-send-menu rounded-2xl bg-surface-elevated-secondary/90 text-default backdrop-blur-sm"
+        onToggle={event => setOpen(event.newState === 'open')}
+        onKeyDown={event => {
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            closeMenu(true);
+            return;
+          }
+          if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+          const items = [...event.currentTarget.querySelectorAll<HTMLElement>(menuControls)];
+          const current = items.indexOf(document.activeElement as HTMLElement);
+          const next = event.key === 'Home' || (current < 0 && event.key === 'ArrowDown') ? 0
+            : event.key === 'End' || current < 0 ? items.length - 1
+            : (current + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+          event.preventDefault();
+          items[next]?.focus();
+        }}
+      >
+        {open && <>
+          <button
+            type="button"
+            role="menuitem"
+            className="yard-source-toolbar-row yard-source-permission-choice yard-source-send-option"
+            data-send-mode-option="steer"
+            onClick={() => handleChoose('steer')}
+          >
+            <CornerDownRight size={14} aria-hidden="true" />
+            <span>
+              <strong>Steer</strong>
+              <small>{running ? 'Send now to guide the current turn' : 'Send now · default follow-ups steer'}</small>
+            </span>
+            {mode === 'steer' && <Check size={14} aria-label="Default" />}
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className="yard-source-toolbar-row yard-source-permission-choice yard-source-send-option"
+            data-send-mode-option="queue"
+            onClick={() => handleChoose('queue')}
+          >
+            <ListEnd size={14} aria-hidden="true" />
+            <span>
+              <strong>Queue</strong>
+              <small>{running ? 'Send after the current turn finishes' : 'Send now · default follow-ups queue'}</small>
+            </span>
+            {mode === 'queue' && <Check size={14} aria-label="Default" />}
+          </button>
+        </>}
+      </div>
+    )}
+  </>;
 }
