@@ -1,3 +1,7 @@
+## v0.33.0
+
+- feat(mcp): add unified yard-mcp host and stdio bridge for Codex and ACP
+
 ## v0.32.0
 
 - feat(acp): integrate Antigravity (ACP) into main Yard workspace
