@@ -1,5 +1,5 @@
 import { SidebarProfile } from './sidebar-profile.tsx';
-import { Blocks, CalendarClock, Download, Gauge, GitPullRequest, House, Network, Send } from 'lucide-react';
+import { Blocks, Bot, CalendarClock, Download, Gauge, GitPullRequest, House, Network, Send } from 'lucide-react';
 import * as React from 'react';
 import { boundFeishu, feishuRoute, feishuSettingsRoute, useFeishu } from '../integrations/feishu/feishu-connection.tsx';
 import { codeupRoute, codeupSettingsRoute, useCodeup } from '../integrations/codeup/codeup-connection.tsx';
@@ -82,6 +82,7 @@ export function ActivityRail({ page, chat, navigate }: { page?: string; chat: st
   }
   const items = [
     { label: 'Agent Yard', route: chat, Icon: House, current: !page },
+    { label: 'Antigravity', route: '/acp', Icon: Bot, current: page?.startsWith('/acp') },
     { label: 'Feishu', route: feishu ? feishuRoute : feishuSettingsRoute, Icon: Send, current: page?.startsWith(feishuRoute) || page === feishuSettingsRoute },
     { label: 'Codeup', route: codeup && codeup.state !== 'disconnected' ? codeupRoute : codeupSettingsRoute, Icon: GitPullRequest, current: page?.startsWith(codeupRoute) || page === codeupSettingsRoute },
     { label: 'Plugins', route: '/plugins', Icon: Blocks, current: /^\/(plugins|skills)/.test(page ?? '') },
