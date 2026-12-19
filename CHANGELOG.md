@@ -1,3 +1,7 @@
+## v0.32.0
+
+- feat(acp): integrate Antigravity (ACP) into main Yard workspace
+
 ## v0.31.0
 
 - feat(ui): remove top workspace tab strip
