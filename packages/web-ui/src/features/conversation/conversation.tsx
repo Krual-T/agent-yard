@@ -1,7 +1,7 @@
 import { ResponseSelection, type ResponseQuote } from './response-selection.tsx';
 import { hostClient } from '../../platform/host-transport-browser.ts';
 import { resumeDelay } from './thread-subscriptions.ts';
-import { ChevronRight, CircleAlert, Pencil, Split, Terminal } from 'lucide-react';
+import { CircleAlert, Pencil, Split, Terminal } from 'lucide-react';
 import * as React from 'react';
 import { record } from '@agent-yard/protocol';
 import type { AppServerItem, AppServerThread } from '@agent-yard/protocol';
@@ -33,6 +33,7 @@ import { sectionCollapsed, turnTranscriptBlocks } from '@agent-yard/agent-core';
 import { conversationScope, pendingMessages, usePendingMessages, withPendingMessages } from '../composer/pending-messages.ts';
 import { useMessageNavigation } from '../messages/message-navigation.tsx';
 import { messageNavigationId } from '../messages/message-navigation-history.ts';
+import { TranscriptViewport, useTurnWindow } from './transcript-viewport.tsx';
 import { PlanCard, TodoListCard } from '../tools/turn-plan.tsx';
 import { HookStatsDialog, TurnStateNotices } from '../tools/turn-state-notices.tsx';
 import { finishedHookRuns, transcriptActivityLabel } from '@agent-yard/agent-core';
@@ -394,8 +395,18 @@ export function Transcript({ positions, page, stream, more, branch, openChanges,
       else positions.set(positionKey, node.scrollTop);
     };
   }, [positions, positionKey]);
-  const navigation = useMessageNavigation({ threadId: stream.threadId, hostId: stream.hostId, recent, scroller, content, follow });
-  const turns = navigation.turns;
+  const turnWindow = useTurnWindow(recent, { scopeKey: positionKey, scroller, content, follow });
+  const navigation = useMessageNavigation({
+    threadId: stream.threadId,
+    hostId: stream.hostId,
+    recent,
+    scroller,
+    content,
+    follow,
+    onRevealLocalTurn: turnWindow.jumpToTurnId,
+  });
+  const turns = navigation.past ? navigation.turns : turnWindow.visibleTurns;
+  const hasLaterTurns = navigation.past ? navigation.past.after : turnWindow.hasLater;
   const navigationTarget = (() => {
     if (!navigation.target) return undefined;
     try {
@@ -470,6 +481,7 @@ export function Transcript({ positions, page, stream, more, branch, openChanges,
   useLayoutEffect(() => {
     if (lastPreparation && scroller.current) {
       navigation.latest();
+      turnWindow.jumpToLatest();
       follow.current = true;
       scroller.current.scrollTop = scroller.current.scrollHeight;
     }
@@ -478,7 +490,7 @@ export function Transcript({ positions, page, stream, more, branch, openChanges,
   const acknowledged = useRef<string | undefined>(undefined);
   useEffect(() => {
     const state = page?.readState;
-    if (!state?.firstUnread || canScrollToEnd || navigation.past) return;
+    if (!state?.firstUnread || canScrollToEnd || navigation.past || turnWindow.hasLater) return;
     const key = stream.hostId + ':' + stream.threadId + ':' + state.revision;
     if (acknowledged.current === key) return;
     const acknowledge = () => {
@@ -505,63 +517,43 @@ export function Transcript({ positions, page, stream, more, branch, openChanges,
       window.removeEventListener('focus', acknowledge);
       document.removeEventListener('visibilitychange', acknowledge);
     };
-  }, [stream, page?.readState, turns, canScrollToEnd, navigation.past]);
-  const earlierAnchor = useRef<{ element: HTMLElement; offset: number; cursor: string } | null>(null);
+  }, [stream, page?.readState, turns, canScrollToEnd, navigation.past, turnWindow.hasLater]);
   const requestingEarlier = useRef(false);
   const [earlierLoading, setEarlierLoading] = useState(false);
   function loadEarlier(preservePosition: boolean) {
     if (navigation.past) { void navigation.extend('before'); return; }
+    if (turnWindow.hasEarlier && turnWindow.shiftEarlier(preservePosition)) return;
     if (!page?.nextCursor || requestingEarlier.current) return;
-    const first = preservePosition ? content.current?.querySelector<HTMLElement>('[data-turn-status]') : null;
-    earlierAnchor.current = first ? { element: first, offset: first.offsetTop, cursor: page.nextCursor } : null;
+    if (preservePosition) turnWindow.captureTopAnchor();
     requestingEarlier.current = true;
     follow.current = false;
     setEarlierLoading(true);
     void more().finally(() => { requestingEarlier.current = false; setEarlierLoading(false); });
   }
-  useLayoutEffect(() => {
-    const node = scroller.current, anchor = earlierAnchor.current;
-    if (!node || !anchor) return;
-    if (page?.nextCursor === anchor.cursor) {
-      if (!earlierLoading) earlierAnchor.current = null;
-      return;
-    }
-    earlierAnchor.current = null;
-    // Prepending history must preserve the visible turns, even at scrollTop 0.
-    if (anchor.element.isConnected) node.scrollTop += anchor.element.offsetTop - anchor.offset;
-  }, [earlierLoading, page?.nextCursor]);
-  useLayoutEffect(() => {
-    const node = scroller.current, body = content.current;
-    if (!node || !body) return;
-    const observer = new ResizeObserver(() => {
-      const bottom = node.scrollHeight - node.clientHeight;
-      if (follow.current && bottom > 0 && bottom !== node.scrollTop) node.scrollTop = bottom;
-      setCanScrollToEnd(bottom - node.scrollTop > 12);
-    });
-    observer.observe(node);
-    observer.observe(body);
-    return () => observer.disconnect();
-  }, []);
-  return <div className="yard-source-transcript overflow-y-auto" role="region" aria-label={label} ref={scroller}
-    onClickCapture={event => {
-      if (event.target instanceof Element && event.target.closest('[data-source-inspect]')) follow.current = false;
-    }}
-    onWheel={event => { if (event.deltaY < 0 && event.currentTarget.scrollTop <= 32) loadEarlier(true); }}
-    onScroll={event => {
-      const node = event.currentTarget;
-      const wasNearEnd = follow.current;
-      const distance = node.scrollHeight - node.scrollTop - node.clientHeight;
-      follow.current = !navigation.past && distance <= 12;
-      setCanScrollToEnd(!follow.current);
-      if (!wasNearEnd && node.scrollTop <= 32) loadEarlier(true);
-    }}>
-    {onQuote && <ResponseSelection key={stream.threadId} root={scroller} add={onQuote} side={onSideQuote} />}
-    {navigation.rail}
-    <div className="yard-source-transcript-content" ref={content} data-thread-user-message-navigation-content="true">
-    {(navigation.past ? navigation.past.before : page?.nextCursor) ? <button type="button" disabled={earlierLoading || navigation.busy} className="yard-source-earlier-messages"
-      onClick={() => loadEarlier(false)}>
-      Load earlier messages <ChevronRight size={14} aria-hidden="true" />
-    </button> : null}
+  function loadLater(preservePosition: boolean) {
+    if (navigation.past) { void navigation.extend('after'); return; }
+    if (turnWindow.hasLater) turnWindow.shiftLater(preservePosition);
+  }
+  return <TranscriptViewport
+    scrollerRef={scroller}
+    contentRef={content}
+    followRef={follow}
+    label={label}
+    hasEarlier={navigation.past ? navigation.past.before : turnWindow.hasEarlier || Boolean(page?.nextCursor)}
+    earlierLoading={earlierLoading || navigation.busy}
+    onLoadEarlier={loadEarlier}
+    hasLater={hasLaterTurns}
+    laterLoading={navigation.busy}
+    onLoadLater={loadLater}
+    isViewingPast={Boolean(navigation.past)}
+    isRunning={last?.status === 'inProgress'}
+    onScrollToLatest={() => { navigation.latest(); turnWindow.jumpToLatest(); }}
+    onScrollStateChange={setCanScrollToEnd}
+    rail={navigation.rail}
+    status={navigation.status}
+    beforeContent={onQuote && <ResponseSelection key={stream.threadId} root={scroller} add={onQuote} side={onSideQuote} />}
+    afterContent={!editInPlace && inlineEdit}
+  >
     {turns.map((summary, index) => {
       const restored = summary.itemsView !== 'full' && summary.status !== 'inProgress' && restoredTurns.get(summary.id);
       const turn = restored ? { ...summary, itemsView: 'full' as const, items: restored } : summary;
@@ -620,7 +612,7 @@ export function Transcript({ positions, page, stream, more, branch, openChanges,
         !page?.nextCursor && openedAt - startedAt > promptSeparatorGap);
       return <div className="yard-source-turn" key={turn.id} data-turn-status={turn.status} data-message-navigation-turn={turn.id}
         data-request-open={waiting && waiting.kind !== 'command' || undefined}
-        data-source-earlier-turn={index < turns.length - 1 || undefined}>
+        data-source-earlier-turn={index < turns.length - 1 || hasLaterTurns || undefined}>
         {showTime && <TurnTime seconds={startedAt} />}
         {blocks.map(block => {
           if (block.kind === 'status') {
@@ -707,28 +699,5 @@ export function Transcript({ positions, page, stream, more, branch, openChanges,
         </div>}
       </div>;
     })}
-    {navigation.past?.after && <button type="button" className="yard-source-earlier-messages" disabled={navigation.busy}
-      onClick={() => void navigation.extend('after')}>Load later messages <ChevronRight size={14} aria-hidden="true" /></button>}
-    {!editInPlace && inlineEdit}
-    </div>
-    {navigation.status}
-    <div className="yard-source-scroll-end" data-visible={canScrollToEnd || !!navigation.past}
-      aria-hidden={!canScrollToEnd && !navigation.past} inert={!canScrollToEnd && !navigation.past}>
-      <button type="button" aria-label={navigation.past ? 'Back to latest messages' : 'Scroll to bottom'} title={navigation.past ? 'Back to latest messages' : 'Scroll to bottom'} onClick={() => {
-        navigation.latest();
-        const node = scroller.current;
-        if (!node) return;
-        follow.current = true;
-        node.scrollTop = node.scrollHeight - node.clientHeight;
-        setCanScrollToEnd(false);
-      }}>
-        {last?.status === 'inProgress' && canScrollToEnd && !navigation.past &&
-          <span aria-hidden="true" className="yard-scroll-wave"><i /><i /><i /></span>}
-        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.3"
-          strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M10 3.32v13.19M4.15 10.8 10 16.51l5.85-5.71" />
-        </svg>
-      </button>
-    </div>
-  </div>;
+  </TranscriptViewport>;
 }

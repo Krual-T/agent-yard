@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Lightbulb } from 'lucide-react';
 import type { AppServerTurn } from '@agent-yard/protocol';
 import { onConversationHistoryChanged, request } from '../../platform/host.ts';
-import { messageNavigationHistory, NavigationTargetChanged, messageMarkers, type MessageMarker, type NavigationWindow } from './message-navigation-history.ts';
+import { messageNavigationHistory, NavigationTargetChanged, messageMarkers, turnMessageMarkers, type MessageMarker, type NavigationWindow } from './message-navigation-history.ts';
 import './message-navigation.css';
 
 type Elements = { scroller: RefObject<HTMLDivElement | null>; content: RefObject<HTMLDivElement | null> };
@@ -11,8 +11,9 @@ const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').match
 const anchorFor = (root: Element | null, id: string) => Array.from(root?.querySelectorAll<HTMLElement>('[data-message-navigation-id]') ?? [])
   .find(node => node.dataset.messageNavigationId === id);
 
-export function useMessageNavigation({ threadId, hostId, recent, scroller, content, follow }: Elements & {
+export function useMessageNavigation({ threadId, hostId, recent, scroller, content, follow, onRevealLocalTurn }: Elements & {
   threadId: string; hostId: string; recent: readonly AppServerTurn[]; follow: RefObject<boolean>;
+  onRevealLocalTurn?(turnId: string): boolean;
 }) {
   const history = useMemo(() => messageNavigationHistory(hostId, threadId, params => request('thread/turns/list', {
     ...params, threadId,
@@ -79,7 +80,9 @@ export function useMessageNavigation({ threadId, hostId, recent, scroller, conte
       setBusy(false); setTarget({ id: marker.id, instant: !smooth }); return;
     }
     if (recent.some(turn => turn.id === marker.turnId)) {
-      setPast(undefined); setBusy(false); setTarget({ id: marker.id, instant: true }); return;
+      setPast(undefined);
+      onRevealLocalTurn?.(marker.turnId);
+      setBusy(false); setTarget({ id: marker.id, instant: true }); return;
     }
     setBusy(true);
     try {
@@ -95,7 +98,7 @@ export function useMessageNavigation({ threadId, hostId, recent, scroller, conte
     } catch (error) {
       if (!controller.signal.aborted) setError(error instanceof Error ? error.message : String(error));
     } finally { if (navigation.current === controller && !controller.signal.aborted) setBusy(false); }
-  }, [history, recent, content, follow]);
+  }, [history, recent, content, follow, onRevealLocalTurn]);
 
   const latest = useCallback(() => {
     navigation.current?.abort(); setPast(undefined); setTarget(undefined); setBusy(false); setError('');
@@ -143,7 +146,72 @@ export function useMessageNavigation({ threadId, hostId, recent, scroller, conte
     </div> : null };
 }
 
-function MessageNavigationRail({ scope, markers, scroller, content, preview, reveal }: Elements & {
+/**
+ * Lightweight local message navigation rail for engine-agnostic windowed transcripts
+ * whose full turn metadata is already available locally (e.g. ACP conversations).
+ */
+export function useLocalMessageNavigation({
+  scope,
+  turns,
+  scroller,
+  content,
+  follow,
+  ensureTurnMounted,
+}: Elements & {
+  scope: string;
+  turns: readonly AppServerTurn[];
+  follow: RefObject<boolean>;
+  ensureTurnMounted(turnId: string): boolean;
+}) {
+  const [target, setTarget] = useState<{ id: string; instant: boolean }>();
+  const markers = useMemo(
+    () => turns.filter(turn => !turn.id.startsWith('preparing:')).flatMap(turnMessageMarkers),
+    [turns],
+  );
+
+  useEffect(() => {
+    setTarget(undefined);
+  }, [scope]);
+
+  const preview = useCallback(async () => {}, []);
+
+  const reveal = useCallback(async (marker: MessageMarker, smooth = true) => {
+    follow.current = false;
+    if (anchorFor(content.current, marker.id)) {
+      setTarget({ id: marker.id, instant: !smooth });
+      return;
+    }
+    ensureTurnMounted(marker.turnId);
+    setTarget({ id: marker.id, instant: true });
+  }, [content, follow, ensureTurnMounted]);
+
+  const clearTarget = useCallback(() => {
+    setTarget(undefined);
+  }, []);
+
+  useLayoutEffect(() => {
+    const node = scroller.current;
+    const anchor = target && anchorFor(content.current, target.id);
+    if (!node || !anchor) return;
+    const scale = node.offsetWidth ? node.getBoundingClientRect().width / node.offsetWidth : 1;
+    follow.current = false;
+    node.scrollTo({
+      top: node.scrollTop + (anchor.getBoundingClientRect().top - node.getBoundingClientRect().top) / (scale || 1) - 16,
+      behavior: target.instant || reducedMotion() ? 'instant' : 'smooth',
+    });
+    anchor.dataset.messageNavigationFlash = 'true';
+    const timer = setTimeout(() => { delete anchor.dataset.messageNavigationFlash; }, reducedMotion() ? 0 : 1400);
+    return () => { clearTimeout(timer); delete anchor.dataset.messageNavigationFlash; };
+  }, [target, scroller, content, follow]);
+
+  return {
+    target,
+    clearTarget,
+    rail: <MessageNavigationRail scope={scope} markers={markers} scroller={scroller} content={content} preview={preview} reveal={reveal} />,
+  };
+}
+
+export function MessageNavigationRail({ scope, markers, scroller, content, preview, reveal }: Elements & {
   scope: string; markers: MessageMarker[]; preview(marker: MessageMarker): Promise<void>; reveal(marker: MessageMarker, smooth?: boolean): Promise<void>;
 }) {
   const [room, setRoom] = useState(false);
@@ -221,6 +289,7 @@ function MessageNavigationRail({ scope, markers, scroller, content, preview, rev
     const node = scroller.current, body = content.current;
     if (!node || !body) return;
     const intersecting = new Set<string>();
+    const observed = new Set<Element>();
     const observer = new IntersectionObserver(entries => {
       for (const entry of entries) {
         const id = (entry.target as HTMLElement).dataset.messageNavigationTurn!;
@@ -228,8 +297,27 @@ function MessageNavigationRail({ scope, markers, scroller, content, preview, rev
       }
       setActive(markers.filter(marker => intersecting.has(marker.turnId)).map(marker => marker.id));
     }, { root: node, rootMargin: '-16px 0px 0px' });
-    body.querySelectorAll('[data-message-navigation-turn]').forEach(node => observer.observe(node));
-    return () => observer.disconnect();
+    const syncObserved = () => {
+      const current = new Set(body.querySelectorAll('[data-message-navigation-turn]'));
+      for (const el of observed) {
+        if (!current.has(el)) {
+          observer.unobserve(el);
+          observed.delete(el);
+          const id = (el as HTMLElement).dataset.messageNavigationTurn;
+          if (id) intersecting.delete(id);
+        }
+      }
+      for (const el of current) {
+        if (!observed.has(el)) {
+          observer.observe(el);
+          observed.add(el);
+        }
+      }
+    };
+    syncObserved();
+    const mutations = new MutationObserver(syncObserved);
+    mutations.observe(body, { childList: true });
+    return () => { mutations.disconnect(); observer.disconnect(); };
   }, [markers, scroller, content]);
 
   useEffect(() => {

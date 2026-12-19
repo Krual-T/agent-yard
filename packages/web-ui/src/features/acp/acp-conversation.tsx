@@ -1,6 +1,7 @@
 import {
   acpEventsToTurns,
   displayItemEntries,
+  isDisplayBubble,
   sectionCollapsed,
   transcriptActivityLabel,
   TurnStream,
@@ -13,11 +14,14 @@ import {
 } from '@agent-yard/agent-core';
 import { record } from '@agent-yard/protocol';
 import { CircleAlert, FileText, ShieldAlert } from 'lucide-react';
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type Ref } from 'react';
 import { ActivityShimmer } from '../../ui/activity-shimmer.tsx';
+import { TranscriptViewport, useTurnWindow } from '../conversation/transcript-viewport.tsx';
 import { MessageActions } from '../messages/message-actions.tsx';
 import { MessageBody } from '../messages/message-body.tsx';
 import { MessageCopy } from '../messages/message-copy.tsx';
+import { useLocalMessageNavigation } from '../messages/message-navigation.tsx';
+import { messageNavigationId } from '../messages/message-navigation-history.ts';
 import { TurnActivity } from '../tools/turn-activity.tsx';
 import { PlanCard, PlanProgress, TodoListCard } from '../tools/turn-plan.tsx';
 import {
@@ -103,7 +107,6 @@ export function AcpConversation({ sessionId, harnessId, cwd, composerRef, onSnap
   const [loading, setLoading] = useState(true);
   const [localError, setLocalError] = useState<string>();
   const [workOpen, setWorkOpen] = useState<ReadonlyMap<string, boolean>>(() => new Map());
-  const [canScrollToEnd, setCanScrollToEnd] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
@@ -186,7 +189,7 @@ export function AcpConversation({ sessionId, harnessId, cwd, composerRef, onSnap
           return updated;
         });
       }
-    });
+    }, undefined, harnessId);
 
     return () => {
       active = false;
@@ -194,26 +197,34 @@ export function AcpConversation({ sessionId, harnessId, cwd, composerRef, onSnap
     };
   }, [sessionId, cwd, harnessId]);
 
-  const turns = useMemo(
+  const allAdaptedTurns = useMemo(
     () => (session ? acpEventsToTurns(session.events, { running: session.running, cwd: session.cwd }) : []),
     [session],
   );
+  const keyedTurns = useMemo(
+    () => allAdaptedTurns.map(adapted => ({ id: adapted.turn.id, adapted })),
+    [allAdaptedTurns],
+  );
+  const allWorkspaceTurns = useMemo(
+    () => allAdaptedTurns.map(adapted => adapted.turn),
+    [allAdaptedTurns],
+  );
 
-  useLayoutEffect(() => {
-    const node = scroller.current;
-    const body = content.current;
-    if (!node || !body) return;
-    const syncScroll = () => {
-      const bottom = node.scrollHeight - node.clientHeight;
-      if (follow.current && bottom > 0 && bottom !== node.scrollTop) node.scrollTop = bottom;
-      setCanScrollToEnd(bottom - node.scrollTop > 12);
-    };
-    syncScroll();
-    const observer = new ResizeObserver(syncScroll);
-    observer.observe(node);
-    observer.observe(body);
-    return () => observer.disconnect();
-  }, [sessionId, turns.length]);
+  const turnWindow = useTurnWindow(keyedTurns, {
+    scopeKey: `acp:${sessionId}`,
+    scroller,
+    content,
+    follow,
+  });
+
+  const navigation = useLocalMessageNavigation({
+    scope: JSON.stringify(['acp', sessionId]),
+    turns: allWorkspaceTurns,
+    scroller,
+    content,
+    follow,
+    ensureTurnMounted: turnWindow.jumpToTurnId,
+  });
 
   const reportError = useCallback((cause: unknown) => {
     const message = cause instanceof Error ? cause.message : String(cause);
@@ -224,6 +235,8 @@ export function AcpConversation({ sessionId, harnessId, cwd, composerRef, onSnap
   const handleSend = useCallback(async (text: string, attachments: AcpPromptAttachment[]) => {
     setLocalError(undefined);
     onErrorRef.current?.(undefined);
+    navigation.clearTarget();
+    turnWindow.jumpToLatest();
     follow.current = true;
     try {
       await sendAcpPrompt(sessionId, text, attachments);
@@ -231,7 +244,7 @@ export function AcpConversation({ sessionId, harnessId, cwd, composerRef, onSnap
       reportError(cause);
       throw cause;
     }
-  }, [sessionId, reportError]);
+  }, [sessionId, reportError, navigation, turnWindow]);
 
   const handleCancel = useCallback(() => {
     void cancelAcpTurn(sessionId).catch(reportError);
@@ -273,264 +286,246 @@ export function AcpConversation({ sessionId, harnessId, cwd, composerRef, onSnap
     void respondAcpPermission(sessionId, requestId, optionId).catch(reportError);
   }, [sessionId, reportError]);
 
-  const latestTurn = turns.at(-1)?.turn;
+  const latestTurn = allAdaptedTurns.at(-1)?.turn;
   const activePlan = latestTurn?.status === 'inProgress' && latestTurn.plan?.steps.length ? latestTurn.plan : undefined;
   const harnessLabel = session?.harnessLabel || formatAcpHarnessLabel(session?.harnessId ?? harnessId);
 
   return (
     <>
-      <div
-        className="yard-source-transcript overflow-y-auto"
-        role="region"
-        aria-label={`${harnessLabel} conversation`}
-        ref={scroller}
-        onClickCapture={event => {
-          if (event.target instanceof Element && event.target.closest('[data-source-inspect]')) follow.current = false;
+      <TranscriptViewport
+        scrollerRef={scroller}
+        contentRef={content}
+        followRef={follow}
+        label={`${harnessLabel} conversation`}
+        hasEarlier={turnWindow.hasEarlier}
+        onLoadEarlier={preserve => { turnWindow.shiftEarlier(preserve); }}
+        hasLater={turnWindow.hasLater}
+        onLoadLater={preserve => { turnWindow.shiftLater(preserve); }}
+        isViewingPast={turnWindow.hasLater}
+        isRunning={session?.running ?? false}
+        onScrollToLatest={() => {
+          navigation.clearTarget();
+          turnWindow.jumpToLatest();
         }}
-        onScroll={event => {
-          const node = event.currentTarget;
-          const distance = node.scrollHeight - node.scrollTop - node.clientHeight;
-          follow.current = distance <= 12;
-          setCanScrollToEnd(!follow.current);
-        }}
+        rail={navigation.rail}
       >
-        <div className="yard-source-transcript-content" ref={content}>
-          {localError && (
-            <div className="yard-source-turn-error" role="alert">
-              <CircleAlert size={16} aria-hidden="true" />
-              <p dir="auto">{localError}</p>
-            </div>
-          )}
+        {localError && (
+          <div className="yard-source-turn-error" role="alert">
+            <CircleAlert size={16} aria-hidden="true" />
+            <p dir="auto">{localError}</p>
+          </div>
+        )}
 
-          {loading && !session && (
-            <div className="yard-acp-loading-state">正在加载 {harnessLabel} 对话…</div>
-          )}
+        {loading && !session && (
+          <div className="yard-acp-loading-state">正在加载 {harnessLabel} 对话…</div>
+        )}
 
-          {session && turns.length === 0 && !session.running && (
-            <div className="yard-acp-loading-state">已连接 {harnessLabel}，发送消息即可开始。</div>
-          )}
+        {session && allAdaptedTurns.length === 0 && !session.running && (
+          <div className="yard-acp-loading-state">已连接 {harnessLabel}，发送消息即可开始。</div>
+        )}
 
-          {turns.map((adapted, index) => {
-            const { turn, permissions, errors } = adapted;
-            const active = turn.status === 'inProgress';
-            const displayEntries = displayItemEntries(turn.items, { streaming: active, turnStatus: turn.status });
-            const projection = turnTranscriptBlocks(turn.items, active, false, {
-              streaming: active,
-              turnStatus: turn.status,
+        {turnWindow.visibleTurns.map(({ adapted }, index) => {
+          const { turn, permissions, errors } = adapted;
+          const active = turn.status === 'inProgress';
+          const displayEntries = displayItemEntries(turn.items, { streaming: active, turnStatus: turn.status });
+          const projection = turnTranscriptBlocks(turn.items, active, false, {
+            streaming: active,
+            turnStatus: turn.status,
+          });
+          const transcript = projection.transcript;
+          const firstPrompt = turn.items.find(isDisplayBubble);
+          const expandedFor = (sectionKey: string | undefined) =>
+            workOpen.get(turn.id + ':' + (sectionKey ?? 'inline')) ?? workOpen.get(turn.id);
+          const sectionExpanded = (sectionKey: string | undefined) => {
+            const section = sectionKey ? transcript.sections.get(sectionKey) : undefined;
+            if (!section || section.kind !== 'disclosure') return true;
+            const override = expandedFor(sectionKey);
+            if (override !== undefined) return override;
+            return !sectionCollapsed(transcript.sections, sectionKey);
+          };
+          const itemsById = new Map(turn.items.map(item => [item.id, item]));
+          const sectionHasRenderableBody = (sectionKey: string) =>
+            projection.blocks.some(b => {
+              if (b.sectionKey !== sectionKey) return false;
+              if (b.kind === 'activity' && b.headerOnly === true) return false;
+              if (b.kind !== 'activity') return true;
+              if (!b.itemIds?.length) return false;
+              return b.itemIds.some(id => itemsById.get(id)?.type !== 'reasoning');
             });
-            const transcript = projection.transcript;
-            const expandedFor = (sectionKey: string | undefined) =>
-              workOpen.get(turn.id + ':' + (sectionKey ?? 'inline')) ?? workOpen.get(turn.id);
-            const sectionExpanded = (sectionKey: string | undefined) => {
-              const section = sectionKey ? transcript.sections.get(sectionKey) : undefined;
-              if (!section || section.kind !== 'disclosure') return true;
-              const override = expandedFor(sectionKey);
-              if (override !== undefined) return override;
-              return !sectionCollapsed(transcript.sections, sectionKey);
-            };
-            const itemsById = new Map(turn.items.map(item => [item.id, item]));
-            const sectionHasRenderableBody = (sectionKey: string) =>
-              projection.blocks.some(b => {
-                if (b.sectionKey !== sectionKey) return false;
-                if (b.kind === 'activity' && b.headerOnly === true) return false;
-                if (b.kind !== 'activity') return true;
-                if (!b.itemIds?.length) return false;
-                return b.itemIds.some(id => itemsById.get(id)?.type !== 'reasoning');
-              });
-            const blocks = projection.blocks.filter(block => {
-              if (!block.sectionKey) return true;
-              const section = transcript.sections.get(block.sectionKey);
-              if (!section || section.kind !== 'disclosure') return true;
-              if (block.kind === 'activity' && block.headerOnly === true) {
-                return active || sectionHasRenderableBody(block.sectionKey);
-              }
-              return sectionExpanded(block.sectionKey);
-            });
-            const renderedAnswerIds = new Set(blocks.filter(block => block.kind === 'answer').map(block => block.item.id));
-            const answers = blocks.filter(block => block.kind === 'answer');
-            const lastAnswer = answers.at(-1);
-            const lastActivity = blocks.filter(block => block.kind === 'activity' && block.headerOnly !== true).at(-1);
-            const hasPendingPermission = permissions.some(p => !p.resolvedOptionId);
-            const nonTerminalErrors = turn.status === 'failed' ? errors.slice(0, -1) : errors;
+          const blocks = projection.blocks.filter(block => {
+            if (!block.sectionKey) return true;
+            const section = transcript.sections.get(block.sectionKey);
+            if (!section || section.kind !== 'disclosure') return true;
+            if (block.kind === 'activity' && block.headerOnly === true) {
+              return active || sectionHasRenderableBody(block.sectionKey);
+            }
+            return sectionExpanded(block.sectionKey);
+          });
+          const renderedAnswerIds = new Set(blocks.filter(block => block.kind === 'answer').map(block => block.item.id));
+          const answers = blocks.filter(block => block.kind === 'answer');
+          const lastAnswer = answers.at(-1);
+          const lastActivity = blocks.filter(block => block.kind === 'activity' && block.headerOnly !== true).at(-1);
+          const hasPendingPermission = permissions.some(p => !p.resolvedOptionId);
+          const nonTerminalErrors = turn.status === 'failed' ? errors.slice(0, -1) : errors;
 
-            return (
-              <div
-                className="yard-source-turn"
-                key={turn.id}
-                data-turn-status={turn.status}
-                data-source-earlier-turn={index < turns.length - 1 || undefined}
-              >
-                {blocks.map(block => {
-                  if (block.kind === 'status') {
-                    const value = record(block.status);
-                    const text = turnStatusLabel(block.status);
-                    return (
-                      <p key={block.key} className="yard-source-thinking" role="status">
-                        {value.kind === 'thinking' || value.kind === 'starting' || value.kind === 'wait'
-                          ? <ActivityShimmer text={text} />
-                          : text}
-                      </p>
-                    );
-                  }
+          return (
+            <div
+              className="yard-source-turn"
+              key={turn.id}
+              data-turn-status={turn.status}
+              data-message-navigation-turn={turn.id}
+              data-source-earlier-turn={index < turnWindow.visibleTurns.length - 1 || turnWindow.hasLater || undefined}
+            >
+              {blocks.map(block => {
+                if (block.kind === 'status') {
+                  const value = record(block.status);
+                  const text = turnStatusLabel(block.status);
+                  return (
+                    <p key={block.key} className="yard-source-thinking" role="status">
+                      {value.kind === 'thinking' || value.kind === 'starting' || value.kind === 'wait'
+                        ? <ActivityShimmer text={text} />
+                        : text}
+                    </p>
+                  );
+                }
 
-                  if (block.kind === 'activity') {
-                    const section = block.sectionKey ? transcript.sections.get(block.sectionKey) : undefined;
-                    const sectionDisclosure = section?.kind === 'disclosure';
-                    const sectionOpen = sectionDisclosure ? sectionExpanded(block.sectionKey) : true;
-                    const liveHeader = block.live === true;
-                    const showHeader = liveHeader || (sectionDisclosure
-                      ? block.sectionHeader === true
-                      : block.headerKind === 'inline-recap' || block.ownsWorkHeader === true);
-                    const stateKey = sectionDisclosure ? block.sectionKey! : 'inline';
-                    return (
-                      <Fragment key={block.key}>
-                        <TurnActivity
-                          stream={localStream}
-                          turn={turn}
-                          range={block}
-                          displayProjection={displayEntries}
-                          headerOnly={block.headerOnly === true}
-                          headerKind={block.headerKind}
-                          recapLabel={block.recapLabel}
-                          recapDescription={block.recapDescription}
-                          recapHeaderAction={block.recapHeaderAction}
-                          responseStatus={block.responseStatus}
-                          renderedAnswerIds={renderedAnswerIds}
-                          showHeader={showHeader}
-                          disclosure={{
-                            expanded: sectionDisclosure ? sectionOpen : expandedFor(undefined) ?? true,
-                            change: next => setWorkOpen(previous => new Map(previous).set(turn.id + ':' + stateKey, next)),
-                          }}
-                          toolInspected={false}
-                          pendingRequest={block === lastActivity && hasPendingPermission}
-                        />
-                      </Fragment>
-                    );
-                  }
+                if (block.kind === 'activity') {
+                  const section = block.sectionKey ? transcript.sections.get(block.sectionKey) : undefined;
+                  const sectionDisclosure = section?.kind === 'disclosure';
+                  const sectionOpen = sectionDisclosure ? sectionExpanded(block.sectionKey) : true;
+                  const liveHeader = block.live === true;
+                  const showHeader = liveHeader || (sectionDisclosure
+                    ? block.sectionHeader === true
+                    : block.headerKind === 'inline-recap' || block.ownsWorkHeader === true);
+                  const stateKey = sectionDisclosure ? block.sectionKey! : 'inline';
+                  return (
+                    <Fragment key={block.key}>
+                      <TurnActivity
+                        stream={localStream}
+                        turn={turn}
+                        range={block}
+                        displayProjection={displayEntries}
+                        headerOnly={block.headerOnly === true}
+                        headerKind={block.headerKind}
+                        recapLabel={block.recapLabel}
+                        recapDescription={block.recapDescription}
+                        recapHeaderAction={block.recapHeaderAction}
+                        responseStatus={block.responseStatus}
+                        renderedAnswerIds={renderedAnswerIds}
+                        showHeader={showHeader}
+                        disclosure={{
+                          expanded: sectionDisclosure ? sectionOpen : expandedFor(undefined) ?? true,
+                          change: next => setWorkOpen(previous => new Map(previous).set(turn.id + ':' + stateKey, next)),
+                        }}
+                        toolInspected={false}
+                        pendingRequest={block === lastActivity && hasPendingPermission}
+                      />
+                    </Fragment>
+                  );
+                }
 
-                  if (block.kind === 'plan') {
-                    return <PlanCard key={block.key} item={block.item} active={active} />;
-                  }
+                if (block.kind === 'plan') {
+                  return (
+                    <PlanCard
+                      key={block.key}
+                      item={block.item}
+                      active={active}
+                      navigationId={messageNavigationId(turn.id, block.item.id)}
+                    />
+                  );
+                }
 
-                  if (block.kind === 'todo-list') {
-                    return <TodoListCard key={block.key} item={block.item} />;
-                  }
+                if (block.kind === 'todo-list') {
+                  return <TodoListCard key={block.key} item={block.item} />;
+                }
 
-                  if (block.kind === 'answer') {
-                    const finalAnswer = block.item === lastAnswer?.item;
-                    return (
-                      <article key={block.key} className="yard-source-agent-message" data-response-id={block.item.id}>
-                        <h4 className="sr-only">{harnessLabel} said:</h4>
-                        <MessageBody text={block.displayText} normalized streaming={active && finalAnswer} />
-                        {!active && finalAnswer && (
-                          <MessageActions>
-                            <MessageCopy label="Copy" text={block.displayText} messageAction />
-                          </MessageActions>
-                        )}
-                      </article>
-                    );
-                  }
-
-                  if (block.kind === 'prompt') {
-                    const raw = block.item as unknown as Record<string, unknown>;
-                    const parts = Array.isArray(raw.content) ? (raw.content as Array<{ text?: string }>) : [];
-                    const text = parts.map(p => p.text ?? '').join('\n');
-                    const hasText = text.trim().length > 0;
-                    const acpAttachments = Array.isArray(raw.acpAttachments)
-                      ? (raw.acpAttachments as Array<{ kind: 'image' | 'text'; name: string; mimeType: string; dataUrl?: string }>)
-                      : [];
-                    const images = acpAttachments.filter(a => a.kind === 'image' && a.dataUrl);
-                    const textFiles = acpAttachments.filter(a => a.kind === 'text');
-                    if (!hasText && images.length === 0 && textFiles.length === 0) return null;
-                    return (
-                      <div key={block.key} className="yard-source-user-turn">
-                        <h4 className="sr-only">You said:</h4>
-                        {images.length > 0 && (
-                          <div className="yard-acp-user-images">
-                            {images.map((img, i) => (
-                              <img key={i} src={img.dataUrl} alt={img.name} className="yard-acp-user-image" />
-                            ))}
-                          </div>
-                        )}
-                        {(hasText || textFiles.length > 0) && (
-                          <div className="yard-source-user-message bg-user-message text-user-message rounded-2xl _bubble_168sz_1" data-user-message-bubble="true">
-                            {textFiles.length > 0 && (
-                              <div className="yard-acp-user-files">
-                                {textFiles.map((file, i) => (
-                                  <span key={i} className="yard-acp-user-file-pill">
-                                    <FileText size={13} aria-hidden="true" />
-                                    <span>{file.name}</span>
-                                  </span>
-                                ))}
-                              </div>
-                            )}
-                            {hasText && <MessageBody text={text} user />}
-                          </div>
-                        )}
+                if (block.kind === 'answer') {
+                  const finalAnswer = block.item === lastAnswer?.item;
+                  return (
+                    <article key={block.key} className="yard-source-agent-message" data-response-id={block.item.id}>
+                      <h4 className="sr-only">{harnessLabel} said:</h4>
+                      <MessageBody text={block.displayText} normalized streaming={active && finalAnswer} />
+                      {!active && finalAnswer && (
                         <MessageActions>
-                          {hasText && <MessageCopy label="Copy message" text={text} messageAction />}
+                          <MessageCopy label="Copy" text={block.displayText} messageAction />
                         </MessageActions>
-                      </div>
-                    );
-                  }
+                      )}
+                    </article>
+                  );
+                }
 
-                  return null;
-                })}
+                if (block.kind === 'prompt') {
+                  const raw = block.item as unknown as Record<string, unknown>;
+                  const parts = Array.isArray(raw.content) ? (raw.content as Array<{ text?: string }>) : [];
+                  const text = parts.map(p => p.text ?? '').join('\n');
+                  const hasText = text.trim().length > 0;
+                  const acpAttachments = Array.isArray(raw.acpAttachments)
+                    ? (raw.acpAttachments as Array<{ kind: 'image' | 'text'; name: string; mimeType: string; dataUrl?: string }>)
+                    : [];
+                  const images = acpAttachments.filter(a => a.kind === 'image' && a.dataUrl);
+                  const textFiles = acpAttachments.filter(a => a.kind === 'text');
+                  if (!hasText && images.length === 0 && textFiles.length === 0) return null;
+                  const navId = messageNavigationId(turn.id, block.item === firstPrompt ? undefined : block.item.id);
+                  return (
+                    <div key={block.key} className="yard-source-user-turn" data-message-navigation-id={navId}>
+                      <h4 className="sr-only">You said:</h4>
+                      {images.length > 0 && (
+                        <div className="yard-acp-user-images">
+                          {images.map((img, i) => (
+                            <img key={i} src={img.dataUrl} alt={img.name} className="yard-acp-user-image" />
+                          ))}
+                        </div>
+                      )}
+                      {(hasText || textFiles.length > 0) && (
+                        <div className="yard-source-user-message bg-user-message text-user-message rounded-2xl _bubble_168sz_1" data-user-message-bubble="true">
+                          {textFiles.length > 0 && (
+                            <div className="yard-acp-user-files">
+                              {textFiles.map((file, i) => (
+                                <span key={i} className="yard-acp-user-file-pill">
+                                  <FileText size={13} aria-hidden="true" />
+                                  <span>{file.name}</span>
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                          {hasText && <MessageBody text={text} user />}
+                        </div>
+                      )}
+                      <MessageActions>
+                        {hasText && <MessageCopy label="Copy message" text={text} messageAction />}
+                      </MessageActions>
+                    </div>
+                  );
+                }
 
-                {permissions.map(permission => (
-                  <PermissionCard
-                    key={permission.requestId}
-                    permission={permission}
-                    onRespond={handlePermission}
-                  />
-                ))}
+                return null;
+              })}
 
-                {nonTerminalErrors.map(err => (
-                  <div key={err.id} className="yard-source-turn-error" role="alert">
-                    <CircleAlert size={16} aria-hidden="true" />
-                    <p dir="auto">{err.message}</p>
-                  </div>
-                ))}
+              {permissions.map(permission => (
+                <PermissionCard
+                  key={permission.requestId}
+                  permission={permission}
+                  onRespond={handlePermission}
+                />
+              ))}
 
-                {turn.status === 'failed' && (
-                  <div className="yard-source-turn-error" role="alert">
-                    <CircleAlert size={16} aria-hidden="true" />
-                    <p dir="auto">{turn.error?.message || 'The response failed.'}</p>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
+              {nonTerminalErrors.map(err => (
+                <div key={err.id} className="yard-source-turn-error" role="alert">
+                  <CircleAlert size={16} aria-hidden="true" />
+                  <p dir="auto">{err.message}</p>
+                </div>
+              ))}
 
-        <div
-          className="yard-source-scroll-end"
-          data-visible={canScrollToEnd}
-          aria-hidden={!canScrollToEnd}
-          inert={!canScrollToEnd}
-        >
-          <button
-            type="button"
-            aria-label="Scroll to bottom"
-            title="Scroll to bottom"
-            onClick={() => {
-              const node = scroller.current;
-              if (!node) return;
-              follow.current = true;
-              node.scrollTop = node.scrollHeight - node.clientHeight;
-              setCanScrollToEnd(false);
-            }}
-          >
-            {session?.running && canScrollToEnd && (
-              <span aria-hidden="true" className="yard-scroll-wave"><i /><i /><i /></span>
-            )}
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.3"
-              strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M10 3.32v13.19M4.15 10.8 10 16.51l5.85-5.71" />
-            </svg>
-          </button>
-        </div>
-      </div>
+              {turn.status === 'failed' && (
+                <div className="yard-source-turn-error" role="alert">
+                  <CircleAlert size={16} aria-hidden="true" />
+                  <p dir="auto">{turn.error?.message || 'The response failed.'}</p>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </TranscriptViewport>
 
       <div className="yard-source-composer">
         {activePlan && <PlanProgress key={latestTurn!.id} plan={activePlan} />}
