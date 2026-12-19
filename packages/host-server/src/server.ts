@@ -6,6 +6,7 @@ import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { gzip } from 'node:zlib';
 import { promisify } from 'node:util';
+import { existsSync } from 'node:fs';
 import { readFile, readdir, writeFile, mkdir, rename, realpath, chmod } from 'node:fs/promises';
 import { homedir, hostname } from 'node:os';
 import { basename, join, resolve } from 'node:path';
@@ -20,6 +21,8 @@ import { startWindowsChromeBridge } from './tools/browser/browser-windows-pipe.t
 import { createHostToolHandler } from './tools/host-tools.ts';
 import { createNativeAppToolHost } from './tools/native-app-tools.ts';
 import type { NativeProject } from './tools/native-app-tools.ts';
+import { createYardMcpHost } from './tools/yard-mcp-host.ts';
+import { sidebarProjectRoots } from '@agent-yard/agent-core';
 import { projectRoot } from './infrastructure/app-resources.ts';
 import { record, writeMethods } from '@agent-yard/protocol';
 import type { ObjectValue } from '@agent-yard/protocol';
@@ -62,7 +65,7 @@ import { createDispatch } from './transport/rpc/dispatch.ts';
 import { RateLimitsCache } from './codex/rate-limits-cache.ts';
 import { registerSessions } from './transport/websocket/sessions.ts';
 
-interface Options { renderer?: string; sourceWorkspace?: boolean; port?: number; socketPath?: string; codexHome?: string; dataDir?: string; workspace?: string; adapterPath?: string; publicOrigin?: string; embeddingOrigins?: string[]; httpFetch?: typeof fetch; notificationFetch?: typeof fetch; notificationIntervalMs?: number; socketHeartbeatIntervalMs?: number; hostCatalog?: HostCatalog; sshConfigPath?: string; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand; chromeConnection?: ChromeConnection; feishu?: FeishuConfiguration | false; feishuFetch?: typeof fetch; codeupFetch?: typeof fetch }
+interface Options { renderer?: string; sourceWorkspace?: boolean; port?: number; socketPath?: string; codexHome?: string; dataDir?: string; workspace?: string; adapterPath?: string; publicOrigin?: string; embeddingOrigins?: string[]; httpFetch?: typeof fetch; notificationFetch?: typeof fetch; notificationIntervalMs?: number; socketHeartbeatIntervalMs?: number; hostCatalog?: HostCatalog; sshConfigPath?: string; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand; chromeConnection?: ChromeConnection; feishu?: FeishuConfiguration | false; feishuFetch?: typeof fetch; codeupFetch?: typeof fetch; yardMcp?: boolean }
 const mime: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript',
   '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg',
@@ -468,6 +471,27 @@ async function createServices(options: Options, getServer: () => import('node:ht
   const hostTools = await createAppTools({ adapterPath: options.adapterPath, socketPath: join(dataDir, 'app-tools.sock'),
     tools: nativeTools.tools, callTool: nativeTools.callTool,
   }).catch(async error => { await automations.close(); throw error; });
+  const builtYardMcp = join(projectRoot, '.local', 'yard-mcp.mjs');
+  const yardMcpEntryPath = existsSync(builtYardMcp) ? builtYardMcp : join(projectRoot, 'packages/host-server/src/tools/yard-mcp-stdio.ts');
+  const yardMcp = options.yardMcp === false ? null : await createYardMcpHost({
+    socketPath: join(dataDir, 'yard-mcp.sock'),
+    stdioEntryPath: yardMcpEntryPath,
+    defaultWorkspace: workspace,
+    acp,
+    listProjects: listNativeProjects,
+    localProjectRoots: () => sidebar.supportsHost('local')
+      ? sidebar.projects('local').map(project => ({ id: project.id, roots: project.roots.map(root => root.path) }))
+      : sidebarProjectRoots(globals, 'local').map(project => ({ id: project.id, roots: project.paths })),
+    hostIds: () => ['local', ...sshHosts.keys()],
+    connectionFor: toolConnection,
+    projectIdForStart: taskHost.projectIdForStart,
+    configFor: sessionToolsConfig,
+    setMembership: (threadId, hostId, project, cwd, startedThread) =>
+      setNativeMembership(threadId, hostId, project ? { ...project, isGitRepository: false } : null, cwd, startedThread),
+  }).catch(async error => { await hostTools.close(); await nativeTools.close(); await automations.close(); throw error; });
+  if (yardMcp) {
+    acp.setMcpServersProvider(sessionId => yardMcp.acpMcpServers(sessionId));
+  }
   const plugins = createPlugins({ globals, persist, codexHome,
     home: hostId => hostPaths.get(hostId)!.codexHome,
     async request(hostId, method, params) {
@@ -489,13 +513,13 @@ async function createServices(options: Options, getServer: () => import('node:ht
     const { config } = await control.request('config/read', { includeLayers: false, cwd });
     const installed = record(record(config).features).plugins === false ? [] : installedPluginIds(await plugins.installedForSession(hostId, cwd, record(config)));
     const folded = nodeReplOverrides(record(config), overrides);
-    return { ...hostTools.config, ...standalonePluginConfig(installed, folded.remaining),
+    return { ...hostTools.config, ...(yardMcp ? yardMcp.codexConfig : {}), ...standalonePluginConfig(installed, folded.remaining),
       ...nodeReplConfig(folded.effective, sessionEnvironment, installed) };
   }
   const notifications = await createBrowserNotifications({ dataDir, connectionFor: toolConnection,
     hostIds: () => ['local', ...remoteProfiles().filter(host => host.autoConnect).map(host => host.hostId)],
     fetch: options.notificationFetch ?? network.route('push'), intervalMs: options.notificationIntervalMs, subject: process.env.YARD_WEB_PUSH_SUBJECT })
-    .catch(async error => { await automations.close(); await hostTools.close(); await nativeTools.close(); throw error; });
+    .catch(async error => { await automations.close(); await yardMcp?.close(); await hostTools.close(); await nativeTools.close(); throw error; });
   acp.onChange(event => {
     if (event.kind === 'sidebar') {
       broadcast({ type: 'yard-acp-sidebar-updated', sessionId: event.sessionId });
@@ -559,7 +583,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
       await new Promise<void>((resolve, reject) => { server.once('error', reject); server.listen(port, '127.0.0.1', resolve); });
       automations.start();
       notifications.start();
-    } catch (error) { prewarmedThreads.close(); clearInterval(reconnectControl); await iab?.close(); await windowsChrome?.close(); await developmentPreviews.close(); await notifications.close(); await automations.close(); control.close(); await hostTools.close(); throw error; }
+    } catch (error) { prewarmedThreads.close(); clearInterval(reconnectControl); await iab?.close(); await windowsChrome?.close(); await developmentPreviews.close(); await notifications.close(); await automations.close(); control.close(); await yardMcp?.close(); await hostTools.close(); throw error; }
   }
   return { services, start, control, automations, notifications,
     async close() {
@@ -581,7 +605,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
       control.close();
     },
     async flush() {
-      await hostTools.close(); await nativeTools.close(); await threadProjects('flush', undefined); await persistQueue;
+      await yardMcp?.close(); await hostTools.close(); await nativeTools.close(); await threadProjects('flush', undefined); await persistQueue;
     },
   };
 }

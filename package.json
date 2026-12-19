@@ -26,6 +26,7 @@
     "test:attachments:cli": "node scripts/verify/verify-attachment-handoff-cli.ts",
     "thread:title": "node scripts/dev/set-thread-title.ts",
     "tools:configure": "node --env-file-if-exists=.env scripts/dev/configure-native-tools.ts",
+    "yard-mcp:config": "node scripts/dev/print-yard-mcp-config.ts",
     "prestart": "npm run build",
     "start": "node --env-file-if-exists=.env --env-file-if-exists=.local/chrome.env packages/host-server/src/server.ts",
     "pretest": "npm run build:host",

@@ -1,7 +1,7 @@
 import { build } from 'esbuild';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 const project = fileURLToPath(new URL('../..', import.meta.url));
 const workspaceNodeModules = join(project, 'node_modules');
@@ -15,6 +15,13 @@ await build({
   entryPoints: ['packages/web-ui/src/workers/notification-worker.ts'], outfile: '.local/notification-worker.js',
   bundle: true, format: 'iife', target: ['safari17', 'chrome120'], logLevel: 'info',
 });
+await build({
+  absWorkingDir: project, nodePaths: [workspaceNodeModules],
+  entryPoints: ['packages/host-server/src/tools/yard-mcp-stdio.ts'], outfile: '.local/yard-mcp.mjs',
+  bundle: true, platform: 'node', format: 'esm', target: 'node22',
+  banner: { js: '#!/usr/bin/env node' }, logLevel: 'info',
+});
+await chmod(join(project, '.local/yard-mcp.mjs'), 0o755);
 // A downloadable Node companion, containing our compiled TypeScript transport.
 // npm installs the same pinned official MCP on the access computer; no Chrome
 // executable, custom CDP client, or browser profile is included.

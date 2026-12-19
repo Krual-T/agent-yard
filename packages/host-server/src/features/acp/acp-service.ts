@@ -93,10 +93,18 @@ function extractModes(raw: Record<string, unknown>): { modes: AcpModeOption[]; c
   return { modes, currentModeId };
 }
 
+export interface AcpMcpServerSpec {
+  name: string;
+  command: string;
+  args: string[];
+  env: Array<{ name: string; value: string }>;
+}
+
 export interface AcpServiceOptions extends AcpProcessOptions {
   defaultCwd?: string;
   dataDir?: string;
   getProjectRoots?: () => string[];
+  getMcpServers?: (sessionId?: string) => AcpMcpServerSpec[];
 }
 
 export class AcpService {
@@ -104,6 +112,7 @@ export class AcpService {
   readonly defaultCwd: string;
   readonly store: AcpStore;
   private readonly getProjectRoots: () => string[];
+  private getMcpServers: (sessionId?: string) => AcpMcpServerSpec[];
   private readonly sessions = new Map<string, SessionRecord>();
   private readonly remoteCache = new Map<string, AcpSessionInfo>();
   private readonly listeners = new Map<string, Set<(payload: AcpStreamPayload) => void>>();
@@ -114,6 +123,7 @@ export class AcpService {
   constructor(options: AcpServiceOptions = {}) {
     this.defaultCwd = options.defaultCwd || process.cwd();
     this.getProjectRoots = options.getProjectRoots ?? (() => []);
+    this.getMcpServers = options.getMcpServers ?? (() => []);
     this.store = new AcpStore(options.dataDir);
     this.process = new AcpProcess(options);
     this.process.on('notification', msg => this.handleNotification(msg));
@@ -132,6 +142,10 @@ export class AcpService {
         }
       }
     });
+  }
+
+  setMcpServersProvider(provider: (sessionId?: string) => AcpMcpServerSpec[]) {
+    this.getMcpServers = provider;
   }
 
   onChange(listener: (event: AcpChangeEvent) => void): () => void {
@@ -319,7 +333,7 @@ export class AcpService {
   async createSession(input: CreateAcpSessionInput = {}): Promise<AcpSessionStateSnapshot> {
     await this.ensureReady();
     const cwd = input.cwd?.trim() || this.defaultCwd;
-    const result = asRecord(await this.process.request('session/new', { cwd, mcpServers: [] }, 30_000));
+    const result = asRecord(await this.process.request('session/new', { cwd, mcpServers: this.getMcpServers(undefined) }, 30_000));
     const sessionId = typeof result.sessionId === 'string' ? result.sessionId : '';
     if (!sessionId) throw new Error('ACP session/new did not return a sessionId.');
     const { models, currentModelId } = extractModels(result);
@@ -390,7 +404,7 @@ export class AcpService {
     };
     this.sessions.set(sessionId, record);
     try {
-      const result = asRecord(await this.process.request('session/load', { sessionId, cwd: targetCwd, mcpServers: [] }, 30_000));
+      const result = asRecord(await this.process.request('session/load', { sessionId, cwd: targetCwd, mcpServers: this.getMcpServers(sessionId) }, 30_000));
       const { models, currentModelId } = extractModels(result);
       const { modes, currentModeId } = extractModes(result);
       if (models.length) record.models = models;
