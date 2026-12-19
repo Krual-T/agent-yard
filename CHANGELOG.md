@@ -1,3 +1,7 @@
+## v0.34.0
+
+- feat(acp): align ACP composer with native Yard primitives, Full access, effort slider, images, and slash commands
+
 ## v0.33.0
 
 - feat(mcp): add unified yard-mcp host and stdio bridge for Codex and ACP
