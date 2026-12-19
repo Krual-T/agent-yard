@@ -1,3 +1,7 @@
+## v0.30.1
+
+- fix(acp): use full workspace width, real project paths, and clean rail icon
+
 ## v0.30.0
 
 - feat(acp): integrate Antigravity ACP agent workspace
