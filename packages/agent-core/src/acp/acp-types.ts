@@ -1,0 +1,211 @@
+/** Minimal Agent Client Protocol (ACP v1) wire types used by Yard's isolated ACP adapter. */
+
+export interface AcpTextContent {
+  type: 'text';
+  text: string;
+}
+
+export interface AcpContentChunk {
+  content?: AcpTextContent | { type: string; text?: string; [key: string]: unknown };
+}
+
+export interface AcpToolCallContent {
+  type?: string;
+  text?: string;
+  content?: { type?: string; text?: string };
+  path?: string;
+  oldText?: string;
+  newText?: string;
+  [key: string]: unknown;
+}
+
+export interface AcpPlanEntry {
+  content: string;
+  priority?: 'high' | 'medium' | 'low' | string;
+  status: 'pending' | 'in_progress' | 'completed' | string;
+}
+
+export interface AcpPermissionOption {
+  optionId: string;
+  name: string;
+  kind?: 'allow_once' | 'allow_always' | 'reject_once' | 'reject_always' | string;
+}
+
+export interface AcpSessionInfo {
+  sessionId: string;
+  cwd?: string;
+  title?: string | null;
+  updatedAt?: string | null;
+}
+
+export interface AcpModelOption {
+  modelId: string;
+  name: string;
+  description?: string | null;
+}
+
+export interface AcpModeOption {
+  id: string;
+  name: string;
+  description?: string | null;
+}
+
+export interface AcpSessionStateSnapshot {
+  sessionId: string;
+  cwd: string;
+  title: string;
+  running: boolean;
+  models: AcpModelOption[];
+  currentModelId: string | null;
+  modes: AcpModeOption[];
+  currentModeId: string | null;
+  events: AcpTranscriptEvent[];
+  pendingPermissions: AcpPermissionRequestEvent[];
+}
+
+export interface AcpUserMessageEvent {
+  kind: 'user_message';
+  id: string;
+  text: string;
+  timestampMs?: number;
+}
+
+export interface AcpAgentMessageChunkEvent {
+  kind: 'agent_message_chunk';
+  text: string;
+  timestampMs?: number;
+}
+
+export interface AcpAgentThoughtChunkEvent {
+  kind: 'agent_thought_chunk';
+  text: string;
+  timestampMs?: number;
+}
+
+export interface AcpToolCallEvent {
+  kind: 'tool_call';
+  toolCallId: string;
+  title: string;
+  toolKind?: string;
+  status?: 'pending' | 'in_progress' | 'completed' | 'failed' | string;
+  rawInput?: unknown;
+  rawOutput?: unknown;
+  content?: AcpToolCallContent[];
+  locations?: Array<{ path: string; line?: number }>;
+  timestampMs?: number;
+}
+
+export interface AcpToolCallUpdateEvent {
+  kind: 'tool_call_update';
+  toolCallId: string;
+  title?: string;
+  toolKind?: string;
+  status?: 'pending' | 'in_progress' | 'completed' | 'failed' | string;
+  rawInput?: unknown;
+  rawOutput?: unknown;
+  content?: AcpToolCallContent[];
+  locations?: Array<{ path: string; line?: number }>;
+  timestampMs?: number;
+}
+
+export interface AcpPlanEvent {
+  kind: 'plan';
+  entries: AcpPlanEntry[];
+  timestampMs?: number;
+}
+
+export interface AcpPermissionRequestEvent {
+  kind: 'permission_request';
+  requestId: string;
+  toolCallId?: string;
+  title: string;
+  toolKind?: string;
+  rawInput?: unknown;
+  options: AcpPermissionOption[];
+  resolvedOptionId?: string | null;
+  resolvedLabel?: string | null;
+  timestampMs?: number;
+}
+
+export interface AcpErrorEvent {
+  kind: 'error';
+  id: string;
+  message: string;
+  timestampMs?: number;
+}
+
+export interface AcpTurnCompleteEvent {
+  kind: 'turn_complete';
+  stopReason?: string;
+  timestampMs?: number;
+}
+
+export type AcpTranscriptEvent =
+  | AcpUserMessageEvent
+  | AcpAgentMessageChunkEvent
+  | AcpAgentThoughtChunkEvent
+  | AcpToolCallEvent
+  | AcpToolCallUpdateEvent
+  | AcpPlanEvent
+  | AcpPermissionRequestEvent
+  | AcpErrorEvent
+  | AcpTurnCompleteEvent;
+
+/** Parse a raw ACP `session/update` notification payload into a normalized transcript event. */
+export function parseAcpSessionUpdate(update: Record<string, unknown>, timestampMs = Date.now()): AcpTranscriptEvent | null {
+  const kind = typeof update.sessionUpdate === 'string' ? update.sessionUpdate : '';
+  if (kind === 'agent_message_chunk' || kind === 'agent_thought_chunk') {
+    const content = update.content as { type?: unknown; text?: unknown } | undefined;
+    const text = typeof content?.text === 'string' ? content.text : '';
+    if (!text) return null;
+    return { kind, text, timestampMs };
+  }
+  if (kind === 'user_message_chunk') {
+    const content = update.content as { type?: unknown; text?: unknown } | undefined;
+    const text = typeof content?.text === 'string' ? content.text : '';
+    if (!text) return null;
+    return { kind: 'user_message', id: `acp-user-replay-${timestampMs}`, text, timestampMs };
+  }
+  if (kind === 'tool_call') {
+    const toolCallId = typeof update.toolCallId === 'string' ? update.toolCallId : `tool-${timestampMs}`;
+    return {
+      kind: 'tool_call',
+      toolCallId,
+      title: typeof update.title === 'string' && update.title.trim() ? update.title : (typeof update.kind === 'string' ? update.kind : 'Tool call'),
+      toolKind: typeof update.kind === 'string' ? update.kind : undefined,
+      status: typeof update.status === 'string' ? update.status : 'in_progress',
+      rawInput: update.rawInput,
+      rawOutput: update.rawOutput,
+      content: Array.isArray(update.content) ? update.content as AcpToolCallContent[] : undefined,
+      locations: Array.isArray(update.locations) ? update.locations as Array<{ path: string; line?: number }> : undefined,
+      timestampMs,
+    };
+  }
+  if (kind === 'tool_call_update') {
+    const toolCallId = typeof update.toolCallId === 'string' ? update.toolCallId : '';
+    if (!toolCallId) return null;
+    return {
+      kind: 'tool_call_update',
+      toolCallId,
+      title: typeof update.title === 'string' ? update.title : undefined,
+      toolKind: typeof update.kind === 'string' ? update.kind : undefined,
+      status: typeof update.status === 'string' ? update.status : undefined,
+      rawInput: update.rawInput,
+      rawOutput: update.rawOutput,
+      content: Array.isArray(update.content) ? update.content as AcpToolCallContent[] : undefined,
+      locations: Array.isArray(update.locations) ? update.locations as Array<{ path: string; line?: number }> : undefined,
+      timestampMs,
+    };
+  }
+  if (kind === 'plan' && Array.isArray(update.entries)) {
+    const entries = (update.entries as Array<Record<string, unknown>>)
+      .filter(e => typeof e?.content === 'string')
+      .map(e => ({
+        content: String(e.content),
+        priority: typeof e.priority === 'string' ? e.priority : undefined,
+        status: typeof e.status === 'string' ? e.status : 'pending',
+      }));
+    return { kind: 'plan', entries, timestampMs };
+  }
+  return null;
+}

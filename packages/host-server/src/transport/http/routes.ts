@@ -18,12 +18,13 @@ import { visualizationSandboxPolicy } from '../../features/previews/visualizatio
 import { mcpAppSandboxHtml, mcpAppSandboxPath, mcpAppSandboxPolicy } from '../../features/previews/mcp-app-sandbox.ts';
 import { localHtmlPreview } from '../../features/previews/local-html-preview.ts';
 import { feishuDocumentLocalHost, feishuDocumentPath, serveFeishuDocumentFrame } from '../../integrations/feishu/feishu-document-frame.ts';
+import { handleAcpHttp } from '../../features/acp/acp-routes.ts';
 import type { HostServices } from '../../server.ts';
 
 type Dependencies = Pick<HostServices,
   'dataDir' | 'publicOrigin' | 'embeddingOrigins' | 'port' | 'documentHost' | 'feishuConfiguration' |
   'mime' | 'sandboxHtml' | 'notifications' | 'documentOrigin' | 'feishu' |
-  'readBalance' | 'network' | 'codeup' | 'files' | 'httpRequests' | 'options' | 'snapshotBody' |
+  'readBalance' | 'network' | 'codeup' | 'acp' | 'files' | 'httpRequests' | 'options' | 'snapshotBody' |
   'snapshotTag' | 'acceptsGzip' | 'compressedSnapshot' | 'control' | 'workspace' |
   'clients' | 'serverVersion' | 'automations' | 'catalog' | 'chromeClients' |
   'fileConnections' | 'configurationSnapshot' | 'unsupported' | 'sourceStyle' | 'compressedSourceStyle' |
@@ -34,7 +35,7 @@ type Dependencies = Pick<HostServices,
 export function createHttpServer({
   dataDir, publicOrigin, embeddingOrigins, port, documentHost, feishuConfiguration,
   mime, sandboxHtml, notifications, documentOrigin, feishu,
-  readBalance, network, codeup, files, httpRequests, options, snapshotBody,
+  readBalance, network, codeup, acp, files, httpRequests, options, snapshotBody,
   snapshotTag, acceptsGzip, compressedSnapshot, control, workspace,
   clients, serverVersion, automations, catalog, chromeClients,
   fileConnections, configurationSnapshot, unsupported, sourceStyle, compressedSourceStyle,
@@ -229,6 +230,10 @@ export function createHttpServer({
       if (path.startsWith('/api/codeup/')) {
         if (request.method !== 'GET' && !allowed(request, true)) { response.writeHead(403).end(); return; }
         await codeup(request, response, url, path); return;
+      }
+      if (path.startsWith('/api/acp/')) {
+        if (request.method !== 'GET' && !allowed(request, true)) { response.writeHead(403).end(); return; }
+        await handleAcpHttp(acp, request, response, url, path); return;
       }
       if (path === '/api/local-html-preview') {
         await localHtmlPreview(request, response, url.searchParams, sandboxPolicy(request)); return;

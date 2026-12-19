@@ -50,6 +50,7 @@ import { DevelopmentPreviews } from './features/previews/development-previews.ts
 import { createBrowserNotifications, notificationRoute } from './features/notifications/notifications.ts';
 import { createFeishu, feishuFromEnvironment, type FeishuConfiguration } from './integrations/feishu/feishu.ts';
 import { createCodeup } from './integrations/codeup/codeup.ts';
+import { createAcpService } from './features/acp/acp-service.ts';
 import { ModelProviders } from './features/providers/model-providers.ts';
 import { ProviderRouting } from './features/providers/provider-routing.ts';
 import { createPlugins } from './features/plugins/plugins.ts';
@@ -152,6 +153,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
   const feishu = await createFeishu({ dataDir, configuration: feishuConfiguration,
     fetch: options.feishuFetch ?? network.route('feishu') });
   const codeup = await createCodeup({ dataDir, fetch: options.codeupFetch ?? network.route('codeup') });
+  const acp = createAcpService({ defaultCwd: workspace });
   // Browser processes belong to Yard, independently of a page or REPL kernel.
   // Opening Chromium remains lazy and requires an explicit independent binary.
   const iabOptions = process.env.YARD_BROWSER_EXECUTABLE ? {
@@ -516,7 +518,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
     usage,
     publicOrigin, embeddingOrigins, port, documentHost, feishuConfiguration,
     mime, sandboxHtml, notifications, documentOrigin, feishu,
-    network, codeup, files, httpRequests, options, snapshotBody,
+    network, codeup, acp, files, httpRequests, options, snapshotBody,
     snapshotTag, acceptsGzip, compressedSnapshot, control, workspace,
     clients, serverVersion, automations, catalog, chromeClients,
     fileConnections, configurationSnapshot, unsupported, sourceStyle, compressedSourceStyle,
@@ -547,7 +549,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
       prewarmedThreads.close();
       await plugins.close();
       clearInterval(reconnectControl);
-      await Promise.all([portForwarding.close(), developmentPreviews.close(), feishu.close()]);
+      await Promise.all([portForwarding.close(), developmentPreviews.close(), feishu.close(), acp.close()]);
       await automations.close();
       await notifications.close();
       await network.close();
