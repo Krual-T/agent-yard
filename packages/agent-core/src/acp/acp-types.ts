@@ -137,6 +137,8 @@ export interface AcpPromptAttachment {
   data: string;
 }
 
+export type AcpSessionMetaSnapshot = Omit<AcpSessionStateSnapshot, 'events'>;
+
 export interface AcpSessionStateSnapshot {
   sessionId: string;
   harnessId?: string;

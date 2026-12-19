@@ -6,15 +6,18 @@ import {
   transcriptActivityLabel,
   TurnStream,
   turnTranscriptBlocks,
+  type AcpAdaptedTurn,
   type AcpFollowUpMode,
   type AcpPermissionOption,
   type AcpPermissionPolicy,
   type AcpPermissionRequestEvent,
   type AcpPromptAttachment,
   type AcpQueuedPrompt,
-  type AcpSessionStateSnapshot,
+  type AcpSessionMetaSnapshot,
+  type AcpSessionViewSnapshot,
+  type AcpTranscriptEvent,
 } from '@agent-yard/agent-core';
-import { record } from '@agent-yard/protocol';
+import { record, type AppServerItem } from '@agent-yard/protocol';
 import { CircleAlert, CornerDownRight, FileText, ListEnd, Pencil, Play, Send, ShieldAlert, Trash2 } from 'lucide-react';
 import { Fragment, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
 import { ActivityShimmer } from '../../ui/activity-shimmer.tsx';
@@ -31,8 +34,9 @@ import { PlanCard, PlanProgress, TodoListCard } from '../tools/turn-plan.tsx';
 import {
   cancelAcpTurn,
   deleteAcpQueuedPrompt,
+  fetchAcpTurnItems,
   formatAcpHarnessLabel,
-  loadAcpSession,
+  loadAcpSessionView,
   reorderAcpQueuedPrompts,
   respondAcpPermission,
   sendAcpPrompt,
@@ -224,12 +228,15 @@ export interface AcpConversationProps {
   harnessId?: string;
   cwd?: string;
   composerRef?: Ref<AcpComposerHandle>;
-  onSnapshot?(snapshot: AcpSessionStateSnapshot): void;
+  onSnapshot?(snapshot: AcpSessionMetaSnapshot): void;
   onError?(message: string | undefined): void;
 }
 
 export function AcpConversation({ sessionId, harnessId, cwd, composerRef, onSnapshot, onError }: AcpConversationProps) {
-  const [session, setSession] = useState<AcpSessionStateSnapshot | null>(null);
+  const [session, setSession] = useState<AcpSessionMetaSnapshot | null>(null);
+  const [historyTurns, setHistoryTurns] = useState<AcpAdaptedTurn[]>([]);
+  const [liveEvents, setLiveEvents] = useState<AcpTranscriptEvent[]>([]);
+  const [restoredTurns, setRestoredTurns] = useState<ReadonlyMap<string, AppServerItem[]>>(() => new Map());
   const [loading, setLoading] = useState(true);
   const [localError, setLocalError] = useState<string>();
   const [workOpen, setWorkOpen] = useState<ReadonlyMap<string, boolean>>(() => new Map());
@@ -252,68 +259,124 @@ export function AcpConversation({ sessionId, harnessId, cwd, composerRef, onSnap
   const follow = useRef(true);
   const onSnapshotRef = useRef(onSnapshot);
   const onErrorRef = useRef(onError);
+  const cwdRef = useRef(cwd);
+  const harnessIdRef = useRef(harnessId);
   onSnapshotRef.current = onSnapshot;
   onErrorRef.current = onError;
+  cwdRef.current = cwd;
+  harnessIdRef.current = harnessId;
 
   // Lightweight local TurnStream handle so Yard's native <TurnActivity /> works
   // identically for ACP turns without touching Codex transports or RPCs.
   const localStream = useMemo(() => new TurnStream(sessionId, 'local'), [sessionId]);
+  const loadAcpTurnActivity = useCallback(
+    (_threadId: string, turnId: string) => fetchAcpTurnItems(sessionId, turnId, harnessIdRef.current),
+    [sessionId],
+  );
 
   useEffect(() => {
+    setSession(null);
+    setHistoryTurns([]);
+    setLiveEvents([]);
+    setRestoredTurns(new Map());
     setWorkOpen(new Map());
     follow.current = true;
   }, [sessionId]);
 
   useEffect(() => {
     let active = true;
+    let initialized = false;
+    let appliedSeq = 0;
+    let buffered: Array<{ seq?: number; event: AcpTranscriptEvent }> = [];
     setLoading(true);
     setLocalError(undefined);
     onErrorRef.current?.(undefined);
 
-    void loadAcpSession(sessionId, cwd, harnessId).then(loaded => {
-      if (!active) return;
-      setSession(loaded);
-      onSnapshotRef.current?.(loaded);
-      setLoading(false);
-    }, cause => {
-      if (!active) return;
-      const message = cause instanceof Error ? cause.message : String(cause);
-      setLocalError(message);
-      onErrorRef.current?.(message);
-      setLoading(false);
-    });
+    const applyPermissionEvent = (prev: AcpSessionMetaSnapshot, event: AcpTranscriptEvent): AcpSessionMetaSnapshot => {
+      if (event.kind !== 'permission_request' || event.autoApproved) return prev;
+      const nextPerms = event.resolvedOptionId
+        ? prev.pendingPermissions.filter(p => p.requestId !== event.requestId)
+        : [...prev.pendingPermissions.filter(p => p.requestId !== event.requestId), event];
+      return { ...prev, pendingPermissions: nextPerms };
+    };
 
+    const applyView = (loaded: AcpSessionViewSnapshot, isReconnect = false) => {
+      const { turns, liveEvents: initialLive, eventSeq, ...meta } = loaded;
+      if (isReconnect && initialized && eventSeq < appliedSeq) return;
+      let trailing: AcpTranscriptEvent[] = [];
+      let nextSeq = eventSeq;
+      if (!initialized) {
+        trailing = buffered
+          .filter(entry => entry.seq === undefined || entry.seq > eventSeq)
+          .map(entry => entry.event);
+        for (const entry of buffered) {
+          if (entry.seq !== undefined && entry.seq > nextSeq) nextSeq = entry.seq;
+        }
+        buffered = [];
+        initialized = true;
+      }
+      appliedSeq = nextSeq;
+      let nextMeta: AcpSessionMetaSnapshot = meta;
+      for (const ev of trailing) nextMeta = applyPermissionEvent(nextMeta, ev);
+      setSession(nextMeta);
+      setHistoryTurns(turns);
+      setLiveEvents(trailing.length ? [...initialLive, ...trailing] : initialLive);
+      onSnapshotRef.current?.(nextMeta);
+      setLoading(false);
+    };
+
+    const fetchView = (isReconnect = false) => {
+      void loadAcpSessionView(sessionId, cwdRef.current, harnessIdRef.current).then(loaded => {
+        if (!active) return;
+        applyView(loaded, isReconnect);
+      }, cause => {
+        if (!active || isReconnect) return;
+        const message = cause instanceof Error ? cause.message : String(cause);
+        setLocalError(message);
+        onErrorRef.current?.(message);
+        setLoading(false);
+      });
+    };
+
+    // Subscribe without requesting a duplicate full snapshot; buffer any live
+    // events that arrive while the lightweight summary view is in flight.
     const unsubscribe = subscribeAcpSession(sessionId, payload => {
       if (!active) return;
       if (payload.type === 'snapshot') {
-        setSession(payload.session);
-        onSnapshotRef.current?.(payload.session);
+        const { events, ...meta } = payload.session;
+        initialized = true;
+        appliedSeq = events.length;
+        buffered = [];
+        setSession(meta);
+        setHistoryTurns([]);
+        setLiveEvents(events);
+        onSnapshotRef.current?.(meta);
         setLoading(false);
         return;
       }
       if (payload.type === 'event') {
+        if (!initialized) {
+          buffered.push({ seq: payload.seq, event: payload.event });
+          return;
+        }
+        if (payload.seq !== undefined && payload.seq <= appliedSeq) return;
+        if (payload.seq !== undefined) appliedSeq = payload.seq;
         const event = payload.event;
-        setSession(prev => {
-          if (!prev || prev.sessionId !== payload.sessionId) return prev;
-          const nextEvents = [...prev.events, event];
-          let nextPerms = prev.pendingPermissions;
-          if (event.kind === 'permission_request' && !event.autoApproved) {
-            if (event.resolvedOptionId) {
-              nextPerms = prev.pendingPermissions.filter(p => p.requestId !== event.requestId);
-            } else {
-              nextPerms = [...prev.pendingPermissions.filter(p => p.requestId !== event.requestId), event];
-            }
-          }
-          const updated = { ...prev, events: nextEvents, pendingPermissions: nextPerms };
-          onSnapshotRef.current?.(updated);
-          return updated;
-        });
+        setLiveEvents(prev => [...prev, event]);
+        if (event.kind === 'permission_request' && !event.autoApproved) {
+          setSession(prev => {
+            if (!prev || prev.sessionId !== payload.sessionId) return prev;
+            const updated = applyPermissionEvent(prev, event);
+            onSnapshotRef.current?.(updated);
+            return updated;
+          });
+        }
         return;
       }
       if (payload.type === 'meta') {
         setSession(prev => {
           if (!prev || prev.sessionId !== payload.sessionId) return prev;
-          const updated: AcpSessionStateSnapshot = {
+          const updated: AcpSessionMetaSnapshot = {
             ...prev,
             running: payload.running,
             currentModelId: payload.currentModelId,
@@ -331,17 +394,30 @@ export function AcpConversation({ sessionId, harnessId, cwd, composerRef, onSnap
           return updated;
         });
       }
-    }, undefined, harnessId);
+    }, undefined, harnessIdRef.current, {
+      skipInitialSnapshot: true,
+      onReconnect: () => { if (active) fetchView(true); },
+    });
+
+    fetchView(false);
 
     return () => {
       active = false;
       unsubscribe();
     };
-  }, [sessionId, cwd, harnessId]);
+  }, [sessionId]);
 
+  const sessionRunning = session?.running ?? false;
+  const sessionCwd = session?.cwd;
+  const liveAdaptedTurns = useMemo(
+    () => (liveEvents.length
+      ? acpEventsToTurns(liveEvents, { running: sessionRunning, cwd: sessionCwd, idPrefix: 'acp-live' })
+      : []),
+    [liveEvents, sessionRunning, sessionCwd],
+  );
   const allAdaptedTurns = useMemo(
-    () => (session ? acpEventsToTurns(session.events, { running: session.running, cwd: session.cwd }) : []),
-    [session],
+    () => (liveAdaptedTurns.length ? [...historyTurns, ...liveAdaptedTurns] : historyTurns),
+    [historyTurns, liveAdaptedTurns],
   );
   const keyedTurns = useMemo(
     () => allAdaptedTurns.map(adapted => ({ id: adapted.turn.id, adapted })),
@@ -496,10 +572,12 @@ export function AcpConversation({ sessionId, harnessId, cwd, composerRef, onSnap
         )}
 
         {turnWindow.visibleTurns.map(({ adapted }, index) => {
-          const { turn, permissions, errors } = adapted;
+          const { turn: summaryTurn, permissions, errors } = adapted;
+          const restored = summaryTurn.itemsView !== 'full' && summaryTurn.status !== 'inProgress' && restoredTurns.get(summaryTurn.id);
+          const turn = restored ? { ...summaryTurn, itemsView: 'full' as const, items: restored } : summaryTurn;
           const active = turn.status === 'inProgress';
           const displayEntries = displayItemEntries(turn.items, { streaming: active, turnStatus: turn.status });
-          const projection = turnTranscriptBlocks(turn.items, active, false, {
+          const projection = turnTranscriptBlocks(turn.items, active, turn.itemsView !== 'full', {
             streaming: active,
             turnStatus: turn.status,
           });
@@ -528,7 +606,7 @@ export function AcpConversation({ sessionId, harnessId, cwd, composerRef, onSnap
             const section = transcript.sections.get(block.sectionKey);
             if (!section || section.kind !== 'disclosure') return true;
             if (block.kind === 'activity' && block.headerOnly === true) {
-              return active || sectionHasRenderableBody(block.sectionKey);
+              return active || turn.itemsView !== 'full' || sectionHasRenderableBody(block.sectionKey);
             }
             return sectionExpanded(block.sectionKey);
           });
@@ -536,6 +614,9 @@ export function AcpConversation({ sessionId, harnessId, cwd, composerRef, onSnap
           const answers = blocks.filter(block => block.kind === 'answer');
           const lastAnswer = answers.at(-1);
           const lastActivity = blocks.filter(block => block.kind === 'activity' && block.headerOnly !== true).at(-1);
+          const restoreFull = turn.itemsView !== 'full' && !active
+            ? (items: AppServerItem[]) => setRestoredTurns(previous => new Map(previous).set(turn.id, items))
+            : undefined;
           const hasPendingPermission = permissions.some(p => !p.resolvedOptionId);
           const nonTerminalErrors = turn.status === 'failed' ? errors.slice(0, -1) : errors;
 
@@ -583,10 +664,16 @@ export function AcpConversation({ sessionId, harnessId, cwd, composerRef, onSnap
                         recapHeaderAction={block.recapHeaderAction}
                         responseStatus={block.responseStatus}
                         renderedAnswerIds={renderedAnswerIds}
+                        restorePrompts={restoreFull}
+                        loadActivity={loadAcpTurnActivity}
                         showHeader={showHeader}
                         disclosure={{
                           expanded: sectionDisclosure ? sectionOpen : expandedFor(undefined) ?? true,
-                          change: next => setWorkOpen(previous => new Map(previous).set(turn.id + ':' + stateKey, next)),
+                          change: next => setWorkOpen(previous => {
+                            const updated = new Map(previous).set(turn.id + ':' + stateKey, next);
+                            if (restoreFull && sectionDisclosure) updated.set(turn.id, next);
+                            return updated;
+                          }),
                         }}
                         toolInspected={false}
                         pendingRequest={block === lastActivity && hasPendingPermission}

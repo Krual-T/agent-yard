@@ -5,7 +5,7 @@ import { Archive, ArrowLeft, ArrowRight, AtSign, Bot, CalendarClock, ChevronDown
 import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { isWorkspacePageRoute, parseWorkspaceAcpRoute, parseWorkspaceThreadRoute, sourceWorkspaceRoute, workspaceAcpRoute, workspaceChatRoute, workspaceThreadRoute } from './routing.ts';
-import { compareStartupThreads, DEFAULT_ACP_HARNESS_ID, reconcileSidebarThread, sidebarActivity, visibleSidebarThreads, type AcpHarnessSummary, type AcpPermissionPolicy, type AcpPromptAttachment, type AcpSessionStateSnapshot } from '@agent-yard/agent-core';
+import { compareStartupThreads, DEFAULT_ACP_HARNESS_ID, reconcileSidebarThread, sidebarActivity, visibleSidebarThreads, type AcpHarnessSummary, type AcpPermissionPolicy, type AcpPromptAttachment, type AcpSessionMetaSnapshot } from '@agent-yard/agent-core';
 import type { StartupHost, StartupProject, StartupProjectSelection, StartupSidebar, StartupThread } from '@agent-yard/protocol';
 import { installMobileInput } from '../platform/mobile-input.ts';
 import { activeTurnBeforeArchive, archiveThread, browserAtoms, forkConversation, initialHistory, interruptTurn, olderSidebar, onHostListChanged, onSidebarChanged, onThreadName, readProjectFolders, readSidebarThread, remoteHosts, renameThread, selectLocalProject, sendExistingThread, sendHostMessage, sendNewThread, setThreadPinned, sidebar, sidechats, updateSidebarProject, WorkspaceRequestError, type SidebarChange } from '../platform/host.ts';
@@ -144,7 +144,7 @@ function App() {
   const [acpSyncing, setAcpSyncing] = useState(false);
   const acpSyncedHarnesses = useRef<Set<string>>(new Set());
   const acpComposer = useRef<AcpComposerHandle>(null);
-  const [acpSnapshot, setAcpSnapshot] = useState<AcpSessionStateSnapshot | null>(null);
+  const [acpSnapshot, setAcpSnapshot] = useState<AcpSessionMetaSnapshot | null>(null);
   useEffect(() => { setAcpSnapshot(null); }, [acpSessionId]);
   const backEnabled = useSyncExternalStore(subscribeNavigation, canGoBack);
   const forwardEnabled = useSyncExternalStore(subscribeNavigation, canGoForward);

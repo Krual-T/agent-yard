@@ -164,6 +164,29 @@ export async function handleAcpHttp(
       return;
     }
 
+    const turnItemsMatch = /^\/api\/acp\/sessions\/([^/]+)\/turns\/([^/]+)\/items$/.exec(path);
+    if (turnItemsMatch && method === 'GET') {
+      const sessionId = decodeURIComponent(turnItemsMatch[1]!);
+      const turnId = decodeURIComponent(turnItemsMatch[2]!);
+      const queryHarnessId = url.searchParams.get('harnessId')?.trim() || undefined;
+      const service = resolveSessionService(target, sessionId, queryHarnessId);
+      if (!service.getSessionMeta(sessionId)) {
+        await service.loadSessionView(sessionId);
+      }
+      const adapted = service.getTurnActivity(sessionId, turnId);
+      if (!adapted) {
+        sendJson(response, 404, { error: 'ACP turn not found.' });
+        return;
+      }
+      sendJson(response, 200, {
+        turnId,
+        items: adapted.turn.items,
+        permissions: adapted.permissions,
+        errors: adapted.errors,
+      });
+      return;
+    }
+
     const sessionMatch = /^\/api\/acp\/sessions\/([^/]+)(?:\/([a-z-]+))?$/.exec(path);
     if (!sessionMatch) {
       sendJson(response, 404, { error: 'Not found.' });
@@ -172,9 +195,22 @@ export async function handleAcpHttp(
     const sessionId = decodeURIComponent(sessionMatch[1]!);
     const action = sessionMatch[2];
     const queryHarnessId = url.searchParams.get('harnessId')?.trim() || undefined;
+    const viewParam = url.searchParams.get('view')?.trim() || undefined;
 
     if (!action && method === 'GET') {
       const service = resolveSessionService(target, sessionId, queryHarnessId);
+      if (viewParam === 'summary') {
+        const session = service.getSessionView(sessionId);
+        if (!session) { sendJson(response, 404, { error: 'ACP session not found.' }); return; }
+        sendJson(response, 200, { session });
+        return;
+      }
+      if (viewParam === 'meta') {
+        const meta = service.getSessionMeta(sessionId);
+        if (!meta) { sendJson(response, 404, { error: 'ACP session not found.' }); return; }
+        sendJson(response, 200, { meta });
+        return;
+      }
       const session = service.getSession(sessionId);
       if (!session) { sendJson(response, 404, { error: 'ACP session not found.' }); return; }
       sendJson(response, 200, { session });
@@ -183,6 +219,7 @@ export async function handleAcpHttp(
 
     if (action === 'events' && method === 'GET') {
       const service = resolveSessionService(target, sessionId, queryHarnessId);
+      const skipInitialSnapshot = url.searchParams.get('snapshot') === 'none';
       response.writeHead(200, {
         'Content-Type': 'text/event-stream; charset=utf-8',
         'Cache-Control': 'no-cache, no-transform',
@@ -193,7 +230,7 @@ export async function handleAcpHttp(
         if (!response.writableEnded) {
           response.write(`data: ${JSON.stringify(payload)}\n\n`);
         }
-      });
+      }, { skipInitialSnapshot });
       const heartbeat = setInterval(() => {
         if (!response.writableEnded) response.write(': ping\n\n');
       }, 20_000);
@@ -209,6 +246,12 @@ export async function handleAcpHttp(
       const bodyHarnessId = typeof body.harnessId === 'string' && body.harnessId.trim() ? body.harnessId.trim() : queryHarnessId;
       const service = resolveSessionService(target, sessionId, bodyHarnessId);
       const cwd = typeof body.cwd === 'string' ? body.cwd : undefined;
+      const requestedView = viewParam ?? (typeof body.view === 'string' ? body.view.trim() : undefined);
+      if (requestedView === 'summary') {
+        const session = await service.loadSessionView(sessionId, cwd);
+        sendJson(response, 200, { session });
+        return;
+      }
       const session = await service.loadSession(sessionId, cwd);
       sendJson(response, 200, { session });
       return;
@@ -235,7 +278,7 @@ export async function handleAcpHttp(
       const modelId = typeof body.modelId === 'string' ? body.modelId : '';
       if (!modelId) { sendJson(response, 400, { error: 'modelId is required.' }); return; }
       const session = await service.setModel(sessionId, modelId);
-      sendJson(response, 200, { session });
+      sendJson(response, 200, viewParam === 'meta' ? { meta: service.getSessionMeta(sessionId) } : { session });
       return;
     }
 
@@ -244,7 +287,7 @@ export async function handleAcpHttp(
       const modeId = typeof body.modeId === 'string' ? body.modeId : '';
       if (!modeId) { sendJson(response, 400, { error: 'modeId is required.' }); return; }
       const session = await service.setMode(sessionId, modeId);
-      sendJson(response, 200, { session });
+      sendJson(response, 200, viewParam === 'meta' ? { meta: service.getSessionMeta(sessionId) } : { session });
       return;
     }
 
@@ -254,7 +297,7 @@ export async function handleAcpHttp(
       const value = typeof body.value === 'string' ? body.value : '';
       if (!configId || !value) { sendJson(response, 400, { error: 'configId and value are required.' }); return; }
       const session = await service.setConfigOption(sessionId, configId, value);
-      sendJson(response, 200, { session });
+      sendJson(response, 200, viewParam === 'meta' ? { meta: service.getSessionMeta(sessionId) } : { session });
       return;
     }
 
@@ -263,7 +306,7 @@ export async function handleAcpHttp(
       const policy = body.policy === 'ask' || body.policy === 'accept-edits' || body.policy === 'full-access' ? body.policy : null;
       if (!policy) { sendJson(response, 400, { error: 'policy must be ask, accept-edits, or full-access.' }); return; }
       const session = await service.setPermissionPolicy(sessionId, policy);
-      sendJson(response, 200, { session });
+      sendJson(response, 200, viewParam === 'meta' ? { meta: service.getSessionMeta(sessionId) } : { session });
       return;
     }
 
@@ -271,7 +314,7 @@ export async function handleAcpHttp(
       const body = await readJsonBody(request);
       const enabled = body.enabled === true;
       const session = await service.setPlanMode(sessionId, enabled);
-      sendJson(response, 200, { session });
+      sendJson(response, 200, viewParam === 'meta' ? { meta: service.getSessionMeta(sessionId) } : { session });
       return;
     }
 

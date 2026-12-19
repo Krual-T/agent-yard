@@ -660,7 +660,7 @@ function activityStatusLabel(status: unknown) {
   return transcriptActivityLabel(status);
 }
 
-export function TurnActivity({ stream, turn, range, restorePrompts, disclosure, showHeader = true, toolInspected, awaitingEdit, pendingRequest, waitingForInput, externalInput,
+export function TurnActivity({ stream, turn, range, restorePrompts, loadActivity = readTurnActivity, disclosure, showHeader = true, toolInspected, awaitingEdit, pendingRequest, waitingForInput, externalInput,
   displayProjection, renderedAnswerIds, headerOnly = false, headerKind, recapLabel, recapDescription, recapHeaderAction, responseStatus, subagents = emptySubagents, openSubagent }: {
   stream: TurnStream; turn: WorkspaceTurn; toolInspected: boolean; awaitingEdit?: string; pendingRequest?: boolean;
   displayProjection?: readonly DisplayItemEntry[];
@@ -672,6 +672,7 @@ export function TurnActivity({ stream, turn, range, restorePrompts, disclosure, 
   recapHeaderAction?: unknown;
   responseStatus?: unknown;
   restorePrompts?(items: AppServerItem[]): void;
+  loadActivity?: (threadId: string, turnId: string, hostId: string) => Promise<AppServerItem[]>;
   range?: { after?: string; before?: string; itemIds?: string[]; sectionKey?: string; sectionHeader?: boolean; headerOnly?: boolean };
   disclosure?: { expanded?: boolean; change(expanded: boolean): void }; showHeader?: boolean;
   waitingForInput?: boolean; externalInput?: Elicitation; subagents?: ReadonlyMap<string, AppServerThread>; openSubagent?: OpenSubagent;
@@ -807,7 +808,7 @@ export function TurnActivity({ stream, turn, range, restorePrompts, disclosure, 
     loading.current = true;
     setPending(true); setError(undefined);
     try {
-      const saved = await stream.readActivity(turn.id, readTurnActivity);
+      const saved = await stream.readActivity(turn.id, loadActivity);
       // A paginated summary can omit steers and tools. Restore the full turn
       // so the transcript re-projects every row at its original position.
       if (restorePrompts) restorePrompts(saved);
@@ -815,7 +816,7 @@ export function TurnActivity({ stream, turn, range, restorePrompts, disclosure, 
     }
     catch (error) { setError(error instanceof Error ? error.message : String(error)); }
     finally { loading.current = false; setPending(false); }
-  }, [headerOnly, snapshot, full, ongoing, stream, turn.id, turn.items, restorePrompts]);
+  }, [headerOnly, snapshot, full, ongoing, stream, turn.id, turn.items, restorePrompts, loadActivity]);
   useEffect(() => { if (open && !error && (!headerOnly || restorePrompts)) void load(); }, [open, error, headerOnly, restorePrompts, load]);
   const retry = range?.before === undefined && turn.retryMessage && <p className="yard-source-waiting-activity" dir="auto">
     <WorkspaceIcon name="toolRetry" />{turn.retryMessage}

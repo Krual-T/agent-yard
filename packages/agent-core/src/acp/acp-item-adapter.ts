@@ -1,7 +1,7 @@
 import type { AppServerItem } from '@agent-yard/protocol';
 import { displayItemEntries, type DisplayItemEntry } from '../conversation/turn-display-model.ts';
 import type { PlanStepStatus, TurnPlan, WorkspaceTurn } from '../conversation/turn-types.ts';
-import type { AcpPermissionRequestEvent, AcpToolCallContent, AcpTranscriptEvent } from './acp-types.ts';
+import type { AcpPermissionRequestEvent, AcpSessionMetaSnapshot, AcpToolCallContent, AcpTranscriptEvent } from './acp-types.ts';
 
 export type AcpCommandAction =
   | { type: 'read'; command: string; name: string; path: string }
@@ -15,9 +15,27 @@ export interface AcpAdaptedTurn {
   permissions: AcpPermissionRequestEvent[];
 }
 
+export interface AcpEventTurnSlice {
+  id: string;
+  startIndex: number;
+  endIndex: number;
+  events: readonly AcpTranscriptEvent[];
+}
+
+export interface AcpSessionViewSnapshot extends AcpSessionMetaSnapshot {
+  /** Completed/interrupted turns (summarized with `itemsView: 'summary'` when folded work exists). */
+  turns: AcpAdaptedTurn[];
+  /** Raw events belonging only to the currently running tail turn (if any), for incremental live adaptation. */
+  liveEvents: AcpTranscriptEvent[];
+  /** Monotonic server event count corresponding to this snapshot, used to dedupe SSE handoff. */
+  eventSeq: number;
+}
+
 export interface AcpAdaptOptions {
   running?: boolean;
   cwd?: string;
+  /** Prefix used for synthetic fallback turn IDs when adapting an incremental live slice. */
+  idPrefix?: string;
 }
 
 interface AcpToolCallState {
@@ -880,127 +898,115 @@ function translateToolCall(state: AcpToolCallState, cwd?: string): {
 }
 
 /**
- * Translate a flat ACP transcript event stream into structured Yard `WorkspaceTurn[]`
- * (with `itemsView: 'full'`, native `AppServerItem` rows, optional `plan`, live work
- * timers, and separated non-autoApproved permissions/errors) so ACP conversations
- * directly reuse `turnTranscriptBlocks`, `<TurnActivity />`, `<TodoListCard />`,
- * and `<PlanProgress />`.
+ * Partition a flat ACP event stream into deterministic per-turn slices.
+ * Every `user_message` begins a new turn slice; any events preceding the first
+ * `user_message` form an initial orphan slice. Slice IDs are stable across full
+ * and summary projections so on-demand per-turn activity fetches match 1:1.
  */
-export function acpEventsToTurns(
+export function splitAcpEventTurns(
   events: readonly AcpTranscriptEvent[],
-  options: AcpAdaptOptions = {},
-): AcpAdaptedTurn[] {
-  const result: AcpAdaptedTurn[] = [];
-  let seq = 0;
+  options: { idPrefix?: string } = {},
+): AcpEventTurnSlice[] {
+  const prefix = options.idPrefix || 'acp';
+  const slices: AcpEventTurnSlice[] = [];
+  const seenIds = new Set<string>();
+  let turnSeq = 0;
 
-  interface TurnBuilder {
-    id: string;
-    items: AppServerItem[];
-    errors: Array<{ id: string; message: string }>;
-    permissions: AcpPermissionRequestEvent[];
-    permissionById: Map<string, number>;
-    toolStates: Map<string, { state: AcpToolCallState; itemIndex: number }>;
-    planIndex: number;
-    plan?: TurnPlan;
-    activeAgentMsgIndex: number;
-    activeThoughtIndex: number;
-    startedAtMs?: number;
-    firstWorkItemAtMs?: number;
-    finalAssistantAtMs?: number;
-    completedAtMs?: number;
-    stopReason?: string;
-    hasTerminalError: boolean;
+  const uniqueTurnId = (preferred?: string): string => {
+    const base = preferred && preferred.trim() ? preferred.trim() : `${prefix}-turn-${++turnSeq}`;
+    if (!seenIds.has(base)) {
+      seenIds.add(base);
+      return base;
+    }
+    let suffix = 2;
+    while (seenIds.has(`${base}:${suffix}`)) suffix++;
+    const next = `${base}:${suffix}`;
+    seenIds.add(next);
+    return next;
+  };
+
+  let currentStart = -1;
+  let currentId = '';
+
+  const flush = (endIndex: number) => {
+    if (currentStart < 0) return;
+    slices.push({
+      id: currentId,
+      startIndex: currentStart,
+      endIndex,
+      events: events.slice(currentStart, endIndex),
+    });
+  };
+
+  for (let i = 0; i < events.length; i++) {
+    const event = events[i]!;
+    if (event.kind === 'user_message') {
+      flush(i);
+      currentStart = i;
+      currentId = uniqueTurnId(event.id);
+    } else if (currentStart < 0) {
+      currentStart = i;
+      currentId = uniqueTurnId();
+    }
+  }
+  flush(events.length);
+  return slices;
+}
+
+/**
+ * Adapt a single ACP turn slice into a complete Yard `AcpAdaptedTurn` (`itemsView: 'full'`).
+ * Item IDs are deterministic within the turn slice so summary and full views share identical
+ * prompt and final-answer identities when restoring folded work on demand.
+ */
+export function adaptAcpTurnFull(
+  slice: AcpEventTurnSlice,
+  options: { isLast?: boolean; running?: boolean; cwd?: string } = {},
+): AcpAdaptedTurn {
+  const turnId = slice.id;
+  const items: AppServerItem[] = [];
+  const errors: Array<{ id: string; message: string }> = [];
+  const permissions: AcpPermissionRequestEvent[] = [];
+  const permissionById = new Map<string, number>();
+  const toolStates = new Map<string, { state: AcpToolCallState; itemIndex: number }>();
+  let planIndex = -1;
+  let plan: TurnPlan | undefined;
+  let activeAgentMsgIndex = -1;
+  let activeThoughtIndex = -1;
+  let startedAtMs: number | undefined;
+  let firstWorkItemAtMs: number | undefined;
+  let finalAssistantAtMs: number | undefined;
+  let completedAtMs: number | undefined;
+  let stopReason: string | undefined;
+  let hasTerminalError = false;
+
+  const firstEvent = slice.events[0];
+  if (firstEvent && !firstEvent.replayed && typeof firstEvent.timestampMs === 'number') {
+    startedAtMs = firstEvent.timestampMs;
   }
 
-  const builders: TurnBuilder[] = [];
-
-  const createTurn = (id?: string, ts?: number, replayed?: boolean): TurnBuilder => {
-    const turn: TurnBuilder = {
-      id: id || `acp-turn-${++seq}`,
-      items: [],
-      errors: [],
-      permissions: [],
-      permissionById: new Map(),
-      toolStates: new Map(),
-      planIndex: -1,
-      activeAgentMsgIndex: -1,
-      activeThoughtIndex: -1,
-      startedAtMs: !replayed && typeof ts === 'number' ? ts : undefined,
-      hasTerminalError: false,
-    };
-    builders.push(turn);
-    return turn;
-  };
-
-  const ensureTurn = (id?: string, ts?: number, replayed?: boolean): TurnBuilder => {
-    const latest = builders.at(-1);
-    return latest ?? createTurn(id, ts, replayed);
-  };
-
-  const closeActiveStreams = (turn: TurnBuilder, ts?: number, replayed?: boolean) => {
-    if (turn.activeAgentMsgIndex >= 0) {
-      const msg = turn.items[turn.activeAgentMsgIndex];
+  const closeActiveStreams = (ts?: number, replayed?: boolean) => {
+    if (activeAgentMsgIndex >= 0) {
+      const msg = items[activeAgentMsgIndex];
       if (msg && msg.type === 'agentMessage' && msg.completedAtMs == null && !replayed && typeof ts === 'number') {
-        turn.items[turn.activeAgentMsgIndex] = { ...msg, completedAtMs: ts };
+        items[activeAgentMsgIndex] = { ...msg, completedAtMs: ts };
       }
-      turn.activeAgentMsgIndex = -1;
+      activeAgentMsgIndex = -1;
     }
-    turn.activeThoughtIndex = -1;
+    activeThoughtIndex = -1;
   };
 
-  const markWorkStart = (turn: TurnBuilder, ts?: number, replayed?: boolean) => {
-    if (!replayed && typeof ts === 'number' && turn.firstWorkItemAtMs === undefined) {
-      turn.firstWorkItemAtMs = ts;
+  const markWorkStart = (ts?: number, replayed?: boolean) => {
+    if (!replayed && typeof ts === 'number' && firstWorkItemAtMs === undefined) {
+      firstWorkItemAtMs = ts;
     }
   };
 
-  const finalizeTurn = (turn: TurnBuilder, isLast: boolean): AcpAdaptedTurn => {
-    const active = isLast && options.running === true;
-    const status = active
-      ? 'inProgress'
-      : turn.stopReason === 'cancelled' || turn.stopReason === 'interrupted'
-        ? 'interrupted'
-        : turn.hasTerminalError
-          ? 'failed'
-          : 'completed';
-    const lastError = turn.errors.at(-1);
-    const startedAt = turn.startedAtMs != null ? Math.floor(turn.startedAtMs / 1000) : undefined;
-    const completedAt = turn.completedAtMs != null ? Math.floor(turn.completedAtMs / 1000) : undefined;
-    const durationMs = turn.startedAtMs != null && turn.completedAtMs != null && turn.completedAtMs >= turn.startedAtMs
-      ? turn.completedAtMs - turn.startedAtMs
-      : undefined;
-
-    const workspaceTurn: WorkspaceTurn = {
-      id: turn.id,
-      status,
-      items: turn.items,
-      itemsView: 'full',
-      error: status === 'failed' && lastError ? { message: lastError.message, codexErrorInfo: null, additionalDetails: null } : null,
-      ...(startedAt !== undefined ? { startedAt } : {}),
-      ...(completedAt !== undefined ? { completedAt } : {}),
-      ...(durationMs !== undefined ? { durationMs } : {}),
-      ...(turn.firstWorkItemAtMs !== undefined ? { firstTurnWorkItemStartedAtMs: turn.firstWorkItemAtMs } : {}),
-      ...(turn.finalAssistantAtMs !== undefined ? { finalAssistantStartedAtMs: turn.finalAssistantAtMs } : {}),
-      ...(turn.plan ? { plan: turn.plan } : {}),
-    };
-
-    return {
-      turn: workspaceTurn,
-      errors: turn.errors,
-      permissions: turn.permissions,
-    };
-  };
-
-  for (const event of events) {
+  for (let i = 0; i < slice.events.length; i++) {
+    const event = slice.events[i]!;
     switch (event.kind) {
       case 'user_message': {
-        const previous = builders.at(-1);
-        if (previous) {
-          closeActiveStreams(previous, event.timestampMs, event.replayed);
-        }
-        const turn = createTurn(event.id || `acp-turn-${++seq}`, event.timestampMs, event.replayed);
-        turn.items.push({
-          id: event.id || `acp-user-${++seq}`,
+        items.push({
+          id: event.id || `${turnId}:user-${i}`,
           type: 'userMessage',
           content: [{ type: 'text', text: event.text }],
           ...(event.attachments?.length ? { acpAttachments: event.attachments } : {}),
@@ -1009,18 +1015,16 @@ export function acpEventsToTurns(
       }
 
       case 'agent_thought_chunk': {
-        const turn = ensureTurn(undefined, event.timestampMs, event.replayed);
-        if (!builders.includes(turn)) builders.push(turn);
-        markWorkStart(turn, event.timestampMs, event.replayed);
-        if (turn.activeAgentMsgIndex >= 0) closeActiveStreams(turn, event.timestampMs, event.replayed);
-        if (turn.activeThoughtIndex >= 0) {
-          const prev = turn.items[turn.activeThoughtIndex] as AppServerItem & { summary?: string[]; content?: string[] };
+        markWorkStart(event.timestampMs, event.replayed);
+        if (activeAgentMsgIndex >= 0) closeActiveStreams(event.timestampMs, event.replayed);
+        if (activeThoughtIndex >= 0) {
+          const prev = items[activeThoughtIndex] as AppServerItem & { summary?: string[]; content?: string[] };
           const nextText = (prev.content?.[0] ?? '') + event.text;
-          turn.items[turn.activeThoughtIndex] = { ...prev, summary: [nextText], content: [nextText] };
+          items[activeThoughtIndex] = { ...prev, summary: [nextText], content: [nextText] };
         } else {
-          turn.activeThoughtIndex = turn.items.length;
-          turn.items.push({
-            id: `acp-thought-${++seq}`,
+          activeThoughtIndex = items.length;
+          items.push({
+            id: `${turnId}:thought-${i}`,
             type: 'reasoning',
             summary: [event.text],
             content: [event.text],
@@ -1030,20 +1034,18 @@ export function acpEventsToTurns(
       }
 
       case 'agent_message_chunk': {
-        const turn = ensureTurn(undefined, event.timestampMs, event.replayed);
-        if (!builders.includes(turn)) builders.push(turn);
-        turn.activeThoughtIndex = -1;
-        turn.hasTerminalError = false;
-        if (turn.activeAgentMsgIndex >= 0) {
-          const prev = turn.items[turn.activeAgentMsgIndex] as AppServerItem & { text?: string };
-          turn.items[turn.activeAgentMsgIndex] = { ...prev, text: (prev.text ?? '') + event.text };
+        activeThoughtIndex = -1;
+        hasTerminalError = false;
+        if (activeAgentMsgIndex >= 0) {
+          const prev = items[activeAgentMsgIndex] as AppServerItem & { text?: string };
+          items[activeAgentMsgIndex] = { ...prev, text: (prev.text ?? '') + event.text };
         } else {
           if (!event.replayed && typeof event.timestampMs === 'number') {
-            turn.finalAssistantAtMs = event.timestampMs;
+            finalAssistantAtMs = event.timestampMs;
           }
-          turn.activeAgentMsgIndex = turn.items.length;
-          turn.items.push({
-            id: `acp-msg-${++seq}`,
+          activeAgentMsgIndex = items.length;
+          items.push({
+            id: `${turnId}:msg-${i}`,
             type: 'agentMessage',
             text: event.text,
           } as AppServerItem);
@@ -1053,10 +1055,8 @@ export function acpEventsToTurns(
 
       case 'tool_call':
       case 'tool_call_update': {
-        const turn = ensureTurn(undefined, event.timestampMs, event.replayed);
-        if (!builders.includes(turn)) builders.push(turn);
-        markWorkStart(turn, event.timestampMs, event.replayed);
-        const existing = turn.toolStates.get(event.toolCallId);
+        markWorkStart(event.timestampMs, event.replayed);
+        const existing = toolStates.get(event.toolCallId);
         const eventTs = !event.replayed && typeof event.timestampMs === 'number' ? event.timestampMs : undefined;
         if (existing) {
           const nextStatus = event.status ?? existing.state.status;
@@ -1075,15 +1075,15 @@ export function acpEventsToTurns(
           };
           existing.state = merged;
           const translated = translateToolCall(merged, options.cwd);
-          if (translated.plan) turn.plan = translated.plan;
+          if (translated.plan) plan = translated.plan;
           if (translated.item) {
             if (existing.itemIndex >= 0) {
-              turn.items[existing.itemIndex] = translated.item;
+              items[existing.itemIndex] = translated.item;
             } else {
-              closeActiveStreams(turn, event.timestampMs, event.replayed);
-              turn.finalAssistantAtMs = undefined;
-              existing.itemIndex = turn.items.length;
-              turn.items.push(translated.item);
+              closeActiveStreams(event.timestampMs, event.replayed);
+              finalAssistantAtMs = undefined;
+              existing.itemIndex = items.length;
+              items.push(translated.item);
             }
           }
         } else {
@@ -1101,55 +1101,51 @@ export function acpEventsToTurns(
             completedAtMs: isTerminal ? eventTs : undefined,
           };
           const translated = translateToolCall(state, options.cwd);
-          if (translated.plan) turn.plan = translated.plan;
+          if (translated.plan) plan = translated.plan;
           let itemIndex = -1;
           if (translated.item) {
-            closeActiveStreams(turn, event.timestampMs, event.replayed);
-            turn.finalAssistantAtMs = undefined;
-            itemIndex = turn.items.length;
-            turn.items.push(translated.item);
+            closeActiveStreams(event.timestampMs, event.replayed);
+            finalAssistantAtMs = undefined;
+            itemIndex = items.length;
+            items.push(translated.item);
           }
-          turn.toolStates.set(event.toolCallId, { state, itemIndex });
+          toolStates.set(event.toolCallId, { state, itemIndex });
         }
         break;
       }
 
       case 'plan': {
-        const turn = ensureTurn(undefined, event.timestampMs, event.replayed);
-        if (!builders.includes(turn)) builders.push(turn);
-        turn.plan = {
+        plan = {
           explanation: null,
           steps: event.entries.map(e => ({ step: e.content, status: mapPlanStepStatus(e.status) })),
         };
         const planItem = {
-          id: turn.planIndex >= 0 ? turn.items[turn.planIndex]!.id : `acp-plan-${++seq}`,
+          id: `${turnId}:plan`,
           type: 'todo-list',
           plan: event.entries.map(e => ({ step: e.content, status: mapTodoStatus(e.status) })),
         } as AppServerItem;
-        if (turn.planIndex >= 0) {
-          turn.items[turn.planIndex] = planItem;
+        if (planIndex >= 0) {
+          items[planIndex] = planItem;
         } else {
-          turn.planIndex = turn.items.length;
-          turn.items.push(planItem);
+          planIndex = items.length;
+          items.push(planItem);
         }
         break;
       }
 
       case 'permission_request': {
-        const turn = ensureTurn(undefined, event.timestampMs, event.replayed);
-        if (!builders.includes(turn)) builders.push(turn);
         // Auto-approved permission events remain on the raw event audit log,
         // while the corresponding tool_call already represents the work row.
         if (event.autoApproved) break;
-        closeActiveStreams(turn, event.timestampMs, event.replayed);
-        const existingPermIdx = turn.permissionById.get(event.requestId);
+        closeActiveStreams(event.timestampMs, event.replayed);
+        const existingPermIdx = permissionById.get(event.requestId);
         if (existingPermIdx !== undefined) {
-          turn.permissions[existingPermIdx] = event;
+          permissions[existingPermIdx] = event;
         } else {
-          turn.permissionById.set(event.requestId, turn.permissions.length);
-          turn.permissions.push(event);
+          permissionById.set(event.requestId, permissions.length);
+          permissions.push(event);
         }
-        const existingItemIdx = turn.items.findIndex(item => item.id === `acp-perm-${event.requestId}`);
+        const existingItemIdx = items.findIndex(item => item.id === `acp-perm-${event.requestId}`);
         const permItem = {
           id: `acp-perm-${event.requestId}`,
           type: 'permissionRequest',
@@ -1162,19 +1158,17 @@ export function acpEventsToTurns(
           resolvedOptionId: event.resolvedOptionId ?? null,
           resolvedLabel: event.resolvedLabel ?? null,
         } as AppServerItem;
-        if (existingItemIdx >= 0) turn.items[existingItemIdx] = permItem;
-        else turn.items.push(permItem);
+        if (existingItemIdx >= 0) items[existingItemIdx] = permItem;
+        else items.push(permItem);
         break;
       }
 
       case 'error': {
-        const turn = ensureTurn(undefined, event.timestampMs, event.replayed);
-        if (!builders.includes(turn)) builders.push(turn);
-        closeActiveStreams(turn, event.timestampMs, event.replayed);
-        const errId = event.id || `acp-error-${++seq}`;
-        turn.errors.push({ id: errId, message: event.message });
-        turn.hasTerminalError = true;
-        turn.items.push({
+        closeActiveStreams(event.timestampMs, event.replayed);
+        const errId = event.id || `${turnId}:error-${i}`;
+        errors.push({ id: errId, message: event.message });
+        hasTerminalError = true;
+        items.push({
           id: errId,
           type: 'error',
           message: event.message,
@@ -1183,23 +1177,395 @@ export function acpEventsToTurns(
       }
 
       case 'turn_complete': {
-        const turn = builders.at(-1);
-        if (turn) {
-          closeActiveStreams(turn, event.timestampMs, event.replayed);
-          turn.stopReason = event.stopReason;
-          if (!event.replayed && typeof event.timestampMs === 'number') {
-            turn.completedAtMs = event.timestampMs;
-          }
+        closeActiveStreams(event.timestampMs, event.replayed);
+        stopReason = event.stopReason;
+        if (!event.replayed && typeof event.timestampMs === 'number') {
+          completedAtMs = event.timestampMs;
         }
         break;
       }
     }
   }
 
-  for (let i = 0; i < builders.length; i++) {
-    result.push(finalizeTurn(builders[i]!, i === builders.length - 1));
+  const active = options.isLast === true && options.running === true;
+  const status = active
+    ? 'inProgress'
+    : stopReason === 'cancelled' || stopReason === 'interrupted'
+      ? 'interrupted'
+      : hasTerminalError
+        ? 'failed'
+        : 'completed';
+  const lastError = errors.at(-1);
+  const startedAt = startedAtMs != null ? Math.floor(startedAtMs / 1000) : undefined;
+  const completedAt = completedAtMs != null ? Math.floor(completedAtMs / 1000) : undefined;
+  const durationMs = startedAtMs != null && completedAtMs != null && completedAtMs >= startedAtMs
+    ? completedAtMs - startedAtMs
+    : undefined;
+
+  const workspaceTurn: WorkspaceTurn = {
+    id: turnId,
+    status,
+    items,
+    itemsView: 'full',
+    error: status === 'failed' && lastError ? { message: lastError.message, codexErrorInfo: null, additionalDetails: null } : null,
+    ...(startedAt !== undefined ? { startedAt } : {}),
+    ...(completedAt !== undefined ? { completedAt } : {}),
+    ...(durationMs !== undefined ? { durationMs } : {}),
+    ...(firstWorkItemAtMs !== undefined ? { firstTurnWorkItemStartedAtMs: firstWorkItemAtMs } : {}),
+    ...(finalAssistantAtMs !== undefined ? { finalAssistantStartedAtMs: finalAssistantAtMs } : {}),
+    ...(plan ? { plan } : {}),
+  };
+
+  return {
+    turn: workspaceTurn,
+    errors,
+    permissions,
+  };
+}
+
+/**
+ * Fast summary projection for a completed/interrupted ACP turn slice (Codex `itemsView: 'summary'` parity).
+ * Skips heavy tool-call translation (diffs, shell classification, stdout/output serialization) for folded
+ * work items while retaining user prompts, the final visible assistant answer, visible `imageView` / `todo-list`
+ * items, unresolved permissions, and exact turn timing metadata. Active or failed turns fall back to full items.
+ */
+export function adaptAcpTurnSummary(
+  slice: AcpEventTurnSlice,
+  options: { isLast?: boolean; running?: boolean; cwd?: string } = {},
+): AcpAdaptedTurn {
+  if (options.isLast === true && options.running === true) {
+    return adaptAcpTurnFull(slice, options);
   }
-  return result;
+
+  const turnId = slice.id;
+  const items: AppServerItem[] = [];
+  const errors: Array<{ id: string; message: string }> = [];
+  const permissions: AcpPermissionRequestEvent[] = [];
+  const permissionById = new Map<string, number>();
+  let plan: TurnPlan | undefined;
+  let planItem: AppServerItem | null = null;
+  let startedAtMs: number | undefined;
+  let firstWorkItemAtMs: number | undefined;
+  let finalAssistantAtMs: number | undefined;
+  let completedAtMs: number | undefined;
+  let stopReason: string | undefined;
+  let hasTerminalError = false;
+  let hasFoldedWork = false;
+
+  // Track the latest visible assistant message segment; earlier non-empty segments are folded when superseded.
+  let activeMessage: { id: string; text: string; completedAtMs?: number } | null = null;
+  let lastVisibleMessage: { id: string; text: string; completedAtMs?: number } | null = null;
+
+  // Lightweight per-tool classification tracker (avoids translating folded tool outputs/diffs).
+  interface SummaryToolTracker {
+    folded: boolean;
+    title: string;
+    toolKind?: string;
+    status?: string;
+    rawInput?: unknown;
+    locations?: Array<{ path: string; line?: number }>;
+    imageViewIndex: number;
+  }
+  const tools = new Map<string, SummaryToolTracker>();
+
+  const firstEvent = slice.events[0];
+  if (firstEvent && !firstEvent.replayed && typeof firstEvent.timestampMs === 'number') {
+    startedAtMs = firstEvent.timestampMs;
+  }
+
+  const closeActiveMessage = (ts?: number, replayed?: boolean) => {
+    if (!activeMessage) return;
+    if (activeMessage.completedAtMs == null && !replayed && typeof ts === 'number') {
+      activeMessage.completedAtMs = ts;
+    }
+    if (activeMessage.text.trim().length > 0) {
+      if (lastVisibleMessage && lastVisibleMessage !== activeMessage && lastVisibleMessage.text.trim().length > 0) {
+        hasFoldedWork = true;
+      }
+      lastVisibleMessage = activeMessage;
+    }
+    activeMessage = null;
+  };
+
+  const markWorkStart = (ts?: number, replayed?: boolean) => {
+    if (!replayed && typeof ts === 'number' && firstWorkItemAtMs === undefined) {
+      firstWorkItemAtMs = ts;
+    }
+  };
+
+  const isSmallImageHeader = (content?: AcpToolCallContent[], rawOutput?: unknown): boolean => {
+    if (typeof rawOutput === 'string' && /^Showing binary file of type image\//i.test(rawOutput.slice(0, 80))) {
+      return true;
+    }
+    if (Array.isArray(content)) {
+      for (const block of content) {
+        const text = typeof block.text === 'string' ? block.text : typeof block.content?.text === 'string' ? block.content.text : '';
+        if (text && /^Showing binary file of type image\//i.test(text.slice(0, 80))) return true;
+      }
+    }
+    return false;
+  };
+
+  for (let i = 0; i < slice.events.length; i++) {
+    const event = slice.events[i]!;
+    switch (event.kind) {
+      case 'user_message': {
+        items.push({
+          id: event.id || `${turnId}:user-${i}`,
+          type: 'userMessage',
+          content: [{ type: 'text', text: event.text }],
+          ...(event.attachments?.length ? { acpAttachments: event.attachments } : {}),
+        } as unknown as AppServerItem);
+        break;
+      }
+
+      case 'agent_thought_chunk': {
+        markWorkStart(event.timestampMs, event.replayed);
+        closeActiveMessage(event.timestampMs, event.replayed);
+        break;
+      }
+
+      case 'agent_message_chunk': {
+        hasTerminalError = false;
+        if (activeMessage) {
+          activeMessage.text += event.text;
+        } else {
+          if (lastVisibleMessage && lastVisibleMessage.text.trim().length > 0) {
+            hasFoldedWork = true;
+          }
+          if (!event.replayed && typeof event.timestampMs === 'number') {
+            finalAssistantAtMs = event.timestampMs;
+          }
+          activeMessage = { id: `${turnId}:msg-${i}`, text: event.text };
+          lastVisibleMessage = activeMessage;
+        }
+        break;
+      }
+
+      case 'tool_call':
+      case 'tool_call_update': {
+        markWorkStart(event.timestampMs, event.replayed);
+        const existing = tools.get(event.toolCallId);
+        if (existing?.folded) {
+          // Already classified as folded work — skip without inspecting rawInput/rawOutput/content.
+          break;
+        }
+        const tracker: SummaryToolTracker = existing ?? {
+          folded: false,
+          title: event.title ?? 'Tool call',
+          toolKind: event.toolKind,
+          status: event.status,
+          rawInput: event.rawInput,
+          locations: event.locations,
+          imageViewIndex: -1,
+        };
+        if (existing) {
+          if (event.title !== undefined) tracker.title = event.title;
+          if (event.toolKind !== undefined) tracker.toolKind = event.toolKind;
+          if (event.status !== undefined) tracker.status = event.status;
+          if (event.rawInput !== undefined) tracker.rawInput = event.rawInput;
+          if (event.locations !== undefined) tracker.locations = event.locations;
+        } else {
+          tools.set(event.toolCallId, tracker);
+        }
+
+        const state: AcpToolCallState = {
+          toolCallId: event.toolCallId,
+          title: tracker.title,
+          toolKind: tracker.toolKind,
+          status: tracker.status,
+          rawInput: tracker.rawInput,
+          locations: tracker.locations,
+        };
+
+        // 1. UI heartbeat tools (`update_focus` -> reasoning only; `update_steps` -> turn.plan)
+        const focusText = isUpdateFocusCall(state);
+        if (focusText !== null) {
+          if (focusText) {
+            closeActiveMessage(event.timestampMs, event.replayed);
+            finalAssistantAtMs = undefined;
+          }
+          break;
+        }
+        const stepPlan = extractUpdateStepsPlan(state);
+        if (stepPlan !== null) {
+          if (stepPlan.steps.length) plan = stepPlan;
+          break;
+        }
+
+        // 2. Completed image reads stay visible as `imageView` (`keep` role)
+        const kind = (tracker.toolKind ?? 'other').toLowerCase();
+        if (kind === 'read') {
+          const input = asRecord(tracker.rawInput);
+          const filePath = extractReadPath(state);
+          const isImage = !!filePath && (
+            IMAGE_FILE_RE.test(filePath) ||
+            input.ImageOptions != null ||
+            isSmallImageHeader(event.content, event.rawOutput)
+          );
+          if (isImage) {
+            if (mapToolStatus(tracker.status) === 'completed' && filePath) {
+              closeActiveMessage(event.timestampMs, event.replayed);
+              finalAssistantAtMs = undefined;
+              const imgItem = {
+                id: `acp-tool-${event.toolCallId}`,
+                type: 'imageView',
+                path: filePath,
+                imagePaths: [filePath],
+                imageCount: 1,
+              } as unknown as AppServerItem;
+              if (tracker.imageViewIndex >= 0) {
+                items[tracker.imageViewIndex] = imgItem;
+              } else {
+                tracker.imageViewIndex = items.length;
+                items.push(imgItem);
+              }
+            }
+            break;
+          }
+        }
+
+        // 3. All other tools are folded work items — do not translate inputs/outputs/diffs.
+        closeActiveMessage(event.timestampMs, event.replayed);
+        finalAssistantAtMs = undefined;
+        tracker.folded = true;
+        hasFoldedWork = true;
+        break;
+      }
+
+      case 'plan': {
+        plan = {
+          explanation: null,
+          steps: event.entries.map(e => ({ step: e.content, status: mapPlanStepStatus(e.status) })),
+        };
+        planItem = {
+          id: `${turnId}:plan`,
+          type: 'todo-list',
+          plan: event.entries.map(e => ({ step: e.content, status: mapTodoStatus(e.status) })),
+        } as AppServerItem;
+        break;
+      }
+
+      case 'permission_request': {
+        if (event.autoApproved) break;
+        closeActiveMessage(event.timestampMs, event.replayed);
+        const existingPermIdx = permissionById.get(event.requestId);
+        if (existingPermIdx !== undefined) {
+          permissions[existingPermIdx] = event;
+        } else {
+          permissionById.set(event.requestId, permissions.length);
+          permissions.push(event);
+        }
+        hasFoldedWork = true;
+        break;
+      }
+
+      case 'error': {
+        closeActiveMessage(event.timestampMs, event.replayed);
+        const errId = event.id || `${turnId}:error-${i}`;
+        errors.push({ id: errId, message: event.message });
+        hasTerminalError = true;
+        break;
+      }
+
+      case 'turn_complete': {
+        closeActiveMessage(event.timestampMs, event.replayed);
+        stopReason = event.stopReason;
+        if (!event.replayed && typeof event.timestampMs === 'number') {
+          completedAtMs = event.timestampMs;
+        }
+        break;
+      }
+    }
+  }
+
+  closeActiveMessage();
+
+  const status = stopReason === 'cancelled' || stopReason === 'interrupted'
+    ? 'interrupted'
+    : hasTerminalError
+      ? 'failed'
+      : 'completed';
+
+  // Failed turns render terminal activity directly; keep full details intact.
+  if (status === 'failed') {
+    return adaptAcpTurnFull(slice, options);
+  }
+
+  // Only retain unresolved permissions in summary; resolved permission history loads with full activity.
+  const unresolvedPermissions = permissions.filter(p => !p.resolvedOptionId);
+  for (const perm of unresolvedPermissions) {
+    items.push({
+      id: `acp-perm-${perm.requestId}`,
+      type: 'permissionRequest',
+      requestId: perm.requestId,
+      toolCallId: perm.toolCallId,
+      title: perm.title,
+      toolKind: perm.toolKind,
+      rawInput: perm.rawInput,
+      options: perm.options,
+      resolvedOptionId: null,
+      resolvedLabel: null,
+    } as AppServerItem);
+  }
+
+  if (lastVisibleMessage && lastVisibleMessage.text.trim().length > 0) {
+    items.push({
+      id: lastVisibleMessage.id,
+      type: 'agentMessage',
+      text: lastVisibleMessage.text,
+      ...(lastVisibleMessage.completedAtMs !== undefined ? { completedAtMs: lastVisibleMessage.completedAtMs } : {}),
+    } as AppServerItem);
+  }
+
+  if (planItem) {
+    items.push(planItem);
+  }
+
+  const startedAt = startedAtMs != null ? Math.floor(startedAtMs / 1000) : undefined;
+  const completedAt = completedAtMs != null ? Math.floor(completedAtMs / 1000) : undefined;
+  const durationMs = startedAtMs != null && completedAtMs != null && completedAtMs >= startedAtMs
+    ? completedAtMs - startedAtMs
+    : undefined;
+
+  const workspaceTurn: WorkspaceTurn = {
+    id: turnId,
+    status,
+    items,
+    itemsView: hasFoldedWork ? 'summary' : 'full',
+    error: null,
+    ...(startedAt !== undefined ? { startedAt } : {}),
+    ...(completedAt !== undefined ? { completedAt } : {}),
+    ...(durationMs !== undefined ? { durationMs } : {}),
+    ...(firstWorkItemAtMs !== undefined ? { firstTurnWorkItemStartedAtMs: firstWorkItemAtMs } : {}),
+    ...(finalAssistantAtMs !== undefined ? { finalAssistantStartedAtMs: finalAssistantAtMs } : {}),
+    ...(plan ? { plan } : {}),
+  };
+
+  return {
+    turn: workspaceTurn,
+    errors,
+    permissions: unresolvedPermissions,
+  };
+}
+
+/**
+ * Translate a flat ACP transcript event stream into structured Yard `WorkspaceTurn[]`
+ * (with `itemsView: 'full'`, native `AppServerItem` rows, optional `plan`, live work
+ * timers, and separated non-autoApproved permissions/errors) so ACP conversations
+ * directly reuse `turnTranscriptBlocks`, `<TurnActivity />`, `<TodoListCard />`,
+ * and `<PlanProgress />`.
+ */
+export function acpEventsToTurns(
+  events: readonly AcpTranscriptEvent[],
+  options: AcpAdaptOptions = {},
+): AcpAdaptedTurn[] {
+  const slices = splitAcpEventTurns(events, { idPrefix: options.idPrefix });
+  return slices.map((slice, index) => adaptAcpTurnFull(slice, {
+    isLast: index === slices.length - 1,
+    running: options.running,
+    cwd: options.cwd,
+  }));
 }
 
 /**

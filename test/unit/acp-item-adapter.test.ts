@@ -4,10 +4,13 @@ import {
   acpDisplayRows,
   acpEventsToItems,
   acpEventsToTurns,
+  adaptAcpTurnFull,
+  adaptAcpTurnSummary,
   buildUnifiedDiff,
   classifyShellCommand,
   displayItemEntries,
   parseAcpSessionUpdate,
+  splitAcpEventTurns,
   turnTranscriptBlocks,
   type AcpTranscriptEvent,
 } from '@agent-yard/agent-core';
@@ -447,4 +450,114 @@ test('acpEventsToTurns translates schedule/sleep waiting tools into native sleep
     rows.map(r => r.kind === 'work-section' ? `work(${r.workEntries?.length})` : r.entry?.item.type),
     ['userMessage', 'work(2)', 'agentMessage'],
   );
+});
+
+test('adaptAcpTurnSummary omits folded tools and reasoning while preserving visible items, timing, and matching IDs with adaptAcpTurnFull', () => {
+  const events: AcpTranscriptEvent[] = [
+    { kind: 'user_message', id: 'turn-sum-1', text: 'Inspect and edit app.ts', timestampMs: 10_000 },
+    { kind: 'agent_thought_chunk', text: 'Thinking deeply...', timestampMs: 11_000 },
+    { kind: 'agent_message_chunk', text: 'Let me check the files first.', timestampMs: 12_000 },
+    {
+      kind: 'tool_call',
+      toolCallId: 'exec-heavy',
+      title: 'Run npm test',
+      toolKind: 'execute',
+      status: 'completed',
+      rawInput: { CommandLine: 'npm test' },
+      rawOutput: 'x'.repeat(20_000),
+      timestampMs: 13_000,
+    },
+    {
+      kind: 'tool_call',
+      toolCallId: 'edit-heavy',
+      title: 'Edit app.ts',
+      toolKind: 'edit',
+      status: 'completed',
+      content: [{ type: 'diff', path: '/repo/app.ts', oldText: 'const a = 1;\n', newText: 'const a = 2;\n' }],
+      timestampMs: 14_000,
+    },
+    {
+      kind: 'tool_call',
+      toolCallId: 'img-view-1',
+      title: 'Read preview.png',
+      toolKind: 'read',
+      status: 'completed',
+      rawInput: { Path: '/repo/preview.png' },
+      locations: [{ path: '/repo/preview.png' }],
+      timestampMs: 15_000,
+    },
+    { kind: 'agent_message_chunk', text: 'Updated app.ts and verified preview.', timestampMs: 16_000 },
+    { kind: 'turn_complete', stopReason: 'end_turn', timestampMs: 18_000 },
+  ];
+
+  const slices = splitAcpEventTurns(events);
+  assert.equal(slices.length, 1);
+  const summary = adaptAcpTurnSummary(slices[0]!, { isLast: false, running: false, cwd: '/repo' });
+  const full = adaptAcpTurnFull(slices[0]!, { isLast: false, running: false, cwd: '/repo' });
+
+  assert.equal(summary.turn.id, 'turn-sum-1');
+  assert.equal(summary.turn.id, full.turn.id);
+  assert.equal(summary.turn.itemsView, 'summary');
+  assert.equal(full.turn.itemsView, 'full');
+
+  // Folded tools, diffs, reasoning, and superseded commentary are omitted from summary
+  assert.deepEqual(
+    summary.turn.items.map(i => i.type),
+    ['userMessage', 'imageView', 'agentMessage'],
+  );
+  // Final answer and user bubble keep identical IDs across summary and full restore
+  const summaryAnswer = summary.turn.items.find(i => i.type === 'agentMessage')!;
+  const fullAnswers = full.turn.items.filter(i => i.type === 'agentMessage');
+  assert.equal(summaryAnswer.id, fullAnswers.at(-1)!.id);
+  assert.equal(summaryAnswer.text, 'Updated app.ts and verified preview.');
+
+  // Exact timing metadata preserved so collapsed Work header duration matches
+  assert.equal(summary.turn.startedAt, full.turn.startedAt);
+  assert.equal(summary.turn.completedAt, full.turn.completedAt);
+  assert.equal(summary.turn.durationMs, full.turn.durationMs);
+  assert.equal(summary.turn.firstTurnWorkItemStartedAtMs, full.turn.firstTurnWorkItemStartedAtMs);
+  assert.equal(summary.turn.finalAssistantStartedAtMs, full.turn.finalAssistantStartedAtMs);
+
+  // turnTranscriptBlocks renders a collapsed disclosure header for the summary turn
+  const projection = turnTranscriptBlocks(summary.turn.items, false, true, {
+    streaming: false,
+    turnStatus: summary.turn.status,
+  });
+  const headerBlock = projection.blocks.find(
+    (b): b is Extract<typeof b, { kind: 'activity' }> => b.kind === 'activity' && b.headerOnly === true,
+  );
+  assert.ok(headerBlock, 'summary turn must emit a collapsed disclosure header');
+  assert.equal(headerBlock.headerKind, 'disclosure');
+  assert.equal(headerBlock.sectionCollapsed, true);
+});
+
+test('adaptAcpTurnSummary keeps itemsView full for reasoning-only, active, and failed turns', () => {
+  const reasoningOnlyEvents: AcpTranscriptEvent[] = [
+    { kind: 'user_message', id: 'turn-plain', text: 'Hi' },
+    { kind: 'agent_thought_chunk', text: 'Short greeting.' },
+    { kind: 'tool_call', toolCallId: 'focus-1', title: 'Run update_focus', toolKind: 'other', status: 'completed', rawInput: { focus: 'Replying' } },
+    { kind: 'agent_message_chunk', text: 'Hello!' },
+    { kind: 'turn_complete', stopReason: 'end_turn' },
+  ];
+  const [plainSlice] = splitAcpEventTurns(reasoningOnlyEvents);
+  const plainSummary = adaptAcpTurnSummary(plainSlice!, { isLast: false, running: false });
+  assert.equal(plainSummary.turn.itemsView, 'full');
+  assert.deepEqual(plainSummary.turn.items.map(i => i.type), ['userMessage', 'agentMessage']);
+
+  const failedEvents: AcpTranscriptEvent[] = [
+    { kind: 'user_message', id: 'turn-fail', text: 'Run task' },
+    { kind: 'tool_call', toolCallId: 'cmd-1', title: 'Run cmd', toolKind: 'execute', status: 'failed', rawInput: { CommandLine: 'false' }, rawOutput: 'Command exited with code 1.' },
+    { kind: 'error', id: 'err-1', message: 'Execution failed' },
+  ];
+  const [failSlice] = splitAcpEventTurns(failedEvents);
+  const failSummary = adaptAcpTurnSummary(failSlice!, { isLast: false, running: false });
+  assert.equal(failSummary.turn.itemsView, 'full');
+  assert.equal(failSummary.turn.status, 'failed');
+  assert.equal(failSummary.turn.items.some(i => i.type === 'commandExecution'), true);
+
+  const liveAdapted = acpEventsToTurns([{ kind: 'agent_message_chunk', text: 'Orphan live chunk' }], {
+    running: true,
+    idPrefix: 'acp-live',
+  });
+  assert.equal(liveAdapted[0]!.turn.id, 'acp-live-turn-1');
 });

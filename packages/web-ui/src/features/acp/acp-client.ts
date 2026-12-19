@@ -11,9 +11,12 @@ import type {
   AcpPromptAttachment,
   AcpQueuedPrompt,
   AcpSessionInfo,
+  AcpSessionMetaSnapshot,
   AcpSessionStateSnapshot,
+  AcpSessionViewSnapshot,
   AcpTranscriptEvent,
 } from '@agent-yard/agent-core';
+import type { AppServerItem } from '@agent-yard/protocol';
 
 export interface AcpHarnessesResponse {
   defaultHarnessId: string;
@@ -57,7 +60,7 @@ export interface CreateAcpSessionPayload {
 
 export type AcpStreamPayload =
   | { type: 'snapshot'; session: AcpSessionStateSnapshot }
-  | { type: 'event'; sessionId: string; event: AcpTranscriptEvent }
+  | { type: 'event'; sessionId: string; seq?: number; event: AcpTranscriptEvent }
   | {
     type: 'meta';
     sessionId: string;
@@ -141,6 +144,22 @@ export async function loadAcpSession(sessionId: string, cwd?: string, harnessId?
   return session;
 }
 
+export async function loadAcpSessionView(sessionId: string, cwd?: string, harnessId?: string) {
+  const { session } = await requestJson<{ session: AcpSessionViewSnapshot }>(
+    `/api/acp/sessions/${encodeURIComponent(sessionId)}/load?view=summary`,
+    { method: 'POST', body: JSON.stringify({ cwd, ...(harnessId ? { harnessId } : {}), view: 'summary' }) },
+  );
+  return session;
+}
+
+export async function fetchAcpTurnItems(sessionId: string, turnId: string, harnessId?: string) {
+  const query = harnessId ? `?harnessId=${encodeURIComponent(harnessId)}` : '';
+  const { items } = await requestJson<{ turnId: string; items: AppServerItem[] }>(
+    `/api/acp/sessions/${encodeURIComponent(sessionId)}/turns/${encodeURIComponent(turnId)}/items${query}`,
+  );
+  return items;
+}
+
 export function sendAcpPrompt(
   sessionId: string,
   text: string,
@@ -189,43 +208,43 @@ export function cancelAcpTurn(sessionId: string) {
 }
 
 export async function setAcpModel(sessionId: string, modelId: string) {
-  const { session } = await requestJson<{ session: AcpSessionStateSnapshot }>(
-    `/api/acp/sessions/${encodeURIComponent(sessionId)}/model`,
+  const { meta } = await requestJson<{ meta: AcpSessionMetaSnapshot }>(
+    `/api/acp/sessions/${encodeURIComponent(sessionId)}/model?view=meta`,
     { method: 'POST', body: JSON.stringify({ modelId }) },
   );
-  return session;
+  return meta;
 }
 
 export async function setAcpMode(sessionId: string, modeId: string) {
-  const { session } = await requestJson<{ session: AcpSessionStateSnapshot }>(
-    `/api/acp/sessions/${encodeURIComponent(sessionId)}/mode`,
+  const { meta } = await requestJson<{ meta: AcpSessionMetaSnapshot }>(
+    `/api/acp/sessions/${encodeURIComponent(sessionId)}/mode?view=meta`,
     { method: 'POST', body: JSON.stringify({ modeId }) },
   );
-  return session;
+  return meta;
 }
 
 export async function setAcpConfigOption(sessionId: string, configId: string, value: string) {
-  const { session } = await requestJson<{ session: AcpSessionStateSnapshot }>(
-    `/api/acp/sessions/${encodeURIComponent(sessionId)}/config`,
+  const { meta } = await requestJson<{ meta: AcpSessionMetaSnapshot }>(
+    `/api/acp/sessions/${encodeURIComponent(sessionId)}/config?view=meta`,
     { method: 'POST', body: JSON.stringify({ configId, value }) },
   );
-  return session;
+  return meta;
 }
 
 export async function setAcpPermissionPolicy(sessionId: string, policy: AcpPermissionPolicy) {
-  const { session } = await requestJson<{ session: AcpSessionStateSnapshot }>(
-    `/api/acp/sessions/${encodeURIComponent(sessionId)}/permission-policy`,
+  const { meta } = await requestJson<{ meta: AcpSessionMetaSnapshot }>(
+    `/api/acp/sessions/${encodeURIComponent(sessionId)}/permission-policy?view=meta`,
     { method: 'POST', body: JSON.stringify({ policy }) },
   );
-  return session;
+  return meta;
 }
 
 export async function setAcpPlanMode(sessionId: string, enabled: boolean) {
-  const { session } = await requestJson<{ session: AcpSessionStateSnapshot }>(
-    `/api/acp/sessions/${encodeURIComponent(sessionId)}/plan`,
+  const { meta } = await requestJson<{ meta: AcpSessionMetaSnapshot }>(
+    `/api/acp/sessions/${encodeURIComponent(sessionId)}/plan?view=meta`,
     { method: 'POST', body: JSON.stringify({ enabled }) },
   );
-  return session;
+  return meta;
 }
 
 export async function renameAcpSession(sessionId: string, title: string) {
@@ -272,9 +291,20 @@ export function subscribeAcpSession(
   onPayload: (payload: AcpStreamPayload) => void,
   onError?: () => void,
   harnessId?: string,
+  options?: { skipInitialSnapshot?: boolean; onReconnect?: () => void },
 ): () => void {
-  const query = harnessId ? `?harnessId=${encodeURIComponent(harnessId)}` : '';
+  const params = new URLSearchParams();
+  if (harnessId) params.set('harnessId', harnessId);
+  if (options?.skipInitialSnapshot) params.set('snapshot', 'none');
+  const query = params.toString() ? `?${params.toString()}` : '';
   const source = new EventSource(`/api/acp/sessions/${encodeURIComponent(sessionId)}/events${query}`);
+  let hadError = false;
+  source.onopen = () => {
+    if (hadError) {
+      hadError = false;
+      options?.onReconnect?.();
+    }
+  };
   source.onmessage = event => {
     try {
       onPayload(JSON.parse(event.data) as AcpStreamPayload);
@@ -282,6 +312,9 @@ export function subscribeAcpSession(
       // ignore malformed SSE frame
     }
   };
-  if (onError) source.onerror = () => onError();
+  source.onerror = () => {
+    hadError = true;
+    onError?.();
+  };
   return () => source.close();
 }

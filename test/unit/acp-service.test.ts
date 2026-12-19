@@ -423,3 +423,111 @@ rl.on('line', line => {
     await service.close();
   }
 });
+
+test('AcpService loadSessionView deduplicates replay, suppresses replay SSE flood, summarizes folded turns, and lazily loads single-turn activity', async () => {
+  const replayMock = `
+const readline = require('node:readline');
+const rl = readline.createInterface({ input: process.stdin });
+function send(msg) { process.stdout.write(JSON.stringify(msg) + '\\n'); }
+let loadCount = 0;
+let pendingPrompt = null;
+rl.on('line', line => {
+  if (!line.trim()) return;
+  const msg = JSON.parse(line);
+  if (msg.method === 'initialize') {
+    send({ jsonrpc: '2.0', id: msg.id, result: { protocolVersion: 1 } });
+  } else if (msg.method === 'session/load') {
+    loadCount++;
+    const sid = msg.params.sessionId;
+    setTimeout(() => {
+      send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: sid, update: { sessionUpdate: 'user_message_chunk', content: { type: 'text', text: 'First question' } } } });
+      send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: sid, update: { sessionUpdate: 'tool_call', toolCallId: 'tool-1', title: 'Run ls', kind: 'execute', status: 'completed', rawInput: { CommandLine: 'ls -la' }, rawOutput: 'BIG_OUTPUT_1' } } });
+      send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: sid, update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'First answer' } } } });
+      send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: sid, update: { sessionUpdate: 'user_message_chunk', content: { type: 'text', text: 'Second question' } } } });
+      send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: sid, update: { sessionUpdate: 'tool_call', toolCallId: 'tool-2', title: 'Edit a.ts', kind: 'edit', status: 'completed', content: [{ type: 'diff', path: '/tmp/a.ts', oldText: 'old\\n', newText: 'new\\n' }] } } });
+      send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: sid, update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'Second answer (loads=' + loadCount + ')' } } } });
+      send({ jsonrpc: '2.0', id: msg.id, result: { modes: { currentModeId: 'default', availableModes: [{ id: 'default', name: 'Default' }] } } });
+    }, 30);
+  } else if (msg.method === 'session/prompt') {
+    pendingPrompt = msg;
+    const sid = msg.params.sessionId;
+    send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: sid, update: { sessionUpdate: 'tool_call', toolCallId: 'live-tool', title: 'Run pwd', kind: 'execute', status: 'in_progress', rawInput: { CommandLine: 'pwd' } } } });
+  } else if (msg.method === 'session/cancel' && pendingPrompt) {
+    send({ jsonrpc: '2.0', id: pendingPrompt.id, result: { stopReason: 'cancelled' } });
+    pendingPrompt = null;
+  }
+});
+`;
+
+  const service = createAcpService({
+    bin: process.execPath,
+    args: ['-e', replayMock],
+    defaultCwd: '/tmp',
+  });
+  try {
+    const receivedDuringReplay: AcpStreamPayload[] = [];
+    const unsub = service.subscribe('sess-lazy', payload => {
+      receivedDuringReplay.push(payload);
+    }, { skipInitialSnapshot: true });
+
+    // Concurrent loads must deduplicate into a single `session/load` RPC
+    const [viewA, viewB] = await Promise.all([
+      service.loadSessionView('sess-lazy', '/tmp'),
+      service.loadSessionView('sess-lazy', '/tmp'),
+    ]);
+
+    assert.equal(receivedDuringReplay.length, 0, 'replay must not broadcast SSE events or duplicate snapshot');
+    assert.equal(viewA.turns.length, 2);
+    assert.equal(viewB.turns.length, 2);
+    assert.equal(viewA.liveEvents.length, 0);
+    assert.equal(viewA.eventSeq, 6);
+
+    // Both completed turns are summarized (folded tools omitted)
+    for (const adapted of viewA.turns) {
+      assert.equal(adapted.turn.itemsView, 'summary');
+      assert.deepEqual(adapted.turn.items.map(i => i.type), ['userMessage', 'agentMessage']);
+    }
+    const secondAnswer = viewA.turns[1]!.turn.items.find(i => i.type === 'agentMessage')!;
+    assert.equal(secondAnswer.text, 'Second answer (loads=1)');
+
+    // On-demand single-turn fetch returns full items (including folded tools) and caches it
+    const turn1Id = viewA.turns[0]!.turn.id;
+    const fullTurn1 = service.getTurnActivity('sess-lazy', turn1Id);
+    assert.ok(fullTurn1);
+    assert.equal(fullTurn1.turn.itemsView, 'full');
+    assert.deepEqual(fullTurn1.turn.items.map(i => i.type), ['userMessage', 'commandExecution', 'agentMessage']);
+    assert.equal(service.getTurnActivity('sess-lazy', turn1Id), fullTurn1, 'subsequent reads hit cache');
+
+    // Start a live turn and verify SSE emits monotonic seq > eventSeq, and reload keeps history summarized + active tail in liveEvents
+    const liveSeqs: number[] = [];
+    let sawLiveTool!: () => void;
+    const liveToolReady = new Promise<void>(resolve => { sawLiveTool = resolve; });
+    const unsub2 = service.subscribe('sess-lazy', payload => {
+      if (payload.type === 'event') {
+        assert.equal(typeof payload.seq, 'number');
+        liveSeqs.push(payload.seq!);
+        if (payload.event.kind === 'tool_call' && payload.event.toolCallId === 'live-tool') sawLiveTool();
+      }
+    }, { skipInitialSnapshot: true });
+
+    await service.sendPrompt('sess-lazy', 'Third live question');
+    await liveToolReady;
+    assert.ok(liveSeqs.length >= 2);
+    assert.ok(liveSeqs[0]! > viewA.eventSeq);
+    assert.ok(liveSeqs[1]! > liveSeqs[0]!);
+
+    const runningView = await service.loadSessionView('sess-lazy', '/tmp');
+    assert.equal(runningView.running, true);
+    assert.equal(runningView.turns.length, 2, 'completed history turns stay summarized');
+    assert.equal(runningView.turns.every(t => t.turn.itemsView === 'summary'), true);
+    assert.equal(runningView.liveEvents.length, 2, 'only active running turn events are sent in liveEvents');
+    assert.equal(runningView.liveEvents[0]!.kind, 'user_message');
+    assert.equal(runningView.liveEvents[1]!.kind, 'tool_call');
+
+    await service.cancelTurn('sess-lazy');
+    unsub();
+    unsub2();
+  } finally {
+    await service.close();
+  }
+});

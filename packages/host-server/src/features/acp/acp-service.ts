@@ -1,9 +1,14 @@
 import {
+  adaptAcpTurnFull,
+  adaptAcpTurnSummary,
   DEFAULT_ACP_HARNESS_ID,
   parseAcpSessionUpdate,
+  splitAcpEventTurns,
+  type AcpAdaptedTurn,
   type AcpCommandInfo,
   type AcpConfigOption,
   type AcpContextUsage,
+  type AcpEventTurnSlice,
   type AcpFollowUpMode,
   type AcpModeOption,
   type AcpModelOption,
@@ -13,7 +18,9 @@ import {
   type AcpPromptAttachment,
   type AcpQueuedPrompt,
   type AcpSessionInfo,
+  type AcpSessionMetaSnapshot,
   type AcpSessionStateSnapshot,
+  type AcpSessionViewSnapshot,
   type AcpTranscriptEvent,
 } from '@agent-yard/agent-core';
 import type { StartupThread } from '@agent-yard/protocol';
@@ -22,7 +29,7 @@ import { AcpStore, matchProjectForCwd, type LocalProjectRoot } from './acp-store
 
 export type AcpStreamPayload =
   | { type: 'snapshot'; session: AcpSessionStateSnapshot }
-  | { type: 'event'; sessionId: string; event: AcpTranscriptEvent }
+  | { type: 'event'; sessionId: string; seq?: number; event: AcpTranscriptEvent }
   | {
     type: 'meta';
     sessionId: string;
@@ -50,6 +57,15 @@ interface PendingPermission {
   event: AcpPermissionRequestEvent;
 }
 
+interface SessionTurnCache {
+  eventCount: number;
+  running: boolean;
+  slices: AcpEventTurnSlice[];
+  sliceById: Map<string, AcpEventTurnSlice>;
+  summaryById: Map<string, AcpAdaptedTurn>;
+  fullById: Map<string, AcpAdaptedTurn>;
+}
+
 interface SessionRecord {
   sessionId: string;
   cwd: string;
@@ -72,6 +88,7 @@ interface SessionRecord {
   usage: AcpContextUsage | null;
   events: AcpTranscriptEvent[];
   pendingPermissions: Map<string, PendingPermission>;
+  turnCache?: SessionTurnCache;
 }
 
 export interface CreateAcpSessionInput {
@@ -262,6 +279,7 @@ export class AcpService {
   private readonly getProjectRoots: () => string[];
   private getMcpServers: (sessionId?: string) => AcpMcpServerSpec[];
   private readonly sessions = new Map<string, SessionRecord>();
+  private readonly inFlightLoads = new Map<string, Promise<SessionRecord>>();
   private readonly earlyUpdates = new Map<string, { commands?: AcpCommandInfo[]; usage?: AcpContextUsage }>();
   private readonly remoteCache = new Map<string, AcpSessionInfo>();
   private readonly listeners = new Map<string, Set<(payload: AcpStreamPayload) => void>>();
@@ -648,77 +666,132 @@ export class AcpService {
     return this.snapshotOf(record);
   }
 
-  async loadSession(sessionId: string, cwd?: string): Promise<AcpSessionStateSnapshot> {
+  private async ensureSessionLoaded(sessionId: string, cwd?: string): Promise<SessionRecord> {
+    const inFlight = this.inFlightLoads.get(sessionId);
+    if (inFlight) return inFlight;
     const existing = this.sessions.get(sessionId);
-    if (existing) return this.snapshotOf(existing);
-    await this.ensureReady();
-    const meta = this.store.get(sessionId);
-    const remote = this.remoteCache.get(sessionId);
-    const targetCwd = cwd?.trim() || meta?.cwd || remote?.cwd || this.defaultCwd;
-    const savedPolicy: AcpPermissionPolicy = meta?.permissionPolicy ?? 'ask';
-    const catalog = this.store.getCatalog(this.harnessId);
-    const record: SessionRecord = {
-      sessionId,
-      cwd: targetCwd,
-      title: meta?.customTitle || meta?.title || remote?.title || sessionId.slice(0, 12),
-      updatedAt: meta?.updatedAt || remote?.updatedAt || new Date().toISOString(),
-      running: false,
-      activePromptGen: 0,
-      cancelling: false,
-      queuedPrompts: [],
-      queuePaused: false,
-      permissionPolicy: savedPolicy,
-      planMode: false,
-      models: catalog?.models ?? [],
-      currentModelId: catalog?.defaultModelId ?? null,
-      modes: catalog?.modes ?? [],
-      currentModeId: catalog?.defaultModeId ?? null,
-      configOptions: catalog?.configOptions ? mergeAcpConfigOptions(catalog.configOptions, []) : [],
-      commands: catalog?.commands ?? [],
-      usage: null,
-      events: [],
-      pendingPermissions: new Map(),
-    };
-    this.sessions.set(sessionId, record);
-    record.replaying = true;
-    try {
-      const result = asRecord(await this.process.request('session/load', { sessionId, cwd: targetCwd, mcpServers: this.getMcpServers(sessionId) }, 30_000));
-      record.replaying = false;
-      const { models, currentModelId } = extractModels(result);
-      const { modes, currentModeId } = extractModes(result);
-      const configOptions = extractConfigOptions(result.configOptions);
-      if (models.length) record.models = models;
-      if (currentModelId) record.currentModelId = currentModelId;
-      if (modes.length) record.modes = modes;
-      if (currentModeId) {
-        record.currentModeId = currentModeId;
-        record.planMode = currentModeId === 'plan';
-        if (!meta?.permissionPolicy && currentModeId === 'accept-edits') {
-          record.permissionPolicy = 'accept-edits';
+    if (existing && !existing.replaying) return existing;
+
+    const loadPromise = (async (): Promise<SessionRecord> => {
+      await this.ensureReady();
+      const meta = this.store.get(sessionId);
+      const remote = this.remoteCache.get(sessionId);
+      const targetCwd = cwd?.trim() || meta?.cwd || remote?.cwd || this.defaultCwd;
+      const savedPolicy: AcpPermissionPolicy = meta?.permissionPolicy ?? 'ask';
+      const catalog = this.store.getCatalog(this.harnessId);
+      const record: SessionRecord = {
+        sessionId,
+        cwd: targetCwd,
+        title: meta?.customTitle || meta?.title || remote?.title || sessionId.slice(0, 12),
+        updatedAt: meta?.updatedAt || remote?.updatedAt || new Date().toISOString(),
+        running: false,
+        activePromptGen: 0,
+        cancelling: false,
+        queuedPrompts: [],
+        queuePaused: false,
+        permissionPolicy: savedPolicy,
+        planMode: false,
+        models: catalog?.models ?? [],
+        currentModelId: catalog?.defaultModelId ?? null,
+        modes: catalog?.modes ?? [],
+        currentModeId: catalog?.defaultModeId ?? null,
+        configOptions: catalog?.configOptions ? mergeAcpConfigOptions(catalog.configOptions, []) : [],
+        commands: catalog?.commands ?? [],
+        usage: null,
+        events: [],
+        pendingPermissions: new Map(),
+      };
+      this.sessions.set(sessionId, record);
+      record.replaying = true;
+      try {
+        const result = asRecord(await this.process.request('session/load', { sessionId, cwd: targetCwd, mcpServers: this.getMcpServers(sessionId) }, 30_000));
+        record.replaying = false;
+        const { models, currentModelId } = extractModels(result);
+        const { modes, currentModeId } = extractModes(result);
+        const configOptions = extractConfigOptions(result.configOptions);
+        if (models.length) record.models = models;
+        if (currentModelId) record.currentModelId = currentModelId;
+        if (modes.length) record.modes = modes;
+        if (currentModeId) {
+          record.currentModeId = currentModeId;
+          record.planMode = currentModeId === 'plan';
+          if (!meta?.permissionPolicy && currentModeId === 'accept-edits') {
+            record.permissionPolicy = 'accept-edits';
+          }
         }
+        if (configOptions.length) {
+          record.configOptions = mergeAcpConfigOptions(record.configOptions, configOptions);
+        }
+        this.updateCatalog({
+          models,
+          defaultModelId: currentModelId,
+          modes,
+          defaultModeId: currentModeId,
+          configOptions,
+        });
+        this.store.upsert(sessionId, { harnessId: this.harnessId, cwd: targetCwd, title: record.title, updatedAt: record.updatedAt });
+        return record;
+      } catch (error) {
+        record.replaying = false;
+        this.sessions.delete(sessionId);
+        throw error;
       }
-      if (configOptions.length) {
-        record.configOptions = mergeAcpConfigOptions(record.configOptions, configOptions);
+    })();
+
+    this.inFlightLoads.set(sessionId, loadPromise);
+    try {
+      return await loadPromise;
+    } finally {
+      if (this.inFlightLoads.get(sessionId) === loadPromise) {
+        this.inFlightLoads.delete(sessionId);
       }
-      this.updateCatalog({
-        models,
-        defaultModelId: currentModelId,
-        modes,
-        defaultModeId: currentModeId,
-        configOptions,
-      });
-      this.store.upsert(sessionId, { harnessId: this.harnessId, cwd: targetCwd, title: record.title, updatedAt: record.updatedAt });
-      return this.snapshotOf(record);
-    } catch (error) {
-      record.replaying = false;
-      this.sessions.delete(sessionId);
-      throw error;
     }
+  }
+
+  async loadSession(sessionId: string, cwd?: string): Promise<AcpSessionStateSnapshot> {
+    const record = await this.ensureSessionLoaded(sessionId, cwd);
+    return this.snapshotOf(record);
+  }
+
+  async loadSessionView(sessionId: string, cwd?: string): Promise<AcpSessionViewSnapshot> {
+    const record = await this.ensureSessionLoaded(sessionId, cwd);
+    return this.viewSnapshotOf(record);
   }
 
   getSession(sessionId: string): AcpSessionStateSnapshot | null {
     const record = this.sessions.get(sessionId);
-    return record ? this.snapshotOf(record) : null;
+    return record && !record.replaying ? this.snapshotOf(record) : null;
+  }
+
+  getSessionView(sessionId: string): AcpSessionViewSnapshot | null {
+    const record = this.sessions.get(sessionId);
+    return record && !record.replaying ? this.viewSnapshotOf(record) : null;
+  }
+
+  getSessionMeta(sessionId: string): AcpSessionMetaSnapshot | null {
+    const record = this.sessions.get(sessionId);
+    return record && !record.replaying ? this.metaOf(record) : null;
+  }
+
+  getTurnActivity(sessionId: string, turnId: string): AcpAdaptedTurn | null {
+    const record = this.sessions.get(sessionId);
+    if (!record || record.replaying) return null;
+    const cache = this.ensureTurnCache(record);
+    const slice = cache.sliceById.get(turnId);
+    if (!slice) return null;
+    const isLast = slice === cache.slices.at(-1);
+    const isLiveTurn = record.running && isLast;
+    if (!isLiveTurn) {
+      const cached = cache.fullById.get(turnId);
+      if (cached) return cached;
+    }
+    const adapted = adaptAcpTurnFull(slice, {
+      isLast,
+      running: record.running,
+      cwd: record.cwd,
+    });
+    if (!isLiveTurn) cache.fullById.set(turnId, adapted);
+    return adapted;
   }
 
   isRunning(sessionId: string): boolean {
@@ -1071,15 +1144,21 @@ export class AcpService {
     return { resolved: true };
   }
 
-  subscribe(sessionId: string, listener: (payload: AcpStreamPayload) => void): () => void {
+  subscribe(
+    sessionId: string,
+    listener: (payload: AcpStreamPayload) => void,
+    options: { skipInitialSnapshot?: boolean } = {},
+  ): () => void {
     let set = this.listeners.get(sessionId);
     if (!set) {
       set = new Set();
       this.listeners.set(sessionId, set);
     }
     set.add(listener);
-    const record = this.sessions.get(sessionId);
-    if (record) listener({ type: 'snapshot', session: this.snapshotOf(record) });
+    if (!options.skipInitialSnapshot) {
+      const record = this.sessions.get(sessionId);
+      if (record && !record.replaying) listener({ type: 'snapshot', session: this.snapshotOf(record) });
+    }
     return () => {
       set?.delete(listener);
       if (set && set.size === 0) this.listeners.delete(sessionId);
@@ -1232,9 +1311,12 @@ export class AcpService {
 
   private pushEvent(record: SessionRecord, event: AcpTranscriptEvent) {
     record.events.push(event);
+    // Suppress per-event SSE broadcasts while `session/load` is replaying history;
+    // clients receive the complete summarized view once replay finishes.
+    if (record.replaying) return;
     const set = this.listeners.get(record.sessionId);
     if (!set) return;
-    const payload: AcpStreamPayload = { type: 'event', sessionId: record.sessionId, event };
+    const payload: AcpStreamPayload = { type: 'event', sessionId: record.sessionId, seq: record.events.length, event };
     for (const fn of set) fn(payload);
   }
 
@@ -1259,7 +1341,45 @@ export class AcpService {
     for (const fn of set) fn(payload);
   }
 
-  private snapshotOf(record: SessionRecord): AcpSessionStateSnapshot {
+  private ensureTurnCache(record: SessionRecord): SessionTurnCache {
+    const prev = record.turnCache;
+    if (prev && prev.eventCount === record.events.length && prev.running === record.running) {
+      return prev;
+    }
+    const slices = splitAcpEventTurns(record.events);
+    const sliceById = new Map<string, AcpEventTurnSlice>();
+    const summaryById = new Map<string, AcpAdaptedTurn>();
+    const fullById = new Map<string, AcpAdaptedTurn>();
+    const prevLastId = prev?.slices.at(-1)?.id;
+
+    for (const slice of slices) {
+      sliceById.set(slice.id, slice);
+      const prevSlice = prev?.sliceById.get(slice.id);
+      const unchanged = !!prevSlice
+        && prevSlice.startIndex === slice.startIndex
+        && prevSlice.endIndex === slice.endIndex
+        && !(prev?.running && slice.id === prevLastId);
+      if (unchanged) {
+        const cachedSummary = prev?.summaryById.get(slice.id);
+        if (cachedSummary) summaryById.set(slice.id, cachedSummary);
+        const cachedFull = prev?.fullById.get(slice.id);
+        if (cachedFull) fullById.set(slice.id, cachedFull);
+      }
+    }
+
+    const next: SessionTurnCache = {
+      eventCount: record.events.length,
+      running: record.running,
+      slices,
+      sliceById,
+      summaryById,
+      fullById,
+    };
+    record.turnCache = next;
+    return next;
+  }
+
+  private metaOf(record: SessionRecord): AcpSessionMetaSnapshot {
     const meta = this.store.get(record.sessionId);
     return {
       sessionId: record.sessionId,
@@ -1280,10 +1400,42 @@ export class AcpService {
       configOptions: record.configOptions,
       commands: record.commands,
       usage: record.usage,
-      events: record.events,
       pendingPermissions: [...record.pendingPermissions.values()].map(p => p.event),
       queuedPrompts: [...record.queuedPrompts],
       queuePaused: record.queuePaused,
+    };
+  }
+
+  private viewSnapshotOf(record: SessionRecord): AcpSessionViewSnapshot {
+    const cache = this.ensureTurnCache(record);
+    const hasLiveTail = record.running && cache.slices.length > 0;
+    const completedSlices = hasLiveTail ? cache.slices.slice(0, -1) : cache.slices;
+    const turns = completedSlices.map(slice => {
+      const cached = cache.summaryById.get(slice.id);
+      if (cached) return cached;
+      const summarized = adaptAcpTurnSummary(slice, {
+        isLast: false,
+        running: false,
+        cwd: record.cwd,
+      });
+      cache.summaryById.set(slice.id, summarized);
+      return summarized;
+    });
+    const liveEvents = hasLiveTail
+      ? record.events.slice(cache.slices.at(-1)!.startIndex)
+      : [];
+    return {
+      ...this.metaOf(record),
+      turns,
+      liveEvents,
+      eventSeq: record.events.length,
+    };
+  }
+
+  private snapshotOf(record: SessionRecord): AcpSessionStateSnapshot {
+    return {
+      ...this.metaOf(record),
+      events: record.events,
     };
   }
 
