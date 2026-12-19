@@ -1,3 +1,7 @@
+## v0.30.0
+
+- feat(acp): integrate Antigravity ACP agent workspace
+
 ## v0.29.3
 
 - fix(transcript): stop duplicate Work header and align worked-for timing
