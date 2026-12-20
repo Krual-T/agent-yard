@@ -1,3 +1,7 @@
+## v0.39.0
+
+- feat(yard): promote Yard ProjectStore, unify yard-mcp harness API, and drop duplicate codex_app injection
+
 ## v0.38.1
 
 - perf(acp): lazy-load folded turn activity and eliminate duplicate replay snapshots
