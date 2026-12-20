@@ -216,7 +216,7 @@ export function createEndpoints({
           return { success: true };
         }
         if (params.operation !== 'read' && params.operation !== 'archive-targets') throw new Error('Invalid project operation.');
-        const canonical = sidebar.resolveProjectId(hostId, project.id);
+        const canonical = sidebar.resolveBackendProjectId(hostId, project.id);
         const projectFor = sidebarThreadProject(globals, hostId);
         const visible = new Map<string, boolean>();
         // A project can display both explicitly assigned conversations and
@@ -240,7 +240,7 @@ export function createEndpoints({
           } while (cursors.size < 5);
           return cursor != null;
         }));
-        const partial = !canonical || more.some(Boolean);
+        const partial = (!canonical && !project.paths.length) || more.some(Boolean);
         if (params.operation === 'archive-targets') {
           if (partial) throw new Error('The complete project chat list is unavailable. Archive individual chats instead.');
           return [...visible.keys()].sort();

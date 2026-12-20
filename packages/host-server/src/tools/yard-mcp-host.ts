@@ -44,6 +44,38 @@ export interface YardMcpHostOptions {
   projectIdForStart?(project: YardMcpProject, hostId: string): Promise<string | null>;
   configFor(hostId: string, cwd: string): Promise<Record<string, unknown>> | Record<string, unknown>;
   setMembership(threadId: string, hostId: string, project: YardMcpProject | null, cwd: string, startedThread?: AppServerThread): Promise<void>;
+  setCodexPinned?(threadId: string, hostId: string, pinned: boolean): Promise<void>;
+}
+
+export interface ResolvedHarness {
+  engine: YardEngine;
+  harness: string;
+  harnessId?: string;
+}
+
+export function normalizeHarnessInput(
+  rawHarness: unknown,
+  legacyEngine?: unknown,
+  legacyHarnessId?: unknown,
+  defaultAcpHarness = 'antigravity',
+): ResolvedHarness | null {
+  if (typeof rawHarness === 'string' && rawHarness.trim()) {
+    const token = rawHarness.trim();
+    const lower = token.toLowerCase();
+    if (lower === 'codex') return { engine: 'codex', harness: 'codex' };
+    if (lower === 'agy' || lower === 'antigravity') return { engine: 'acp', harness: 'antigravity', harnessId: 'antigravity' };
+    if (lower === 'acp') {
+      const id = typeof legacyHarnessId === 'string' && legacyHarnessId.trim() ? legacyHarnessId.trim() : defaultAcpHarness;
+      return { engine: 'acp', harness: id, harnessId: id };
+    }
+    return { engine: 'acp', harness: token, harnessId: token };
+  }
+  if (legacyEngine === 'codex') return { engine: 'codex', harness: 'codex' };
+  if (legacyEngine === 'acp') {
+    const id = typeof legacyHarnessId === 'string' && legacyHarnessId.trim() ? legacyHarnessId.trim() : defaultAcpHarness;
+    return { engine: 'acp', harness: id, harnessId: id };
+  }
+  return null;
 }
 
 export interface YardMcpToolDefinition {
@@ -55,7 +87,7 @@ export interface YardMcpToolDefinition {
 export const YARD_MCP_TOOLS: readonly YardMcpToolDefinition[] = [
   {
     name: 'yard_list_projects',
-    description: 'List local and connected remote projects configured in Agent Yard along with supported engines (codex, acp).',
+    description: 'List local and connected remote projects owned by Agent Yard along with available harnesses (e.g. "codex", "antigravity").',
     inputSchema: {
       type: 'object',
       properties: {},
@@ -64,13 +96,12 @@ export const YARD_MCP_TOOLS: readonly YardMcpToolDefinition[] = [
   },
   {
     name: 'yard_list_threads',
-    description: 'List active Agent Yard conversations across Codex and ACP harnesses, optionally filtered by projectId, engine, or harnessId.',
+    description: 'List active Agent Yard conversations across all harnesses (Codex and ACP), optionally filtered by projectId or harness.',
     inputSchema: {
       type: 'object',
       properties: {
         projectId: { type: 'string', description: 'Optional Yard projectId to filter threads.' },
-        engine: { type: 'string', enum: ['all', 'codex', 'acp'], description: 'Filter by engine (default: all).' },
-        harnessId: { type: 'string', description: 'Optional ACP harnessId filter (e.g. "antigravity", "claude-code").' },
+        harness: { type: 'string', description: 'Optional harness filter: "all" (default), "codex", "antigravity" (alias "agy"), or another registered ACP harness ID.' },
         limit: { type: 'integer', minimum: 1, maximum: 100, description: 'Maximum threads to return (default: 20).' },
       },
       additionalProperties: false,
@@ -78,49 +109,47 @@ export const YARD_MCP_TOOLS: readonly YardMcpToolDefinition[] = [
   },
   {
     name: 'yard_create_thread',
-    description: 'Create a real, visible Codex or ACP conversation in Agent Yard under a project and start a turn. The created thread appears immediately in the Yard sidebar.',
+    description: 'Create a real, visible conversation in Agent Yard under a project on the chosen harness ("codex", "antigravity"/"agy", etc.) and start a turn.',
     inputSchema: {
       type: 'object',
       properties: {
-        engine: { type: 'string', enum: ['codex', 'acp'], description: 'Target runtime engine: codex or acp.' },
-        harnessId: { type: 'string', description: 'Optional ACP harnessId when engine="acp" (defaults to the default ACP harness, e.g. "antigravity").' },
+        harness: { type: 'string', description: 'Target harness: "codex", "antigravity" (alias "agy"), or another registered ACP harness ID.' },
         projectId: { type: 'string', description: 'Yard projectId from yard_list_projects.' },
         cwd: { type: 'string', description: 'Optional absolute working directory (used when projectId is omitted; local only).' },
         prompt: { type: 'string', description: 'Initial user prompt to send to the new thread.' },
         title: { type: 'string', description: 'Optional custom thread title.' },
         model: { type: 'string', description: 'Optional model ID override.' },
-        mode: { type: 'string', description: 'Optional ACP mode ID override (acp only).' },
-        thinking: { type: 'string', description: 'Optional Codex reasoning effort override (codex only).' },
+        mode: { type: 'string', description: 'Optional ACP mode ID override (ACP harnesses only).' },
+        thinking: { type: 'string', description: 'Optional Codex reasoning effort override (Codex only).' },
         wait: { type: 'boolean', description: 'If true, wait for the turn to complete (or request permission) before returning.' },
         timeoutMs: { type: 'integer', minimum: 1000, maximum: MAX_WAIT_TIMEOUT_MS, description: 'Wait timeout in ms when wait=true (default: 120000).' },
       },
-      required: ['engine', 'prompt'],
+      required: ['harness', 'prompt'],
       additionalProperties: false,
     },
   },
   {
     name: 'yard_send_message',
-    description: 'Send a follow-up prompt to an existing Codex or ACP conversation in Agent Yard.',
+    description: 'Send a follow-up prompt to an existing Agent Yard conversation. Harness is auto-resolved from threadId when omitted.',
     inputSchema: {
       type: 'object',
       properties: {
-        engine: { type: 'string', enum: ['codex', 'acp'], description: 'Engine owning the target thread.' },
-        harnessId: { type: 'string', description: 'Optional ACP harnessId hint (usually auto-resolved from threadId).' },
         threadId: { type: 'string', description: 'Target threadId (Codex) or sessionId (ACP).' },
-        hostId: { type: 'string', description: 'Optional hostId for Codex threads (default: local).' },
         prompt: { type: 'string', description: 'Follow-up prompt text.' },
+        harness: { type: 'string', description: 'Optional harness hint ("codex", "antigravity"/"agy", etc.); auto-resolved from threadId if omitted.' },
+        hostId: { type: 'string', description: 'Optional hostId for remote Codex threads (default: local).' },
         model: { type: 'string', description: 'Optional Codex model override.' },
         thinking: { type: 'string', description: 'Optional Codex reasoning effort override.' },
         wait: { type: 'boolean', description: 'If true, wait for completion or permission request before returning.' },
         timeoutMs: { type: 'integer', minimum: 1000, maximum: MAX_WAIT_TIMEOUT_MS, description: 'Wait timeout in ms when wait=true.' },
       },
-      required: ['engine', 'threadId', 'prompt'],
+      required: ['threadId', 'prompt'],
       additionalProperties: false,
     },
   },
   {
     name: 'yard_wait_threads',
-    description: 'Wait concurrently for one or more Codex / Antigravity (ACP) threads to finish their current turn. Returns early immediately if any target enters awaiting_permission so the user can approve it in Yard.',
+    description: 'Wait concurrently for one or more Agent Yard threads to finish their current turn. Returns early immediately if any target enters awaiting_permission so the user can approve it in Yard.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -131,12 +160,11 @@ export const YARD_MCP_TOOLS: readonly YardMcpToolDefinition[] = [
           items: {
             type: 'object',
             properties: {
-              engine: { type: 'string', enum: ['codex', 'acp'] },
-              harnessId: { type: 'string' },
               threadId: { type: 'string' },
+              harness: { type: 'string', description: 'Optional harness hint; auto-resolved from threadId if omitted.' },
               hostId: { type: 'string' },
             },
-            required: ['engine', 'threadId'],
+            required: ['threadId'],
             additionalProperties: false,
           },
         },
@@ -148,19 +176,34 @@ export const YARD_MCP_TOOLS: readonly YardMcpToolDefinition[] = [
   },
   {
     name: 'yard_read_thread',
-    description: 'Read recent turns from a Codex or ACP conversation in Agent Yard.',
+    description: 'Read recent turns from any Agent Yard conversation. Harness is auto-resolved from threadId when omitted.',
     inputSchema: {
       type: 'object',
       properties: {
-        engine: { type: 'string', enum: ['codex', 'acp'] },
-        harnessId: { type: 'string', description: 'Optional ACP harnessId hint (usually auto-resolved from threadId).' },
         threadId: { type: 'string' },
-        hostId: { type: 'string', description: 'Optional hostId for Codex threads (default: local).' },
+        harness: { type: 'string', description: 'Optional harness hint; auto-resolved from threadId if omitted.' },
+        hostId: { type: 'string', description: 'Optional hostId for remote Codex threads (default: local).' },
         turnLimit: { type: 'integer', minimum: 1, maximum: 20, description: 'Number of recent turns to return (default: 3).' },
         includeTools: { type: 'boolean', description: 'Include concise tool call summaries (default: false).' },
         maxChars: { type: 'integer', minimum: 500, maximum: MAX_READ_CHARS, description: 'Maximum total characters across returned turns (default: 8000).' },
       },
-      required: ['engine', 'threadId'],
+      required: ['threadId'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'yard_manage_thread',
+    description: 'Manage an Agent Yard conversation sidebar state (rename, pin, unpin, archive, unarchive) across both Codex and ACP harnesses.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        threadId: { type: 'string' },
+        action: { type: 'string', enum: ['rename', 'pin', 'unpin', 'archive', 'unarchive'] },
+        title: { type: 'string', description: 'New thread title (required when action="rename").' },
+        harness: { type: 'string', description: 'Optional harness hint; auto-resolved from threadId if omitted.' },
+        hostId: { type: 'string', description: 'Optional hostId for remote Codex threads (default: local).' },
+      },
+      required: ['threadId', 'action'],
       additionalProperties: false,
     },
   },
@@ -333,6 +376,33 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
     if (childKey !== parentKey) parents.set(childKey, parentKey);
   }
 
+  function defaultAcpHarnessId(): string {
+    return options.acp instanceof AcpHarnessRegistry ? options.acp.defaultHarnessId : options.acp.harnessId;
+  }
+
+  function findAcpHarnessForSession(sessionId: string): string | null {
+    if (options.acp instanceof AcpHarnessRegistry) {
+      return options.acp.findSessionHarnessId(sessionId);
+    }
+    if (options.acp.getSession(sessionId) || options.acp.hasSession(sessionId)) {
+      return options.acp.harnessId;
+    }
+    return null;
+  }
+
+  function resolveTargetHarness(
+    threadId: string,
+    rawHarness: unknown,
+    legacyEngine?: unknown,
+    legacyHarnessId?: unknown,
+  ): ResolvedHarness {
+    const explicit = normalizeHarnessInput(rawHarness, legacyEngine, legacyHarnessId, defaultAcpHarnessId());
+    if (explicit) return explicit;
+    const acpId = findAcpHarnessForSession(threadId);
+    if (acpId) return { engine: 'acp', harness: acpId, harnessId: acpId };
+    return { engine: 'codex', harness: 'codex' };
+  }
+
   function acpService(harnessId?: string): AcpService {
     return options.acp instanceof AcpHarnessRegistry ? options.acp.get(harnessId) : options.acp;
   }
@@ -353,9 +423,9 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
       ? 'awaiting_permission'
       : snapshot.running ? 'running'
       : snapshot.events.at(-1)?.kind === 'error' ? 'error' : 'idle';
+    const harness = snapshot.harnessId ?? service.harnessId;
     return {
-      engine: 'acp' as const,
-      harnessId: snapshot.harnessId ?? service.harnessId,
+      harness,
       hostId: 'local',
       threadId: sessionId,
       title: snapshot.title,
@@ -373,7 +443,7 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
     const rawTurns: AppServerTurn[] = Array.isArray(thread.turns) ? thread.turns.slice(-turnLimit) : [];
     const summarized = rawTurns.map(turn => summarizeTurnItems(turn.items ?? [], turn.status, includeTools));
     return {
-      engine: 'codex' as const,
+      harness: 'codex',
       hostId,
       threadId: thread.id,
       title: thread.name?.trim() || thread.id,
@@ -384,10 +454,9 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
     };
   }
 
-  interface WaitTarget { engine: YardEngine; threadId: string; hostId: string; harnessId?: string }
+  interface WaitTarget { engine: YardEngine; harness: string; threadId: string; hostId: string; harnessId?: string }
   interface WaitTargetResult {
-    engine: YardEngine;
-    harnessId?: string;
+    harness: string;
     hostId: string;
     threadId: string;
     route: string;
@@ -402,15 +471,15 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
     const service = acpServiceForSession(target.threadId, target.harnessId);
     let snapshot = service.getSession(target.threadId);
     if (!snapshot) snapshot = await service.loadSession(target.threadId);
-    const harnessId = snapshot.harnessId ?? service.harnessId;
+    const harness = snapshot.harnessId ?? service.harnessId;
     if (snapshot.pendingPermissions.length > 0) {
       return {
-        engine: 'acp', harnessId, hostId: 'local', threadId: target.threadId, route, status: 'awaiting_permission',
+        harness, hostId: 'local', threadId: target.threadId, route, status: 'awaiting_permission',
         pendingPermissions: snapshot.pendingPermissions.map(p => ({ requestId: p.requestId, title: p.title })),
       };
     }
     if (snapshot.running) {
-      return { engine: 'acp', harnessId, hostId: 'local', threadId: target.threadId, route, status: 'running' };
+      return { harness, hostId: 'local', threadId: target.threadId, route, status: 'running' };
     }
     const items = acpEventsToItems(snapshot.events, { cwd: snapshot.cwd });
     const lastTurn = splitAcpItemsIntoTurns(items).at(-1) ?? [];
@@ -418,7 +487,7 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
     const lastEvent = snapshot.events.at(-1);
     const error = lastEvent?.kind === 'error' ? lastEvent.message : summary.errors?.at(-1) ?? null;
     return {
-      engine: 'acp', harnessId, hostId: 'local', threadId: target.threadId, route,
+      harness, hostId: 'local', threadId: target.threadId, route,
       status: error ? 'error' : 'completed',
       reply: summary.assistant,
       ...(error ? { error } : {}),
@@ -433,10 +502,10 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
     );
     const status = codexStatusOf(thread);
     if (status === 'awaiting_permission') {
-      return { engine: 'codex', hostId: target.hostId, threadId: target.threadId, route, status: 'awaiting_permission' };
+      return { harness: 'codex', hostId: target.hostId, threadId: target.threadId, route, status: 'awaiting_permission' };
     }
     if (status === 'running') {
-      return { engine: 'codex', hostId: target.hostId, threadId: target.threadId, route, status: 'running' };
+      return { harness: 'codex', hostId: target.hostId, threadId: target.threadId, route, status: 'running' };
     }
     const lastTurn = thread.turns.at(-1);
     const summary = lastTurn ? summarizeTurnItems(lastTurn.items ?? [], lastTurn.status, false) : { assistant: null, errors: undefined };
@@ -444,7 +513,7 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
       ? lastTurn.error.message : null;
     const error = status === 'error' ? (turnErr ?? 'Codex thread encountered a system error.') : turnErr;
     return {
-      engine: 'codex', hostId: target.hostId, threadId: target.threadId, route,
+      harness: 'codex', hostId: target.hostId, threadId: target.threadId, route,
       status: error ? 'error' : 'completed',
       reply: summary.assistant,
       ...(error ? { error } : {}),
@@ -483,7 +552,7 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
         maybeFinish();
       } catch (err) {
         results.set(targetKey(target), {
-          engine: target.engine,
+          harness: target.harness,
           hostId: target.hostId,
           threadId: target.threadId,
           route: threadRoute(target.engine, target.hostId, target.threadId),
@@ -555,7 +624,7 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
 
       const timedOut = await done;
       const ordered = targets.map(t => results.get(targetKey(t)) ?? {
-        engine: t.engine,
+        harness: t.harness,
         hostId: t.hostId,
         threadId: t.threadId,
         route: threadRoute(t.engine, t.hostId, t.threadId),
@@ -584,8 +653,9 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
       case 'yard_list_projects': {
         const projects = await options.listProjects();
         const acpHarnesses = options.acp instanceof AcpHarnessRegistry
-          ? options.acp.listHarnesses().map(h => ({ harnessId: h.id, label: h.label, available: h.available }))
-          : [{ harnessId: options.acp.harnessId, label: options.acp.harnessLabel, available: true }];
+          ? options.acp.listHarnesses().map(h => ({ harness: h.id, label: h.label, available: h.available }))
+          : [{ harness: options.acp.harnessId, label: options.acp.harnessLabel, available: true }];
+        const availableLocalHarnesses = ['codex', ...acpHarnesses.filter(h => h.available).map(h => h.harness)];
         return {
           projects: projects.map(p => ({
             projectId: p.projectId,
@@ -593,20 +663,31 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
             path: p.path,
             hostId: p.hostId,
             projectKind: p.projectKind,
-            engines: p.projectKind === 'local' ? ['codex', 'acp'] : ['codex'],
+            harnesses: p.projectKind === 'local' ? availableLocalHarnesses : ['codex'],
           })),
-          acpHarnesses,
+          harnesses: [
+            { harness: 'codex', label: 'Codex', available: true },
+            ...acpHarnesses,
+          ],
         };
       }
 
       case 'yard_list_threads': {
-        const engineFilter = args.engine === 'codex' || args.engine === 'acp' ? args.engine : 'all';
-        const harnessIdFilter = typeof args.harnessId === 'string' && args.harnessId.trim() ? args.harnessId.trim() : undefined;
+        const rawHarnessFilter = typeof args.harness === 'string' && args.harness.trim() && args.harness.trim().toLowerCase() !== 'all'
+          ? args.harness.trim()
+          : undefined;
+        const normalizedFilter = rawHarnessFilter || args.engine === 'codex' || args.engine === 'acp'
+          ? normalizeHarnessInput(rawHarnessFilter, args.engine, args.harnessId, defaultAcpHarnessId())
+          : null;
+        const includeAcp = !normalizedFilter || normalizedFilter.engine === 'acp';
+        const includeCodex = !normalizedFilter || normalizedFilter.engine === 'codex';
+        const specificAcpId = normalizedFilter?.engine === 'acp' && rawHarnessFilter?.toLowerCase() !== 'acp'
+          ? normalizedFilter.harnessId
+          : (typeof args.harnessId === 'string' && args.harnessId.trim() ? args.harnessId.trim() : undefined);
         const projectIdFilter = typeof args.projectId === 'string' && args.projectId.trim() ? args.projectId.trim() : undefined;
         const limit = clampInt(args.limit, 20, 1, 100);
         const rows: Array<{
-          engine: YardEngine;
-          harnessId?: string;
+          harness: string;
           hostId: string;
           threadId: string;
           title: string;
@@ -617,14 +698,14 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
           updatedAt: number | null;
         }> = [];
 
-        if (engineFilter === 'all' || engineFilter === 'acp') {
+        if (includeAcp) {
           const acpList = options.acp.listSidebarThreads(options.localProjectRoots());
           for (const thread of acpList.threads) {
+            const harness = thread.harnessId ?? defaultAcpHarnessId();
             if (projectIdFilter && thread.projectId !== projectIdFilter) continue;
-            if (harnessIdFilter && thread.harnessId !== harnessIdFilter) continue;
+            if (specificAcpId && harness !== specificAcpId) continue;
             rows.push({
-              engine: 'acp',
-              ...(thread.harnessId ? { harnessId: thread.harnessId } : {}),
+              harness,
               hostId: 'local',
               threadId: thread.id,
               title: thread.title,
@@ -637,8 +718,9 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
           }
         }
 
-        if (engineFilter === 'all' || engineFilter === 'codex') {
+        if (includeCodex) {
           const unavailableHosts: string[] = [];
+          const localRoots = options.localProjectRoots();
           await Promise.all(options.hostIds().map(async hostId => {
             try {
               const connection = await options.connectionFor(hostId);
@@ -651,11 +733,11 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
                 useStateDbOnly: true,
               }, { timeoutMs: 10_000 });
               for (const thread of page.data) {
-                const pid = thread.projectId ?? null;
+                const pid = thread.projectId ?? (hostId === 'local' && thread.cwd ? matchProjectForCwd(thread.cwd, localRoots) : null);
                 if (projectIdFilter && pid !== projectIdFilter) continue;
                 const meta = thread as AppServerThread & { updatedAt?: number };
                 rows.push({
-                  engine: 'codex',
+                  harness: 'codex',
                   hostId,
                   threadId: thread.id,
                   title: thread.name?.trim() || thread.id,
@@ -679,8 +761,8 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
       }
 
       case 'yard_create_thread': {
-        const engine = args.engine === 'codex' || args.engine === 'acp' ? args.engine : null;
-        if (!engine) throw new Error('engine must be "codex" or "acp".');
+        const resolved = normalizeHarnessInput(args.harness, args.engine, args.harnessId, defaultAcpHarnessId());
+        if (!resolved) throw new Error('harness is required (e.g. "codex", "antigravity", or "agy").');
         const prompt = typeof args.prompt === 'string' ? args.prompt.trim() : '';
         if (!prompt) throw new Error('prompt is required and cannot be empty.');
         const title = typeof args.title === 'string' && args.title.trim() ? args.title.trim() : undefined;
@@ -709,12 +791,11 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
           if (matchedId) project = projects.find(p => p.projectId === matchedId && p.hostId === 'local') ?? null;
         }
 
-        if (engine === 'acp') {
+        if (resolved.engine === 'acp') {
           if (hostId !== 'local') {
-            throw new Error(`ACP threads are only supported on local projects, not remote host "${hostId}".`);
+            throw new Error(`Harness "${resolved.harness}" is only supported on local projects, not remote host "${hostId}".`);
           }
-          const harnessId = typeof args.harnessId === 'string' && args.harnessId.trim() ? args.harnessId.trim() : undefined;
-          const service = acpService(harnessId);
+          const service = acpService(resolved.harnessId);
           const session = await service.createSession({
             cwd,
             modelId: model,
@@ -723,12 +804,13 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
             title,
             projectId: project?.projectId ?? null,
           });
+          const actualHarness = session.harnessId ?? service.harnessId;
           recordLineage(caller, 'acp', 'local', session.sessionId);
           const route = threadRoute('acp', 'local', session.sessionId);
           if (!shouldWait) {
-            return { engine: 'acp', harnessId: session.harnessId ?? service.harnessId, hostId: 'local', threadId: session.sessionId, title: session.title, cwd: session.cwd, route, status: 'running' };
+            return { harness: actualHarness, hostId: 'local', threadId: session.sessionId, title: session.title, cwd: session.cwd, route, status: 'running' };
           }
-          const waited = await waitTargets([{ engine: 'acp', harnessId: session.harnessId ?? service.harnessId, hostId: 'local', threadId: session.sessionId }], timeoutMs, signal);
+          const waited = await waitTargets([{ engine: 'acp', harness: actualHarness, harnessId: actualHarness, hostId: 'local', threadId: session.sessionId }], timeoutMs, signal);
           return { title: session.title, cwd: session.cwd, ...waited.results[0], timedOut: waited.timedOut };
         }
 
@@ -757,33 +839,31 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
         recordLineage(caller, 'codex', hostId, thread.id);
         const route = threadRoute('codex', hostId, thread.id);
         if (!shouldWait) {
-          return { engine: 'codex', hostId, threadId: thread.id, title: title ?? thread.name ?? thread.id, cwd, route, status: 'running' };
+          return { harness: 'codex', hostId, threadId: thread.id, title: title ?? thread.name ?? thread.id, cwd, route, status: 'running' };
         }
-        const waited = await waitTargets([{ engine: 'codex', hostId, threadId: thread.id }], timeoutMs, signal);
+        const waited = await waitTargets([{ engine: 'codex', harness: 'codex', hostId, threadId: thread.id }], timeoutMs, signal);
         return { title: title ?? thread.name ?? thread.id, cwd, ...waited.results[0], timedOut: waited.timedOut };
       }
 
       case 'yard_send_message': {
-        const engine = args.engine === 'codex' || args.engine === 'acp' ? args.engine : null;
-        if (!engine) throw new Error('engine must be "codex" or "acp".');
         const threadId = typeof args.threadId === 'string' ? args.threadId.trim() : '';
         if (!threadId) throw new Error('threadId is required.');
         const prompt = typeof args.prompt === 'string' ? args.prompt.trim() : '';
         if (!prompt) throw new Error('prompt is required and cannot be empty.');
-        const hostId = engine === 'acp' ? 'local' : (typeof args.hostId === 'string' && args.hostId.trim() ? args.hostId.trim() : 'local');
+        const resolved = resolveTargetHarness(threadId, args.harness, args.engine, args.harnessId);
+        const hostId = resolved.engine === 'acp' ? 'local' : (typeof args.hostId === 'string' && args.hostId.trim() ? args.hostId.trim() : 'local');
         const shouldWait = args.wait === true;
         const timeoutMs = clampInt(args.timeoutMs, DEFAULT_WAIT_TIMEOUT_MS, 1000, MAX_WAIT_TIMEOUT_MS);
 
-        assertNotCycle(caller, engine, hostId, threadId);
+        assertNotCycle(caller, resolved.engine, hostId, threadId);
 
-        if (engine === 'acp') {
-          const hintHarnessId = typeof args.harnessId === 'string' && args.harnessId.trim() ? args.harnessId.trim() : undefined;
-          const service = acpServiceForSession(threadId, hintHarnessId);
+        if (resolved.engine === 'acp') {
+          const service = acpServiceForSession(threadId, resolved.harnessId);
           if (!service.getSession(threadId)) await service.loadSession(threadId);
           await service.sendPrompt(threadId, prompt);
           const route = threadRoute('acp', 'local', threadId);
-          if (!shouldWait) return { engine: 'acp', harnessId: service.harnessId, hostId: 'local', threadId, route, status: 'running' };
-          const waited = await waitTargets([{ engine: 'acp', harnessId: service.harnessId, hostId: 'local', threadId }], timeoutMs, signal);
+          if (!shouldWait) return { harness: service.harnessId, hostId: 'local', threadId, route, status: 'running' };
+          const waited = await waitTargets([{ engine: 'acp', harness: service.harnessId, harnessId: service.harnessId, hostId: 'local', threadId }], timeoutMs, signal);
           return { ...waited.results[0], timedOut: waited.timedOut };
         }
 
@@ -802,8 +882,8 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
           ...(thinking ? { effort: thinking } : {}),
         }, { mutating: true });
         const route = threadRoute('codex', hostId, threadId);
-        if (!shouldWait) return { engine: 'codex', hostId, threadId, route, status: 'running' };
-        const waited = await waitTargets([{ engine: 'codex', hostId, threadId }], timeoutMs, signal);
+        if (!shouldWait) return { harness: 'codex', hostId, threadId, route, status: 'running' };
+        const waited = await waitTargets([{ engine: 'codex', harness: 'codex', hostId, threadId }], timeoutMs, signal);
         return { ...waited.results[0], timedOut: waited.timedOut };
       }
 
@@ -815,33 +895,82 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
         const seen = new Set<string>();
         for (const item of rawTargets) {
           const obj = isRecord(item) ? item : {};
-          const engine = obj.engine === 'codex' || obj.engine === 'acp' ? obj.engine : null;
           const threadId = typeof obj.threadId === 'string' ? obj.threadId.trim() : '';
-          if (!engine || !threadId) throw new Error('Each target requires engine ("codex"|"acp") and threadId.');
-          const hostId = engine === 'acp' ? 'local' : (typeof obj.hostId === 'string' && obj.hostId.trim() ? obj.hostId.trim() : 'local');
-          const harnessId = engine === 'acp' && typeof obj.harnessId === 'string' && obj.harnessId.trim() ? obj.harnessId.trim() : undefined;
-          assertNotCycle(caller, engine, hostId, threadId);
-          const key = lineageKey(engine, hostId, threadId);
+          if (!threadId) throw new Error('Each target requires threadId.');
+          const resolved = resolveTargetHarness(threadId, obj.harness, obj.engine, obj.harnessId);
+          const hostId = resolved.engine === 'acp' ? 'local' : (typeof obj.hostId === 'string' && obj.hostId.trim() ? obj.hostId.trim() : 'local');
+          assertNotCycle(caller, resolved.engine, hostId, threadId);
+          const key = lineageKey(resolved.engine, hostId, threadId);
           if (seen.has(key)) throw new Error(`Duplicate target in yard_wait_threads: ${key}`);
           seen.add(key);
-          targets.push({ engine, hostId, threadId, ...(harnessId ? { harnessId } : {}) });
+          targets.push({ engine: resolved.engine, harness: resolved.harness, hostId, threadId, ...(resolved.harnessId ? { harnessId: resolved.harnessId } : {}) });
         }
         return await waitTargets(targets, timeoutMs, signal);
       }
 
       case 'yard_read_thread': {
-        const engine = args.engine === 'codex' || args.engine === 'acp' ? args.engine : null;
-        if (!engine) throw new Error('engine must be "codex" or "acp".');
         const threadId = typeof args.threadId === 'string' ? args.threadId.trim() : '';
         if (!threadId) throw new Error('threadId is required.');
-        const hostId = engine === 'acp' ? 'local' : (typeof args.hostId === 'string' && args.hostId.trim() ? args.hostId.trim() : 'local');
+        const resolved = resolveTargetHarness(threadId, args.harness, args.engine, args.harnessId);
+        const hostId = resolved.engine === 'acp' ? 'local' : (typeof args.hostId === 'string' && args.hostId.trim() ? args.hostId.trim() : 'local');
         const turnLimit = clampInt(args.turnLimit, 3, 1, 20);
         const includeTools = args.includeTools === true;
         const maxChars = clampInt(args.maxChars, DEFAULT_READ_CHARS, 500, MAX_READ_CHARS);
-        const hintHarnessId = engine === 'acp' && typeof args.harnessId === 'string' && args.harnessId.trim() ? args.harnessId.trim() : undefined;
-        return engine === 'acp'
-          ? await readAcpThread(threadId, turnLimit, includeTools, maxChars, hintHarnessId)
+        return resolved.engine === 'acp'
+          ? await readAcpThread(threadId, turnLimit, includeTools, maxChars, resolved.harnessId)
           : await readCodexThread(threadId, hostId, turnLimit, includeTools, maxChars);
+      }
+
+      case 'yard_manage_thread': {
+        const threadId = typeof args.threadId === 'string' ? args.threadId.trim() : '';
+        if (!threadId) throw new Error('threadId is required.');
+        const action = args.action;
+        if (action !== 'rename' && action !== 'pin' && action !== 'unpin' && action !== 'archive' && action !== 'unarchive') {
+          throw new Error('action must be one of "rename", "pin", "unpin", "archive", "unarchive".');
+        }
+        const title = typeof args.title === 'string' ? args.title.trim() : '';
+        if (action === 'rename' && !title) throw new Error('title is required when action="rename".');
+        const resolved = resolveTargetHarness(threadId, args.harness, args.engine, args.harnessId);
+        const hostId = resolved.engine === 'acp' ? 'local' : (typeof args.hostId === 'string' && args.hostId.trim() ? args.hostId.trim() : 'local');
+
+        if (resolved.engine === 'acp') {
+          const service = acpServiceForSession(threadId, resolved.harnessId);
+          if (action === 'rename') service.renameSession(threadId, title);
+          else if (action === 'pin') service.setPinned(threadId, true);
+          else if (action === 'unpin') service.setPinned(threadId, false);
+          else if (action === 'archive') await service.setArchived(threadId, true);
+          else if (action === 'unarchive') await service.setArchived(threadId, false);
+          return {
+            success: true,
+            harness: service.harnessId,
+            hostId: 'local',
+            threadId,
+            action,
+            ...(action === 'rename' ? { title } : {}),
+            route: threadRoute('acp', 'local', threadId),
+          };
+        }
+
+        const connection = await options.connectionFor(hostId);
+        if (action === 'rename') {
+          await connection.request('thread/name/set', { threadId, name: title }, { mutating: true });
+        } else if (action === 'pin' || action === 'unpin') {
+          if (!options.setCodexPinned) throw new Error('Codex thread pinning is not configured on this host.');
+          await options.setCodexPinned(threadId, hostId, action === 'pin');
+        } else if (action === 'archive') {
+          await connection.request('thread/archive', { threadId }, { mutating: true });
+        } else if (action === 'unarchive') {
+          await connection.request('thread/unarchive', { threadId }, { mutating: true });
+        }
+        return {
+          success: true,
+          harness: 'codex',
+          hostId,
+          threadId,
+          action,
+          ...(action === 'rename' ? { title } : {}),
+          route: threadRoute('codex', hostId, threadId),
+        };
       }
 
       default:

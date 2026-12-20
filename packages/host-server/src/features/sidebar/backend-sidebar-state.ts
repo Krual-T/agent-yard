@@ -4,6 +4,7 @@ import type { SidebarProject, SidebarSection, SidebarSectionInput } from '@agent
 export type { SidebarProject, SidebarSection, SidebarSectionInput } from '@agent-yard/protocol';
 import type { ProjectAssignment } from './thread-projects.ts';
 import { createThreadPins } from './thread-pins.ts';
+import type { ProjectStore } from '../projects/project-store.ts';
 
 // Codex CLI 0.164.0's built-in section, verified with an independent app-server.
 export const PINNED_SECTION_ID = '01984de2-8f74-7c91-a3b2-5c5e937cf318';
@@ -32,6 +33,8 @@ export interface BackendSidebarOptions {
   supportsHost?(hostId: string): boolean;
   isThreadVisible?(hostId: string, threadId: string): boolean;
   validHost?(hostId: string): void;
+  /** Optional Yard-owned first-class ProjectStore. When provided, Yard owns project CRUD and seeds read-only once from Codex. */
+  projectStore?: ProjectStore;
 }
 export interface SidebarPinsRequest { hostId?: string; signal?: AbortSignal }
 
@@ -71,7 +74,7 @@ function assignmentHost(value: unknown, hosts: ObjectValue, remote: unknown[]): 
  * both succeed. No failed backend read is replaced with the old Yard snapshot.
  */
 export function createBackendSidebarState(options: BackendSidebarOptions) {
-  const { globals } = options;
+  const { globals, projectStore } = options;
   const legacy: ObjectValue = structuredClone(Object.fromEntries([...projectKeys, assignmentKey, pinKey, membershipHostKey]
     .filter(key => Object.hasOwn(globals, key)).map(key => [key, globals[key]])));
   const hosts = new Map<string, HostState>();
@@ -298,11 +301,21 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
     legacy[membershipHostKey] = Object.fromEntries(Object.entries(record(legacy[membershipHostKey])).filter(([, value]) => value !== hostId));
   }
   function projection() {
-    const local = { ...record(legacy['local-projects']) };
-    const remote = Array.isArray(legacy['remote-projects']) ? [...legacy['remote-projects'] as unknown[]] : [];
+    const storeProjection = projectStore ? projectStore.toGlobalsProjection() : null;
+    const local = storeProjection
+      ? {
+          ...Object.fromEntries(Object.entries(record(legacy['local-projects'])).filter(([, value]) => record(value).projectOrigin === 'chatgpt')),
+          ...record(storeProjection['local-projects']),
+        }
+      : { ...record(legacy['local-projects']) };
+    const remote = storeProjection
+      ? [...(Array.isArray(storeProjection['remote-projects']) ? storeProjection['remote-projects'] as unknown[] : [])]
+      : (Array.isArray(legacy['remote-projects']) ? [...legacy['remote-projects'] as unknown[]] : []);
     const assignments = { ...record(legacy[assignmentKey]) }, threadHosts = { ...record(legacy[membershipHostKey]) };
-    const appearances = { ...record(legacy['project-appearances']) }, orders = { ...record(legacy['sidebar-project-thread-orders']) };
-    const pinnedProjects = strings(legacy['pinned-project-ids']), pins = strings(legacy[pinKey]);
+    const appearances = storeProjection ? { ...record(storeProjection['project-appearances']) } : { ...record(legacy['project-appearances']) };
+    const orders = storeProjection ? { ...record(storeProjection['sidebar-project-thread-orders']) } : { ...record(legacy['sidebar-project-thread-orders']) };
+    const pinnedProjects = storeProjection ? strings(storeProjection['pinned-project-ids']) : strings(legacy['pinned-project-ids']);
+    const pins = strings(legacy[pinKey]);
     const allProjects: string[] = [];
     const outputs = { ...record(globals['thread-projectless-output-directories']) };
     const projectless = new Set(strings(globals['projectless-thread-ids']));
@@ -310,21 +323,30 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
     for (const [hostId, host] of hosts) {
       if (!host.ready) continue;
       mappings[hostId] = Object.fromEntries(host.aliases);
-      for (const project of host.projects) {
-        const roots = project.roots.map(root => root.path);
-        if (hostId === 'local') local[project.id] = { id: project.id, name: project.name, rootPaths: roots,
-          createdAt: project.createdAt * 1000, updatedAt: project.updatedAt * 1000 };
-        else remote.push({ id: project.id, hostId, label: project.name, remotePath: roots[0] ?? '', rootPaths: roots });
-        allProjects.push(project.id);
-        const appearance = json(project.metadata[sidebarMetadata.appearance]);
-        if (appearance !== undefined) appearances[project.id] = appearance;
-        const order = json(project.metadata[sidebarMetadata.threadOrder]);
-        if (order !== undefined) orders[project.id] = order;
-        if (json(project.metadata[sidebarMetadata.pinned]) === true) pinnedProjects.push(project.id);
+      if (!storeProjection) {
+        for (const project of host.projects) {
+          const roots = project.roots.map(root => root.path);
+          if (hostId === 'local') local[project.id] = { id: project.id, name: project.name, rootPaths: roots,
+            createdAt: project.createdAt * 1000, updatedAt: project.updatedAt * 1000 };
+          else remote.push({ id: project.id, hostId, label: project.name, remotePath: roots[0] ?? '', rootPaths: roots });
+          allProjects.push(project.id);
+          const appearance = json(project.metadata[sidebarMetadata.appearance]);
+          if (appearance !== undefined) appearances[project.id] = appearance;
+          const order = json(project.metadata[sidebarMetadata.threadOrder]);
+          if (order !== undefined) orders[project.id] = order;
+          if (json(project.metadata[sidebarMetadata.pinned]) === true) pinnedProjects.push(project.id);
+        }
       }
       for (const [threadId, thread] of host.threads) {
         if (options.isThreadVisible?.(hostId, threadId) === false) continue;
-        const item = backendAssignment(hostId, thread.projectId);
+        if (projectStore && Object.hasOwn(record(legacy[assignmentKey]), threadId)) {
+          threadHosts[threadId] = hostId;
+          continue;
+        }
+        const resolvedProjectId = thread.projectId && projectStore
+          ? projectStore.resolveId(thread.projectId, hostId) ?? thread.projectId
+          : thread.projectId;
+        const item = backendAssignment(hostId, resolvedProjectId);
         if (item) assignments[threadId] = item; else delete assignments[threadId];
         threadHosts[threadId] = hostId;
         if (projectless.has(threadId) && thread.cwd && (outputs[threadId] === undefined || outputs[threadId] === derivedOutputs.get(threadId))) {
@@ -339,16 +361,21 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
       .filter(([, value]) => record(value).projectOrigin === 'chatgpt')));
     // Keep cross-host slots, but consume each host's projects in its canonical
     // backend order. Reordering within one host never reorders another host.
-    const remaining = new Map([...hosts].filter(([, host]) => host.ready).map(([hostId, host]) => [hostId, host.projects.map(project => project.id)]));
-    const unmigratedIds = new Set([...Object.keys(record(legacy['local-projects'])),
-      ...(Array.isArray(legacy['remote-projects']) ? legacy['remote-projects'] as unknown[] : []).map(value => record(value).id)]);
     const composite: string[] = [];
-    for (const oldId of strings(legacy['project-order'])) {
-      const owner = projectOrderHosts.get(oldId);
-      const id = owner ? remaining.has(owner) ? remaining.get(owner)?.shift() : unmigratedIds.has(oldId) ? oldId : undefined : oldId;
-      if (id && !composite.includes(id)) composite.push(id);
+    if (storeProjection) {
+      for (const id of strings(storeProjection['project-order'])) if (!composite.includes(id)) composite.push(id);
+      for (const id of Object.keys(local)) if (!composite.includes(id)) composite.push(id);
+    } else {
+      const remaining = new Map([...hosts].filter(([, host]) => host.ready).map(([hostId, host]) => [hostId, host.projects.map(project => project.id)]));
+      const unmigratedIds = new Set([...Object.keys(record(legacy['local-projects'])),
+        ...(Array.isArray(legacy['remote-projects']) ? legacy['remote-projects'] as unknown[] : []).map(value => record(value).id)]);
+      for (const oldId of strings(legacy['project-order'])) {
+        const owner = projectOrderHosts.get(oldId);
+        const id = owner ? remaining.has(owner) ? remaining.get(owner)?.shift() : unmigratedIds.has(oldId) ? oldId : undefined : oldId;
+        if (id && !composite.includes(id)) composite.push(id);
+      }
+      for (const id of allProjects) if (!composite.includes(id)) composite.push(id);
     }
-    for (const id of allProjects) if (!composite.includes(id)) composite.push(id);
     const values: ObjectValue = { 'local-projects': local, 'remote-projects': remote, [assignmentKey]: assignments,
       [membershipHostKey]: threadHosts, [pinKey]: strings(pins), 'project-appearances': appearances,
       ...(Object.keys(outputs).length ? { 'thread-projectless-output-directories': outputs } : {}),
@@ -375,10 +402,14 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
     const previous = structuredClone(legacy);
     try {
       await catalog(hostId);
-      await migrateProjects(hostId);
-      await migrateMembershipsAndPins(hostId);
+      if (projectStore) {
+        await projectStore.seedFromBackend(hostId, host.projects);
+      } else {
+        await migrateProjects(hostId);
+        await migrateMembershipsAndPins(hostId);
+      }
       const version = host.projectChangeVersion;
-      await catalog(hostId);
+      if (!projectStore) await catalog(hostId);
       await sectionMembers(hostId);
       cleanupLegacy(hostId);
       host.ready = true;
@@ -403,6 +434,7 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
       do {
         version = host.projectChangeVersion;
         await catalog(hostId);
+        if (projectStore) await projectStore.ingestBackendProjects(hostId, host.projects);
         const ids = new Set(host.projects.map(project => project.id));
         for (const thread of [...host.threads.values()]) if (thread.projectId && !ids.has(thread.projectId)) await readThread(hostId, thread.id);
         await sectionMembers(hostId);
@@ -421,15 +453,31 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
       beforeProjectId = projectId;
     }
   }
+  function resolveBackendProjectId(hostId: string, projectId: string) {
+    const direct = state(hostId).aliases.get(projectId) ?? (state(hostId).projects.some(project => project.id === projectId) ? projectId : undefined);
+    if (direct) return direct;
+    const storeRec = projectStore?.get(projectId, hostId);
+    if (!storeRec) return undefined;
+    for (const candidate of [storeRec.id, ...(storeRec.legacyIds ?? [])]) {
+      const mapped = state(hostId).aliases.get(candidate) ?? (state(hostId).projects.some(project => project.id === candidate) ? candidate : undefined);
+      if (mapped) return mapped;
+    }
+    return undefined;
+  }
   function resolveProjectId(hostId: string, projectId: string) {
-    return state(hostId).aliases.get(projectId) ?? (state(hostId).projects.some(project => project.id === projectId) ? projectId : undefined);
+    if (projectStore) return projectStore.resolveId(projectId, hostId);
+    return resolveBackendProjectId(hostId, projectId);
   }
   async function getAssignment(threadId: string, hostId = 'local') {
     if (!supportsHost(hostId)) return (record(legacy[assignmentKey])[threadId] as ProjectAssignment | undefined) ?? null;
+    if (projectStore && Object.hasOwn(record(legacy[assignmentKey]), threadId)) {
+      return (record(legacy[assignmentKey])[threadId] as ProjectAssignment | undefined) ?? null;
+    }
     await ensureHost(hostId);
     const host = state(hostId), thread = host.started.has(threadId) ? host.threads.get(threadId)! : await readThread(hostId, threadId);
     projection();
-    return backendAssignment(hostId, thread.projectId);
+    const resolved = thread.projectId && projectStore ? projectStore.resolveId(thread.projectId, hostId) ?? thread.projectId : thread.projectId;
+    return backendAssignment(hostId, resolved);
   }
   async function setAssignment(threadId: string, hostId: string, assignment: ProjectAssignment | null) {
     if (!supportsHost(hostId)) {
@@ -443,19 +491,40 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
           assignment?.projectKind === 'remote' && (hostId === 'local' || assignment.hostId && assignment.hostId !== hostId)) {
         throw new Error('项目与会话执行主机不一致');
       }
-      const projectId = assignment === null ? '' : resolveProjectId(hostId, assignment.projectId);
-      if (projectId === undefined) throw new Error('项目不存在：' + assignment?.projectId);
+      const canonicalId = assignment === null ? '' : resolveProjectId(hostId, assignment.projectId);
+      if (canonicalId === undefined) throw new Error('项目不存在：' + assignment?.projectId);
+      const backendProjectId = assignment === null ? '' : resolveBackendProjectId(hostId, assignment.projectId);
+      if (projectStore && assignment !== null && backendProjectId === undefined) {
+        // Pure Yard-owned project not mirrored in Codex: persist membership in Yard directly.
+        const stored: ProjectAssignment = hostId === 'local'
+          ? { projectKind: 'local', projectId: canonicalId }
+          : { projectKind: 'remote', projectId: canonicalId, hostId };
+        const assignments = { ...record(legacy[assignmentKey]), [threadId]: stored };
+        knownThreadHosts.set(threadId, hostId);
+        await saveClientValue(assignmentKey, assignments);
+        return stored;
+      }
+      if (projectStore && Object.hasOwn(record(legacy[assignmentKey]), threadId)) {
+        const assignments = { ...record(legacy[assignmentKey]) };
+        delete assignments[threadId];
+        await saveClientValue(assignmentKey, assignments);
+      }
+      const targetBackendId = backendProjectId ?? '';
       const host = state(hostId), current = host.started.has(threadId) ? host.threads.get(threadId)! : await readThread(hostId, threadId);
       // thread/start.projectId already owns the assignment before a rollout
       // exists. Rewriting metadata at that point is rejected by CLI 0.164.0.
-      if (current.projectId === (projectId || null)) {
-        projection(); return backendAssignment(hostId, current.projectId);
+      if (current.projectId === (targetBackendId || null)) {
+        projection();
+        const mapped = current.projectId && projectStore ? projectStore.resolveId(current.projectId, hostId) ?? current.projectId : current.projectId;
+        return backendAssignment(hostId, mapped);
       }
-      await options.request(hostId, 'thread/metadata/update', { threadId, projectId }, true);
+      await options.request(hostId, 'thread/metadata/update', { threadId, projectId: targetBackendId }, true);
       // Acknowledge from the backend before changing the UI projection.
       await readThread(hostId, threadId);
       projection();
-      return backendAssignment(hostId, state(hostId).threads.get(threadId)!.projectId);
+      const updated = state(hostId).threads.get(threadId)!.projectId;
+      const mapped = updated && projectStore ? projectStore.resolveId(updated, hostId) ?? updated : updated;
+      return backendAssignment(hostId, mapped);
     });
   }
   async function restoreAssignment(threadId: string, hostId: string, previous: ProjectAssignment | null, expected: ProjectAssignment | null) {
@@ -466,6 +535,15 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
   function persistenceGlobals() {
     const result: ObjectValue = { ...globals };
     for (const key of [...projectKeys, assignmentKey, pinKey, membershipHostKey]) {
+      if (projectStore && (projectKeys as readonly string[]).includes(key)) {
+        if (key === 'local-projects') {
+          const chatgptOnly = Object.fromEntries(Object.entries(record(legacy['local-projects'])).filter(([, value]) => record(value).projectOrigin === 'chatgpt'));
+          if (Object.keys(chatgptOnly).length) result[key] = chatgptOnly; else delete result[key];
+        } else {
+          delete result[key];
+        }
+        continue;
+      }
       const value = legacy[key];
       if (value === undefined || Array.isArray(value) && !value.length || value && typeof value === 'object' && !Object.keys(value).length) delete result[key];
       else result[key] = structuredClone(value);
@@ -677,6 +755,13 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
   };
 
   async function setProjectMetadata(hostId: string, projectId: string, values: { appearance?: unknown; threadOrder?: unknown; pinned?: boolean }) {
+    if (projectStore) {
+      if (Object.hasOwn(values, 'appearance')) await projectStore.setAppearance(hostId, projectId, values.appearance);
+      if (Object.hasOwn(values, 'threadOrder')) await projectStore.setThreadOrder(hostId, projectId, Array.isArray(values.threadOrder) ? values.threadOrder as string[] : undefined);
+      if (Object.hasOwn(values, 'pinned')) await projectStore.setPinned(hostId, projectId, values.pinned === true);
+      projection();
+      return;
+    }
     if (!supportsHost(hostId)) throw new Error('当前主机不支持原生项目元数据');
     await ensureHost(hostId);
     return enqueue(hostId, async () => {
@@ -690,6 +775,7 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
     });
   }
   async function setProjectPinned(hostId: string, projectId: string, pinned: boolean) {
+    if (projectStore) { await projectStore.setPinned(hostId, projectId, pinned); projection(); return; }
     if (supportsHost(hostId)) return setProjectMetadata(hostId, projectId, { pinned });
     return enqueue(hostId, async () => {
       const ids = strings(legacy['pinned-project-ids']).filter(id => id !== projectId);
@@ -697,6 +783,7 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
     });
   }
   async function setProjectAppearance(hostId: string, projectId: string, appearance: unknown) {
+    if (projectStore) { await projectStore.setAppearance(hostId, projectId, appearance); projection(); return; }
     if (supportsHost(hostId)) return setProjectMetadata(hostId, projectId, { appearance });
     return enqueue(hostId, async () => {
       const appearances = { ...record(legacy['project-appearances']) };
@@ -706,6 +793,12 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
     });
   }
   async function addProject(hostId: string, name: string, path: string, key: string) {
+    if (projectStore) {
+      const created = await projectStore.addProject(hostId, name, path, key);
+      projectOrderHosts.set(created.id, hostId);
+      projection();
+      return;
+    }
     await ensureHost(hostId);
     return enqueue(hostId, async () => {
       const idempotencyKey = 'yard-sidebar-project:' + key;
@@ -725,6 +818,11 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
     });
   }
   async function editProject(hostId: string, projectId: string, update: { name: string; roots?: string[] } | null) {
+    if (projectStore) {
+      await projectStore.editProject(hostId, projectId, update);
+      projection();
+      return;
+    }
     await ensureHost(hostId);
     return enqueue(hostId, async () => {
       if (supportsHost(hostId)) {
@@ -752,6 +850,11 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
     });
   }
   async function setProjectOrder(hostId: string, projectIds: string[]) {
+    if (projectStore) {
+      await projectStore.setProjectOrder(projectIds);
+      projection();
+      return;
+    }
     if (!supportsHost(hostId)) throw new Error('当前主机不支持原生项目排序');
     await ensureHost(hostId);
     return enqueue(hostId, async () => {
@@ -768,15 +871,23 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
     if (!supportsHost(hostId)) return Object.entries(record(legacy[assignmentKey])).flatMap(([threadId, value]) =>
       assignmentHost(value, originalHosts, originalRemote) === hostId && record(value).projectId === projectId ? [threadId] : []);
     await ensureHost(hostId);
-    const id = resolveProjectId(hostId, projectId);
-    if (!id) throw new Error('项目不存在：' + projectId);
+    const yardId = resolveProjectId(hostId, projectId);
+    if (!yardId) throw new Error('项目不存在：' + projectId);
+    const localOverrides = Object.entries(record(legacy[assignmentKey])).flatMap(([threadId, value]) =>
+      assignmentHost(value, originalHosts, originalRemote) === hostId && record(value).projectId === yardId ? [threadId] : []);
+    const backendId = resolveBackendProjectId(hostId, projectId);
+    if (!backendId) return [...new Set(localOverrides)];
     const threads = (await Promise.all([false, true].map(archived =>
-      page<SidebarThread>(hostId, 'thread/list', { projectId: id, archived, modelProviders: [], useStateDbOnly: true })))).flat();
+      page<SidebarThread>(hostId, 'thread/list', { projectId: backendId, archived, modelProviders: [], useStateDbOnly: true })))).flat();
     for (const thread of threads) remember(hostId, thread);
-    projection(); return threads.map(thread => thread.id);
+    projection(); return [...new Set([...threads.map(thread => thread.id), ...localOverrides])];
   }
   function ownsGlobal(key: string) { return [...projectKeys, assignmentKey, pinKey].includes(key as typeof projectKeys[number]); }
   function hostForProject(projectId: string) {
+    if (projectStore) {
+      const found = projectStore.get(projectId);
+      if (found) return found.hostId;
+    }
     return [...hosts].find(([, host]) => host.aliases.has(projectId))?.[0] ??
       projectOrderHosts.get(projectId) ?? (Array.isArray(legacy['remote-projects']) ? legacy['remote-projects'] as unknown[] : originalRemote)
         .map(record).find(project => project.id === projectId)?.hostId as string | undefined;
@@ -868,6 +979,11 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
     await ensureHost('local');
     if (key === 'project-order') {
       if (!Array.isArray(value) || value.some(id => typeof id !== 'string' || !id) || strings(value).length !== value.length) throw new Error('无效的项目顺序');
+      if (projectStore) {
+        await projectStore.setProjectOrder(value as string[]);
+        projection();
+        return { success: true };
+      }
       const byHost = new Map<string, string[]>();
       for (const id of value as string[]) {
         const hostId = hostForProject(id);
@@ -884,11 +1000,19 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
       const client: ObjectValue = {};
       for (const id of new Set([...Object.keys(before), ...Object.keys(next)])) {
         const hostId = hostForProject(id);
+        if (projectStore) {
+          if (hostId && !equal(before[id], next[id])) {
+            await setProjectMetadata(hostId, id, pinned ? { pinned: next[id] === true } :
+              key === 'project-appearances' ? { appearance: next[id] } : { threadOrder: next[id] });
+          }
+          continue;
+        }
         if (!hostId || !supportsHost(hostId)) { if (next[id] !== undefined) client[id] = next[id]; continue; }
         if (!equal(before[id], next[id])) await setProjectMetadata(hostId, id, pinned ? { pinned: next[id] === true } :
           key === 'project-appearances' ? { appearance: next[id] } : { threadOrder: next[id] });
       }
-      await saveClientValue(key, pinned ? Object.keys(client) : client); return { success: true };
+      if (!projectStore) await saveClientValue(key, pinned ? Object.keys(client) : client);
+      return { success: true };
     }
     if (key === assignmentKey) {
       if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('需要会话归属表');
@@ -941,9 +1065,9 @@ export function createBackendSidebarState(options: BackendSidebarOptions) {
   }
   return { supportsHost, ensureHost, refreshHost, observeResponse, observeThreadList: (hostId: string, value: unknown) => observeResponse(hostId, 'thread/list', value),
     observeBackend, persistenceGlobals, snapshotForPersistence: persistenceGlobals, request, pins, sectionSnapshot, cachedSectionSnapshot, setSections,
-    getAssignment, setAssignment, restoreAssignment, resolveProjectId, setProjectMetadata, setProjectPinned, setProjectAppearance, addProject, editProject, setProjectOrder, projectThreadIds, ownsGlobal, setGlobal, forgetHost, stageClientAssignments,
+    getAssignment, setAssignment, restoreAssignment, resolveProjectId, resolveBackendProjectId, setProjectMetadata, setProjectPinned, setProjectAppearance, addProject, editProject, setProjectOrder, projectThreadIds, ownsGlobal, setGlobal, forgetHost, stageClientAssignments,
     hostForThread: (threadId: string) => knownThreadHosts.get(threadId) ?? 'local',
-    projects: (hostId = 'local') => state(hostId).projects.map(project => ({ ...project })),
+    projects: (hostId = 'local') => projectStore ? projectStore.asSidebarProjects(hostId) : state(hostId).projects.map(project => ({ ...project })),
     async flush() { await Promise.all([...hosts.values()].map(host => host.pending.catch(() => {}))); },
   };
 }

@@ -896,10 +896,11 @@ test('SSH RPC, events and approvals retain their host and never receive a local 
   const saved = await projectRequest(client, 'remote-assignment', 'setAssignment', { threadId: ssh.result.thread.id, hostId, assignment });
   assert.equal(saved.responseType, 'success');
   const persisted = JSON.parse(await readFile(join(h.root, 'data', 'yard-state.json'), 'utf8'));
-  const nativeRemoteProject = [...remote.projects.values()].find(project => record(project.metadata)[sidebarMetadata.legacyIds] === JSON.stringify(['remote-project']))!;
-  assert.equal(remote.threads.get(ssh.result.thread.id)!.projectId, nativeRemoteProject.id);
+  const storedProjects = JSON.parse(await readFile(join(h.root, 'data', 'yard-projects.json'), 'utf8'));
+  assert.ok(storedProjects.projects.some((p: { id: string; hostId: string }) => p.id === 'remote-project' && p.hostId === hostId));
+  assert.equal(remote.calls('project/create').length, 0, 'Yard ProjectStore owns remote projects without mutating Codex');
   assert.equal(h.fake.threads.get(local.result.thread.id)!.projectId, null);
-  assert.equal(persisted.globals['thread-project-assignments'], undefined);
+  assert.deepEqual(persisted.globals['thread-project-assignments'][ssh.result.thread.id], { projectKind: 'remote', projectId: 'remote-project', hostId });
   const unknown = await client.rpc(2, 'thread/start', { cwd: '/wrong' }, 'remote-ssh-discovered:unknown');
   assert.match(unknown.error.message, /未登记/);
   assert.equal(remote.calls('thread/start').length, 1);
@@ -999,9 +1000,11 @@ test('an old SSH backend retains ordinary RPCs and legacy membership and pins, t
   client.send({ type: 'fetch', requestId: 'old-pin', url: 'vscode://codex/set-thread-pinned', body: JSON.stringify({ threadId: 'old-chat', hostId, pinned: true }) });
   assert.equal((await client.until(message => message.requestId === 'old-pin')).responseType, 'success');
   const persisted = JSON.parse(await readFile(join(h.root, 'data/yard-state.json'), 'utf8')).globals;
+  const storedBefore = JSON.parse(await readFile(join(h.root, 'data/yard-projects.json'), 'utf8'));
   assert.deepEqual(persisted['thread-project-assignments'], { 'old-chat': assignment });
   assert.deepEqual(persisted['pinned-thread-ids'], ['old-chat']);
-  assert.equal(persisted['remote-projects'][0].id, 'old-project');
+  assert.equal(persisted['remote-projects'], undefined);
+  assert.equal(storedBefore.projects.find((p: { id: string }) => p.id === 'old-project')?.hostId, hostId);
   assert.equal(remote.messages.some(message => newerMethods.includes(String(message.method))), false);
   assert.deepEqual((await client.rpc(2, 'thread/list')).result.data, []);
   const reconnectStart = client.messages.length;
@@ -1011,13 +1014,11 @@ test('an old SSH backend retains ordinary RPCs and legacy membership and pins, t
   version = '0.164.0'; for (const method of newerMethods) remote.handlers.delete(method);
   const upgraded = await client.rpc(3, 'thread/list', {}, hostId);
   assert.equal(upgraded.error, undefined);
-  const project = [...remote.projects.values()][0]!;
-  assert.equal(upgraded.result.data[0].projectId, project.id);
-  assert.deepEqual(remote.sectionMembers.get(PINNED_SECTION_ID), ['old-chat']);
+  assert.equal(remote.calls('project/create').length, 0);
   assert.equal((await client.until(message => client.messages.indexOf(message) >= reconnectStart &&
     message.type === 'codex-app-server-initialized' && message.hostId === hostId)).yardSidebarStateAvailable, true);
   const migrated = JSON.parse(await readFile(join(h.root, 'data/yard-state.json'), 'utf8')).globals;
-  for (const key of ['remote-projects', 'thread-project-assignments', 'pinned-thread-ids']) assert.equal(migrated[key], undefined, key);
+  assert.equal(migrated['remote-projects'], undefined);
 });
 
 test('native create_thread resolves a cold remote legacy project before start and preserves old backend creation', async t => {
@@ -1062,15 +1063,10 @@ test('native create_thread resolves a cold remote legacy project before start an
     assert.equal(created.hostId, hostId); assert.equal(connections, 1);
     const starts = remote.calls('thread/start'); assert.equal(starts.length, 1);
     const saved = JSON.parse(await readFile(join(h.root, 'data/yard-state.json'), 'utf8')).globals;
-    if (version === '0.164.0') {
-      const project = [...remote.projects.values()][0]!;
-      assert.notEqual(project.id, 'legacy-project'); assert.equal(starts[0]!.params.projectId, project.id);
-      assert.equal(remote.threads.get(created.threadId)!.projectId, project.id);
-      assert.equal(saved['thread-project-assignments'], undefined);
-      assert.equal(remote.calls('thread/metadata/update').length, 0, 'canonical projectId belongs in thread/start before a rollout exists');
-    } else {
-      assert.equal(Object.hasOwn(starts[0]!.params, 'projectId'), false);
-      assert.deepEqual(saved['thread-project-assignments'][created.threadId], { projectKind: 'remote', projectId: 'legacy-project', hostId });
+    assert.equal(Object.hasOwn(starts[0]!.params, 'projectId'), false, 'Yard-only project starts Codex thread via cwd without writing project to Codex');
+    assert.deepEqual(saved['thread-project-assignments'][created.threadId], { projectKind: 'remote', projectId: 'legacy-project', hostId });
+    assert.equal(remote.calls('project/create').length, 0);
+    if (version !== '0.164.0') {
       assert.equal(remote.messages.some(message => String(message.method).startsWith('project/') || String(message.method).startsWith('threadSection/') ||
         message.method === 'thread/metadata/update' || message.method === 'thread/section/move'), false);
     }
@@ -1370,12 +1366,14 @@ test('native prewarming, notifications and approval answers use the real RPC bri
   assert.ok(started.result.thread.id);
   assert.equal(h.fake.calls('thread/start').length, 1);
   const params = h.fake.calls('thread/start')[0].params;
-  assert.ok(record(record(record(params.config)['mcp_servers.codex_app']).env).CODEX_APP_TOOLS_PIPE_PATH);
-  assert.doesNotMatch(JSON.stringify(started), /CODEX_APP_TOOLS_PIPE_PATH/);
+  assert.ok(record(record(record(params.config)['mcp_servers.yard']).env).YARD_MCP_SOCKET);
+  assert.equal(record(record(params.config)['mcp_servers.codex_app']).enabled, false);
+  assert.doesNotMatch(JSON.stringify(started), /YARD_MCP_SOCKET|CODEX_APP_TOOLS_PIPE_PATH/);
   client.send({ type: 'thread-prewarm-start', hostId: 'local', request: { id: 'prewarm-omitted', method: 'thread/start' } });
   const parameterless = (await client.until(message => message.type === 'mcp-response' && message.message.id === 'prewarm-omitted')).message;
   assert.ok(parameterless.result.thread.id);
-  assert.ok(record(record(record(h.fake.calls('thread/start')[1]!.params.config)['mcp_servers.codex_app']).env).CODEX_APP_TOOLS_PIPE_PATH);
+  assert.ok(record(record(record(h.fake.calls('thread/start')[1]!.params.config)['mcp_servers.yard']).env).YARD_MCP_SOCKET);
+  assert.equal(record(record(h.fake.calls('thread/start')[1]!.params.config)['mcp_servers.codex_app']).enabled, false);
   h.fake.send({ method: 'item/agentMessage/delta', params: { threadId: started.result.thread.id, delta: 'streamed' } });
   assert.equal((await client.until(message => message.method === 'item/agentMessage/delta')).params.delta, 'streamed');
   h.fake.send({ id: 'approval', method: 'item/commandExecution/requestApproval', params: { threadId: started.result.thread.id } });

@@ -29,6 +29,7 @@ import type { ObjectValue } from '@agent-yard/protocol';
 import { createThreadProjects } from './features/sidebar/thread-projects.ts';
 import { createThreadPins } from './features/sidebar/thread-pins.ts';
 import { createBackendSidebarState } from './features/sidebar/backend-sidebar-state.ts';
+import { createProjectStore } from './features/projects/project-store.ts';
 import { PrewarmedThreads } from './codex/prewarmed-threads.ts';
 import { loadConfigurationSnapshot } from './infrastructure/configuration-snapshot.ts';
 import { connectionColorOf, loadHostCatalog, publicHost, savedSshHosts } from './hosts/hosts.ts';
@@ -65,7 +66,7 @@ import { createDispatch } from './transport/rpc/dispatch.ts';
 import { RateLimitsCache } from './codex/rate-limits-cache.ts';
 import { registerSessions } from './transport/websocket/sessions.ts';
 
-interface Options { renderer?: string; sourceWorkspace?: boolean; port?: number; socketPath?: string; codexHome?: string; dataDir?: string; workspace?: string; adapterPath?: string; publicOrigin?: string; embeddingOrigins?: string[]; httpFetch?: typeof fetch; notificationFetch?: typeof fetch; notificationIntervalMs?: number; socketHeartbeatIntervalMs?: number; hostCatalog?: HostCatalog; sshConfigPath?: string; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand; chromeConnection?: ChromeConnection; feishu?: FeishuConfiguration | false; feishuFetch?: typeof fetch; codeupFetch?: typeof fetch; yardMcp?: boolean }
+interface Options { renderer?: string; sourceWorkspace?: boolean; port?: number; socketPath?: string; codexHome?: string; dataDir?: string; workspace?: string; adapterPath?: string; publicOrigin?: string; embeddingOrigins?: string[]; httpFetch?: typeof fetch; notificationFetch?: typeof fetch; notificationIntervalMs?: number; socketHeartbeatIntervalMs?: number; hostCatalog?: HostCatalog; sshConfigPath?: string; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand; chromeConnection?: ChromeConnection; feishu?: FeishuConfiguration | false; feishuFetch?: typeof fetch; codeupFetch?: typeof fetch; yardMcp?: boolean; codexAppMcp?: boolean }
 const mime: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript',
   '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg',
@@ -217,10 +218,9 @@ async function createServices(options: Options, getServer: () => import('node:ht
     }]));
     globals['yard-legacy-catalog-imported'] = true;
   }
-  const bootstrapRoots = Object.values(record(globals['local-projects'])).flatMap(value => {
-    const paths = record(value).rootPaths;
-    return Array.isArray(paths) ? paths.filter((path): path is string => typeof path === 'string') : [];
-  });
+  const projectStore = await createProjectStore({ dataDir, initialGlobals: globals, publish: message => broadcast(message) });
+  Object.assign(globals, projectStore.toGlobalsProjection());
+  const bootstrapRoots = projectStore.rootsForHost('local');
   const bootstrap = {
     catalogEntries: catalog.projects.map(project => ({ path: project.remotePath, name: project.label })),
     globalStateEntries: ['local-projects', 'remote-projects', 'selected-project', 'selected-remote-host-id',
@@ -334,7 +334,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
     try { await persist(); }
     catch (error) { globals['port-forwarding-rules'] = previous; throw error; }
   } });
-  const sidebar = createBackendSidebarState({ globals, persist, publish: broadcast, validHost,
+  const sidebar = createBackendSidebarState({ globals, persist, publish: broadcast, validHost, projectStore,
     isThreadVisible: (hostId, threadId) => !prewarmedThreads.isHidden(hostId, threadId),
     supportsHost(hostId) {
       const connection = hostId === 'local' ? control : [...clients.values()].map(connections => connections.get(hostId))
@@ -361,12 +361,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
       color: connectionColorOf(globals, host.hostId) }));
   }
   function projectRoots(hostId = 'local') {
-    if (sidebar.supportsHost(hostId)) return sidebar.projects(hostId).flatMap(project => project.roots.map(root => root.path));
-    if (hostId === 'local') return Object.values(record(globals['local-projects'])).flatMap(value => {
-      const paths = record(value).rootPaths; return Array.isArray(paths) ? paths.filter((path): path is string => typeof path === 'string') : [];
-    });
-    return (Array.isArray(globals['remote-projects']) ? globals['remote-projects'] as ObjectValue[] : [])
-      .filter(project => project.hostId === hostId && typeof project.remotePath === 'string').map(project => String(project.remotePath));
+    return projectStore.rootsForHost(hostId);
   }
   function sharedObject(key: string) {
     if (key === 'host_config') return { id: 'local', kind: 'local' };
@@ -421,24 +416,24 @@ async function createServices(options: Options, getServer: () => import('node:ht
     assertUnused();
   }
   async function listNativeProjects() {
-      await sidebar.ensureHost('local');
-      const local: NativeProject[] = Object.entries(record(globals['local-projects'])).flatMap(([id, value]) => {
-        const project = record(value), roots = Array.isArray(project.rootPaths) ? project.rootPaths : [];
-        const path = typeof roots[0] === 'string' ? roots[0] : id;
-        return [{ projectId: id, projectKind: 'local', label: typeof project.name === 'string' ? project.name : basename(path),
-          path, hostId: 'local', hostDisplayName: null, isGitRepository: false }];
+      await sidebar.ensureHost('local').catch(() => {});
+      const all = projectStore.listAll();
+      const result: NativeProject[] = all.flatMap((project): NativeProject[] => {
+        const path = project.rootPaths[0] ?? project.id;
+        if (project.hostId === 'local') {
+          return [{ projectId: project.id, projectKind: 'local', label: project.name || basename(path),
+            path, hostId: 'local', hostDisplayName: null, isGitRepository: false }];
+        }
+        const host = sshHosts.get(project.hostId);
+        if (!host) return [];
+        return [{ projectId: project.id, projectKind: 'remote', label: project.name || basename(path),
+          path, hostId: host.hostId, hostDisplayName: host.displayName, isGitRepository: false }];
       });
-      const remote: NativeProject[] = (Array.isArray(globals['remote-projects']) ? globals['remote-projects'] : []).flatMap(value => {
-        const project = record(value), host = typeof project.hostId === 'string' ? sshHosts.get(project.hostId) : undefined;
-        if (!host || typeof project.id !== 'string' || typeof project.remotePath !== 'string') return [];
-        return [{ projectId: project.id, projectKind: 'remote', label: typeof project.label === 'string' ? project.label : basename(project.remotePath),
-          path: project.remotePath, hostId: host.hostId, hostDisplayName: host.displayName, isGitRepository: false }];
-      });
-      await Promise.all(local.map(async project => {
+      await Promise.all(result.filter(p => p.projectKind === 'local').map(async project => {
         try { await promisify(execFile)('git', ['-C', project.path, 'rev-parse', '--is-inside-work-tree'], { timeout: 5000 }); project.isGitRepository = true; }
         catch { /* A saved folder may be unavailable or outside Git. */ }
       }));
-      return [...local, ...remote];
+      return result;
   }
   async function setNativeMembership(threadId: string, hostId: string, project: NativeProject | null, cwd: string, startedThread?: import('@agent-yard/protocol').AppServerThread) {
     if (startedThread) await sidebar.observeResponse(hostId, 'thread/start', { thread: startedThread });
@@ -479,15 +474,16 @@ async function createServices(options: Options, getServer: () => import('node:ht
     defaultWorkspace: workspace,
     acp,
     listProjects: listNativeProjects,
-    localProjectRoots: () => sidebar.supportsHost('local')
-      ? sidebar.projects('local').map(project => ({ id: project.id, roots: project.roots.map(root => root.path) }))
-      : sidebarProjectRoots(globals, 'local').map(project => ({ id: project.id, roots: project.paths })),
+    localProjectRoots: () => projectStore.localProjectRoots(),
     hostIds: () => ['local', ...sshHosts.keys()],
     connectionFor: toolConnection,
     projectIdForStart: taskHost.projectIdForStart,
     configFor: sessionToolsConfig,
     setMembership: (threadId, hostId, project, cwd, startedThread) =>
       setNativeMembership(threadId, hostId, project ? { ...project, isGitRepository: false } : null, cwd, startedThread),
+    setCodexPinned: async (threadId, hostId, pinned) => {
+      await sidebar.pins.set({ threadId, hostId, pinned });
+    },
   }).catch(async error => { await hostTools.close(); await nativeTools.close(); await automations.close(); throw error; });
   if (yardMcp) {
     acp.setMcpServersProvider(sessionId => yardMcp.acpMcpServers(sessionId));
@@ -508,12 +504,16 @@ async function createServices(options: Options, getServer: () => import('node:ht
       return result.entries as { fileName: string; isDirectory: boolean }[];
     },
   });
+  const useCodexAppMcp = options.codexAppMcp === true || process.env.AGENTS_ENABLE_CODEX_APP_MCP === '1' || !yardMcp;
   async function sessionToolsConfig(hostId: string, cwd: string, overrides: Record<string, unknown> = {}) {
     if (hostId !== 'local') return overrides;
     const { config } = await control.request('config/read', { includeLayers: false, cwd });
     const installed = record(record(config).features).plugins === false ? [] : installedPluginIds(await plugins.installedForSession(hostId, cwd, record(config)));
     const folded = nodeReplOverrides(record(config), overrides);
-    return { ...hostTools.config, ...(yardMcp ? yardMcp.codexConfig : {}), ...standalonePluginConfig(installed, folded.remaining),
+    const mcpBridgeConfig = useCodexAppMcp
+      ? { ...hostTools.config, ...(yardMcp ? yardMcp.codexConfig : {}) }
+      : { 'mcp_servers.codex_app': { enabled: false }, ...yardMcp.codexConfig };
+    return { ...mcpBridgeConfig, ...standalonePluginConfig(installed, folded.remaining),
       ...nodeReplConfig(folded.effective, sessionEnvironment, installed) };
   }
   const notifications = await createBrowserNotifications({ dataDir, connectionFor: toolConnection,
@@ -606,7 +606,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
       control.close();
     },
     async flush() {
-      await yardMcp?.close(); await hostTools.close(); await nativeTools.close(); await threadProjects('flush', undefined); await persistQueue;
+      await yardMcp?.close(); await hostTools.close(); await nativeTools.close(); await threadProjects('flush', undefined); await projectStore.flush(); await persistQueue;
     },
   };
 }

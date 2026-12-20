@@ -246,17 +246,22 @@ export class AcpHarnessRegistry {
     return out;
   }
 
-  resolveHarnessIdForSession(sessionId: string, hintHarnessId?: string): string {
-    if (hintHarnessId && this.entries.has(hintHarnessId)) return hintHarnessId;
+  findSessionHarnessId(sessionId: string): string | null {
     for (const [id, { service }] of this.entries) {
       if (service.getSession(sessionId)) return id;
     }
     const meta = this.store.get(sessionId);
     if (meta?.harnessId && this.entries.has(meta.harnessId)) return meta.harnessId;
+    if (meta) return this.defaultHarnessId;
     for (const [id, { service }] of this.entries) {
       if (service.hasSession(sessionId)) return id;
     }
-    return this.defaultHarnessId;
+    return null;
+  }
+
+  resolveHarnessIdForSession(sessionId: string, hintHarnessId?: string): string {
+    if (hintHarnessId && this.entries.has(hintHarnessId)) return hintHarnessId;
+    return this.findSessionHarnessId(sessionId) ?? this.defaultHarnessId;
   }
 
   serviceForSession(sessionId: string, hintHarnessId?: string): AcpService {

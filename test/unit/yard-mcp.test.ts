@@ -9,7 +9,7 @@ import test from 'node:test';
 import type { AppServerThread } from '@agent-yard/protocol';
 import type { CodexConnection } from '../../packages/host-server/src/codex/codex.ts';
 import { createAcpService } from '../../packages/host-server/src/features/acp/acp-service.ts';
-import { createYardMcpHost } from '../../packages/host-server/src/tools/yard-mcp-host.ts';
+import { createYardMcpHost, normalizeHarnessInput } from '../../packages/host-server/src/tools/yard-mcp-host.ts';
 import { resolveYardMcpSocket } from '../../packages/host-server/src/tools/yard-mcp-stdio.ts';
 
 const fakeAcpScript = `
@@ -61,6 +61,7 @@ rl.on('line', line => {
 
 class FakeCodexConnection extends EventEmitter {
   threads = new Map<string, AppServerThread & { updatedAt?: number }>();
+  archivedActions: Array<{ method: string; threadId: string }> = [];
   private seq = 0;
 
   async request(method: string, params: Record<string, unknown> = {}) {
@@ -85,6 +86,10 @@ class FakeCodexConnection extends EventEmitter {
     if (method === 'thread/name/set') {
       const thread = this.threads.get(String(params.threadId));
       if (thread) thread.name = String(params.name);
+      return {};
+    }
+    if (method === 'thread/archive' || method === 'thread/unarchive') {
+      this.archivedActions.push({ method, threadId: String(params.threadId) });
       return {};
     }
     if (method === 'thread/read') {
@@ -153,6 +158,15 @@ async function spawnStdioClient(socketPath: string, extraEnv: Record<string, str
   };
 }
 
+test('normalizeHarnessInput maps codex, agy/antigravity, custom ACP harnesses, and legacy engine fields', () => {
+  assert.deepEqual(normalizeHarnessInput('codex'), { engine: 'codex', harness: 'codex' });
+  assert.deepEqual(normalizeHarnessInput('agy'), { engine: 'acp', harness: 'antigravity', harnessId: 'antigravity' });
+  assert.deepEqual(normalizeHarnessInput('antigravity'), { engine: 'acp', harness: 'antigravity', harnessId: 'antigravity' });
+  assert.deepEqual(normalizeHarnessInput('claude-code'), { engine: 'acp', harness: 'claude-code', harnessId: 'claude-code' });
+  assert.deepEqual(normalizeHarnessInput(undefined, 'acp', 'antigravity'), { engine: 'acp', harness: 'antigravity', harnessId: 'antigravity' });
+  assert.equal(normalizeHarnessInput(undefined), null);
+});
+
 test('resolveYardMcpSocket respects CLI flag > YARD_MCP_SOCKET > AGENTS_DATA_DIR', () => {
   assert.equal(resolveYardMcpSocket(['--socket', '/tmp/a.sock'], { YARD_MCP_SOCKET: '/tmp/b.sock' }), '/tmp/a.sock');
   assert.equal(resolveYardMcpSocket([], { YARD_MCP_SOCKET: '/tmp/b.sock', AGENTS_DATA_DIR: '/tmp/c' }), '/tmp/b.sock');
@@ -174,6 +188,7 @@ test('YardMcpHost + stdio bridge supports cross-engine Codex/ACP creation, early
     { projectId: 'proj-remote', projectKind: 'remote' as const, label: 'Remote Lab', path: '/srv/lab', hostId: 'ssh:lab', hostDisplayName: 'Lab' },
   ];
 
+  const codexPinned = new Set<string>();
   const host = await createYardMcpHost({
     socketPath,
     stdioEntryPath: join(process.cwd(), 'packages/host-server/src/tools/yard-mcp-stdio.ts'),
@@ -185,6 +200,9 @@ test('YardMcpHost + stdio bridge supports cross-engine Codex/ACP creation, early
     connectionFor: async () => fakeCodex as unknown as CodexConnection,
     configFor: async () => ({}),
     setMembership: async () => {},
+    setCodexPinned: async (threadId, _hostId, pinned) => {
+      if (pinned) codexPinned.add(threadId); else codexPinned.delete(threadId);
+    },
   });
   acp.setMcpServersProvider(sid => host.acpMcpServers(sid));
 
@@ -211,6 +229,7 @@ test('YardMcpHost + stdio bridge supports cross-engine Codex/ACP creation, early
       'yard_send_message',
       'yard_wait_threads',
       'yard_read_thread',
+      'yard_manage_thread',
     ]);
 
     const call = async (name: string, args: Record<string, unknown> = {}) => {
@@ -219,66 +238,90 @@ test('YardMcpHost + stdio bridge supports cross-engine Codex/ACP creation, early
       return { isError: !!body.isError, text: body.content[0]?.text ?? '', data: body.isError ? null : JSON.parse(body.content[0]!.text) };
     };
 
-    // 1. Projects list shows engine availability
+    // 1. Projects list shows unified harness availability
     const projRes = await call('yard_list_projects');
     assert.equal(projRes.isError, false);
-    assert.deepEqual(projRes.data.projects[0].engines, ['codex', 'acp']);
-    assert.deepEqual(projRes.data.projects[1].engines, ['codex']);
+    assert.deepEqual(projRes.data.projects[0].harnesses, ['codex', 'antigravity']);
+    assert.deepEqual(projRes.data.projects[1].harnesses, ['codex']);
+    assert.deepEqual(projRes.data.harnesses.map((h: { harness: string }) => h.harness), ['codex', 'antigravity']);
 
-    // 2. Reject ACP on remote project
-    const badRemote = await call('yard_create_thread', { engine: 'acp', projectId: 'proj-remote', prompt: 'hi' });
+    // 2. Reject ACP harness on remote project
+    const badRemote = await call('yard_create_thread', { harness: 'agy', projectId: 'proj-remote', prompt: 'hi' });
     assert.equal(badRemote.isError, true);
     assert.match(badRemote.text, /only supported on local projects/);
 
-    // 3. Create & wait on an ACP thread
+    // 3. Create & wait on an ACP thread using alias "agy"
     const acpCreated = await call('yard_create_thread', {
-      engine: 'acp', projectId: 'proj-local', prompt: 'Hello AGY', title: 'AGY Child', wait: true,
+      harness: 'agy', projectId: 'proj-local', prompt: 'Hello AGY', title: 'AGY Child', wait: true,
     });
     assert.equal(acpCreated.isError, false);
+    assert.equal(acpCreated.data.harness, 'antigravity');
     assert.equal(acpCreated.data.status, 'completed');
     assert.equal(acpCreated.data.reply, 'ACP reply: Hello AGY');
     assert.equal(acpCreated.data.route, '/acp/' + encodeURIComponent(acpCreated.data.threadId));
 
     // 4. Create & wait on a Codex thread
     const codexCreated = await call('yard_create_thread', {
-      engine: 'codex', projectId: 'proj-local', prompt: 'Hello Codex', title: 'Codex Child', wait: true,
+      harness: 'codex', projectId: 'proj-local', prompt: 'Hello Codex', title: 'Codex Child', wait: true,
     });
     assert.equal(codexCreated.isError, false);
+    assert.equal(codexCreated.data.harness, 'codex');
     assert.equal(codexCreated.data.status, 'completed');
     assert.equal(codexCreated.data.reply, 'Codex reply: Hello Codex');
 
-    // 5. List threads shows both engines
+    // 5. List threads shows both harnesses and supports filtering by harness
     const threadsRes = await call('yard_list_threads', { projectId: 'proj-local' });
-    const engines = new Set(threadsRes.data.threads.map((t: { engine: string }) => t.engine));
-    assert.ok(engines.has('acp'));
-    assert.ok(engines.has('codex'));
+    const harnesses = new Set(threadsRes.data.threads.map((t: { harness: string }) => t.harness));
+    assert.ok(harnesses.has('antigravity'));
+    assert.ok(harnesses.has('codex'));
+    const agyOnly = await call('yard_list_threads', { projectId: 'proj-local', harness: 'agy' });
+    assert.equal(agyOnly.data.threads.every((t: { harness: string }) => t.harness === 'antigravity'), true);
 
-    // 6. Early return on awaiting_permission + follow-up read after approval
+    // 6. Early return on awaiting_permission + follow-up wait WITHOUT passing harness (auto-resolved!)
     const permThread = await call('yard_create_thread', {
-      engine: 'acp', projectId: 'proj-local', prompt: 'NEED_PERM please run', wait: true, timeoutMs: 5000,
+      harness: 'antigravity', projectId: 'proj-local', prompt: 'NEED_PERM please run', wait: true, timeoutMs: 5000,
     });
     assert.equal(permThread.isError, false);
     assert.equal(permThread.data.status, 'awaiting_permission');
     assert.equal(permThread.data.pendingPermissions[0].title, 'Run shell command');
 
-    // Approve permission in Yard and wait for completion
+    // Approve permission in Yard and wait for completion (omitting harness)
     acp.respondPermission(permThread.data.threadId, permThread.data.pendingPermissions[0].requestId, 'allow');
     const waited = await call('yard_wait_threads', {
-      targets: [{ engine: 'acp', threadId: permThread.data.threadId }],
+      targets: [{ threadId: permThread.data.threadId }],
       timeoutMs: 5000,
     });
     assert.equal(waited.isError, false);
+    assert.equal(waited.data.results[0].harness, 'antigravity');
     assert.equal(waited.data.results[0].status, 'completed');
     assert.equal(waited.data.results[0].reply, 'Approved and completed!');
 
-    // 7. Read both ACP and Codex threads
-    const readAcp = await call('yard_read_thread', { engine: 'acp', threadId: permThread.data.threadId });
+    // 7. Read both ACP and Codex threads (omitting harness; auto-resolved by threadId)
+    const readAcp = await call('yard_read_thread', { threadId: permThread.data.threadId });
+    assert.equal(readAcp.data.harness, 'antigravity');
     assert.equal(readAcp.data.turns[0].assistant, 'Approved and completed!');
-    const readCodex = await call('yard_read_thread', { engine: 'codex', threadId: codexCreated.data.threadId });
+    const readCodex = await call('yard_read_thread', { threadId: codexCreated.data.threadId });
+    assert.equal(readCodex.data.harness, 'codex');
     assert.equal(readCodex.data.turns[0].assistant, 'Codex reply: Hello Codex');
 
-    // 8. Self-call & ancestor cycle guard
-    const selfCall = await call('yard_send_message', { engine: 'codex', threadId: 'caller-root', prompt: 'loop!' });
+    // 8. Manage thread sidebar state symmetrically across ACP & Codex
+    const renameAcp = await call('yard_manage_thread', { threadId: acpCreated.data.threadId, action: 'rename', title: 'Renamed AGY' });
+    assert.equal(renameAcp.isError, false);
+    assert.equal(acp.getSession(acpCreated.data.threadId)?.title, 'Renamed AGY');
+    const pinAcp = await call('yard_manage_thread', { threadId: acpCreated.data.threadId, action: 'pin' });
+    assert.equal(pinAcp.isError, false);
+    const renameCodex = await call('yard_manage_thread', { threadId: codexCreated.data.threadId, action: 'rename', title: 'Renamed Codex' });
+    assert.equal(renameCodex.isError, false);
+    assert.equal(fakeCodex.threads.get(codexCreated.data.threadId)?.name, 'Renamed Codex');
+    const pinCodex = await call('yard_manage_thread', { threadId: codexCreated.data.threadId, action: 'pin' });
+    assert.equal(pinCodex.isError, false);
+    assert.equal(codexPinned.has(codexCreated.data.threadId), true);
+    const archiveCodex = await call('yard_manage_thread', { threadId: codexCreated.data.threadId, action: 'archive' });
+    assert.equal(archiveCodex.isError, false);
+    assert.equal(fakeCodex.archivedActions[0]?.method, 'thread/archive');
+
+    // 9. Self-call & ancestor cycle guard
+    const selfCall = await call('yard_send_message', { harness: 'codex', threadId: 'caller-root', prompt: 'loop!' });
     assert.equal(selfCall.isError, true);
     assert.match(selfCall.text, /self-call guard/);
 
@@ -290,7 +333,7 @@ test('YardMcpHost + stdio bridge supports cross-engine Codex/ACP creation, early
     try {
       const cycleRes = await childClient.rpc('tools/call', {
         name: 'yard_send_message',
-        arguments: { engine: 'codex', threadId: 'caller-root', prompt: 'ancestor loop!' },
+        arguments: { harness: 'codex', threadId: 'caller-root', prompt: 'ancestor loop!' },
       });
       const body = cycleRes.result as { content: Array<{ text: string }>; isError?: boolean };
       assert.equal(body.isError, true);

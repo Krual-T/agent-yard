@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
@@ -132,7 +132,7 @@ test('missed periods coalesce, concurrent checks claim once, and editing the nam
   await assert.rejects(h.service.fetch('automation-run-now', { id: task.id }), /运行中/);
 });
 
-test('native project migration repairs a saved schedule without resetting it and survives restart', async t => {
+test('Yard ProjectStore migrates legacy projects.json and preserves a saved schedule across restart without mutating Codex', async t => {
   const h = await fixture(t);
   const original = (await h.options.listProjects())[0];
   h.options.listProjects = async () => [{ ...original, projectId: h.root }];
@@ -145,17 +145,17 @@ test('native project migration repairs a saved schedule without resetting it and
     hostCatalog: { hosts: [], projects: [], assignments: {} } });
   let projectId = '';
   try {
-    const { items: [migrated] } = await app.automations.fetch('list-automations', {}) as { items: Automation[] };
-    const project = [...h.fake.projects].find(([, project]) => (project.roots as { path: string }[])[0]?.path === h.root);
-    assert.ok(project); projectId = project[0];
-    assert.deepEqual(migrated, { ...task, target: { type: 'project', projectId }, updatedAt: migrated.updatedAt });
-    assert.ok(migrated.updatedAt > task.updatedAt);
+    const { items: [preserved] } = await app.automations.fetch('list-automations', {}) as { items: Automation[] };
+    const stored = JSON.parse(await readFile(join(h.dataDir, 'yard-projects.json'), 'utf8')) as { projects: Array<{ id: string; rootPaths: string[] }> };
+    const project = stored.projects.find(p => p.rootPaths[0] === h.root);
+    assert.ok(project); projectId = project.id;
+    assert.equal(h.fake.calls('project/create').length, 0, 'Yard ProjectStore must not write projects back into Codex');
+    assert.deepEqual(preserved.target, { type: 'project', projectId });
   } finally { await app.close(); }
   await h.restart();
   assert.deepEqual((await h.service.fetch('list-automations', {}) as { items: Automation[] }).items[0].target, { type: 'project', projectId });
   h.options.listProjects = async () => [{ ...original, projectId }];
   await h.service.fetch('automation-run-now', { id: task.id }); await h.settled();
-  assert.equal(h.fake.calls('thread/start').at(-1)!.params.projectId, projectId);
   assert.equal((await h.history())[0].status, 'running');
 });
 

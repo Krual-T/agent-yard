@@ -17,6 +17,7 @@ export interface BackendProjectMemberships {
   supportsHost(hostId: string): boolean;
   ensureHost(hostId: string): Promise<void>;
   resolveProjectId(hostId: string, projectId: string): string | undefined;
+  resolveBackendProjectId?(hostId: string, projectId: string): string | undefined;
   getAssignment(threadId: string, hostId: string): Promise<ProjectAssignment | null>;
   setAssignment(threadId: string, hostId: string, value: ProjectAssignment | null): Promise<ProjectAssignment | null>;
   restoreAssignment(threadId: string, hostId: string, previous: ProjectAssignment | null, expected: ProjectAssignment | null): Promise<unknown>;
@@ -221,7 +222,7 @@ export function createThreadProjects(globals: ObjectValue, persist: () => Promis
         await backend.ensureHost(hostId);
         const id = backend.resolveProjectId(hostId, item.projectId);
         if (!id) throw new Error('项目不存在：' + item.projectId);
-        return id;
+        return backend.resolveBackendProjectId ? backend.resolveBackendProjectId(hostId, item.projectId) ?? null : id;
       }
       case 'updateProjectlessThread': {
         const params = record(value), item = parseUpdate(value, false, params.projectless !== undefined);
