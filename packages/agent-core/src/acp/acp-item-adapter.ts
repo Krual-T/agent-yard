@@ -1,7 +1,7 @@
 import type { AppServerItem } from '@agent-yard/protocol';
 import { displayItemEntries, type DisplayItemEntry } from '../conversation/turn-display-model.ts';
 import type { PlanStepStatus, TurnPlan, WorkspaceTurn } from '../conversation/turn-types.ts';
-import type { AcpPermissionRequestEvent, AcpSessionMetaSnapshot, AcpToolCallContent, AcpTranscriptEvent } from './acp-types.ts';
+import type { AcpPermissionRequestEvent, AcpSessionMetaSnapshot, AcpSubagentInfo, AcpToolCallContent, AcpTranscriptEvent } from './acp-types.ts';
 
 export type AcpCommandAction =
   | { type: 'read'; command: string; name: string; path: string }
@@ -1622,4 +1622,118 @@ export function acpDisplayRows(
   }
   flushWork();
   return rows;
+}
+
+const SUBAGENT_UUID_RE = /\b([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\b/i;
+const SUBAGENT_CONVID_RE = /conversationId["']?\s*[:=]\s*["']?([a-z0-9_-]{8,})/i;
+
+/**
+ * Extract spawned subagent sessions from adapted ACP turns (e.g., Antigravity's
+ * `invoke_subagent` calls translated into `mcpToolCall` with `server: 'subagent'`).
+ */
+export function extractAcpSubagents(turns: readonly WorkspaceTurn[]): AcpSubagentInfo[] {
+  const byId = new Map<string, AcpSubagentInfo>();
+  for (const turn of turns) {
+    for (const item of turn.items) {
+      if (item.type !== 'mcpToolCall') continue;
+      const raw = item as unknown as Record<string, unknown>;
+      if (raw.server !== 'subagent') continue;
+      const args = asRecord(raw.arguments);
+      const result = asRecord(raw.result);
+      const structured = asRecord(result.structuredContent);
+      const contentBlocks = Array.isArray(result.content) ? result.content : [];
+      const resultText = contentBlocks
+        .map(block => {
+          const obj = asRecord(block);
+          return typeof obj.text === 'string' ? obj.text : '';
+        })
+        .filter(Boolean)
+        .join('\n');
+
+      const id = (typeof structured.conversationId === 'string' && structured.conversationId.trim())
+        || SUBAGENT_CONVID_RE.exec(resultText)?.[1]
+        || SUBAGENT_UUID_RE.exec(resultText)?.[1]
+        || '';
+      if (!id) continue;
+
+      const name = firstString(args, ['Role', 'role', 'TypeName'])
+        || (typeof raw.tool === 'string' && raw.tool.trim())
+        || 'Subagent';
+      const rawStatus = typeof raw.status === 'string' ? raw.status : undefined;
+      const status: AcpSubagentInfo['status'] =
+        rawStatus === 'inProgress' || rawStatus === 'in_progress' ? 'running'
+        : rawStatus === 'failed' || rawStatus === 'error' ? 'errored'
+        : rawStatus === 'completed' ? 'completed'
+        : undefined;
+      byId.set(id, { id, name, ...(status ? { status } : {}) });
+    }
+  }
+  return [...byId.values()];
+}
+
+/**
+ * Extract spawned subagent sessions directly from raw ACP transcript events so
+ * collapsed `itemsView: 'summary'` history turns still surface subagents in
+ * the right-side Summary panel without hydrating every turn.
+ */
+export function extractAcpSubagentsFromEvents(events: readonly AcpTranscriptEvent[]): AcpSubagentInfo[] {
+  const toolStates = new Map<string, {
+    title: string;
+    status?: string;
+    rawInput?: unknown;
+    rawOutput?: unknown;
+    content?: Extract<AcpTranscriptEvent, { kind: 'tool_call' }>['content'];
+  }>();
+  const order: string[] = [];
+  for (const event of events) {
+    if (event.kind !== 'tool_call') continue;
+    const prev = toolStates.get(event.toolCallId);
+    if (!prev) {
+      order.push(event.toolCallId);
+      toolStates.set(event.toolCallId, {
+        title: event.title,
+        status: event.status,
+        rawInput: event.rawInput,
+        rawOutput: event.rawOutput,
+        content: event.content,
+      });
+    } else {
+      toolStates.set(event.toolCallId, {
+        title: event.title || prev.title,
+        status: event.status ?? prev.status,
+        rawInput: event.rawInput ?? prev.rawInput,
+        rawOutput: event.rawOutput ?? prev.rawOutput,
+        content: event.content ?? prev.content,
+      });
+    }
+  }
+
+  const byId = new Map<string, AcpSubagentInfo>();
+  for (const toolCallId of order) {
+    const state = toolStates.get(toolCallId);
+    if (!state) continue;
+    const input = asRecord(state.rawInput);
+    const isSubagent = /^(?:Run\s+)?invoke_subagent$/i.test(state.title.trim())
+      || (typeof input.TypeName === 'string' && typeof input.Role === 'string');
+    if (!isSubagent) continue;
+
+    const outputRecord = asRecord(state.rawOutput);
+    const outputText = extractToolText(state.content, state.rawOutput);
+    const id = (typeof outputRecord.conversationId === 'string' && outputRecord.conversationId.trim())
+      || SUBAGENT_CONVID_RE.exec(outputText)?.[1]
+      || SUBAGENT_UUID_RE.exec(outputText)?.[1]
+      || '';
+    if (!id) continue;
+
+    const name = firstString(input, ['Role', 'role', 'TypeName'])
+      || state.title.replace(/^Run\s+/i, '').trim()
+      || 'Subagent';
+    const status: AcpSubagentInfo['status'] =
+      state.status === 'in_progress' || state.status === 'pending' ? 'running'
+      : state.status === 'failed' || state.status === 'error' ? 'errored'
+      : state.status === 'completed' ? 'completed'
+      : undefined;
+    byId.set(id, { id, name, ...(status ? { status } : {}) });
+  }
+  return [...byId.values()];
 }

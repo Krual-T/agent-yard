@@ -258,6 +258,12 @@ export async function handleAcpHttp(
       return;
     }
 
+    if (action === 'sidechats' && method === 'GET') {
+      const service = resolveSessionService(target, sessionId, queryHarnessId);
+      sendJson(response, 200, { sessions: service.listSidechats(sessionId) });
+      return;
+    }
+
     if (action === 'fork' && method === 'POST') {
       const body = await readJsonBody(request);
       const bodyHarnessId = typeof body.harnessId === 'string' && body.harnessId.trim() ? body.harnessId.trim() : queryHarnessId;
@@ -265,7 +271,8 @@ export async function handleAcpHttp(
       const cwd = typeof body.cwd === 'string' && body.cwd.trim() ? body.cwd.trim() : undefined;
       const title = typeof body.title === 'string' && body.title.trim() ? body.title.trim() : undefined;
       const projectId = body.projectId === null || typeof body.projectId === 'string' ? body.projectId : undefined;
-      sendJson(response, 200, { session: await service.forkSession(sessionId, { cwd, title, projectId }) });
+      const sidechat = body.sidechat === true;
+      sendJson(response, 200, { session: await service.forkSession(sessionId, { cwd, title, projectId, sidechat }) });
       return;
     }
 

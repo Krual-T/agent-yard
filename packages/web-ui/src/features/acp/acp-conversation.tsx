@@ -16,6 +16,7 @@ import {
   type AcpSessionMetaSnapshot,
   type AcpSessionViewSnapshot,
   type AcpTranscriptEvent,
+  type WorkspaceTurn,
 } from '@agent-yard/agent-core';
 import { record, type AppServerItem } from '@agent-yard/protocol';
 import { CircleAlert, CornerDownRight, FileText, ListEnd, Pencil, Play, Send, ShieldAlert, Trash2 } from 'lucide-react';
@@ -23,6 +24,7 @@ import { Fragment, useCallback, useEffect, useImperativeHandle, useMemo, useRef,
 import { ActivityShimmer } from '../../ui/activity-shimmer.tsx';
 import { ToolMenu, ToolMenuItem } from '../../ui/new-tab-tools.tsx';
 import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
+import { ResponseSelection, type ResponseQuote } from '../conversation/response-selection.tsx';
 import { TranscriptViewport, useTurnWindow } from '../conversation/transcript-viewport.tsx';
 import { MessageActions } from '../messages/message-actions.tsx';
 import { MessageBody } from '../messages/message-body.tsx';
@@ -30,6 +32,7 @@ import { MessageCopy } from '../messages/message-copy.tsx';
 import { useLocalMessageNavigation } from '../messages/message-navigation.tsx';
 import { messageNavigationId } from '../messages/message-navigation-history.ts';
 import { TurnActivity } from '../tools/turn-activity.tsx';
+import { TurnChangeCard, type OpenTurnChanges } from '../tools/turn-changes-view.tsx';
 import { PlanCard, PlanProgress, TodoListCard } from '../tools/turn-plan.tsx';
 import {
   cancelAcpTurn,
@@ -231,10 +234,23 @@ export interface AcpConversationProps {
   cwd?: string;
   composerRef?: Ref<AcpComposerHandle>;
   onSnapshot?(snapshot: AcpSessionMetaSnapshot): void;
+  onTurnsChange?(turns: readonly WorkspaceTurn[]): void;
   onError?(message: string | undefined): void;
+  openChanges?: OpenTurnChanges;
+  onSideQuote?(quote: ResponseQuote): void;
 }
 
-export function AcpConversation({ sessionId, harnessId, cwd, composerRef, onSnapshot, onError }: AcpConversationProps) {
+export function AcpConversation({
+  sessionId,
+  harnessId,
+  cwd,
+  composerRef,
+  onSnapshot,
+  onTurnsChange,
+  onError,
+  openChanges,
+  onSideQuote,
+}: AcpConversationProps) {
   const [session, setSession] = useState<AcpSessionMetaSnapshot | null>(null);
   const [historyTurns, setHistoryTurns] = useState<AcpAdaptedTurn[]>([]);
   const [liveEvents, setLiveEvents] = useState<AcpTranscriptEvent[]>([]);
@@ -246,11 +262,14 @@ export function AcpConversation({ sessionId, harnessId, cwd, composerRef, onSnap
   const [followUpMode, setFollowUpModeState] = useState<AcpFollowUpMode>(() => readAcpFollowUpMode());
   const [queuePending, setQueuePending] = useState(false);
   const manualRefreshRef = useRef<(() => Promise<void>) | null>(null);
+  const pollRefreshRef = useRef<(() => Promise<void>) | null>(null);
   const sessionRunningRef = useRef(false);
   const localComposerRef = useRef<AcpComposerHandle>(null);
   useImperativeHandle(composerRef, () => ({
     focus() { localComposerRef.current?.focus(); },
     appendPrompt(text: string) { localComposerRef.current?.appendPrompt(text); },
+    addQuote(quote: { text: string }) { localComposerRef.current?.addQuote(quote); },
+    openAttachmentPicker() { localComposerRef.current?.openAttachmentPicker(); },
     restoreDraft(text: string, attachments?: readonly AcpPromptAttachment[]) {
       localComposerRef.current?.restoreDraft(text, attachments);
     },
@@ -263,10 +282,12 @@ export function AcpConversation({ sessionId, harnessId, cwd, composerRef, onSnap
   const content = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
   const onSnapshotRef = useRef(onSnapshot);
+  const onTurnsChangeRef = useRef(onTurnsChange);
   const onErrorRef = useRef(onError);
   const cwdRef = useRef(cwd);
   const harnessIdRef = useRef(harnessId);
   onSnapshotRef.current = onSnapshot;
+  onTurnsChangeRef.current = onTurnsChange;
   onErrorRef.current = onError;
   cwdRef.current = cwd;
   harnessIdRef.current = harnessId;
@@ -354,6 +375,11 @@ export function AcpConversation({ sessionId, harnessId, cwd, composerRef, onSnap
       });
     };
 
+    pollRefreshRef.current = async () => {
+      if (!active || sessionRunningRef.current) return;
+      await fetchView({ isReconnect: true, refresh: true, forceReplace: true });
+    };
+
     manualRefreshRef.current = async () => {
       if (!active) return;
       setSyncing(true);
@@ -370,6 +396,15 @@ export function AcpConversation({ sessionId, harnessId, cwd, composerRef, onSnap
     const unsubscribe = subscribeAcpSession(sessionId, payload => {
       if (!active) return;
       if (payload.type === 'reload') {
+        if (payload.externalRunning !== undefined) {
+          setSession(prev => {
+            if (!prev || prev.sessionId !== payload.sessionId) return prev;
+            if (prev.externalRunning === payload.externalRunning) return prev;
+            const updated: AcpSessionMetaSnapshot = { ...prev, externalRunning: payload.externalRunning };
+            onSnapshotRef.current?.(updated);
+            return updated;
+          });
+        }
         if (!sessionRunningRef.current) {
           void fetchView({ isReconnect: true, refresh: true, forceReplace: true });
         }
@@ -416,6 +451,7 @@ export function AcpConversation({ sessionId, harnessId, cwd, composerRef, onSnap
           const updated: AcpSessionMetaSnapshot = {
             ...prev,
             running: payload.running,
+            ...(payload.externalRunning !== undefined ? { externalRunning: payload.externalRunning } : {}),
             currentModelId: payload.currentModelId,
             currentModeId: payload.currentModeId,
             title: payload.title,
@@ -454,11 +490,21 @@ export function AcpConversation({ sessionId, harnessId, cwd, composerRef, onSnap
     return () => {
       active = false;
       manualRefreshRef.current = null;
+      pollRefreshRef.current = null;
       window.removeEventListener('focus', onForeground);
       document.removeEventListener('visibilitychange', onForeground);
       unsubscribe();
     };
   }, [sessionId]);
+
+  const externalRunning = Boolean(session?.externalRunning && !session.running);
+  useEffect(() => {
+    if (!externalRunning) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void pollRefreshRef.current?.();
+    }, 3_000);
+    return () => window.clearInterval(timer);
+  }, [externalRunning, sessionId]);
 
   const sessionRunning = session?.running ?? false;
   const sessionCwd = session?.cwd;
@@ -476,10 +522,17 @@ export function AcpConversation({ sessionId, harnessId, cwd, composerRef, onSnap
     () => allAdaptedTurns.map(adapted => ({ id: adapted.turn.id, adapted })),
     [allAdaptedTurns],
   );
-  const allWorkspaceTurns = useMemo(
-    () => allAdaptedTurns.map(adapted => adapted.turn),
-    [allAdaptedTurns],
+  const allWorkspaceTurns = useMemo<readonly WorkspaceTurn[]>(
+    () => allAdaptedTurns.map(({ turn }) => {
+      const restored = turn.itemsView !== 'full' && turn.status !== 'inProgress' ? restoredTurns.get(turn.id) : undefined;
+      return restored ? { ...turn, itemsView: 'full' as const, items: restored } : turn;
+    }),
+    [allAdaptedTurns, restoredTurns],
   );
+
+  useEffect(() => {
+    onTurnsChangeRef.current?.(allWorkspaceTurns);
+  }, [allWorkspaceTurns]);
 
   const turnWindow = useTurnWindow(keyedTurns, {
     scopeKey: `acp:${sessionId}`,
@@ -602,12 +655,20 @@ export function AcpConversation({ sessionId, harnessId, cwd, composerRef, onSnap
         hasLater={turnWindow.hasLater}
         onLoadLater={preserve => { turnWindow.shiftLater(preserve); }}
         isViewingPast={turnWindow.hasLater}
-        isRunning={session?.running ?? false}
+        isRunning={Boolean(session?.running || externalRunning)}
         onScrollToLatest={() => {
           navigation.clearTarget();
           turnWindow.jumpToLatest();
         }}
         rail={navigation.rail}
+        beforeContent={
+          <ResponseSelection
+            key={sessionId}
+            root={scroller}
+            add={quote => localComposerRef.current?.addQuote(quote)}
+            side={onSideQuote}
+          />
+        }
       >
         {localError && (
           <div className="yard-source-turn-error" role="alert">
@@ -667,6 +728,7 @@ export function AcpConversation({ sessionId, harnessId, cwd, composerRef, onSnap
           const answers = blocks.filter(block => block.kind === 'answer');
           const lastAnswer = answers.at(-1);
           const lastActivity = blocks.filter(block => block.kind === 'activity' && block.headerOnly !== true).at(-1);
+          const changes = !active && openChanges ? <TurnChangeCard turn={turn} open={openChanges} /> : undefined;
           const restoreFull = turn.itemsView !== 'full' && !active
             ? (items: AppServerItem[]) => setRestoredTurns(previous => new Map(previous).set(turn.id, items))
             : undefined;
@@ -756,6 +818,7 @@ export function AcpConversation({ sessionId, harnessId, cwd, composerRef, onSnap
                     <article key={block.key} className="yard-source-agent-message" data-response-id={block.item.id}>
                       <h4 className="sr-only">{harnessLabel} said:</h4>
                       <MessageBody text={block.displayText} normalized streaming={active && finalAnswer} />
+                      {!active && finalAnswer && changes}
                       {!active && finalAnswer && (
                         <MessageActions>
                           <MessageCopy label="Copy" text={block.displayText} messageAction />
@@ -827,6 +890,8 @@ export function AcpConversation({ sessionId, harnessId, cwd, composerRef, onSnap
                 </div>
               ))}
 
+              {!answers.length && changes}
+
               {turn.status === 'failed' && (
                 <div className="yard-source-turn-error" role="alert">
                   <CircleAlert size={16} aria-hidden="true" />
@@ -836,6 +901,12 @@ export function AcpConversation({ sessionId, harnessId, cwd, composerRef, onSnap
             </div>
           );
         })}
+
+        {externalRunning && (
+          <p className="yard-source-thinking" role="status">
+            <ActivityShimmer text={`Running in another ${harnessLabel} session…`} />
+          </p>
+        )}
       </TranscriptViewport>
 
       <div className="yard-source-composer">

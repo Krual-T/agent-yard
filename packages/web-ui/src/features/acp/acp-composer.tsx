@@ -92,6 +92,8 @@ interface DraftAttachment extends AcpPromptAttachment {
 export interface AcpComposerHandle {
   focus(): void;
   appendPrompt(text: string): void;
+  addQuote(quote: { text: string }): void;
+  openAttachmentPicker(): void;
   restoreDraft(text: string, attachments?: readonly AcpPromptAttachment[]): void;
 }
 
@@ -291,6 +293,24 @@ export function AcpComposer({
     appendPrompt(text: string) {
       setDraft(prev => prev ? `${prev}\n${text}` : text);
       requestAnimationFrame(() => textareaRef.current?.focus());
+    },
+    addQuote(quote: { text: string }) {
+      const quoted = quote.text
+        .trim()
+        .split('\n')
+        .map(line => `> ${line}`)
+        .join('\n');
+      if (!quoted) return;
+      setDraft(prev => prev.trim() ? `${prev.trimEnd()}\n\n${quoted}\n\n` : `${quoted}\n\n`);
+      requestAnimationFrame(() => {
+        const el = textareaRef.current;
+        if (!el) return;
+        el.focus();
+        el.setSelectionRange(el.value.length, el.value.length);
+      });
+    },
+    openAttachmentPicker() {
+      fileInputRef.current?.click();
     },
     restoreDraft(text: string, restoredAttachments?: readonly AcpPromptAttachment[]) {
       setDraft(prev => prev.trim() ? `${text}\n${prev}` : text);
@@ -628,6 +648,7 @@ export function AcpComposer({
   return (
     <div
       className="yard-acp-composer-wrap"
+      data-codex-composer-root=""
       data-composer-placement={projects ? 'home' : 'thread'}
       onDragOver={event => {
         if (event.dataTransfer?.types.includes('Files')) {
@@ -686,10 +707,11 @@ export function AcpComposer({
           </div>
         )}
 
-        <div className="_ComposerLayoutInput_5est5_2 flex-grow overflow-y-auto" data-composer-input="">
+        <div className="_ComposerLayoutInput_5est5_2 flex-grow overflow-y-auto" data-composer-input="" data-rich-text-layout="">
           <textarea
             ref={textareaRef}
             className="yard-acp-composer-input text-size-chat"
+            data-codex-composer=""
             rows={1}
             placeholder={placeholder}
             value={draft}

@@ -48,7 +48,7 @@ function PluginChoices({ cwd, insert, hostId }: { cwd: string | undefined; inser
   </>;
 }
 
-function SourceMenu({ attach, cwd, insertPlugin, hostId }: { attach(): void; cwd?: string; insertPlugin(mention: PluginMention): void; hostId: string }) {
+function SourceMenu({ attach, cwd, insertPlugin, hostId }: { attach?(): void; cwd?: string; insertPlugin?(mention: PluginMention): void; hostId: string }) {
   const id = useId(), pluginsId = useId();
   const menu = useRef<HTMLDivElement>(null);
   const pluginMenu = useRef<HTMLDivElement>(null);
@@ -56,6 +56,7 @@ function SourceMenu({ attach, cwd, insertPlugin, hostId }: { attach(): void; cwd
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [plugins, setPlugins] = useState(false);
+  if (!attach && !insertPlugin) return null;
   const showPlugins = (focus: boolean) => {
     if (!pluginMenu.current || !menu.current) return;
     const surface = pluginMenu.current;
@@ -77,16 +78,16 @@ function SourceMenu({ attach, cwd, insertPlugin, hostId }: { attach(): void; cwd
       }}><WorkspaceIcon name="plus" /></button>
     <div id={id} ref={menu} popover="auto" className="yard-source-sources-menu" role="menu" aria-label="Add a source"
       onToggle={event => setOpen(event.newState === 'open')} onKeyDown={moveInMenu}>
-      <button ref={pluginTrigger} role="menuitem" type="button" aria-haspopup="menu" aria-controls={pluginsId} aria-expanded={plugins}
+      {insertPlugin && <button ref={pluginTrigger} role="menuitem" type="button" aria-haspopup="menu" aria-controls={pluginsId} aria-expanded={plugins}
         onClick={() => showPlugins(true)} onPointerEnter={event => { if (event.pointerType === 'mouse') showPlugins(false); }}
         onKeyDown={event => { if (event.key === 'ArrowRight') { event.preventDefault(); showPlugins(true); } }}>
         <AtSign size={14} aria-hidden="true" /><span>Use plugins</span><ChevronRight size={12} aria-hidden="true" />
-      </button>
-      <button role="menuitem" type="button" onPointerEnter={() => pluginMenu.current?.hidePopover()}
+      </button>}
+      {attach && <button role="menuitem" type="button" onPointerEnter={() => pluginMenu.current?.hidePopover()}
         onClick={() => { menu.current?.hidePopover(); attach(); trigger.current?.focus(); }}>
         <Paperclip size={14} aria-hidden="true" /><span>Attach files or folders</span>
-      </button>
-      <div id={pluginsId} ref={pluginMenu} popover="auto" className="yard-source-sources-menu yard-source-sources-plugins"
+      </button>}
+      {insertPlugin && <div id={pluginsId} ref={pluginMenu} popover="auto" className="yard-source-sources-menu yard-source-sources-plugins"
         role="menu" aria-label="Plugins"
         onToggle={event => setPlugins(event.newState === 'open')}
         onKeyDown={event => {
@@ -96,7 +97,7 @@ function SourceMenu({ attach, cwd, insertPlugin, hostId }: { attach(): void; cwd
           moveInMenu(event); event.stopPropagation();
         }}>
         {plugins && <PluginChoices cwd={cwd} hostId={hostId} insert={plugin => { menu.current?.hidePopover(); insertPlugin(plugin); }} />}
-      </div>
+      </div>}
     </div>
   </>;
 }
@@ -111,7 +112,7 @@ function SourcesFiles({ files, openFile }: { files: readonly PromptAttachment[];
 
 type SourceActions = { openFile(file: PromptAttachment): void };
 export function SourcesSummary({ data, openDetails, openFile, attach, insertPlugin, cwd, hostId }: SourceActions & {
-  data: ConversationSources; openDetails(): void; attach(): void; insertPlugin(mention: PluginMention): void; cwd?: string; hostId: string;
+  data: ConversationSources; openDetails(): void; attach?(): void; insertPlugin?(mention: PluginMention): void; cwd?: string; hostId: string;
 }) {
   const hasWeb = data.web.searchCount > 0 || data.web.pages.length > 0;
   const itemCount = data.integrations.length + data.files.length + Number(hasWeb);
