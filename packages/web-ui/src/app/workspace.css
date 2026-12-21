@@ -380,7 +380,8 @@ input.yard-source-chat-title { border: 1px solid var(--color-ring, var(--color-b
 /* The summary reserves reading space but the scrollbar spans its full width. */
 @property --yard-summary-progress { syntax: "<number>"; inherits: false; initial-value: 0; }
 .yard-source-main {
-  --yard-thread-overlay: calc(clamp(0px, 1384px - 100cqi, 308px) * var(--yard-summary-progress));
+  --yard-summary-reserve: 308px;
+  --yard-thread-overlay: calc(var(--yard-summary-reserve) * var(--yard-summary-progress));
 }
 .yard-source-main { flex: 1; display: flex; flex-direction: column; position: relative; min-width: 0; padding: 46px 16px 16px; padding-inline-end: calc(16px + var(--yard-thread-overlay)); transition: margin-inline-end 220ms cubic-bezier(.2, 0, .2, 1), --yard-summary-progress 220ms cubic-bezier(.2, 0, .2, 1); }
 .yard-source-workspace[hidden] { display:none; }
