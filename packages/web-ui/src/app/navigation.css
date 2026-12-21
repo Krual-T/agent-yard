@@ -45,10 +45,14 @@
 .yard-rail .yard-source-profile-trigger { width: 34px; height: 34px; justify-content: center; padding: 0; color: var(--color-text-secondary); }
 .yard-rail .yard-feishu-avatar-button { width: 34px; height: 34px; }
 .yard-source-main:not([data-floating-chat]):has(> .yard-source-transcript)::before {
-  content: ""; position: absolute; inset: 46px 16px auto; height: 26px; z-index: 3; pointer-events: none;
-  backdrop-filter: blur(7px);
-  background: color-mix(in srgb, var(--color-surface) 55%, transparent);
-  mask-image: linear-gradient(to bottom, black, transparent);
+  content: ""; position: absolute; inset: 46px calc(16px + var(--yard-thread-overlay) + 12px) auto 16px; height: 40px; z-index: 3; pointer-events: none;
+  background: linear-gradient(to bottom,
+    var(--color-surface) 0%,
+    var(--color-surface) 10%,
+    color-mix(in srgb, var(--color-surface) 92%, transparent) 22%,
+    color-mix(in srgb, var(--color-surface) 64%, transparent) 48%,
+    color-mix(in srgb, var(--color-surface) 24%, transparent) 76%,
+    transparent 100%);
 }
 .yard-rail > a:not([aria-current]):hover { color: var(--color-text-primary); background: var(--color-background-primary-ghost-hover); }
 .yard-rail > a[aria-current] { color: var(--color-text-primary); }

@@ -12,6 +12,7 @@ const webSource = 'packages/web-ui/src';
 const variableNames = new Set<string>();
 const declaredVariables = new Set<string>();
 const fallbackVariables = new Set<string>();
+const runtimeVariables = new Set(['--activity-sprite', '--tab-offset', '--tab-span']);
 for (const file of await readdir(webSource, { recursive: true })) {
   if (!/\.(css|tsx?)$/.test(file)) continue;
   const source = await readFile(join(webSource, file), 'utf8');
@@ -20,7 +21,8 @@ for (const file of await readdir(webSource, { recursive: true })) {
   for (const match of source.matchAll(/setProperty\(\s*['"](--[\w-]+)['"]/g)) declaredVariables.add(match[1]!);
   for (const match of source.matchAll(/var\(\s*(--[\w-]+)\s*,/g)) fallbackVariables.add(match[1]!);
 }
-const missingVariables = [...variableNames].filter(name => !declaredVariables.has(name) && !fallbackVariables.has(name));
+const missingVariables = [...variableNames].filter(name => !runtimeVariables.has(name)
+  && !declaredVariables.has(name) && !fallbackVariables.has(name));
 
 await mkdir('.local', { recursive: true });
 const root = await mkdtemp('/tmp/yard-style-');
@@ -97,6 +99,54 @@ try {
           await create.click();
           await page.getByRole('menuitem', { name: 'Create document', exact: true }).waitFor();
           await page.keyboard.press('Escape');
+          const summaryButton = page.getByRole('button', { name: 'Summary', exact: true });
+          const measureSummaryLayout = () => page.evaluate(() => {
+            const box = (selector: string) => {
+              const element = document.querySelector<HTMLElement>(selector);
+              if (!element) throw new Error('Missing layout element ' + selector);
+              const rect = element.getBoundingClientRect();
+              return { left: rect.left, right: rect.right, width: rect.width };
+            };
+            const main = document.querySelector<HTMLElement>('.yard-source-main');
+            const scrim = main ? getComputedStyle(main, '::before') : undefined;
+            return {
+              main: box('.yard-source-main'), summary: box('.yard-source-summary'), transcript: box('.yard-source-transcript'),
+              content: box('.yard-source-transcript-content'), composer: box('.yard-source-composer'),
+              scrim: { height: scrim?.height, backdropFilter: scrim?.backdropFilter, backgroundImage: scrim?.backgroundImage },
+            };
+          });
+          const summaryLayouts: Record<string, unknown> = {};
+          for (const width of [1440, 1920]) {
+            await page.setViewportSize({ width, height: 900 });
+            await summary.waitFor({ state: 'visible' });
+            await page.waitForTimeout(260);
+            const opened = await measureSummaryLayout();
+            assert.equal(Math.round(opened.summary.width), 300);
+            assert.equal(Math.round(opened.main.right - opened.summary.left), 308);
+            assert.ok(Math.abs(opened.content.left - opened.composer.left) <= 1);
+            assert.ok(Math.abs(opened.content.right - opened.composer.right) <= 1);
+            assert.equal(opened.scrim.height, '40px');
+            assert.equal(opened.scrim.backdropFilter, 'none');
+            assert.match(opened.scrim.backgroundImage ?? '', /linear-gradient/);
+            await summaryButton.click();
+            await summary.waitFor({ state: 'hidden' });
+            await page.waitForTimeout(260);
+            const closed = await page.evaluate(() => {
+              const box = (selector: string) => {
+                const element = document.querySelector<HTMLElement>(selector);
+                if (!element) throw new Error('Missing layout element ' + selector);
+                const rect = element.getBoundingClientRect();
+                return { left: rect.left, right: rect.right, width: rect.width };
+              };
+              return { content: box('.yard-source-transcript-content'), composer: box('.yard-source-composer') };
+            });
+            assert.ok(closed.content.left - opened.content.left >= 152 && closed.content.left - opened.content.left <= 156);
+            assert.ok(Math.abs(closed.content.left - closed.composer.left) <= 1);
+            assert.ok(Math.abs(closed.content.right - closed.composer.right) <= 1);
+            summaryLayouts[String(width)] = { opened, closed };
+            await summaryButton.click();
+            await summary.waitFor({ state: 'visible' });
+          }
           const thinking = page.locator('.yard-activity-shimmer').filter({ hasText: /^Thinking$/ });
           await thinking.first().waitFor();
           await thinking.first().scrollIntoViewIfNeeded();
@@ -128,7 +178,7 @@ try {
           await editor.focus();
           assert.notEqual(await border(), idleBorder, 'The Composer border responds to keyboard focus');
           await editor.blur();
-          const result = await page.evaluate(() => {
+          const layoutResult = await page.evaluate(() => {
             const headings = [...document.querySelectorAll('h4')].filter(node => /^(You|ChatGPT) said:$/.test(node.textContent ?? ''));
             const unhidden = headings.filter(node => {
               const rect = node.getBoundingClientRect(), css = getComputedStyle(node);
@@ -169,6 +219,7 @@ try {
               summaryBackground: summary.backgroundColor, codeBackground: code.backgroundColor, placeholder,
               markdownList: style('.yard-source-message-markdown ul').listStyleType };
           });
+          const result = { ...layoutResult, summaryLayouts };
 
           assert.ok(result.headings >= 2);
           assert.deepEqual(result.unhidden, []);
