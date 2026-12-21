@@ -28,6 +28,7 @@ export interface DisplaySlice {
 export interface DisplayItemEntryOptions {
   streaming?: boolean;
   turnStatus?: string;
+  locale?: string;
   automationKind?: 'cron' | 'heartbeat' | null;
   heartbeatAutomationRequest?: boolean;
   hasBrowserActivity?: boolean;

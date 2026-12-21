@@ -174,7 +174,9 @@ function toolHeading(item: AppServerItem, status = item.status): ActivityHeading
           (typeof action.path === 'string' && action.path ? ' in ' + action.path : ''),
         icon: toolIcon(item, status === 'inProgress'), status };
     }
-    if (action.type !== 'read' && action.type !== 'listFiles' && action.type !== 'search') {
+    const canParseSemantics = !Array.isArray(item.commandActions) || item.commandActions.length === 0 ||
+      (item.commandActions.length === 1 && record(item.commandActions[0]).type === 'unknown');
+    if (canParseSemantics) {
       const parsed = parseCommandSemantics(item.command);
       if (parsed) {
         const locale = typeof document !== 'undefined' ? document.documentElement.lang : 'en';

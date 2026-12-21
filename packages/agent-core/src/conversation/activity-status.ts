@@ -182,6 +182,11 @@ function isInternalKnowledge(info: SkillPathInfo | null) {
     info.skillId === 'internal-knowledge';
 }
 
+function canParseCommandSemantics(item: AppServerItem) {
+  if (!Array.isArray(item.commandActions) || item.commandActions.length === 0) return true;
+  return item.commandActions.length === 1 && record(item.commandActions[0]).type === 'unknown';
+}
+
 function commandActivity(item: AppServerItem, state: ActivityItemState, locale = 'en'): TranscriptActivityStatus {
   const action = commandAction(item);
   const running = state.running;
@@ -200,13 +205,17 @@ function commandActivity(item: AppServerItem, state: ActivityItemState, locale =
     return { kind: 'tool-status', action: 'command', label: (running ? 'Searching for ' : 'Searched for ') + query + path,
       labelPriority: 'immediate', active: running };
   }
-  if (typeof item.command === 'string') {
+  if (typeof item.command === 'string' && canParseCommandSemantics(item)) {
     const parsed = parseCommandSemantics(item.command);
-    if (parsed) return {
-      kind: 'tool-status', action: 'command', label: formatCommandSemantics(parsed, {
-        status: typeof item.status === 'string' ? item.status : undefined, locale,
-      }), labelPriority: 'immediate', active: running,
-    };
+    if (parsed) {
+      const status = item.status === 'declined' || item.status === 'interrupted'
+        ? item.status
+        : running ? 'inProgress' : 'completed';
+      return {
+        kind: 'tool-status', action: 'command', label: formatCommandSemantics(parsed, { status, locale }),
+        labelPriority: 'immediate', active: running,
+      };
+    }
   }
   return { kind: 'tool-status', action: 'command', label: running ? 'Running command' : 'Ran command',
     labelPriority: 'immediate', active: running };
@@ -300,7 +309,7 @@ export function activityIconsForItem(item: AppServerItem): ActivityIconPair | un
       if (action.type === 'search') return { original: 'searchFiles', alternate: 'search' };
       if (action.type === 'listFiles') return { original: 'listFiles', alternate: 'code-searching' };
       if (item.status === 'interrupted') return { original: 'stopCommand', alternate: null };
-      if (typeof item.command === 'string') {
+      if (typeof item.command === 'string' && canParseCommandSemantics(item)) {
         const parsed = parseCommandSemantics(item.command);
         const inner = parsed?.kind === 'ssh' ? parsed.inner : undefined;
         if (inner?.kind === 'read') return { original: 'readFile', alternate: 'reading' };
