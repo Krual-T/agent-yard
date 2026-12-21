@@ -5,6 +5,7 @@ import {
   adaptAcpTurnFull,
   adaptAcpTurnSummary,
   DEFAULT_ACP_HARNESS_ID,
+  extractAcpSubagentsFromEvents,
   parseAcpSessionUpdate,
   splitAcpEventTurns,
   type AcpAdaptedTurn,
@@ -35,11 +36,12 @@ const execFileAsync = promisify(execFile);
 export type AcpStreamPayload =
   | { type: 'snapshot'; session: AcpSessionStateSnapshot }
   | { type: 'event'; sessionId: string; seq?: number; event: AcpTranscriptEvent }
-  | { type: 'reload'; sessionId: string; updatedAt?: string }
+  | { type: 'reload'; sessionId: string; updatedAt?: string; externalRunning?: boolean }
   | {
     type: 'meta';
     sessionId: string;
     running: boolean;
+    externalRunning?: boolean;
     currentModelId: string | null;
     currentModeId: string | null;
     title: string;
@@ -103,6 +105,19 @@ export interface ForkAcpSessionInput {
   cwd?: string;
   title?: string;
   projectId?: string | null;
+  sidechat?: boolean;
+}
+
+const AGY_ACTIVE_CONVERSATION_RE = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\s+.*?\s+(active|running)(?:\s+|$)/i;
+
+/** Parse `agy conversations list` tabular stdout and return session IDs currently marked `active`. */
+export function parseAgyActiveConversationIds(stdout: string): Set<string> {
+  const active = new Set<string>();
+  for (const rawLine of stdout.split(/\r?\n/)) {
+    const match = AGY_ACTIVE_CONVERSATION_RE.exec(rawLine.trim());
+    if (match?.[1]) active.add(match[1]);
+  }
+  return active;
 }
 
 export interface LoadAcpSessionOptions {
@@ -315,6 +330,7 @@ export interface AcpServiceOptions extends AcpProcessOptions {
   getProjectRoots?: () => string[];
   getMcpServers?: (sessionId?: string) => AcpMcpServerSpec[];
   deleteExternalSession?: (sessionId: string) => Promise<void>;
+  probeExternalActiveSessions?: () => Promise<ReadonlySet<string>>;
 }
 
 export class AcpService {
@@ -326,12 +342,14 @@ export class AcpService {
   private readonly getProjectRoots: () => string[];
   private getMcpServers: (sessionId?: string) => AcpMcpServerSpec[];
   private readonly deleteExternalSession?: (sessionId: string) => Promise<void>;
+  private readonly probeExternalActiveSessions?: () => Promise<ReadonlySet<string>>;
   private readonly sessions = new Map<string, SessionRecord>();
   private readonly inFlightLoads = new Map<string, Promise<SessionRecord>>();
   private inFlightList: Promise<{ sessions: AcpSessionInfo[]; warning?: string }> | null = null;
   private lastSyncAttemptMs = 0;
   private readonly earlyUpdates = new Map<string, { commands?: AcpCommandInfo[]; usage?: AcpContextUsage; title?: string; updatedAt?: string }>();
   private readonly remoteCache = new Map<string, AcpSessionInfo>();
+  private externalActiveIds = new Set<string>();
   private readonly listeners = new Map<string, Set<(payload: AcpStreamPayload) => void>>();
   private readonly changeListeners = new Set<(event: AcpChangeEvent) => void>();
   private authenticated = false;
@@ -344,6 +362,7 @@ export class AcpService {
     this.getProjectRoots = options.getProjectRoots ?? (() => []);
     this.getMcpServers = options.getMcpServers ?? (() => []);
     this.deleteExternalSession = options.deleteExternalSession;
+    this.probeExternalActiveSessions = options.probeExternalActiveSessions;
     this.store = options.store ?? new AcpStore(options.dataDir);
     this.process = new AcpProcess(options);
     this.process.on('notification', msg => this.handleNotification(msg));
@@ -487,9 +506,33 @@ export class AcpService {
     }
   }
 
+  private isExternallyRunning(sessionId: string): boolean {
+    const live = this.sessions.get(sessionId);
+    return !live?.running && this.externalActiveIds.has(sessionId);
+  }
+
+  private async readExternalActiveSessions(): Promise<ReadonlySet<string> | null> {
+    try {
+      if (this.probeExternalActiveSessions) {
+        return await this.probeExternalActiveSessions();
+      }
+      if (basename(this.process.bin) === 'agy') {
+        const { stdout } = await execFileAsync(this.process.bin, ['conversations', 'list', '--limit', '0', '--sort', 'age'], {
+          env: this.process.env ?? process.env,
+          timeout: 5_000,
+          maxBuffer: 2 * 1024 * 1024,
+        });
+        return parseAgyActiveConversationIds(stdout);
+      }
+    } catch {
+      // External status probing is best-effort and must never fail session listing.
+    }
+    return null;
+  }
+
   private isSessionUnread(sessionId: string): boolean {
     const live = this.sessions.get(sessionId);
-    if (live?.running) return false;
+    if (live?.running || this.externalActiveIds.has(sessionId)) return false;
     const meta = this.store.get(sessionId);
     if (meta?.manualUnread === true) return true;
     const remote = this.remoteCache.get(sessionId);
@@ -510,6 +553,7 @@ export class AcpService {
     const live = this.sessions.get(sessionId);
     const meta = this.store.get(sessionId);
     const remote = this.remoteCache.get(sessionId);
+    const externalRunning = this.isExternallyRunning(sessionId);
     return {
       sessionId,
       harnessId: meta?.harnessId ?? this.harnessId,
@@ -521,10 +565,20 @@ export class AcpService {
       archived: meta?.archived ?? false,
       unread: this.isSessionUnread(sessionId),
       ...(meta?.forkedFromSessionId ? { forkedFromSessionId: meta.forkedFromSessionId } : {}),
+      ...(meta?.parentSessionId ? { parentSessionId: meta.parentSessionId } : {}),
+      ...(meta?.sidechat ? { sidechat: true } : {}),
       projectId: meta?.projectId,
       running: live?.running ?? false,
+      ...(externalRunning ? { externalRunning: true } : {}),
       awaitingApproval: (live?.pendingPermissions.size ?? 0) > 0,
     };
+  }
+
+  listSidechats(parentSessionId: string): AcpSessionInfo[] {
+    return this.store.listByHarness(this.harnessId)
+      .filter(meta => meta.sidechat === true && meta.parentSessionId === parentSessionId && !meta.archived)
+      .map(meta => this.buildSessionInfo(meta.sessionId))
+      .sort((a, b) => (parseTimestampSeconds(b.updatedAt) ?? 0) - (parseTimestampSeconds(a.updatedAt) ?? 0));
   }
 
   hasSession(sessionId: string): boolean {
@@ -546,7 +600,7 @@ export class AcpService {
 
     for (const sessionId of ids) {
       const meta = this.store.get(sessionId);
-      if (meta?.archived) continue;
+      if (meta?.archived || meta?.sidechat) continue;
       const live = this.sessions.get(sessionId);
       const remote = this.remoteCache.get(sessionId);
       const cwd = live?.cwd ?? meta?.cwd ?? remote?.cwd;
@@ -557,9 +611,10 @@ export class AcpService {
       const updatedAt = latestIsoTimestamp(live?.updatedAt, meta?.updatedAt, remote?.updatedAt);
       const recencyAt = parseTimestampSeconds(updatedAt);
       const awaitingApproval = (live?.pendingPermissions.size ?? 0) > 0;
+      const isRunning = Boolean(live?.running) || this.isExternallyRunning(sessionId);
       const unread = this.isSessionUnread(sessionId);
       const lastEvent = live?.events.at(-1);
-      const error = !live?.running && lastEvent?.kind === 'error' ? lastEvent.message : undefined;
+      const error = !isRunning && lastEvent?.kind === 'error' ? lastEvent.message : undefined;
 
       const thread: StartupThread = {
         id: sessionId,
@@ -569,7 +624,7 @@ export class AcpService {
         harnessId: this.harnessId,
         ...(cwd ? { cwd } : {}),
         ...(recencyAt !== undefined ? { recencyAt } : {}),
-        ...(awaitingApproval ? { attention: 'approval' as const } : live?.running ? { active: true as const } : {}),
+        ...(awaitingApproval ? { attention: 'approval' as const } : isRunning ? { active: true as const } : {}),
         ...(unread ? { unread: true as const } : {}),
         ...(error ? { error } : {}),
       };
@@ -609,13 +664,41 @@ export class AcpService {
   private async listSessionsInternal(cwd?: string): Promise<{ sessions: AcpSessionInfo[]; warning?: string }> {
     let warning: string | undefined;
     let sidebarChanged = false;
-    const staleOpenSessions: Array<{ sessionId: string; updatedAt?: string }> = [];
+    const staleOpenSessions = new Map<string, { updatedAt?: string; externalRunning?: boolean }>();
     try {
       await this.ensureReady();
       const params: Record<string, unknown> = {};
       if (cwd) params.cwd = cwd;
-      const result = asRecord(await this.process.request('session/list', params, 10_000));
+      const [rawResult, externalActive] = await Promise.all([
+        this.process.request('session/list', params, 10_000),
+        cwd ? Promise.resolve(null) : this.readExternalActiveSessions(),
+      ]);
+      const result = asRecord(rawResult);
       const rawSessions = Array.isArray(result.sessions) ? result.sessions : [];
+
+      if (externalActive !== null) {
+        const prevActive = this.externalActiveIds;
+        const nextActive = new Set(externalActive);
+        const toggled = new Set<string>();
+        for (const id of prevActive) {
+          if (!nextActive.has(id)) toggled.add(id);
+        }
+        for (const id of nextActive) {
+          if (!prevActive.has(id)) toggled.add(id);
+        }
+        this.externalActiveIds = nextActive;
+        if (toggled.size > 0) sidebarChanged = true;
+        for (const id of new Set([...toggled, ...nextActive])) {
+          const live = this.sessions.get(id);
+          if (live && !live.running) {
+            live.stale = true;
+            this.broadcastMeta(live);
+            if (this.listeners.has(id)) {
+              staleOpenSessions.set(id, { externalRunning: nextActive.has(id) });
+            }
+          }
+        }
+      }
 
       const existingHarnessSessions = this.store.listByHarness(this.harnessId);
       const prevSyncedAt = this.store.getLastSyncedAt(this.harnessId)
@@ -678,7 +761,11 @@ export class AcpService {
           if (!live.running && isNewerTimestamp(info.updatedAt, live.updatedAt)) {
             live.stale = true;
             if (this.listeners.has(sessionId)) {
-              staleOpenSessions.push({ sessionId, updatedAt: info.updatedAt ?? undefined });
+              const prevEntry = staleOpenSessions.get(sessionId);
+              staleOpenSessions.set(sessionId, {
+                updatedAt: info.updatedAt ?? prevEntry?.updatedAt,
+                externalRunning: prevEntry?.externalRunning ?? this.isExternallyRunning(sessionId),
+              });
             }
           }
           if (metaChanged) this.broadcastMeta(live);
@@ -690,8 +777,8 @@ export class AcpService {
         this.store.setLastSyncedAt(syncNowIso, this.harnessId);
       }
       if (sidebarChanged) this.emitChange({ kind: 'sidebar' });
-      for (const stale of staleOpenSessions) {
-        this.broadcastReload(stale.sessionId, stale.updatedAt);
+      for (const [sessionId, stale] of staleOpenSessions) {
+        this.broadcastReload(sessionId, stale.updatedAt, stale.externalRunning);
       }
     } catch (error) {
       warning = error instanceof Error ? error.message : String(error);
@@ -704,7 +791,7 @@ export class AcpService {
     ]);
     const sessions = [...ids]
       .map(id => this.buildSessionInfo(id))
-      .filter(info => !info.archived && (!cwd || info.cwd === cwd))
+      .filter(info => !info.archived && !info.sidechat && (!cwd || info.cwd === cwd))
       .sort((a, b) => (parseTimestampSeconds(b.updatedAt) ?? 0) - (parseTimestampSeconds(a.updatedAt) ?? 0));
     return warning ? { sessions, warning } : { sessions };
   }
@@ -856,6 +943,7 @@ export class AcpService {
 
     // Persist metadata without seeding an empty in-memory SessionRecord, so opening
     // the forked route runs `session/load` and replays the copied transcript history.
+    const isSidechat = input.sidechat === true;
     this.store.upsert(forkedId, {
       harnessId: this.harnessId,
       cwd,
@@ -868,6 +956,7 @@ export class AcpService {
       lastReadAt: now,
       manualUnread: false,
       forkedFromSessionId: sessionId,
+      ...(isSidechat ? { parentSessionId: sessionId, sidechat: true } : {}),
     });
     this.remoteCache.set(forkedId, {
       sessionId: forkedId,
@@ -877,6 +966,7 @@ export class AcpService {
       title: initialTitle,
       updatedAt: now,
       forkedFromSessionId: sessionId,
+      ...(isSidechat ? { parentSessionId: sessionId, sidechat: true } : {}),
     });
     this.emitChange({ kind: 'sidebar', sessionId: forkedId });
     return this.buildSessionInfo(forkedId);
@@ -1666,10 +1756,15 @@ export class AcpService {
     for (const fn of set) fn(payload);
   }
 
-  private broadcastReload(sessionId: string, updatedAt?: string) {
+  private broadcastReload(sessionId: string, updatedAt?: string, externalRunning?: boolean) {
     const set = this.listeners.get(sessionId);
     if (!set) return;
-    const payload: AcpStreamPayload = { type: 'reload', sessionId, ...(updatedAt ? { updatedAt } : {}) };
+    const payload: AcpStreamPayload = {
+      type: 'reload',
+      sessionId,
+      ...(updatedAt ? { updatedAt } : {}),
+      ...(externalRunning !== undefined ? { externalRunning } : {}),
+    };
     for (const fn of set) fn(payload);
   }
 
@@ -1680,6 +1775,7 @@ export class AcpService {
       type: 'meta',
       sessionId: record.sessionId,
       running: record.running,
+      externalRunning: this.isExternallyRunning(record.sessionId),
       currentModelId: record.currentModelId,
       currentModeId: record.currentModeId,
       title: record.title,
@@ -1741,10 +1837,13 @@ export class AcpService {
       cwd: record.cwd,
       title: meta?.customTitle || record.title,
       running: record.running,
+      externalRunning: this.isExternallyRunning(record.sessionId),
       pinned: meta?.pinned ?? false,
       archived: meta?.archived ?? false,
       unread: this.isSessionUnread(record.sessionId),
       ...(meta?.forkedFromSessionId ? { forkedFromSessionId: meta.forkedFromSessionId } : {}),
+      ...(meta?.parentSessionId ? { parentSessionId: meta.parentSessionId } : {}),
+      ...(meta?.sidechat ? { sidechat: true } : {}),
       projectId: meta?.projectId,
       permissionPolicy: record.permissionPolicy,
       planMode: record.planMode,
@@ -1758,6 +1857,7 @@ export class AcpService {
       pendingPermissions: [...record.pendingPermissions.values()].map(p => p.event),
       queuedPrompts: [...record.queuedPrompts],
       queuePaused: record.queuePaused,
+      subagents: extractAcpSubagentsFromEvents(record.events),
     };
   }
 

@@ -61,11 +61,12 @@ export interface CreateAcpSessionPayload {
 export type AcpStreamPayload =
   | { type: 'snapshot'; session: AcpSessionStateSnapshot }
   | { type: 'event'; sessionId: string; seq?: number; event: AcpTranscriptEvent }
-  | { type: 'reload'; sessionId: string; updatedAt?: string }
+  | { type: 'reload'; sessionId: string; updatedAt?: string; externalRunning?: boolean }
   | {
     type: 'meta';
     sessionId: string;
     running: boolean;
+    externalRunning?: boolean;
     currentModelId: string | null;
     currentModeId: string | null;
     title: string;
@@ -183,7 +184,7 @@ export async function loadAcpSessionView(
 
 export async function forkAcpSession(
   sessionId: string,
-  options?: { cwd?: string; harnessId?: string; title?: string; projectId?: string | null },
+  options?: { cwd?: string; harnessId?: string; title?: string; projectId?: string | null; sidechat?: boolean },
 ) {
   const { session } = await requestJson<{ session: AcpSessionInfo }>(
     `/api/acp/sessions/${encodeURIComponent(sessionId)}/fork`,
@@ -194,10 +195,19 @@ export async function forkAcpSession(
         ...(options?.harnessId ? { harnessId: options.harnessId } : {}),
         ...(options?.title ? { title: options.title } : {}),
         ...(options?.projectId !== undefined ? { projectId: options.projectId } : {}),
+        ...(options?.sidechat ? { sidechat: true } : {}),
       }),
     },
   );
   return session;
+}
+
+export async function fetchAcpSidechats(parentSessionId: string, harnessId?: string) {
+  const query = harnessId ? `?harnessId=${encodeURIComponent(harnessId)}` : '';
+  const { sessions } = await requestJson<{ sessions: AcpSessionInfo[] }>(
+    `/api/acp/sessions/${encodeURIComponent(parentSessionId)}/sidechats${query}`,
+  );
+  return sessions;
 }
 
 export async function setAcpSessionReadState(sessionId: string, unread: boolean, harnessId?: string) {

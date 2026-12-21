@@ -3,7 +3,6 @@ import { hostClient } from '../../platform/host-transport-browser.ts';
 import { resumeDelay } from './thread-subscriptions.ts';
 import { CircleAlert, Pencil, Split, Terminal } from 'lucide-react';
 import * as React from 'react';
-import { record } from '@agent-yard/protocol';
 import type { AppServerItem, AppServerThread } from '@agent-yard/protocol';
 import { memo, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type Ref } from 'react';
 import { createTurnProgressSurface } from '../../platform/turn-progress.ts';
@@ -22,19 +21,17 @@ import { MessageActions } from '../messages/message-actions.tsx';
 import { ToolMenu, ToolMenuItem } from '../../ui/new-tab-tools.tsx';
 import { ExternalDeliveryStatus } from '../messages/external-delivery-status.tsx';
 import { PromptEdit } from '../composer/prompt-edit.tsx';
-import { TurnActivity } from '../tools/turn-activity.tsx';
 import { isActivity } from '@agent-yard/agent-core';
 import type { OpenSubagent } from '../tools/turn-agents.tsx';
 import { TurnChangeCard, type OpenTurnChanges } from '../tools/turn-changes-view.tsx';
 import { isInputRequest, useTurnRequest } from '../tools/turn-requests.tsx';
 import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
-import { ActivityShimmer } from '../../ui/activity-shimmer.tsx';
 import { sectionCollapsed, turnTranscriptBlocks } from '@agent-yard/agent-core';
 import { conversationScope, pendingMessages, usePendingMessages, withPendingMessages } from '../composer/pending-messages.ts';
 import { useMessageNavigation } from '../messages/message-navigation.tsx';
 import { messageNavigationId } from '../messages/message-navigation-history.ts';
 import { TranscriptViewport, useTurnWindow } from './transcript-viewport.tsx';
-import { PlanCard, TodoListCard } from '../tools/turn-plan.tsx';
+import { TranscriptTurnBlocks } from './transcript-turn-blocks.tsx';
 import { HookStatsDialog, TurnStateNotices } from '../tools/turn-state-notices.tsx';
 import { finishedHookRuns, transcriptActivityLabel } from '@agent-yard/agent-core';
 import type { ObservedHookRun } from '@agent-yard/agent-core';
@@ -614,76 +611,58 @@ export function Transcript({ positions, page, stream, more, branch, openChanges,
         data-request-open={waiting && waiting.kind !== 'command' || undefined}
         data-source-earlier-turn={index < turns.length - 1 || hasLaterTurns || undefined}>
         {showTime && <TurnTime seconds={startedAt} />}
-        {blocks.map(block => {
-          if (block.kind === 'status') {
-            const value = record(block.status);
-            const text = turnStatusLabel(block.status);
-            return <p key={block.key} className="yard-source-thinking" role="status">
-              {value.kind === 'thinking' || value.kind === 'starting' || value.kind === 'wait'
-                ? <ActivityShimmer text={text} /> : text}
-            </p>;
-          }
-          if (block.kind === 'activity') {
-            const section = block.sectionKey ? transcript.sections.get(block.sectionKey) : undefined;
-            const sectionDisclosure = section?.kind === 'disclosure';
-            const sectionOpen = sectionDisclosure ? sectionExpanded(block.sectionKey) : true;
-            const liveHeader = block.live === true;
-            const showHeader = liveHeader || (sectionDisclosure
-              ? block.sectionHeader === true
-              : block.headerKind === 'inline-recap' || block.ownsWorkHeader === true);
-            const stateKey = sectionDisclosure ? block.sectionKey! : 'inline';
-            return <React.Fragment key={block.key}>
-              <TurnActivity stream={stream} turn={turn} range={block} displayProjection={displayEntries}
-                headerOnly={block.headerOnly === true} headerKind={block.headerKind}
-                recapLabel={block.recapLabel} recapDescription={block.recapDescription}
-                recapHeaderAction={block.recapHeaderAction} responseStatus={block.responseStatus}
-                renderedAnswerIds={renderedAnswerIds} restorePrompts={restoreFull}
-                showHeader={showHeader}
-                disclosure={{ expanded: sectionDisclosure ? sectionOpen : expandedFor(undefined) ?? true,
-                  change: next => setWorkOpen(previous => {
-                    const updated = new Map(previous).set(turn.id + ':' + stateKey, next);
-                    if (restoreFull && sectionDisclosure) updated.set(turn.id, next);
-                    return updated;
-                  }) }}
-                toolInspected={inspectedTurnId === turn.id} awaitingEdit={awaitingEdit}
-                pendingRequest={block === lastActivity && !!waiting} subagents={subagents} openSubagent={openSubagent}
-                waitingForInput={block === lastActivity && !!waiting && (isInputRequest(waiting) || waiting.kind === 'mcp')}
-                externalInput={block === lastActivity && waiting?.kind === 'mcp' ? waiting.elicitation : undefined} />
-            </React.Fragment>;
-          }
-          if (block.kind === 'images') return <React.Suspense key={block.key} fallback={null}>
-            <GeneratedImages items={block.items} active={active} hostId={stream.hostId} turnId={turn.id} startedAt={turn.startedAt} />
-          </React.Suspense>;
-          const { item } = block;
-          if (block.kind === 'plan') return <PlanCard key={block.key} item={item} active={active} navigationId={messageNavigationId(turn.id, item.id)} />;
-          if (block.kind === 'todo-list') return <TodoListCard key={block.key} item={item} />;
-          if (block.kind === 'question') return <AsyncQuestionMessage key={block.key} item={item} active={active} />;
-          if (block.kind === 'answer') {
-            // The App renders the turn action row once after the last answer.
-            // Commentary rows folded into Work keep their body only.
-            const finalAnswer = item === lastAnswer?.item;
-            return <AssistantMessage messageId={item.id} key={block.key} text={block.displayText} active={active} turnId={turn.id}
-              externalDelivery={item.externalDelivery}
-              onFollowup={active ? undefined : onFollowup}
-              completedAt={finalAnswer ? turn.completedAt : undefined}
-              hookRuns={finalAnswer ? hookRuns : undefined}
-              branch={finalAnswer && (turn.status === 'completed' || turn.status === 'interrupted') ? branch : undefined}
-              changes={finalAnswer ? changes : undefined}
-              showActions={finalAnswer} />;
-          }
-          const navigationId = messageNavigationId(turn.id, item === firstPrompt ? undefined : item.id);
-          if (edit?.turnId === turn.id && edit.itemId === item.id) return <div key={item.id} data-message-navigation-id={navigationId}>{inlineEdit}</div>;
-          const canEdit = !edit && item === editItem && !!latestPrompt;
-          return <PromptMessage key={typeof item.clientId === 'string' ? item.clientId : item.id} item={item} hostId={stream.hostId}
-            navigationId={navigationId}
-            startedAt={item === firstPrompt ? turn.startedAt : undefined} editButton={canEdit ? editButton : undefined}
-            edit={canEdit ? () => {
-              setEdit({ turnId: turn.id, itemId: item.id, prompt: latestPrompt });
-              setEditText(latestPrompt.text);
-              setEditStatus('idle');
-              setEditError(undefined);
-            } : undefined} />;
-        })}
+        <TranscriptTurnBlocks
+          turn={turn}
+          blocks={blocks}
+          transcript={transcript}
+          stream={stream}
+          displayProjection={displayEntries}
+          active={active}
+          renderedAnswerIds={renderedAnswerIds}
+          lastActivity={lastActivity}
+          sectionExpanded={sectionExpanded}
+          inlineExpanded={expandedFor(undefined) ?? true}
+          changeWork={(key, next) => setWorkOpen(previous => {
+            const updated = new Map(previous).set(key, next);
+            if (restoreFull && key !== turn.id + ':inline') updated.set(turn.id, next);
+            return updated;
+          })}
+          restorePrompts={restoreFull}
+          toolInspected={inspectedTurnId === turn.id}
+          pendingRequest={!!waiting}
+          waitingForInput={!!waiting && (isInputRequest(waiting) || waiting.kind === 'mcp')}
+          externalInput={waiting?.kind === 'mcp' ? waiting.elicitation : undefined}
+          subagents={subagents}
+          openSubagent={openSubagent}
+          renderImages={items => <React.Suspense fallback={null}>
+            <GeneratedImages items={items} active={active} hostId={stream.hostId} turnId={turn.id} startedAt={turn.startedAt} />
+          </React.Suspense>}
+          renderQuestion={item => <AsyncQuestionMessage item={item} active={active} />}
+          renderAnswer={({ item, displayText, finalAnswer }) => <AssistantMessage messageId={item.id} text={displayText} active={active} turnId={turn.id}
+            externalDelivery={item.externalDelivery}
+            onFollowup={active ? undefined : onFollowup}
+            completedAt={finalAnswer ? turn.completedAt : undefined}
+            hookRuns={finalAnswer ? hookRuns : undefined}
+            branch={finalAnswer && (turn.status === 'completed' || turn.status === 'interrupted') ? branch : undefined}
+            changes={finalAnswer ? changes : undefined}
+            showActions={finalAnswer} />}
+          renderPrompt={({ item, firstPrompt }) => {
+            const navigationId = messageNavigationId(turn.id, firstPrompt ? undefined : item.id);
+            if (edit?.turnId === turn.id && edit.itemId === item.id) {
+              return <div data-message-navigation-id={navigationId}>{inlineEdit}</div>;
+            }
+            const canEdit = !edit && item === editItem && !!latestPrompt;
+            return <PromptMessage item={item} hostId={stream.hostId}
+              navigationId={navigationId}
+              startedAt={firstPrompt ? turn.startedAt : undefined} editButton={canEdit ? editButton : undefined}
+              edit={canEdit ? () => {
+                setEdit({ turnId: turn.id, itemId: item.id, prompt: latestPrompt });
+                setEditText(latestPrompt.text);
+                setEditStatus('idle');
+                setEditError(undefined);
+              } : undefined} />;
+          }}
+        />
         {active && index === turns.length - 1 && <TurnProgress threadId={stream.threadId} hostId={stream.hostId} turnId={turn.id}
           working={!!waiting || turn.items.some(item => isActivity(item) && item.status === 'inProgress')}
           interrupt={() => {

@@ -40,6 +40,9 @@ import {
   type Ref,
 } from 'react';
 import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
+import type { ResponseQuote } from '../conversation/response-selection.tsx';
+import { formatAcpReferenceText, type ChatComposerHandle } from '../conversation/chat-engine.ts';
+import type { ComposerReference } from '../composer/composer-references.ts';
 import { ProjectRail, type ProjectPicker } from '../composer/composer.tsx';
 import {
   EffortSlider,
@@ -89,9 +92,12 @@ interface DraftAttachment extends AcpPromptAttachment {
   previewUrl?: string;
 }
 
-export interface AcpComposerHandle {
+export interface AcpComposerHandle extends ChatComposerHandle {
   focus(): void;
-  appendPrompt(text: string): void;
+  appendPrompt(text: string, mode?: 'default' | 'followup'): void;
+  addQuote(quote: ResponseQuote): void;
+  insertReference(reference: ComposerReference): void;
+  openAttachmentPicker(): void;
   restoreDraft(text: string, attachments?: readonly AcpPromptAttachment[]): void;
 }
 
@@ -291,6 +297,29 @@ export function AcpComposer({
     appendPrompt(text: string) {
       setDraft(prev => prev ? `${prev}\n${text}` : text);
       requestAnimationFrame(() => textareaRef.current?.focus());
+    },
+    addQuote(quote: { text: string }) {
+      const quoted = quote.text
+        .trim()
+        .split('\n')
+        .map(line => `> ${line}`)
+        .join('\n');
+      if (!quoted) return;
+      setDraft(prev => prev.trim() ? `${prev.trimEnd()}\n\n${quoted}\n\n` : `${quoted}\n\n`);
+      requestAnimationFrame(() => {
+        const el = textareaRef.current;
+        if (!el) return;
+        el.focus();
+        el.setSelectionRange(el.value.length, el.value.length);
+      });
+    },
+    insertReference(reference: ComposerReference) {
+      const text = formatAcpReferenceText(reference);
+      setDraft(prev => prev ? `${prev}\n${text}` : text);
+      requestAnimationFrame(() => textareaRef.current?.focus());
+    },
+    openAttachmentPicker() {
+      fileInputRef.current?.click();
     },
     restoreDraft(text: string, restoredAttachments?: readonly AcpPromptAttachment[]) {
       setDraft(prev => prev.trim() ? `${text}\n${prev}` : text);
@@ -628,6 +657,7 @@ export function AcpComposer({
   return (
     <div
       className="yard-acp-composer-wrap"
+      data-codex-composer-root=""
       data-composer-placement={projects ? 'home' : 'thread'}
       onDragOver={event => {
         if (event.dataTransfer?.types.includes('Files')) {
@@ -686,10 +716,11 @@ export function AcpComposer({
           </div>
         )}
 
-        <div className="_ComposerLayoutInput_5est5_2 flex-grow overflow-y-auto" data-composer-input="">
+        <div className="_ComposerLayoutInput_5est5_2 flex-grow overflow-y-auto" data-composer-input="" data-rich-text-layout="">
           <textarea
             ref={textareaRef}
             className="yard-acp-composer-input text-size-chat"
+            data-codex-composer=""
             rows={1}
             placeholder={placeholder}
             value={draft}
