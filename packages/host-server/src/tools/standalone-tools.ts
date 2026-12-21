@@ -80,7 +80,11 @@ export function nodeReplConfig(effective: Record<string, unknown>, env: NodeJS.P
 
 /** Installed canonical packages are enabled only in Yard sessions. Their global
  * defaults, and packages which have not yet been replaced, are untouched. */
-export function standalonePluginConfig(installedIds: readonly string[], overrides: Record<string, unknown> = {}): Record<string, unknown> & { plugins: Record<string, Record<string, unknown>> } {
+export function standalonePluginConfig(
+  installedIds: readonly string[],
+  overrides: Record<string, unknown> = {},
+  options: { disableCodexAppPlugin?: boolean } = {},
+): Record<string, unknown> & { plugins: Record<string, Record<string, unknown>> } {
   // Native thread overrides split dotted paths without TOML quote decoding.
   // A nested table preserves complete plugin IDs instead of literal quotes.
   const plugins: Record<string, Record<string, unknown>> = {};
@@ -98,6 +102,9 @@ export function standalonePluginConfig(installedIds: readonly string[], override
   if (installedIds.some(id => id === 'browser@agent-yard' || id === 'chrome@agent-yard') &&
       installedIds.includes('unified-computer-use@openai-bundled')) {
     plugins['unified-computer-use@openai-bundled'] = { enabled: false };
+  }
+  if (options.disableCodexAppPlugin) {
+    plugins['codex-app-tools@openai-bundled'] = { enabled: false };
   }
   for (const [id, policy] of Object.entries(object(overrides.plugins))) plugins[id] = { ...plugins[id], ...object(policy) };
   const remaining = { ...overrides };

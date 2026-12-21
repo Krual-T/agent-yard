@@ -24,7 +24,7 @@ import type { NativeProject } from './tools/native-app-tools.ts';
 import { createYardMcpHost } from './tools/yard-mcp-host.ts';
 import { sidebarProjectRoots } from '@agent-yard/agent-core';
 import { projectRoot } from './infrastructure/app-resources.ts';
-import { record, writeMethods } from '@agent-yard/protocol';
+import { isRecord, record, writeMethods } from '@agent-yard/protocol';
 import type { ObjectValue } from '@agent-yard/protocol';
 import { createThreadProjects } from './features/sidebar/thread-projects.ts';
 import { createThreadPins } from './features/sidebar/thread-pins.ts';
@@ -508,12 +508,21 @@ async function createServices(options: Options, getServer: () => import('node:ht
   async function sessionToolsConfig(hostId: string, cwd: string, overrides: Record<string, unknown> = {}) {
     if (hostId !== 'local') return overrides;
     const { config } = await control.request('config/read', { includeLayers: false, cwd });
-    const installed = record(record(config).features).plugins === false ? [] : installedPluginIds(await plugins.installedForSession(hostId, cwd, record(config)));
-    const folded = nodeReplOverrides(record(config), overrides);
+    const effectiveConfig = record(config);
+    const pluginsEnabled = record(effectiveConfig.features).plugins !== false;
+    const installed = pluginsEnabled ? installedPluginIds(await plugins.installedForSession(hostId, cwd, effectiveConfig)) : [];
+    const folded = nodeReplOverrides(effectiveConfig, overrides);
+    const configuredCodexApp = record(effectiveConfig.mcp_servers).codex_app;
+    const hasConfiguredCodexApp = isRecord(configuredCodexApp) &&
+      (typeof configuredCodexApp.command === 'string' || typeof configuredCodexApp.url === 'string');
     const mcpBridgeConfig = useCodexAppMcp
       ? { ...hostTools.config, ...(yardMcp ? yardMcp.codexConfig : {}) }
-      : { 'mcp_servers.codex_app': { enabled: false }, ...yardMcp.codexConfig };
-    return { ...mcpBridgeConfig, ...standalonePluginConfig(installed, folded.remaining),
+      : { ...(hasConfiguredCodexApp ? { 'mcp_servers.codex_app': { enabled: false } } : {}), ...yardMcp.codexConfig };
+    const disableCodexAppPlugin = !useCodexAppMcp && pluginsEnabled && (
+      installed.includes('codex-app-tools@openai-bundled') ||
+      isRecord(record(effectiveConfig.plugins)['codex-app-tools@openai-bundled'])
+    );
+    return { ...mcpBridgeConfig, ...standalonePluginConfig(installed, folded.remaining, { disableCodexAppPlugin }),
       ...nodeReplConfig(folded.effective, sessionEnvironment, installed) };
   }
   const notifications = await createBrowserNotifications({ dataDir, connectionFor: toolConnection,

@@ -25,7 +25,7 @@ import { fileMethods } from '../../packages/host-server/src/features/files/files
 import { sidechatBoundary, sidechatInstructions } from '@agent-yard/agent-core';
 
 async function fixture(t: import('node:test').TestContext, httpFetch?: typeof fetch, snapshot?: { data: string; metadata: unknown },
-  remote: { hostCatalog?: HostCatalog; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand; embeddingOrigins?: string[]; sourceWorkspace?: boolean; socketHeartbeatIntervalMs?: number } = {}, legacy?: object) {
+  remote: { hostCatalog?: HostCatalog; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand; embeddingOrigins?: string[]; sourceWorkspace?: boolean; socketHeartbeatIntervalMs?: number; codexAppMcp?: boolean } = {}, legacy?: object) {
   const root = await mkdtemp('/tmp/aw-native-test-');
   if (legacy) {
     await mkdir(join(root, 'data'));
@@ -1367,19 +1367,52 @@ test('native prewarming, notifications and approval answers use the real RPC bri
   assert.equal(h.fake.calls('thread/start').length, 1);
   const params = h.fake.calls('thread/start')[0].params;
   assert.ok(record(record(record(params.config)['mcp_servers.yard']).env).YARD_MCP_SOCKET);
-  assert.equal(record(record(params.config)['mcp_servers.codex_app']).enabled, false);
+  assert.equal(record(params.config)['mcp_servers.codex_app'], undefined);
   assert.doesNotMatch(JSON.stringify(started), /YARD_MCP_SOCKET|CODEX_APP_TOOLS_PIPE_PATH/);
   client.send({ type: 'thread-prewarm-start', hostId: 'local', request: { id: 'prewarm-omitted', method: 'thread/start' } });
   const parameterless = (await client.until(message => message.type === 'mcp-response' && message.message.id === 'prewarm-omitted')).message;
   assert.ok(parameterless.result.thread.id);
   assert.ok(record(record(record(h.fake.calls('thread/start')[1]!.params.config)['mcp_servers.yard']).env).YARD_MCP_SOCKET);
-  assert.equal(record(record(h.fake.calls('thread/start')[1]!.params.config)['mcp_servers.codex_app']).enabled, false);
+  assert.equal(record(h.fake.calls('thread/start')[1]!.params.config)['mcp_servers.codex_app'], undefined);
   h.fake.send({ method: 'item/agentMessage/delta', params: { threadId: started.result.thread.id, delta: 'streamed' } });
   assert.equal((await client.until(message => message.method === 'item/agentMessage/delta')).params.delta, 'streamed');
   h.fake.send({ id: 'approval', method: 'item/commandExecution/requestApproval', params: { threadId: started.result.thread.id } });
   await client.until(message => message.type === 'mcp-request' && message.request.id === 'approval');
   client.send({ type: 'mcp-response', hostId: 'local', response: { id: 'approval', result: { decision: 'decline' } } });
   assert.deepEqual((await h.fake.waitFor((message: Record<string, unknown>) => message.id === 'approval' && message.result)).result, { decision: 'decline' });
+});
+
+test('sessionToolsConfig disables codex_app only when configured with a transport and disables bundled codex-app-tools plugin', async t => {
+  const h = await fixture(t), client = await h.connect();
+  let effectiveConfig: Record<string, unknown> = {};
+  h.fake.handlers.set('config/read', () => ({ config: effectiveConfig, origins: {}, layers: [] }));
+
+  // 1. Absent codex_app in config.toml: must NOT inject a transport-less mcp_servers.codex_app override.
+  effectiveConfig = { mcp_servers: {}, plugins: {} };
+  await client.rpc(1, 'thread/start', { cwd: h.root });
+  const absentCfg = record(h.fake.calls('thread/start')[0]!.params.config);
+  assert.equal(Object.hasOwn(absentCfg, 'mcp_servers.codex_app'), false);
+  assert.equal(record(absentCfg.plugins)['codex-app-tools@openai-bundled'], undefined);
+  assert.ok(record(record(absentCfg['mcp_servers.yard']).env).YARD_MCP_SOCKET);
+
+  // 2. Configured stdio codex_app in config.toml: disable cleanly while preserving transport.
+  effectiveConfig = { mcp_servers: { codex_app: { command: '/usr/bin/node', args: ['server.mjs'], enabled: true, required: true } } };
+  await client.rpc(2, 'thread/start', { cwd: h.root });
+  const stdioCfg = record(h.fake.calls('thread/start')[1]!.params.config);
+  assert.deepEqual(stdioCfg['mcp_servers.codex_app'], { enabled: false });
+
+  // 3. Configured HTTP codex_app in config.toml: disable cleanly without adding stdio fields.
+  effectiveConfig = { mcp_servers: { codex_app: { url: 'http://127.0.0.1:4321/mcp', enabled: true } } };
+  await client.rpc(3, 'thread/start', { cwd: h.root });
+  const httpCfg = record(h.fake.calls('thread/start')[2]!.params.config);
+  assert.deepEqual(httpCfg['mcp_servers.codex_app'], { enabled: false });
+
+  // 4. Bundled codex-app-tools plugin enabled without config.toml mcp_servers.codex_app: disable plugin, omit mcp_servers.codex_app.
+  effectiveConfig = { mcp_servers: {}, plugins: { 'codex-app-tools@openai-bundled': { enabled: true } } };
+  await client.rpc(4, 'thread/start', { cwd: h.root });
+  const pluginCfg = record(h.fake.calls('thread/start')[3]!.params.config);
+  assert.equal(Object.hasOwn(pluginCfg, 'mcp_servers.codex_app'), false);
+  assert.deepEqual(record(pluginCfg.plugins)['codex-app-tools@openai-bundled'], { enabled: false });
 });
 
 for (const replyFirst of [true, false]) test(`prewarms stay private across pages with ${replyFirst ? 'reply' : 'notification'} first, then publish the same ID once`, async t => {

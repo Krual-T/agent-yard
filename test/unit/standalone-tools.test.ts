@@ -90,3 +90,13 @@ test('an installed original Browser replacement disables the App-managed cua_rep
     assert.equal(standalonePluginConfig([app, replacement]).plugins[app].enabled, false);
   }
 });
+
+test('disableCodexAppPlugin suppresses bundled codex-app-tools while respecting explicit caller overrides', () => {
+  const id = 'codex-app-tools@openai-bundled';
+  assert.equal(standalonePluginConfig([id]).plugins[id], undefined);
+  assert.equal(standalonePluginConfig([], {}, { disableCodexAppPlugin: true }).plugins[id].enabled, false);
+  assert.equal(
+    standalonePluginConfig([], { plugins: { [id]: { enabled: true } } }, { disableCodexAppPlugin: true }).plugins[id].enabled,
+    true,
+  );
+});
