@@ -4,7 +4,7 @@ import { basename, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import type {
   UsageCallRow, UsageCommandRow, UsageContextPoint, UsageDailyRow, UsageFlagRow, UsageGroupRow,
-  UsageProjectRow, UsageQueryResult, UsageReport, UsageSessionDetail, UsageSessionSummary,
+  UsageModelRow, UsageProjectRow, UsageQueryResult, UsageReport, UsageSessionDetail, UsageSessionSummary,
   UsageSummary, UsageTable, UsageTokenSource,
 } from '@agent-yard/protocol';
 import { isRecord } from '@agent-yard/protocol';
@@ -68,7 +68,7 @@ interface ShellCommand {
 type TimelineEvent =
   | { kind: 'output'; callId: string; timestamp: string }
   | { kind: 'token'; timestamp: string; ordinal: number | null; inputTokens: number;
-      cachedInputTokens: number; outputTokens: number; reasoningOutputTokens: number }
+      cachedInputTokens: number; outputTokens: number; reasoningOutputTokens: number; model: string }
   | { kind: 'compaction'; timestamp: string };
 
 interface SessionMeta {
@@ -87,6 +87,19 @@ interface ParsedSession {
   commands: UsageCommandRow[];
   flags: UsageFlagRow[];
   context: UsageContextPoint[];
+  modelUsages: Array<{
+    model: string;
+    timestamp: string;
+    inputTokens: number;
+    cachedInputTokens: number;
+    outputTokens: number;
+    reasoningTokens: number;
+  }>;
+}
+
+interface DiscoverResult {
+  metas: SessionMeta[];
+  matchedSessions: number;
 }
 
 interface Scope {
@@ -125,6 +138,54 @@ function stringList(value: unknown): string[] {
 function shorten(value: string, limit = 200): string {
   const flat = value.replace(/\s+/g, ' ').trim();
   return flat.length <= limit ? flat : flat.slice(0, limit - 1) + '…';
+}
+
+function modelName(value: unknown): string {
+  if (typeof value === 'string' && value.trim()) return value.trim();
+  if (!isRecord(value)) return '';
+  for (const key of ['model', 'model_name', 'model_id', 'name']) {
+    const candidate = modelName(value[key]);
+    if (candidate) return candidate;
+  }
+  for (const key of ['turn_context', 'session_meta', 'info', 'metadata']) {
+    const candidate = modelName(value[key]);
+    if (candidate) return candidate;
+  }
+  return '';
+}
+
+function cleanUserMessage(value: string): string {
+  return value
+    .replace(/<(?:system-reminder|environment_context|instructions|skills_instructions|permissions\s+instructions|skill|user_instructions|collaboration_mode|turn_aborted)[^>]*>[\s\S]*?<\/(?:system-reminder|environment_context|instructions|skills_instructions|permissions\s+instructions|skill|user_instructions|collaboration_mode|turn_aborted)>/gi, ' ')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function isInjectedUserWrapper(raw: string): boolean {
+  const trimmed = raw.trimStart();
+  return /^(?:#\s*AGENTS\.md instructions\b|<(?:INSTRUCTIONS|permissions\s+instructions|environment_context|skills_instructions|skill|system-reminder|user_instructions|collaboration_mode|TURN_ABORTED)\b)/i.test(trimmed);
+}
+
+function userMessageText(type: string, payload: Record<string, unknown>): string {
+  let raw = '';
+  if (type === 'response_item' && text(payload.type) === 'message' && text(payload.role) === 'user') {
+    const content = payload.content;
+    if (typeof content === 'string') raw = content;
+    else if (Array.isArray(content)) {
+      raw = content.map(item => {
+        if (typeof item === 'string') return item;
+        if (isRecord(item) && (text(item.type) === 'input_text' || text(item.type) === 'text' || !text(item.type))) {
+          return text(item.text) || text(item.content);
+        }
+        return '';
+      }).filter(Boolean).join('\n');
+    }
+  } else if (type === 'event_msg' && text(payload.type) === 'user_message') {
+    raw = text(payload.message) || text(payload.text);
+  }
+  if (!raw || isInjectedUserWrapper(raw)) return '';
+  return cleanUserMessage(raw);
 }
 
 function estimateTextTokens(input: string): number {
@@ -604,7 +665,7 @@ function readScope(params: Record<string, unknown>): Scope {
     until: text(params.until).trim(),
     project: text(params.project).trim(),
     includeArchived: params.includeArchived === true,
-    limit: Math.min(500, Math.max(1, intParam(params.limit, 30))),
+    limit: Math.min(500, Math.max(1, intParam(params.limit, 200))),
     sessionId: text(params.sessionId).trim(),
   };
 }
@@ -613,11 +674,45 @@ function sessionDate(meta: SessionMeta): string {
   return meta.timestamp.slice(0, 10);
 }
 
-export function createUsage(options: { codexHome: string }) {
+export function createUsage(options: {
+  codexHome: string;
+  resolveTitle?: (sessionId: string) => string | undefined;
+  resolveProjectLabel?: (cwd: string) => string | undefined;
+}) {
   const metaCache = new Map<string, { mtimeMs: number; size: number; meta: SessionMeta }>();
   const sessionCache = new Map<string, { mtimeMs: number; size: number; parsed: ParsedSession }>();
+  let sessionIndexCache: { mtimeMs: number; size: number; titles: Map<string, string> } | null = null;
 
-  async function discover(scope: Scope): Promise<SessionMeta[]> {
+  async function readSessionIndex(): Promise<Map<string, string>> {
+    const indexPath = join(options.codexHome, 'session_index.jsonl');
+    let info;
+    try { info = await stat(indexPath); } catch { return new Map(); }
+    if (sessionIndexCache && sessionIndexCache.mtimeMs === info.mtimeMs && sessionIndexCache.size === info.size) {
+      return sessionIndexCache.titles;
+    }
+    const titles = new Map<string, string>();
+    const reader = createInterface({
+      input: createReadStream(indexPath, { encoding: 'utf8', highWaterMark: 1 << 18 }),
+      crlfDelay: Infinity,
+    });
+    try {
+      for await (const line of reader) {
+        if (!line.trim()) continue;
+        let obj: unknown;
+        try { obj = JSON.parse(line); } catch { continue; }
+        if (!isRecord(obj)) continue;
+        const id = text(obj.id).trim();
+        const title = text(obj.thread_name).trim();
+        if (id && title) titles.set(id, title);
+      }
+    } finally {
+      reader.close();
+    }
+    sessionIndexCache = { mtimeMs: info.mtimeMs, size: info.size, titles };
+    return titles;
+  }
+
+  async function discover(scope: Scope): Promise<DiscoverResult> {
     const roots = [join(options.codexHome, 'sessions')];
     if (scope.includeArchived) roots.push(join(options.codexHome, 'archived_sessions'));
     const paths: string[] = [];
@@ -632,6 +727,7 @@ export function createUsage(options: { codexHome: string }) {
     const files = stats.filter((item): item is NonNullable<typeof item> => item !== null)
       .sort((a, b) => b.mtimeMs - a.mtimeMs);
     const selected: SessionMeta[] = [];
+    let matchedSessions = 0;
     for (const file of files) {
       const filenameDate = /rollout-(\d{4}-\d{2}-\d{2})/.exec(basename(file.path))?.[1] ?? '';
       if (filenameDate && scope.since && filenameDate < scope.since) continue;
@@ -647,10 +743,10 @@ export function createUsage(options: { codexHome: string }) {
       if (date && scope.until && date > scope.until) continue;
       if (scope.sessionId && !meta.id.startsWith(scope.sessionId)) continue;
       if (scope.project && !meta.cwd.toLowerCase().includes(scope.project.toLowerCase())) continue;
-      selected.push(meta);
-      if (selected.length >= scope.limit) break;
+      matchedSessions++;
+      if (selected.length < scope.limit) selected.push(meta);
     }
-    return selected;
+    return { metas: selected, matchedSessions };
   }
 
   async function parseSession(meta: SessionMeta): Promise<ParsedSession> {
@@ -659,6 +755,8 @@ export function createUsage(options: { codexHome: string }) {
     const timeline: TimelineEvent[] = [];
     const windows: { timestamp: string; window: number }[] = [];
     const seenResponses = new Set<string>();
+    const modelUsages: ParsedSession['modelUsages'] = [];
+    let fallbackTitle = '';
     let compactions = 0;
     let sessionId = meta.id, cwd = meta.cwd, sessionTimestamp = meta.timestamp;
 
@@ -676,6 +774,10 @@ export function createUsage(options: { codexHome: string }) {
         const type = text(object.type);
         const ptype = text(payload.type);
         const timestamp = text(object.timestamp);
+
+        if (!fallbackTitle) {
+          fallbackTitle = userMessageText(type, payload);
+        }
 
         if (type === 'session_meta') {
           sessionId = text(payload.id) || text(payload.session_id) || sessionId;
@@ -711,7 +813,19 @@ export function createUsage(options: { codexHome: string }) {
             cachedInputTokens: integer(usage.cached_input_tokens) ?? 0,
             outputTokens: integer(usage.output_tokens) ?? 0,
             reasoningOutputTokens: integer(usage.reasoning_output_tokens) ?? 0,
+            model: modelName(payload) || 'unknown',
           });
+          const token = timeline[timeline.length - 1];
+          if (token.kind === 'token') {
+            modelUsages.push({
+              model: token.model,
+              timestamp,
+              inputTokens: token.inputTokens,
+              cachedInputTokens: token.cachedInputTokens,
+              outputTokens: token.outputTokens,
+              reasoningTokens: token.reasoningOutputTokens,
+            });
+          }
           continue;
         }
         if (type !== 'response_item') continue;
@@ -886,8 +1000,16 @@ export function createUsage(options: { codexHome: string }) {
     const origTokens = calls.reduce((sum, row) => sum + row.origTokens, 0);
     const savedTokens = calls.reduce((sum, row) => sum + row.savedTokens, 0);
     const lastWindow = [...context].reverse().find(point => point.contextWindow !== null)?.contextWindow ?? null;
+    const inputTokens = modelUsages.reduce((sum, item) => sum + item.inputTokens, 0);
+    const cachedInputTokens = modelUsages.reduce((sum, item) => sum + item.cachedInputTokens, 0);
+    const outputTokens = modelUsages.reduce((sum, item) => sum + item.outputTokens, 0);
+    const reasoningTokens = modelUsages.reduce((sum, item) => sum + item.reasoningTokens, 0);
+    const resolvedTitle = options.resolveTitle?.(sessionId)?.trim() || fallbackTitle || basename(cwd) || sessionId.slice(0, 12);
+    const projectLabel = options.resolveProjectLabel?.(cwd)?.trim() || basename(cwd) || '(unknown)';
     const session: UsageSessionSummary = {
       id: sessionId,
+      title: shorten(resolvedTitle, 80),
+      projectLabel,
       path: meta.path,
       archived: meta.archived,
       timestamp: sessionTimestamp,
@@ -901,27 +1023,50 @@ export function createUsage(options: { codexHome: string }) {
       contextWindow: lastWindow,
       peakInputTokens: context.reduce((max, point) => Math.max(max, point.inputTokens), 0),
       tokenSources,
+      models: [...new Set(modelUsages.map(item => item.model))],
+      inputTokens,
+      cachedInputTokens,
+      outputTokens,
+      reasoningTokens,
+      cacheHitRatio: inputTokens > 0 ? cachedInputTokens / inputTokens : 0,
     };
-    return { session, calls, commands, flags, context };
+    return { session, calls, commands, flags, context, modelUsages };
   }
 
-  async function loadParsed(scope: Scope): Promise<ParsedSession[]> {
-    const metas = await discover(scope);
-    return mapLimit(metas, 4, async meta => {
+  async function loadParsed(scope: Scope): Promise<{ sessions: ParsedSession[]; matchedSessions: number }> {
+    const [discovered, indexTitles] = await Promise.all([discover(scope), readSessionIndex()]);
+    const sessions = await mapLimit(discovered.metas, 4, async meta => {
       const cached = sessionCache.get(meta.path);
-      if (cached && cached.mtimeMs === meta.mtimeMs && cached.size === meta.size) return cached.parsed;
-      const parsed = await parseSession(meta);
-      sessionCache.set(meta.path, { mtimeMs: meta.mtimeMs, size: meta.size, parsed });
-      while (sessionCache.size > 80) {
-        const oldest = sessionCache.keys().next().value;
-        if (oldest === undefined) break;
-        sessionCache.delete(oldest);
+      let parsed: ParsedSession;
+      if (cached && cached.mtimeMs === meta.mtimeMs && cached.size === meta.size) {
+        parsed = cached.parsed;
+      } else {
+        parsed = await parseSession(meta);
+        sessionCache.set(meta.path, { mtimeMs: meta.mtimeMs, size: meta.size, parsed });
+        while (sessionCache.size > 80) {
+          const oldest = sessionCache.keys().next().value;
+          if (oldest === undefined) break;
+          sessionCache.delete(oldest);
+        }
+      }
+      const liveTitle = options.resolveTitle?.(parsed.session.id)?.trim() || indexTitles.get(parsed.session.id)?.trim();
+      const liveProject = options.resolveProjectLabel?.(parsed.session.cwd)?.trim();
+      if ((liveTitle && shorten(liveTitle, 80) !== parsed.session.title) || (liveProject && liveProject !== parsed.session.projectLabel)) {
+        return {
+          ...parsed,
+          session: {
+            ...parsed.session,
+            title: liveTitle ? shorten(liveTitle, 80) : parsed.session.title,
+            projectLabel: liveProject || parsed.session.projectLabel,
+          },
+        };
       }
       return parsed;
     });
+    return { sessions, matchedSessions: discovered.matchedSessions };
   }
 
-  function summaryFor(sessions: ParsedSession[]): UsageSummary {
+  function summaryFor(sessions: ParsedSession[], matchedSessions: number): UsageSummary {
     const calls = sessions.flatMap(session => session.calls);
     const tokenSources: Record<string, number> = { logged: 0, context_delta: 0, estimated: 0, image: 0 };
     const tokenSourceTokens: Record<string, number> = { logged: 0, context_delta: 0, estimated: 0, image: 0 };
@@ -932,8 +1077,13 @@ export function createUsage(options: { codexHome: string }) {
     const origTokens = calls.reduce((sum, row) => sum + row.origTokens, 0);
     const actualTokens = calls.reduce((sum, row) => sum + row.actualTokens, 0);
     const savedTokens = calls.reduce((sum, row) => sum + row.savedTokens, 0);
+    const totalInputTokens = sessions.reduce((sum, session) => sum + session.session.inputTokens, 0);
+    const totalCachedInputTokens = sessions.reduce((sum, session) => sum + session.session.cachedInputTokens, 0);
+    const totalOutputTokens = sessions.reduce((sum, session) => sum + session.session.outputTokens, 0);
+    const totalReasoningTokens = sessions.reduce((sum, session) => sum + session.session.reasoningTokens, 0);
     return {
       sessions: sessions.length,
+      matchedSessions,
       calls: calls.length,
       origTokens,
       actualTokens,
@@ -943,13 +1093,19 @@ export function createUsage(options: { codexHome: string }) {
       compactions: sessions.reduce((sum, session) => sum + session.session.compactions, 0),
       tokenSources,
       tokenSourceTokens,
+      totalInputTokens,
+      totalCachedInputTokens,
+      totalOutputTokens,
+      totalReasoningTokens,
+      cacheHitRatio: totalInputTokens > 0 ? totalCachedInputTokens / totalInputTokens : 0,
     };
   }
 
   async function report(params: Record<string, unknown>): Promise<UsageReport> {
     const scope = readScope(params);
     const top = Math.max(1, Math.min(100, intParam(params.top, 15)));
-    const sessions = await loadParsed(scope);
+    const loaded = await loadParsed(scope);
+    const sessions = loaded.sessions;
     const calls = sessions.flatMap(session => session.calls);
     const commands = sessions.flatMap(session => session.commands);
     const flags = sessions.flatMap(session => session.flags);
@@ -975,32 +1131,130 @@ export function createUsage(options: { codexHome: string }) {
     const projectMap = new Map<string, UsageProjectRow>();
     for (const session of sessions) {
       const path = session.session.cwd || '(unknown)';
-      const current = projectMap.get(path) ?? { path, sessions: 0, calls: 0, actualTokens: 0 };
+      const current = projectMap.get(path) ?? {
+        path,
+        label: session.session.projectLabel,
+        sessions: 0,
+        calls: 0,
+        actualTokens: 0,
+        inputTokens: 0,
+        cachedInputTokens: 0,
+        outputTokens: 0,
+        reasoningTokens: 0,
+        cacheHitRatio: 0,
+        compactions: 0,
+      };
       current.sessions++;
       current.calls += session.session.calls;
       current.actualTokens += session.session.actualTokens;
+      current.inputTokens += session.session.inputTokens;
+      current.cachedInputTokens += session.session.cachedInputTokens;
+      current.outputTokens += session.session.outputTokens;
+      current.reasoningTokens += session.session.reasoningTokens;
+      current.compactions += session.session.compactions;
+      current.cacheHitRatio = current.inputTokens > 0 ? current.cachedInputTokens / current.inputTokens : 0;
       projectMap.set(path, current);
     }
-    const projects = [...projectMap.values()].sort((a, b) => b.actualTokens - a.actualTokens);
+    const projects = [...projectMap.values()].sort((a, b) =>
+      (b.inputTokens + b.outputTokens) - (a.inputTokens + a.outputTokens) || b.actualTokens - a.actualTokens);
 
     const dailyMap = new Map<string, UsageDailyRow>();
+    const dailySessions = new Map<string, Set<string>>();
+    const ensureDaily = (date: string) => {
+      let current = dailyMap.get(date);
+      if (!current) {
+        current = {
+          date, sessions: 0, calls: 0, actualTokens: 0, origTokens: 0, savedTokens: 0, truncated: 0,
+          inputTokens: 0, cachedInputTokens: 0, outputTokens: 0, reasoningTokens: 0,
+        };
+        dailyMap.set(date, current);
+      }
+      return current;
+    };
+    const trackDailySession = (date: string, id: string) => {
+      const ids = dailySessions.get(date) ?? new Set<string>();
+      ids.add(id);
+      dailySessions.set(date, ids);
+    };
+    for (const parsed of sessions) {
+      const fallbackDate = parsed.session.timestamp.slice(0, 10) || '(unknown)';
+      if (parsed.modelUsages.length) {
+        for (const usage of parsed.modelUsages) {
+          const date = usage.timestamp.slice(0, 10) || fallbackDate;
+          const current = ensureDaily(date);
+          current.inputTokens += usage.inputTokens;
+          current.cachedInputTokens += usage.cachedInputTokens;
+          current.outputTokens += usage.outputTokens;
+          current.reasoningTokens += usage.reasoningTokens;
+          trackDailySession(date, parsed.session.id);
+        }
+      } else {
+        ensureDaily(fallbackDate);
+        trackDailySession(fallbackDate, parsed.session.id);
+      }
+    }
     for (const row of calls) {
       const date = row.date || '(unknown)';
-      const current = dailyMap.get(date) ?? { date, calls: 0, actualTokens: 0, origTokens: 0, savedTokens: 0, truncated: 0 };
+      const current = ensureDaily(date);
       current.calls++;
       current.actualTokens += row.actualTokens;
       current.origTokens += row.origTokens;
       current.savedTokens += row.savedTokens;
       if (row.truncated) current.truncated++;
-      dailyMap.set(date, current);
+      trackDailySession(date, row.sessionId);
+    }
+    for (const [date, ids] of dailySessions) {
+      const row = dailyMap.get(date);
+      if (row) row.sessions = ids.size;
     }
     const daily = [...dailyMap.values()].sort((a, b) => a.date.localeCompare(b.date));
+
+    const modelMap = new Map<string, {
+      requests: number;
+      sessions: Set<string>;
+      inputTokens: number;
+      cachedInputTokens: number;
+      outputTokens: number;
+      reasoningTokens: number;
+    }>();
+    for (const parsed of sessions) {
+      for (const usage of parsed.modelUsages) {
+        const current = modelMap.get(usage.model) ?? {
+          requests: 0,
+          sessions: new Set<string>(),
+          inputTokens: 0,
+          cachedInputTokens: 0,
+          outputTokens: 0,
+          reasoningTokens: 0,
+        };
+        current.requests++;
+        current.sessions.add(parsed.session.id);
+        current.inputTokens += usage.inputTokens;
+        current.cachedInputTokens += usage.cachedInputTokens;
+        current.outputTokens += usage.outputTokens;
+        current.reasoningTokens += usage.reasoningTokens;
+        modelMap.set(usage.model, current);
+      }
+    }
+    const totalModelTokens = [...modelMap.values()].reduce((sum, row) =>
+      sum + row.inputTokens + row.outputTokens, 0);
+    const models: UsageModelRow[] = [...modelMap.entries()].map(([model, row]) => ({
+      model,
+      requests: row.requests,
+      sessions: row.sessions.size,
+      inputTokens: row.inputTokens,
+      cachedInputTokens: row.cachedInputTokens,
+      outputTokens: row.outputTokens,
+      reasoningTokens: row.reasoningTokens,
+      cacheHitRatio: row.inputTokens > 0 ? row.cachedInputTokens / row.inputTokens : 0,
+      tokenShare: totalModelTokens > 0 ? (row.inputTokens + row.outputTokens) / totalModelTokens : 0,
+    })).sort((a, b) => b.tokenShare - a.tokenShare);
 
     const contextSession = sessions.find(session => session.session.id === text(params.sessionId)) ?? sessions[0];
     const slice = (rows: UsageGroupRow[]) => rows.slice(0, top);
 
     return {
-      summary: summaryFor(sessions),
+      summary: summaryFor(sessions, loaded.matchedSessions),
       tools: slice(tools),
       shellCommands: slice(shellCommands),
       parameterGroups: slice(parameterGroups),
@@ -1013,6 +1267,7 @@ export function createUsage(options: { codexHome: string }) {
       contextSessionId: contextSession?.session.id ?? null,
       projects,
       daily,
+      models,
     };
   }
 
@@ -1026,7 +1281,7 @@ export function createUsage(options: { codexHome: string }) {
     const sort = text(params.sort) || 'actualTokens';
     const top = Math.max(0, Math.min(1000, intParam(params.top, 25)));
     const scope = readScope(params);
-    const sessions = await loadParsed(scope);
+    const sessions = (await loadParsed(scope)).sessions;
     const rows = (table === 'calls' ? sessions.flatMap(s => s.calls)
       : table === 'commands' ? sessions.flatMap(s => s.commands)
       : sessions.flatMap(s => s.flags)) as unknown as Record<string, unknown>[];
@@ -1042,7 +1297,7 @@ export function createUsage(options: { codexHome: string }) {
     const sessionId = text(params.sessionId).trim();
     if (!sessionId) throw new Error('需要会话 ID。');
     const scope = readScope({ ...params, sessionId, limit: 20 });
-    const sessions = await loadParsed(scope);
+    const sessions = (await loadParsed(scope)).sessions;
     const found = sessions.find(item => item.session.id === sessionId)
       ?? sessions.find(item => item.session.id.startsWith(sessionId));
     if (!found) throw new Error('找不到本机会话：' + sessionId);
