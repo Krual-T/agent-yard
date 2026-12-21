@@ -946,7 +946,11 @@ function App() {
         <ActivityRail page={toolPage ? pageRoute : undefined} chat={route ?? '/'} navigate={navigate} />
         <Sidebar data={displayNames(data, 'local')} remotes={remotes} active={pageRoute}
           selectedHomeProject={!activeChatId && projectId ? { id: projectId, hostId: homeHostId } : undefined} syncError={sidebarError}
-          currentThread={page?.thread ? { id: page.thread.id, hostId, latestTurn: page.turns.at(-1) } : undefined}
+          currentThread={page?.thread
+            ? { id: page.thread.id, hostId, latestTurn: page.turns.at(-1) }
+            : acpSessionId
+              ? { id: acpSessionId, hostId: 'local', latestTurn: acpTurns.at(-1) }
+              : undefined}
           newChat={newChat} rename={rename} updateProject={async (owner, projectId, action) => {
             await updateSidebarProject(owner, projectId, action);
             if (action.operation === 'remove' && owner === 'local') setProject(current =>
@@ -1030,6 +1034,7 @@ function App() {
             onError={setFault}
             openChanges={openChanges}
             onSideQuote={quote => panels.current?.createSidechat(quote)}
+            openSubagent={(childId, name) => panels.current?.openSubagent(childId, name)}
           />
         </WorkspaceOutputLinks> : <HomePendingMessages scope={homeScope} hostId={homeHostId}><div className="yard-source-welcome">
           <div className="relative size-14" data-testid="home-icon" aria-hidden="true" />

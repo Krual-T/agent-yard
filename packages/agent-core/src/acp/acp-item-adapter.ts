@@ -355,6 +355,18 @@ function splitLines(text: string): string[] {
  * Produce a standard unified diff for ACP `diff` content blocks (`oldText` -> `newText`)
  * so Yard's `fileChange` viewer and `+added / -removed` summaries work natively.
  */
+function relativizeUnifiedDiff(diff: string, cwd?: string): string {
+  if (!cwd) return diff;
+  const root = cwd.replace(/[\\/]+$/, '');
+  if (!root) return diff;
+  return diff.split('\n').map(line => {
+    if (!line.startsWith('--- a/') && !line.startsWith('+++ b/')) return line;
+    const path = line.slice(6);
+    const relative = path.startsWith(root + '/') ? path.slice(root.length + 1) : path;
+    return line.slice(0, 4) + relative;
+  }).join('\n');
+}
+
 export function buildUnifiedDiff(path: string, oldText: string | undefined, newText: string | undefined): string {
   const oldLines = splitLines(oldText ?? '');
   const newLines = splitLines(newText ?? '');
@@ -1267,6 +1279,9 @@ export function adaptAcpTurnSummary(
     imageViewIndex: number;
   }
   const tools = new Map<string, SummaryToolTracker>();
+  // Keep only the small edit/delete payloads needed to render summary turn diffs.
+  // Other folded tool output remains omitted from the summary projection.
+  const summaryDiffStates = new Map<string, AcpToolCallState>();
 
   const firstEvent = slice.events[0];
   if (firstEvent && !firstEvent.replayed && typeof firstEvent.timestampMs === 'number') {
@@ -1345,9 +1360,23 @@ export function adaptAcpTurnSummary(
       case 'tool_call':
       case 'tool_call_update': {
         markWorkStart(event.timestampMs, event.replayed);
+        const previousDiffState = summaryDiffStates.get(event.toolCallId);
+        summaryDiffStates.set(event.toolCallId, {
+          toolCallId: event.toolCallId,
+          title: event.title ?? previousDiffState?.title ?? 'Tool call',
+          toolKind: event.toolKind ?? previousDiffState?.toolKind,
+          status: event.status ?? previousDiffState?.status,
+          rawInput: event.rawInput ?? previousDiffState?.rawInput,
+          rawOutput: event.rawOutput ?? previousDiffState?.rawOutput,
+          content: event.content ?? previousDiffState?.content,
+          locations: event.locations ?? previousDiffState?.locations,
+          startedAtMs: previousDiffState?.startedAtMs,
+          completedAtMs: previousDiffState?.completedAtMs,
+        });
         const existing = tools.get(event.toolCallId);
         if (existing?.folded) {
-          // Already classified as folded work — skip without inspecting rawInput/rawOutput/content.
+          // Already classified as folded work. The lightweight diff state above
+          // still accepts later completion payloads.
           break;
         }
         const tracker: SummaryToolTracker = existing ?? {
@@ -1528,12 +1557,27 @@ export function adaptAcpTurnSummary(
     ? completedAtMs - startedAtMs
     : undefined;
 
+  const summaryDiff = [...summaryDiffStates.values()]
+    .filter(state => mapToolStatus(state.status) === 'completed' && ['edit', 'delete', 'move'].includes((state.toolKind ?? '').toLowerCase()))
+    .flatMap(state => {
+      const translated = translateToolCall(state, options.cwd).item;
+      if (!translated || translated.type !== 'fileChange' || !Array.isArray(translated.changes)) return [];
+      return translated.changes
+        .map(change => {
+          const diff = asRecord(change).diff;
+          return typeof diff === 'string' && diff.trim() ? relativizeUnifiedDiff(diff, options.cwd) : undefined;
+        })
+        .filter((diff): diff is string => !!diff);
+    })
+    .join('\n');
+
   const workspaceTurn: WorkspaceTurn = {
     id: turnId,
     status,
     items,
     itemsView: hasFoldedWork ? 'summary' : 'full',
     error: null,
+    ...(summaryDiff ? { diff: summaryDiff } : {}),
     ...(startedAt !== undefined ? { startedAt } : {}),
     ...(completedAt !== undefined ? { completedAt } : {}),
     ...(durationMs !== undefined ? { durationMs } : {}),
@@ -1627,6 +1671,41 @@ export function acpDisplayRows(
 const SUBAGENT_UUID_RE = /\b([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\b/i;
 const SUBAGENT_CONVID_RE = /conversationId["']?\s*[:=]\s*["']?([a-z0-9_-]{8,})/i;
 
+/** Extract one Antigravity subagent from a native ACP MCP item. */
+export function extractAcpSubagentFromItem(item: AppServerItem): AcpSubagentInfo | null {
+  if (item.type !== 'mcpToolCall') return null;
+  const raw = item as unknown as Record<string, unknown>;
+  if (raw.server !== 'subagent') return null;
+  const args = asRecord(raw.arguments);
+  const result = asRecord(raw.result);
+  const structured = asRecord(result.structuredContent);
+  const contentBlocks = Array.isArray(result.content) ? result.content : [];
+  const resultText = contentBlocks
+    .map(block => {
+      const obj = asRecord(block);
+      return typeof obj.text === 'string' ? obj.text : '';
+    })
+    .filter(Boolean)
+    .join('\n');
+
+  const id = (typeof structured.conversationId === 'string' && structured.conversationId.trim())
+    || SUBAGENT_CONVID_RE.exec(resultText)?.[1]
+    || SUBAGENT_UUID_RE.exec(resultText)?.[1]
+    || '';
+  if (!id) return null;
+
+  const name = firstString(args, ['Role', 'role', 'TypeName'])
+    || (typeof raw.tool === 'string' && raw.tool.trim())
+    || 'Subagent';
+  const rawStatus = typeof raw.status === 'string' ? raw.status : undefined;
+  const status: AcpSubagentInfo['status'] =
+    rawStatus === 'inProgress' || rawStatus === 'in_progress' ? 'running'
+    : rawStatus === 'failed' || rawStatus === 'error' ? 'errored'
+    : rawStatus === 'completed' ? 'completed'
+    : undefined;
+  return { id, name, ...(status ? { status } : {}) };
+}
+
 /**
  * Extract spawned subagent sessions from adapted ACP turns (e.g., Antigravity's
  * `invoke_subagent` calls translated into `mcpToolCall` with `server: 'subagent'`).
@@ -1635,37 +1714,8 @@ export function extractAcpSubagents(turns: readonly WorkspaceTurn[]): AcpSubagen
   const byId = new Map<string, AcpSubagentInfo>();
   for (const turn of turns) {
     for (const item of turn.items) {
-      if (item.type !== 'mcpToolCall') continue;
-      const raw = item as unknown as Record<string, unknown>;
-      if (raw.server !== 'subagent') continue;
-      const args = asRecord(raw.arguments);
-      const result = asRecord(raw.result);
-      const structured = asRecord(result.structuredContent);
-      const contentBlocks = Array.isArray(result.content) ? result.content : [];
-      const resultText = contentBlocks
-        .map(block => {
-          const obj = asRecord(block);
-          return typeof obj.text === 'string' ? obj.text : '';
-        })
-        .filter(Boolean)
-        .join('\n');
-
-      const id = (typeof structured.conversationId === 'string' && structured.conversationId.trim())
-        || SUBAGENT_CONVID_RE.exec(resultText)?.[1]
-        || SUBAGENT_UUID_RE.exec(resultText)?.[1]
-        || '';
-      if (!id) continue;
-
-      const name = firstString(args, ['Role', 'role', 'TypeName'])
-        || (typeof raw.tool === 'string' && raw.tool.trim())
-        || 'Subagent';
-      const rawStatus = typeof raw.status === 'string' ? raw.status : undefined;
-      const status: AcpSubagentInfo['status'] =
-        rawStatus === 'inProgress' || rawStatus === 'in_progress' ? 'running'
-        : rawStatus === 'failed' || rawStatus === 'error' ? 'errored'
-        : rawStatus === 'completed' ? 'completed'
-        : undefined;
-      byId.set(id, { id, name, ...(status ? { status } : {}) });
+      const subagent = extractAcpSubagentFromItem(item);
+      if (subagent) byId.set(subagent.id, subagent);
     }
   }
   return [...byId.values()];

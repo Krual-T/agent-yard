@@ -9,10 +9,12 @@ import {
   buildUnifiedDiff,
   classifyShellCommand,
   displayItemEntries,
+  extractAcpSubagentFromItem,
   extractAcpSubagents,
   extractAcpSubagentsFromEvents,
   parseAcpSessionUpdate,
   splitAcpEventTurns,
+  turnChanges,
   turnTranscriptBlocks,
   type AcpTranscriptEvent,
 } from '@agent-yard/agent-core';
@@ -502,6 +504,11 @@ test('adaptAcpTurnSummary omits folded tools and reasoning while preserving visi
   assert.equal(summary.turn.itemsView, 'summary');
   assert.equal(full.turn.itemsView, 'full');
 
+  const summaryChanges = turnChanges(summary.turn, '/repo');
+  assert.deepEqual(summaryChanges.files.map(file => file.path), ['app.ts']);
+  assert.equal(summaryChanges.added, 1);
+  assert.equal(summaryChanges.removed, 1);
+
   // Folded tools, diffs, reasoning, and superseded commentary are omitted from summary
   assert.deepEqual(
     summary.turn.items.map(i => i.type),
@@ -590,6 +597,16 @@ test('extractAcpSubagents and extractAcpSubagentsFromEvents surface spawned suba
   ];
 
   const fromEvents = extractAcpSubagentsFromEvents(events);
+  const directItem = {
+    id: 'acp-subagent-item',
+    type: 'mcpToolCall',
+    server: 'subagent',
+    tool: 'invoke_subagent',
+    status: 'completed',
+    arguments: { Role: 'Codebase Researcher' },
+    result: { structuredContent: { conversationId: '11111111-2222-3333-4444-555555555555' } },
+  } as never;
+  assert.deepEqual(extractAcpSubagentFromItem(directItem), fromEvents[0]);
   assert.deepEqual(fromEvents, [
     { id: '11111111-2222-3333-4444-555555555555', name: 'Codebase Researcher', status: 'completed' },
     { id: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', name: 'UI Verifier', status: 'running' },

@@ -32,6 +32,7 @@ import { MessageCopy } from '../messages/message-copy.tsx';
 import { useLocalMessageNavigation } from '../messages/message-navigation.tsx';
 import { messageNavigationId } from '../messages/message-navigation-history.ts';
 import { TurnActivity } from '../tools/turn-activity.tsx';
+import type { OpenSubagent } from '../tools/turn-agents.tsx';
 import { TurnChangeCard, type OpenTurnChanges } from '../tools/turn-changes-view.tsx';
 import { PlanCard, PlanProgress, TodoListCard } from '../tools/turn-plan.tsx';
 import {
@@ -238,6 +239,7 @@ export interface AcpConversationProps {
   onError?(message: string | undefined): void;
   openChanges?: OpenTurnChanges;
   onSideQuote?(quote: ResponseQuote): void;
+  openSubagent?: OpenSubagent;
 }
 
 export function AcpConversation({
@@ -250,6 +252,7 @@ export function AcpConversation({
   onError,
   openChanges,
   onSideQuote,
+  openSubagent,
 }: AcpConversationProps) {
   const [session, setSession] = useState<AcpSessionMetaSnapshot | null>(null);
   const [historyTurns, setHistoryTurns] = useState<AcpAdaptedTurn[]>([]);
@@ -792,6 +795,7 @@ export function AcpConversation({
                         }}
                         toolInspected={false}
                         pendingRequest={block === lastActivity && hasPendingPermission}
+                        openSubagent={openSubagent}
                       />
                     </Fragment>
                   );
