@@ -10,7 +10,7 @@ import type { StartupHost, StartupProject, StartupProjectSelection, StartupSideb
 import { installMobileInput } from '../platform/mobile-input.ts';
 import { activeTurnBeforeArchive, archiveThread, browserAtoms, forkConversation, initialHistory, interruptTurn, olderSidebar, onHostListChanged, onSidebarChanged, onThreadName, readProjectFolders, readSidebarThread, remoteHosts, renameThread, selectLocalProject, sendExistingThread, sendHostMessage, sendNewThread, setThreadPinned, sidebar, sidechats, updateSidebarProject, WorkspaceRequestError, type SidebarChange } from '../platform/host.ts';
 import { AcpComposer, AcpConversation, type AcpComposerHandle } from '../features/acp/acp-conversation.tsx';
-import { createAcpSession, fetchAcpHarnesses, fetchAcpSessions, fetchAcpStatus, formatAcpHarnessLabel, renameAcpSession, setAcpSessionArchived, setAcpSessionPinned, type AcpStatusResponse } from '../features/acp/acp-client.ts';
+import { createAcpSession, fetchAcpHarnesses, fetchAcpSessions, fetchAcpStatus, forkAcpSession, formatAcpHarnessLabel, renameAcpSession, setAcpSessionArchived, setAcpSessionPinned, type AcpStatusResponse } from '../features/acp/acp-client.ts';
 import { Composer, moveComposerDraft, type ComposerHandle } from '../features/composer/composer.tsx';
 import { threadDisplayTitle } from '../features/composer/composer-input.ts';
 import { AsyncQuestionsProvider } from '../features/tools/async-questions.tsx';
@@ -554,6 +554,33 @@ function App() {
         : error instanceof Error ? error.message : String(error));
     } finally { branching.current = false; }
   }, [stream, navigate, refreshSidebar]);
+  const branchAcp = useCallback(async () => {
+    if (!acpSessionId || branching.current) return;
+    const selected = generation.current;
+    branching.current = true;
+    setFault(undefined);
+    try {
+      const forked = await forkAcpSession(acpSessionId, {
+        cwd: acpSnapshot?.cwd ?? selectedAcpRow?.cwd,
+        harnessId: acpSnapshot?.harnessId ?? selectedAcpRow?.harnessId,
+        projectId: acpSnapshot?.projectId ?? selectedAcpRow?.projectId,
+      });
+      const item: StartupThread = {
+        id: forked.sessionId,
+        projectId: forked.projectId ?? null,
+        engine: 'acp',
+        harnessId: forked.harnessId,
+        ...(forked.cwd ? { cwd: forked.cwd } : {}),
+        recencyAt: Math.floor(Date.now() / 1000),
+        title: forked.title || acpSnapshot?.title || selectedAcpRow?.title || 'Antigravity chat',
+      };
+      setData(prev => recentThread(prev, item));
+      void refreshSidebar('local').catch(console.error);
+      if (selected === generation.current) navigate(workspaceAcpRoute(forked.sessionId));
+    } catch (error) {
+      if (selected === generation.current) setFault(error instanceof Error ? error.message : String(error));
+    } finally { branching.current = false; }
+  }, [acpSessionId, acpSnapshot, selectedAcpRow, navigate, refreshSidebar]);
   const saveProject = useCallback((value?: string) => {
     setProject(value ? { type: 'local', projectId: value } : null);
     const selected = generation.current;
@@ -883,7 +910,7 @@ function App() {
           pin={pin} archive={requestArchive} projectArchived={archiveRows} connect={connect} select={to => { tabs.select(undefined); navigate(to); }} loadOlder={loadOlder} commands={commands}
           refresh={refreshSidebar} deleted={(owner, ids) => {
             archiveRows(owner, ids, 0);
-            if (owner === hostId && id && ids.includes(id)) navigate('/');
+            if ((owner === hostId && id && ids.includes(id)) || (owner === 'local' && acpSessionId && ids.includes(acpSessionId))) navigate('/');
           }} />
         <SidebarSplitter />
       </aside>
@@ -907,7 +934,7 @@ function App() {
         pinned={(activeEngine === 'acp' ? data?.pinnedIds.includes(activeChatId) : threadSidebar?.pinnedIds.includes(activeChatId)) ?? false}
         pending={!!confirmation} engine={activeEngine} rename={() => titleControl.current?.edit()}
         pin={() => void pin(activeChatId, !(activeEngine === 'acp' ? data?.pinnedIds.includes(activeChatId) : threadSidebar?.pinnedIds.includes(activeChatId)), activeEngine === 'acp' ? 'local' : hostId, activeEngine).catch(reportFault)}
-        fork={activeEngine === 'acp' ? undefined : () => void branch()}
+        fork={activeEngine === 'acp' ? () => void branchAcp() : () => void branch()}
         copy={action => void copyChat(action, activeChatId, activeEngine === 'acp' ? 'local' : hostId, title, terminalCwd, activeEngine).catch(reportFault)}
         hasDirectory={!!terminalCwd}
         archive={trigger => void requestArchive({ id: activeChatId, hostId: activeEngine === 'acp' ? 'local' : hostId, title, engine: activeEngine }, trigger).catch(reportFault)}

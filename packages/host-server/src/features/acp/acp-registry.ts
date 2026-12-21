@@ -296,6 +296,22 @@ export class AcpHarnessRegistry {
     return { threads, pinnedIds: [...pinnedIds] };
   }
 
+  /**
+   * Non-blocking background sync for available harnesses (default harness + any
+   * already-running harnesses) so external CLI/App updates appear in Yard's sidebar
+   * and open idle sessions without requiring a manual home-page sync.
+   */
+  syncAvailableInBackground(minIntervalMs = 10_000): Promise<void> {
+    const tasks: Promise<void>[] = [];
+    for (const [id, { config, service }] of this.entries) {
+      const shouldSync = service.process.isRunning
+        || (id === this.defaultHarnessId && isExecutableAvailable(config.bin, this.env));
+      if (!shouldSync) continue;
+      tasks.push(service.syncSessionsIfStale(minIntervalMs).catch(() => {}));
+    }
+    return Promise.all(tasks).then(() => {});
+  }
+
   async close() {
     this.changeListeners.clear();
     await Promise.all([...this.entries.values()].map(({ service }) => service.close()));

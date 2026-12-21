@@ -1,8 +1,9 @@
 import type { AppServerTurn } from '@agent-yard/protocol';
-import { displayItemEntries, isDisplayReadableReply } from '@agent-yard/agent-core';
+import { acpEventsToTurns, displayItemEntries, isDisplayReadableReply } from '@agent-yard/agent-core';
 import { writeClipboardText } from '../../platform/browser-clipboard.ts';
 import { workspaceAcpRoute, workspaceThreadRoute } from '../../platform/history-startup.ts';
 import { readTranscriptTurns } from '../../platform/host.ts';
+import { loadAcpSession } from '../acp/acp-client.ts';
 
 export type ChatCopy = 'link' | 'markdown' | 'directory';
 
@@ -32,7 +33,13 @@ export async function copyChat(action: ChatCopy, id: string, hostId: string, tit
     if (!cwd) throw new Error('The working directory is unavailable.');
     return writeClipboardText(cwd);
   }
-  const markdown = readTranscriptTurns(id, hostId).then(turns => formatThreadMarkdown(title, turns));
+  const markdown = engine === 'acp'
+    ? loadAcpSession(id, cwd, undefined, { refresh: true }).then(session =>
+      formatThreadMarkdown(
+        title || session.title,
+        acpEventsToTurns(session.events, { cwd: session.cwd }).map(adapted => adapted.turn as unknown as AppServerTurn),
+      ))
+    : readTranscriptTurns(id, hostId).then(turns => formatThreadMarkdown(title, turns));
   // Some browsers require the write itself to start in the original click.
   if (navigator.clipboard?.write && typeof ClipboardItem === 'function') {
     const payload = markdown.then(text => new Blob([text], { type: 'text/plain' }));

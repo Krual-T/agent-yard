@@ -76,6 +76,8 @@ export interface AcpSessionInfo {
   updatedAt?: string | null;
   pinned?: boolean;
   archived?: boolean;
+  unread?: boolean;
+  forkedFromSessionId?: string | null;
   projectId?: string | null;
   running?: boolean;
   awaitingApproval?: boolean;
@@ -148,6 +150,8 @@ export interface AcpSessionStateSnapshot {
   running: boolean;
   pinned?: boolean;
   archived?: boolean;
+  unread?: boolean;
+  forkedFromSessionId?: string | null;
   projectId?: string | null;
   permissionPolicy: AcpPermissionPolicy;
   planMode: boolean;

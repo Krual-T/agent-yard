@@ -61,6 +61,7 @@ export interface CreateAcpSessionPayload {
 export type AcpStreamPayload =
   | { type: 'snapshot'; session: AcpSessionStateSnapshot }
   | { type: 'event'; sessionId: string; seq?: number; event: AcpTranscriptEvent }
+  | { type: 'reload'; sessionId: string; updatedAt?: string }
   | {
     type: 'meta';
     sessionId: string;
@@ -136,20 +137,86 @@ export async function createAcpSession(input: CreateAcpSessionPayload | string =
   return session;
 }
 
-export async function loadAcpSession(sessionId: string, cwd?: string, harnessId?: string) {
+export async function loadAcpSession(
+  sessionId: string,
+  cwd?: string,
+  harnessId?: string,
+  options?: { refresh?: boolean },
+) {
+  const query = options?.refresh ? '?refresh=1' : '';
   const { session } = await requestJson<{ session: AcpSessionStateSnapshot }>(
-    `/api/acp/sessions/${encodeURIComponent(sessionId)}/load`,
-    { method: 'POST', body: JSON.stringify({ cwd, ...(harnessId ? { harnessId } : {}) }) },
+    `/api/acp/sessions/${encodeURIComponent(sessionId)}/load${query}`,
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        cwd,
+        ...(harnessId ? { harnessId } : {}),
+        ...(options?.refresh ? { refresh: true } : {}),
+      }),
+    },
   );
   return session;
 }
 
-export async function loadAcpSessionView(sessionId: string, cwd?: string, harnessId?: string) {
+export async function loadAcpSessionView(
+  sessionId: string,
+  cwd?: string,
+  harnessId?: string,
+  options?: { refresh?: boolean },
+) {
+  const params = new URLSearchParams({ view: 'summary' });
+  if (options?.refresh) params.set('refresh', '1');
   const { session } = await requestJson<{ session: AcpSessionViewSnapshot }>(
-    `/api/acp/sessions/${encodeURIComponent(sessionId)}/load?view=summary`,
-    { method: 'POST', body: JSON.stringify({ cwd, ...(harnessId ? { harnessId } : {}), view: 'summary' }) },
+    `/api/acp/sessions/${encodeURIComponent(sessionId)}/load?${params.toString()}`,
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        cwd,
+        ...(harnessId ? { harnessId } : {}),
+        view: 'summary',
+        ...(options?.refresh ? { refresh: true } : {}),
+      }),
+    },
   );
   return session;
+}
+
+export async function forkAcpSession(
+  sessionId: string,
+  options?: { cwd?: string; harnessId?: string; title?: string; projectId?: string | null },
+) {
+  const { session } = await requestJson<{ session: AcpSessionInfo }>(
+    `/api/acp/sessions/${encodeURIComponent(sessionId)}/fork`,
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        ...(options?.cwd ? { cwd: options.cwd } : {}),
+        ...(options?.harnessId ? { harnessId: options.harnessId } : {}),
+        ...(options?.title ? { title: options.title } : {}),
+        ...(options?.projectId !== undefined ? { projectId: options.projectId } : {}),
+      }),
+    },
+  );
+  return session;
+}
+
+export async function setAcpSessionReadState(sessionId: string, unread: boolean, harnessId?: string) {
+  const { session } = await requestJson<{ session: AcpSessionInfo }>(
+    `/api/acp/sessions/${encodeURIComponent(sessionId)}/read`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ unread, ...(harnessId ? { harnessId } : {}) }),
+    },
+  );
+  return session;
+}
+
+export function deleteAcpSession(sessionId: string, harnessId?: string) {
+  const query = harnessId ? `?harnessId=${encodeURIComponent(harnessId)}` : '';
+  return requestJson<{ deleted: true; sessionId: string }>(
+    `/api/acp/sessions/${encodeURIComponent(sessionId)}${query}`,
+    { method: 'DELETE' },
+  );
 }
 
 export async function fetchAcpTurnItems(sessionId: string, turnId: string, harnessId?: string) {

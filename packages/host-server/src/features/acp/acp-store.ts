@@ -31,6 +31,9 @@ export interface AcpSessionMetadata {
   projectId?: string | null;
   permissionPolicy?: AcpPermissionPolicy;
   updatedAt?: string;
+  lastReadAt?: string;
+  manualUnread?: boolean;
+  forkedFromSessionId?: string;
 }
 
 interface PersistedState {
@@ -39,6 +42,8 @@ interface PersistedState {
   catalog?: AcpCatalogCache;
   /** Per-harness cached catalog keyed by `harnessId`. */
   catalogs?: Record<string, AcpCatalogCache>;
+  /** Per-harness timestamp of the most recent completed `session/list` sync. */
+  lastSyncedAt?: Record<string, string>;
   sessions: Record<string, AcpSessionMetadata>;
 }
 
@@ -91,6 +96,7 @@ export class AcpStore {
   private readonly filePath: string | null;
   private readonly sessions = new Map<string, AcpSessionMetadata>();
   private readonly catalogs = new Map<string, AcpCatalogCache>();
+  private readonly lastSyncedAt = new Map<string, string>();
   private writeQueue: Promise<void> = Promise.resolve();
 
   constructor(dataDir?: string) {
@@ -112,6 +118,13 @@ export class AcpStore {
           if (harnessId && parsed) this.catalogs.set(harnessId, parsed);
         }
       }
+      if (raw?.lastSyncedAt && typeof raw.lastSyncedAt === 'object' && !Array.isArray(raw.lastSyncedAt)) {
+        for (const [harnessId, iso] of Object.entries(raw.lastSyncedAt)) {
+          if (harnessId && typeof iso === 'string' && iso.trim()) {
+            this.lastSyncedAt.set(harnessId, iso.trim());
+          }
+        }
+      }
       const entries = raw?.sessions;
       if (!entries || typeof entries !== 'object') return;
       for (const [id, value] of Object.entries(entries)) {
@@ -130,6 +143,11 @@ export class AcpStore {
           ...(value.projectId === null || typeof value.projectId === 'string' ? { projectId: value.projectId } : {}),
           ...(policy ? { permissionPolicy: policy } : {}),
           ...(typeof value.updatedAt === 'string' ? { updatedAt: value.updatedAt } : {}),
+          ...(typeof value.lastReadAt === 'string' ? { lastReadAt: value.lastReadAt } : {}),
+          ...(typeof value.manualUnread === 'boolean' ? { manualUnread: value.manualUnread } : {}),
+          ...(typeof value.forkedFromSessionId === 'string' && value.forkedFromSessionId.trim()
+            ? { forkedFromSessionId: value.forkedFromSessionId.trim() }
+            : {}),
         });
       }
     } catch {
@@ -146,8 +164,24 @@ export class AcpStore {
     this.scheduleSave();
   }
 
+  getLastSyncedAt(harnessId = DEFAULT_ACP_HARNESS_ID): string | null {
+    return this.lastSyncedAt.get(harnessId) ?? null;
+  }
+
+  setLastSyncedAt(iso: string, harnessId = DEFAULT_ACP_HARNESS_ID): void {
+    if (!iso.trim()) return;
+    this.lastSyncedAt.set(harnessId, iso.trim());
+    this.scheduleSave();
+  }
+
   get(sessionId: string): AcpSessionMetadata | undefined {
     return this.sessions.get(sessionId);
+  }
+
+  remove(sessionId: string): boolean {
+    const existed = this.sessions.delete(sessionId);
+    if (existed) this.scheduleSave();
+    return existed;
   }
 
   list(): AcpSessionMetadata[] {
@@ -171,6 +205,9 @@ export class AcpStore {
       ...(patch.projectId !== undefined ? { projectId: patch.projectId } : {}),
       ...(patch.permissionPolicy !== undefined ? { permissionPolicy: patch.permissionPolicy } : {}),
       ...(patch.updatedAt !== undefined ? { updatedAt: patch.updatedAt } : {}),
+      ...(patch.lastReadAt !== undefined ? { lastReadAt: patch.lastReadAt } : {}),
+      ...(patch.manualUnread !== undefined ? { manualUnread: patch.manualUnread } : {}),
+      ...(patch.forkedFromSessionId !== undefined ? { forkedFromSessionId: patch.forkedFromSessionId } : {}),
     };
     this.sessions.set(sessionId, next);
     this.scheduleSave();
@@ -185,6 +222,7 @@ export class AcpStore {
       version: 1,
       ...(defaultCatalog ? { catalog: defaultCatalog } : {}),
       ...(this.catalogs.size ? { catalogs: Object.fromEntries(this.catalogs.entries()) } : {}),
+      ...(this.lastSyncedAt.size ? { lastSyncedAt: Object.fromEntries(this.lastSyncedAt.entries()) } : {}),
       sessions: Object.fromEntries(this.sessions.entries()),
     };
     const body = JSON.stringify(snapshot, null, 2) + '\n';

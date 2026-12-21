@@ -46,3 +46,37 @@ test('AcpStore persists session metadata and catalog across reloads', async () =
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('AcpStore persists unread tracking, fork lineage, lastSyncedAt, and supports remove', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'yard-acp-store-meta-'));
+  try {
+    const store = new AcpStore(dir);
+    store.setLastSyncedAt('2026-12-21T10:00:00Z', 'antigravity');
+    store.upsert('sess-1', {
+      harnessId: 'antigravity',
+      title: 'Original',
+      updatedAt: '2026-12-21T10:05:00Z',
+      lastReadAt: '2026-12-21T10:00:00Z',
+      manualUnread: true,
+      forkedFromSessionId: 'sess-root',
+    });
+    await store.flush();
+
+    const reloaded = new AcpStore(dir);
+    assert.equal(reloaded.getLastSyncedAt('antigravity'), '2026-12-21T10:00:00Z');
+    const meta = reloaded.get('sess-1');
+    assert.ok(meta);
+    assert.equal(meta.lastReadAt, '2026-12-21T10:00:00Z');
+    assert.equal(meta.manualUnread, true);
+    assert.equal(meta.forkedFromSessionId, 'sess-root');
+
+    assert.equal(reloaded.remove('sess-1'), true);
+    assert.equal(reloaded.remove('sess-1'), false);
+    await reloaded.flush();
+
+    const afterDelete = new AcpStore(dir);
+    assert.equal(afterDelete.get('sess-1'), undefined);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});

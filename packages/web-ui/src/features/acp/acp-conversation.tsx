@@ -34,6 +34,7 @@ import { PlanCard, PlanProgress, TodoListCard } from '../tools/turn-plan.tsx';
 import {
   cancelAcpTurn,
   deleteAcpQueuedPrompt,
+  fetchAcpSessions,
   fetchAcpTurnItems,
   formatAcpHarnessLabel,
   loadAcpSessionView,
@@ -45,6 +46,7 @@ import {
   setAcpModel,
   setAcpPermissionPolicy,
   setAcpPlanMode,
+  setAcpSessionReadState,
   subscribeAcpSession,
 } from './acp-client.ts';
 import { AcpComposer, type AcpComposerHandle } from './acp-composer.tsx';
@@ -238,10 +240,13 @@ export function AcpConversation({ sessionId, harnessId, cwd, composerRef, onSnap
   const [liveEvents, setLiveEvents] = useState<AcpTranscriptEvent[]>([]);
   const [restoredTurns, setRestoredTurns] = useState<ReadonlyMap<string, AppServerItem[]>>(() => new Map());
   const [loading, setLoading] = useState(true);
+  const [syncing, setSyncing] = useState(false);
   const [localError, setLocalError] = useState<string>();
   const [workOpen, setWorkOpen] = useState<ReadonlyMap<string, boolean>>(() => new Map());
   const [followUpMode, setFollowUpModeState] = useState<AcpFollowUpMode>(() => readAcpFollowUpMode());
   const [queuePending, setQueuePending] = useState(false);
+  const manualRefreshRef = useRef<(() => Promise<void>) | null>(null);
+  const sessionRunningRef = useRef(false);
   const localComposerRef = useRef<AcpComposerHandle>(null);
   useImperativeHandle(composerRef, () => ({
     focus() { localComposerRef.current?.focus(); },
@@ -287,10 +292,16 @@ export function AcpConversation({ sessionId, harnessId, cwd, composerRef, onSnap
     let active = true;
     let initialized = false;
     let appliedSeq = 0;
+    let lastFocusRefreshAt = 0;
     let buffered: Array<{ seq?: number; event: AcpTranscriptEvent }> = [];
     setLoading(true);
     setLocalError(undefined);
     onErrorRef.current?.(undefined);
+
+    const markVisibleRead = () => {
+      if (document.visibilityState !== 'visible') return;
+      void setAcpSessionReadState(sessionId, false, harnessIdRef.current).catch(() => {});
+    };
 
     const applyPermissionEvent = (prev: AcpSessionMetaSnapshot, event: AcpTranscriptEvent): AcpSessionMetaSnapshot => {
       if (event.kind !== 'permission_request' || event.autoApproved) return prev;
@@ -300,9 +311,11 @@ export function AcpConversation({ sessionId, harnessId, cwd, composerRef, onSnap
       return { ...prev, pendingPermissions: nextPerms };
     };
 
-    const applyView = (loaded: AcpSessionViewSnapshot, isReconnect = false) => {
+    const applyView = (loaded: AcpSessionViewSnapshot, options: { isReconnect?: boolean; forceReplace?: boolean } = {}) => {
       const { turns, liveEvents: initialLive, eventSeq, ...meta } = loaded;
-      if (isReconnect && initialized && eventSeq < appliedSeq) return;
+      const isReconnect = options.isReconnect === true;
+      const forceReplace = options.forceReplace === true && !meta.running;
+      if (isReconnect && !forceReplace && initialized && eventSeq < appliedSeq) return;
       let trailing: AcpTranscriptEvent[] = [];
       let nextSeq = eventSeq;
       if (!initialized) {
@@ -318,19 +331,22 @@ export function AcpConversation({ sessionId, harnessId, cwd, composerRef, onSnap
       appliedSeq = nextSeq;
       let nextMeta: AcpSessionMetaSnapshot = meta;
       for (const ev of trailing) nextMeta = applyPermissionEvent(nextMeta, ev);
+      sessionRunningRef.current = nextMeta.running;
       setSession(nextMeta);
       setHistoryTurns(turns);
       setLiveEvents(trailing.length ? [...initialLive, ...trailing] : initialLive);
+      if (forceReplace) setRestoredTurns(new Map());
       onSnapshotRef.current?.(nextMeta);
       setLoading(false);
+      if (!nextMeta.running) markVisibleRead();
     };
 
-    const fetchView = (isReconnect = false) => {
-      void loadAcpSessionView(sessionId, cwdRef.current, harnessIdRef.current).then(loaded => {
+    const fetchView = (options: { isReconnect?: boolean; refresh?: boolean; forceReplace?: boolean } = {}) => {
+      return loadAcpSessionView(sessionId, cwdRef.current, harnessIdRef.current, { refresh: options.refresh }).then(loaded => {
         if (!active) return;
-        applyView(loaded, isReconnect);
+        applyView(loaded, { isReconnect: options.isReconnect, forceReplace: options.forceReplace });
       }, cause => {
-        if (!active || isReconnect) return;
+        if (!active || options.isReconnect) return;
         const message = cause instanceof Error ? cause.message : String(cause);
         setLocalError(message);
         onErrorRef.current?.(message);
@@ -338,20 +354,39 @@ export function AcpConversation({ sessionId, harnessId, cwd, composerRef, onSnap
       });
     };
 
+    manualRefreshRef.current = async () => {
+      if (!active) return;
+      setSyncing(true);
+      try {
+        await fetchAcpSessions(undefined, harnessIdRef.current).catch(() => {});
+        await fetchView({ isReconnect: true, refresh: true, forceReplace: true });
+      } finally {
+        if (active) setSyncing(false);
+      }
+    };
+
     // Subscribe without requesting a duplicate full snapshot; buffer any live
     // events that arrive while the lightweight summary view is in flight.
     const unsubscribe = subscribeAcpSession(sessionId, payload => {
       if (!active) return;
+      if (payload.type === 'reload') {
+        if (!sessionRunningRef.current) {
+          void fetchView({ isReconnect: true, refresh: true, forceReplace: true });
+        }
+        return;
+      }
       if (payload.type === 'snapshot') {
         const { events, ...meta } = payload.session;
         initialized = true;
         appliedSeq = events.length;
         buffered = [];
+        sessionRunningRef.current = meta.running;
         setSession(meta);
         setHistoryTurns([]);
         setLiveEvents(events);
         onSnapshotRef.current?.(meta);
         setLoading(false);
+        if (!meta.running) markVisibleRead();
         return;
       }
       if (payload.type === 'event') {
@@ -363,6 +398,7 @@ export function AcpConversation({ sessionId, harnessId, cwd, composerRef, onSnap
         if (payload.seq !== undefined) appliedSeq = payload.seq;
         const event = payload.event;
         setLiveEvents(prev => [...prev, event]);
+        if (event.kind === 'turn_complete') markVisibleRead();
         if (event.kind === 'permission_request' && !event.autoApproved) {
           setSession(prev => {
             if (!prev || prev.sessionId !== payload.sessionId) return prev;
@@ -374,6 +410,7 @@ export function AcpConversation({ sessionId, harnessId, cwd, composerRef, onSnap
         return;
       }
       if (payload.type === 'meta') {
+        sessionRunningRef.current = payload.running;
         setSession(prev => {
           if (!prev || prev.sessionId !== payload.sessionId) return prev;
           const updated: AcpSessionMetaSnapshot = {
@@ -396,13 +433,29 @@ export function AcpConversation({ sessionId, harnessId, cwd, composerRef, onSnap
       }
     }, undefined, harnessIdRef.current, {
       skipInitialSnapshot: true,
-      onReconnect: () => { if (active) fetchView(true); },
+      onReconnect: () => { if (active) void fetchView({ isReconnect: true, refresh: true, forceReplace: true }); },
     });
 
-    fetchView(false);
+    const onForeground = () => {
+      if (!active || document.visibilityState !== 'visible') return;
+      markVisibleRead();
+      if (sessionRunningRef.current) return;
+      const now = Date.now();
+      if (now - lastFocusRefreshAt < 4_000) return;
+      lastFocusRefreshAt = now;
+      void fetchView({ isReconnect: true, refresh: true, forceReplace: true });
+    };
+    window.addEventListener('focus', onForeground);
+    document.addEventListener('visibilitychange', onForeground);
+
+    // Always request a fresh reload when opening an idle session so external CLI/App updates appear immediately.
+    void fetchView({ refresh: true, forceReplace: true });
 
     return () => {
       active = false;
+      manualRefreshRef.current = null;
+      window.removeEventListener('focus', onForeground);
+      document.removeEventListener('visibilitychange', onForeground);
       unsubscribe();
     };
   }, [sessionId]);
@@ -830,6 +883,8 @@ export function AcpConversation({ sessionId, harnessId, cwd, composerRef, onSnap
           onTogglePlanMode={handleTogglePlanMode}
           onSend={handleSend}
           onCancel={handleCancel}
+          onSync={() => void manualRefreshRef.current?.()}
+          syncing={syncing}
         />
       </div>
     </>

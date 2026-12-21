@@ -40,6 +40,15 @@ rl.on('line', line => {
       models: { currentModelId: '${tag}-model', availableModels: [{ modelId: '${tag}-model', name: '${tag} Model' }] },
       modes: { currentModeId: 'default', availableModes: [{ id: 'default', name: 'Default' }] },
     } });
+  } else if (msg.method === 'session/fork') {
+    const id = '${tag}-fork-' + (++seq);
+    send({ jsonrpc: '2.0', id: msg.id, result: {
+      sessionId: id,
+      models: { currentModelId: '${tag}-model', availableModels: [{ modelId: '${tag}-model', name: '${tag} Model' }] },
+      modes: { currentModeId: 'default', availableModes: [{ id: 'default', name: 'Default' }] },
+    } });
+  } else if (msg.method === 'session/close') {
+    send({ jsonrpc: '2.0', id: msg.id, result: {} });
   }
 });
 `;
@@ -135,6 +144,27 @@ test('AcpHarnessRegistry routes sessions by harnessId, isolates per-harness cata
       };
       assert.equal(fetchedClaude.session.sessionId, claudeSession.sessionId);
       assert.equal(fetchedClaude.session.harnessId, 'claude-code');
+
+      const forkedRes = await (await fetch(`${base}/api/acp/sessions/${encodeURIComponent(claudeSession.sessionId)}/fork`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      })).json() as { session: { sessionId: string; harnessId: string; forkedFromSessionId?: string } };
+      assert.equal(forkedRes.session.harnessId, 'claude-code');
+      assert.equal(forkedRes.session.forkedFromSessionId, claudeSession.sessionId);
+
+      const unreadRes = await (await fetch(`${base}/api/acp/sessions/${encodeURIComponent(forkedRes.session.sessionId)}/read`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ unread: true }),
+      })).json() as { session: { unread?: boolean } };
+      assert.equal(unreadRes.session.unread, true);
+
+      const deleteRes = await (await fetch(`${base}/api/acp/sessions/${encodeURIComponent(forkedRes.session.sessionId)}`, {
+        method: 'DELETE',
+      })).json() as { deleted: boolean; sessionId: string };
+      assert.equal(deleteRes.deleted, true);
+      assert.equal(deleteRes.sessionId, forkedRes.session.sessionId);
     } finally {
       await new Promise<void>(done => server.close(() => done()));
     }
