@@ -1,3 +1,11 @@
+## v0.41.0
+
+- fix(web): restore disclosure state and tighten ACP summaries
+- refactor(web): share transcript turn rendering
+- feat(web): unify Codex and ACP chat engine surfaces
+- feat(acp): preserve summary diffs and link inline subagents
+- feat(acp): unify right-side workspace panels, sidechats, subagents, diffs, and external active status
+
 ## v0.40.1
 
 - fix(web-ui): align summary transcript offset and soften top scroll scrim
