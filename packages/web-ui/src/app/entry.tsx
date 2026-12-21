@@ -581,6 +581,7 @@ function App() {
   const activeCapabilities = useMemo(() => activeTarget
     ? harnessCapabilities(activeTarget, { supportsCodexSidechat: activeTarget.engine === 'codex' && sidechats.supportsHost(activeTarget.hostId) })
     : undefined, [activeTarget]);
+  const isAcpChat = activeTarget?.engine === 'acp';
   const acpLoadTurnActivity = useCallback(
     (turnId: string) => acpSessionId ? fetchAcpTurnItems(acpSessionId, turnId, acpHarnessId) : Promise.resolve([]),
     [acpSessionId, acpHarnessId],
@@ -596,7 +597,7 @@ function App() {
     };
   }, [acpSessionId, acpHarnessId]);
   const appendActivePrompt = useCallback((text: string) => {
-    if (activeEngine === 'acp') acpComposer.current?.appendPrompt(text);
+    if (isAcpChat) acpComposer.current?.appendPrompt(text);
     else composer.current?.appendPrompt(text);
   }, [activeEngine]);
   const insertActiveReference = useCallback((reference: import('../features/composer/composer-references.ts').ComposerReference) => {
@@ -938,7 +939,7 @@ function App() {
       <button type="button" title="Forward" aria-label="Forward" disabled={!forwardEnabled}
         onClick={() => window.history.forward()}><WorkspaceIcon name="back" className="rotate-180" /></button>
       {!toolPage && tabs.bar(activeChatId && title && <ThreadTitle key={route} ref={titleControl} actions={button => chatActions.current?.show(button)} name={title} project={threadProject?.label}
-        rename={name => rename(activeChatId, name, activeEngine === 'acp' ? 'local' : hostId, activeEngine)} />, (owner, threadId) => {
+        rename={name => rename(activeChatId, name, isAcpChat ? 'local' : hostId, activeEngine)} />, (owner, threadId) => {
           const source = owner === 'local' ? data : snapshots.get(owner)?.data;
           return source?.threads.find(row => row.id === threadId) ?? source?.pinnedThreads?.find(row => row.id === threadId);
         }, navigate, names)}
@@ -980,19 +981,19 @@ function App() {
         })()}
       </Suspense></div>}
       {chatMounted && <div className="yard-source-workspace" ref={workspace} hidden={toolPage} inert={toolPage || (mobile && sidebarOpen)} aria-hidden={toolPage || (mobile && sidebarOpen)}>
-      <ScopedComposerContext scope={activeChatId ? conversationScope(activeChatId, activeEngine === 'acp' ? 'local' : hostId) : homeScope} hostId={activeChatId ? (activeEngine === 'acp' ? 'local' : hostId) : homeHostId} threadId={activeChatId}
+      <ScopedComposerContext scope={activeChatId ? conversationScope(activeChatId, isAcpChat ? 'local' : hostId) : homeScope} hostId={activeChatId ? (isAcpChat ? 'local' : hostId) : homeHostId} threadId={activeChatId}
         insertReference={insertActiveReference} appendPrompt={appendActivePrompt}>
       <WorkspaceMessageActions value={{ navigate, suggestTask: text => { navigate('/'); setSuggestedPrompt({ text }); } }}>
       <McpAppTabs value={id ? mcpAppTabs : null}>
       {activeChatId && title && <HeaderChatActions ref={chatActions} key={'header:' + route}
-        pinned={(activeEngine === 'acp' ? data?.pinnedIds.includes(activeChatId) : threadSidebar?.pinnedIds.includes(activeChatId)) ?? false}
+        pinned={(isAcpChat ? data?.pinnedIds.includes(activeChatId) : threadSidebar?.pinnedIds.includes(activeChatId)) ?? false}
         pending={!!confirmation} engine={activeEngine} rename={() => titleControl.current?.edit()}
-        pin={() => void pin(activeChatId, !(activeEngine === 'acp' ? data?.pinnedIds.includes(activeChatId) : threadSidebar?.pinnedIds.includes(activeChatId)), activeEngine === 'acp' ? 'local' : hostId, activeEngine).catch(reportFault)}
-        fork={activeEngine === 'acp' ? () => void branchAcp() : () => void branch()}
-        copy={action => void copyChat(action, activeChatId, activeEngine === 'acp' ? 'local' : hostId, title, terminalCwd, activeEngine).catch(reportFault)}
+        pin={() => void pin(activeChatId, !(isAcpChat ? data?.pinnedIds.includes(activeChatId) : threadSidebar?.pinnedIds.includes(activeChatId)), isAcpChat ? 'local' : hostId, activeEngine).catch(reportFault)}
+        fork={isAcpChat ? () => void branchAcp() : () => void branch()}
+        copy={action => void copyChat(action, activeChatId, isAcpChat ? 'local' : hostId, title, terminalCwd, activeEngine).catch(reportFault)}
         hasDirectory={!!terminalCwd}
-        archive={trigger => void requestArchive({ id: activeChatId, hostId: activeEngine === 'acp' ? 'local' : hostId, title, engine: activeEngine }, trigger).catch(reportFault)}
-        sidechat={(activeEngine === 'acp' || sidechats.supportsHost(hostId)) ? () => panels.current?.createSidechat() : undefined} />}
+        archive={trigger => void requestArchive({ id: activeChatId, hostId: isAcpChat ? 'local' : hostId, title, engine: activeEngine }, trigger).catch(reportFault)}
+        sidechat={(isAcpChat || sidechats.supportsHost(hostId)) ? () => panels.current?.createSidechat() : undefined} />}
       <main className="yard-source-main" data-app-shell-main-content-layout="default">
         <AsyncQuestionsProvider key={route ?? '/'} stream={stream} history={page?.turns}>
         {(fault || historyFault) && <p role="alert">{fault ?? historyFault}</p>}
@@ -1161,26 +1162,26 @@ function App() {
         target={activeTarget}
         capabilities={activeCapabilities}
         engine={activeEngine}
-        harnessId={activeEngine === 'acp' ? acpHarnessId : undefined}
-        acpSnapshot={activeEngine === 'acp' ? acpSnapshot : undefined}
-        assetsSource={activeEngine === 'acp' ? acpAssetsSource : undefined}
-        loadTurnActivity={activeEngine === 'acp' ? acpLoadTurnActivity : undefined}
-        acpSubagents={activeEngine === 'acp' ? acpSubagents : undefined}
+        harnessId={isAcpChat ? acpHarnessId : undefined}
+        acpSnapshot={isAcpChat ? acpSnapshot : undefined}
+        assetsSource={isAcpChat ? acpAssetsSource : undefined}
+        loadTurnActivity={isAcpChat ? acpLoadTurnActivity : undefined}
+        acpSubagents={isAcpChat ? acpSubagents : undefined}
         parentId={activeChatId}
-        hostId={activeEngine === 'acp' ? 'local' : hostId}
+        hostId={isAcpChat ? 'local' : hostId}
         title={title}
         workspace={workspace}
-        cwd={activeEngine === 'acp' ? acpCwd : page?.thread?.cwd}
-        turns={activeEngine === 'acp' ? (acpTurns as unknown as AppServerTurn[]) : page?.turns}
-        stream={activeEngine === 'acp' ? undefined : stream}
+        cwd={isAcpChat ? acpCwd : page?.thread?.cwd}
+        turns={isAcpChat ? (acpTurns as unknown as AppServerTurn[]) : page?.turns}
+        stream={isAcpChat ? undefined : stream}
         subagents={subagents}
-        openDocument={file => tabs.open(route!, activeEngine === 'acp' ? 'local' : hostId, activeEngine === 'acp' ? acpCwd : page?.thread?.cwd, file)}
-        attachSource={() => activeEngine === 'acp' ? acpComposer.current?.openAttachmentPicker() : composer.current?.openAttachmentPicker()}
+        openDocument={file => tabs.open(route!, isAcpChat ? 'local' : hostId, isAcpChat ? acpCwd : page?.thread?.cwd, file)}
+        attachSource={() => isAcpChat ? acpComposer.current?.openAttachmentPicker() : composer.current?.openAttachmentPicker()}
         appendPrompt={appendActivePrompt}
         insertReference={insertActiveReference}
-        insertPlugin={activeEngine === 'acp' ? undefined : plugin => composer.current?.insertPlugin(plugin)}
+        insertPlugin={isAcpChat ? undefined : plugin => composer.current?.insertPlugin(plugin)}
         openBottomTerminal={() => { if (!terminalSessions.has(terminalKey)) toggleTerminal(); }}
-        createOutput={type => activeEngine === 'acp' ? acpComposer.current?.appendPrompt(`Create a ${type.kind}`) : composer.current?.appendOutput(type)} />}
+        createOutput={type => isAcpChat ? acpComposer.current?.appendPrompt(`Create a ${type.kind}`) : composer.current?.appendOutput(type)} />}
       {tabs.panes(url => panels.current?.openPage(url), appendActivePrompt)}
       </McpAppTabs>
       </WorkspaceMessageActions>

@@ -1,7 +1,6 @@
 import {
   acpEventsToTurns,
   displayItemEntries,
-  isDisplayBubble,
   sectionCollapsed,
   transcriptActivityLabel,
   TurnStream,
@@ -18,7 +17,7 @@ import {
   type AcpTranscriptEvent,
   type WorkspaceTurn,
 } from '@agent-yard/agent-core';
-import { record, type AppServerItem } from '@agent-yard/protocol';
+import type { AppServerItem } from '@agent-yard/protocol';
 import { CircleAlert, CornerDownRight, FileText, ListEnd, Pencil, Play, Send, ShieldAlert, Trash2 } from 'lucide-react';
 import { Fragment, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
 import { ActivityShimmer } from '../../ui/activity-shimmer.tsx';
@@ -26,15 +25,15 @@ import { ToolMenu, ToolMenuItem } from '../../ui/new-tab-tools.tsx';
 import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
 import { ResponseSelection, type ResponseQuote } from '../conversation/response-selection.tsx';
 import { TranscriptViewport, useTurnWindow } from '../conversation/transcript-viewport.tsx';
+import { TranscriptTurnBlocks } from '../conversation/transcript-turn-blocks.tsx';
 import { MessageActions } from '../messages/message-actions.tsx';
 import { MessageBody } from '../messages/message-body.tsx';
 import { MessageCopy } from '../messages/message-copy.tsx';
 import { useLocalMessageNavigation } from '../messages/message-navigation.tsx';
 import { messageNavigationId } from '../messages/message-navigation-history.ts';
-import { TurnActivity } from '../tools/turn-activity.tsx';
 import type { OpenSubagent } from '../tools/turn-agents.tsx';
 import { TurnChangeCard, type OpenTurnChanges } from '../tools/turn-changes-view.tsx';
-import { PlanCard, PlanProgress, TodoListCard } from '../tools/turn-plan.tsx';
+import { PlanProgress } from '../tools/turn-plan.tsx';
 import {
   cancelAcpTurn,
   deleteAcpQueuedPrompt,
@@ -329,7 +328,6 @@ export function AcpConversation({
             turnStatus: turn.status,
           });
           const transcript = projection.transcript;
-          const firstPrompt = turn.items.find(isDisplayBubble);
           const expandedFor = (sectionKey: string | undefined) =>
             workOpen.get(turn.id + ':' + (sectionKey ?? 'inline')) ?? workOpen.get(turn.id);
           const sectionExpanded = (sectionKey: string | undefined) => {
@@ -376,111 +374,54 @@ export function AcpConversation({
               data-message-navigation-turn={turn.id}
               data-source-earlier-turn={index < turnWindow.visibleTurns.length - 1 || turnWindow.hasLater || undefined}
             >
-              {blocks.map(block => {
-                if (block.kind === 'status') {
-                  const value = record(block.status);
-                  const text = turnStatusLabel(block.status);
-                  return (
-                    <p key={block.key} className="yard-source-thinking" role="status">
-                      {value.kind === 'thinking' || value.kind === 'starting' || value.kind === 'wait'
-                        ? <ActivityShimmer text={text} />
-                        : text}
-                    </p>
-                  );
-                }
-
-                if (block.kind === 'activity') {
-                  const section = block.sectionKey ? transcript.sections.get(block.sectionKey) : undefined;
-                  const sectionDisclosure = section?.kind === 'disclosure';
-                  const sectionOpen = sectionDisclosure ? sectionExpanded(block.sectionKey) : true;
-                  const liveHeader = block.live === true;
-                  const showHeader = liveHeader || (sectionDisclosure
-                    ? block.sectionHeader === true
-                    : block.headerKind === 'inline-recap' || block.ownsWorkHeader === true);
-                  const stateKey = sectionDisclosure ? block.sectionKey! : 'inline';
-                  return (
-                    <Fragment key={block.key}>
-                      <TurnActivity
-                        stream={localStream}
-                        turn={turn}
-                        range={block}
-                        displayProjection={displayEntries}
-                        headerOnly={block.headerOnly === true}
-                        headerKind={block.headerKind}
-                        recapLabel={block.recapLabel}
-                        recapDescription={block.recapDescription}
-                        recapHeaderAction={block.recapHeaderAction}
-                        responseStatus={block.responseStatus}
-                        renderedAnswerIds={renderedAnswerIds}
-                        restorePrompts={restoreFull}
-                        loadActivity={loadAcpTurnActivity}
-                        showHeader={showHeader}
-                        disclosure={{
-                          expanded: sectionDisclosure ? sectionOpen : expandedFor(undefined) ?? true,
-                          change: next => setWorkOpen(previous => {
-                            const updated = new Map(previous).set(turn.id + ':' + stateKey, next);
-                            if (restoreFull && sectionDisclosure) updated.set(turn.id, next);
-                            return updated;
-                          }),
-                        }}
-                        toolInspected={false}
-                        pendingRequest={block === lastActivity && hasPendingPermission}
-                        openSubagent={openSubagent}
-                      />
-                    </Fragment>
-                  );
-                }
-
-                if (block.kind === 'plan') {
-                  return (
-                    <PlanCard
-                      key={block.key}
-                      item={block.item}
-                      active={active}
-                      navigationId={messageNavigationId(turn.id, block.item.id)}
-                    />
-                  );
-                }
-
-                if (block.kind === 'todo-list') {
-                  return <TodoListCard key={block.key} item={block.item} />;
-                }
-
-                if (block.kind === 'answer') {
-                  const finalAnswer = block.item === lastAnswer?.item;
-                  return (
-                    <article key={block.key} className="yard-source-agent-message" data-response-id={block.item.id}>
-                      <h4 className="sr-only">{harnessLabel} said:</h4>
-                      <MessageBody text={block.displayText} normalized streaming={active && finalAnswer} />
-                      {!active && finalAnswer && changes}
-                      {!active && finalAnswer && (
-                        <MessageActions>
-                          <MessageCopy label="Copy" text={block.displayText} messageAction />
-                        </MessageActions>
-                      )}
-                    </article>
-                  );
-                }
-
-                if (block.kind === 'prompt') {
-                  const raw = block.item as unknown as Record<string, unknown>;
+              <TranscriptTurnBlocks
+                turn={turn}
+                blocks={blocks}
+                transcript={transcript}
+                stream={localStream}
+                displayProjection={displayEntries}
+                active={active}
+                renderedAnswerIds={renderedAnswerIds}
+                lastActivity={lastActivity}
+                expandedFor={expandedFor}
+                changeWork={(key, next) => setWorkOpen(previous => {
+                  const updated = new Map(previous).set(key, next);
+                  if (restoreFull && key !== turn.id + ':inline') updated.set(turn.id, next);
+                  return updated;
+                })}
+                restorePrompts={restoreFull}
+                loadActivity={loadAcpTurnActivity}
+                pendingRequest={hasPendingPermission}
+                openSubagent={openSubagent}
+                renderAnswer={({ item, displayText, finalAnswer }) => <article className="yard-source-agent-message" data-response-id={item.id}>
+                  <h4 className="sr-only">{harnessLabel} said:</h4>
+                  <MessageBody text={displayText} normalized streaming={active && finalAnswer} />
+                  {!active && finalAnswer && changes}
+                  {!active && finalAnswer && (
+                    <MessageActions>
+                      <MessageCopy label="Copy" text={displayText} messageAction />
+                    </MessageActions>
+                  )}
+                </article>}
+                renderPrompt={({ item, firstPrompt }) => {
+                  const raw = item as unknown as Record<string, unknown>;
                   const parts = Array.isArray(raw.content) ? (raw.content as Array<{ text?: string }>) : [];
-                  const text = parts.map(p => p.text ?? '').join('\n');
+                  const text = parts.map(part => part.text ?? '').join('\n');
                   const hasText = text.trim().length > 0;
                   const acpAttachments = Array.isArray(raw.acpAttachments)
                     ? (raw.acpAttachments as Array<{ kind: 'image' | 'text'; name: string; mimeType: string; dataUrl?: string }>)
                     : [];
-                  const images = acpAttachments.filter(a => a.kind === 'image' && a.dataUrl);
-                  const textFiles = acpAttachments.filter(a => a.kind === 'text');
+                  const images = acpAttachments.filter(attachment => attachment.kind === 'image' && attachment.dataUrl);
+                  const textFiles = acpAttachments.filter(attachment => attachment.kind === 'text');
                   if (!hasText && images.length === 0 && textFiles.length === 0) return null;
-                  const navId = messageNavigationId(turn.id, block.item === firstPrompt ? undefined : block.item.id);
+                  const navId = messageNavigationId(turn.id, firstPrompt ? undefined : item.id);
                   return (
-                    <div key={block.key} className="yard-source-user-turn" data-message-navigation-id={navId}>
+                    <div className="yard-source-user-turn" data-message-navigation-id={navId}>
                       <h4 className="sr-only">You said:</h4>
                       {images.length > 0 && (
                         <div className="yard-acp-user-images">
-                          {images.map((img, i) => (
-                            <img key={i} src={img.dataUrl} alt={img.name} className="yard-acp-user-image" />
+                          {images.map((image, index) => (
+                            <img key={index} src={image.dataUrl} alt={image.name} className="yard-acp-user-image" />
                           ))}
                         </div>
                       )}
@@ -488,8 +429,8 @@ export function AcpConversation({
                         <div className="yard-source-user-message bg-user-message text-user-message rounded-2xl _bubble_168sz_1" data-user-message-bubble="true">
                           {textFiles.length > 0 && (
                             <div className="yard-acp-user-files">
-                              {textFiles.map((file, i) => (
-                                <span key={i} className="yard-acp-user-file-pill">
+                              {textFiles.map((file, index) => (
+                                <span key={index} className="yard-acp-user-file-pill">
                                   <FileText size={13} aria-hidden="true" />
                                   <span>{file.name}</span>
                                 </span>
@@ -504,11 +445,8 @@ export function AcpConversation({
                       </MessageActions>
                     </div>
                   );
-                }
-
-                return null;
-              })}
-
+                }}
+              />
               {permissions.map(permission => (
                 <PermissionCard
                   key={permission.requestId}
