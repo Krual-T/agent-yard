@@ -133,6 +133,9 @@ export function createEndpoints({
           }
         }
         if (hostId === 'local' && cursor === undefined) {
+          if (!searchTerm && options.acpAutoSync) {
+            void acp.syncAvailableInBackground(8_000);
+          }
           const localProjects = sidebar.supportsHost('local')
             ? sidebar.projects('local').map(project => ({ id: project.id, roots: project.roots.map(root => root.path) }))
             : sidebarProjectRoots(globals, 'local').map(project => ({ id: project.id, roots: project.paths }));

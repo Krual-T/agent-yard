@@ -414,7 +414,9 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
   async function readAcpThread(sessionId: string, turnLimit: number, includeTools: boolean, maxChars: number, hintHarnessId?: string) {
     const service = acpServiceForSession(sessionId, hintHarnessId);
     let snapshot = service.getSession(sessionId);
-    if (!snapshot) snapshot = await service.loadSession(sessionId);
+    if (!snapshot || service.isSessionStale(sessionId)) {
+      snapshot = await service.loadSession(sessionId, undefined, { refresh: Boolean(snapshot) });
+    }
     const items = acpEventsToItems(snapshot.events, { cwd: snapshot.cwd });
     const rawTurns = splitAcpItemsIntoTurns(items).slice(-turnLimit);
     const summarized = rawTurns.map((turnItems, idx) =>

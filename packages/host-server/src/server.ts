@@ -66,7 +66,7 @@ import { createDispatch } from './transport/rpc/dispatch.ts';
 import { RateLimitsCache } from './codex/rate-limits-cache.ts';
 import { registerSessions } from './transport/websocket/sessions.ts';
 
-interface Options { renderer?: string; sourceWorkspace?: boolean; port?: number; socketPath?: string; codexHome?: string; dataDir?: string; workspace?: string; adapterPath?: string; publicOrigin?: string; embeddingOrigins?: string[]; httpFetch?: typeof fetch; notificationFetch?: typeof fetch; notificationIntervalMs?: number; socketHeartbeatIntervalMs?: number; hostCatalog?: HostCatalog; sshConfigPath?: string; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand; chromeConnection?: ChromeConnection; feishu?: FeishuConfiguration | false; feishuFetch?: typeof fetch; codeupFetch?: typeof fetch; yardMcp?: boolean; codexAppMcp?: boolean }
+interface Options { renderer?: string; sourceWorkspace?: boolean; port?: number; socketPath?: string; codexHome?: string; dataDir?: string; workspace?: string; adapterPath?: string; publicOrigin?: string; embeddingOrigins?: string[]; httpFetch?: typeof fetch; notificationFetch?: typeof fetch; notificationIntervalMs?: number; socketHeartbeatIntervalMs?: number; hostCatalog?: HostCatalog; sshConfigPath?: string; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand; chromeConnection?: ChromeConnection; feishu?: FeishuConfiguration | false; feishuFetch?: typeof fetch; codeupFetch?: typeof fetch; yardMcp?: boolean; codexAppMcp?: boolean; acpAutoSync?: boolean; acpSyncIntervalMs?: number }
 const mime: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript',
   '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg',
@@ -584,6 +584,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
     queuedSendLocks, petOverlay, dataDir, projectRoots, sharedObject,
     guardPrewarmDelete, sessionToolsConfig, chromeConnection
   };
+  let acpSyncTimer: ReturnType<typeof setInterval> | undefined;
   async function start(server: import('node:http').Server) {
     try {
       if (iabOptions) iab = await startIabHost(iabOptions);
@@ -593,10 +594,19 @@ async function createServices(options: Options, getServer: () => import('node:ht
       await new Promise<void>((resolve, reject) => { server.once('error', reject); server.listen(port, '127.0.0.1', resolve); });
       automations.start();
       notifications.start();
-    } catch (error) { prewarmedThreads.close(); clearInterval(reconnectControl); await iab?.close(); await windowsChrome?.close(); await developmentPreviews.close(); await notifications.close(); await automations.close(); control.close(); await yardMcp?.close(); await hostTools.close(); throw error; }
+      if (options.acpAutoSync) {
+        const intervalMs = Math.max(5_000, options.acpSyncIntervalMs ?? 15_000);
+        void acp.syncAvailableInBackground(0);
+        acpSyncTimer = setInterval(() => {
+          void acp.syncAvailableInBackground(Math.floor(intervalMs * 0.75));
+        }, intervalMs);
+        acpSyncTimer.unref();
+      }
+    } catch (error) { if (acpSyncTimer) clearInterval(acpSyncTimer); prewarmedThreads.close(); clearInterval(reconnectControl); await iab?.close(); await windowsChrome?.close(); await developmentPreviews.close(); await notifications.close(); await automations.close(); control.close(); await yardMcp?.close(); await hostTools.close(); throw error; }
   }
   return { services, start, control, automations, notifications,
     async close() {
+      if (acpSyncTimer) { clearInterval(acpSyncTimer); acpSyncTimer = undefined; }
       prewarmedThreads.close();
       await plugins.close();
       clearInterval(reconnectControl);
@@ -666,7 +676,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     if (!daemon.socketPath) throw new Error('Codex CLI did not return a daemon socket. Check the supported CLI versions in README.md.');
     socketPath = daemon.socketPath;
   }
-  const app = await createNativeWorkbench({ socketPath, feishu });
+  const app = await createNativeWorkbench({ socketPath, feishu, acpAutoSync: process.env.AGENTS_ACP_AUTO_SYNC !== 'false' });
   console.log(JSON.stringify({ url: app.url, rendererVersion: 'yard-source', mode: 'Codex CLI daemon' }));
   for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => { void app.close().then(() => process.exit(0)); });
 }

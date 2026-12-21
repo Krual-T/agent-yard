@@ -531,3 +531,156 @@ rl.on('line', line => {
     await service.close();
   }
 });
+
+test('AcpService syncs external updates, emits reload for stale open sessions, handles session_info_update, fork, unread, and delete', async () => {
+  const syncAndForkMock = `
+const readline = require('node:readline');
+const rl = readline.createInterface({ input: process.stdin });
+function send(msg) { process.stdout.write(JSON.stringify(msg) + '\\n'); }
+let listPass = 0;
+let forkCount = 0;
+let closedIds = [];
+rl.on('line', line => {
+  if (!line.trim()) return;
+  const msg = JSON.parse(line);
+  if (msg.method === 'initialize') {
+    send({ jsonrpc: '2.0', id: msg.id, result: {
+      protocolVersion: 1,
+      agentInfo: { name: 'SyncFork Mock', version: '1.6.1' },
+      agentCapabilities: { sessionCapabilities: { list: {}, load: {}, fork: {}, close: {} } },
+    } });
+  } else if (msg.method === 'session/list') {
+    listPass++;
+    if (listPass === 1) {
+      send({ jsonrpc: '2.0', id: msg.id, result: { sessions: [
+        { sessionId: 'ext-1', cwd: '/workspace/proj', title: 'Initial External Title', updatedAt: '2026-12-21T08:00:00Z' },
+      ] } });
+    } else {
+      send({ jsonrpc: '2.0', id: msg.id, result: { sessions: [
+        { sessionId: 'ext-1', cwd: '/workspace/proj', title: 'Updated External Title', updatedAt: '2026-12-21T10:00:00Z' },
+        { sessionId: 'ext-2', cwd: '/workspace/proj', title: 'Brand New External Chat', updatedAt: '2099-12-21T10:05:00Z' },
+      ] } });
+    }
+  } else if (msg.method === 'session/load') {
+    const sid = msg.params.sessionId;
+    const isUpdated = sid === 'ext-1' && listPass >= 2;
+    const isFork = sid.startsWith('fork-');
+    send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: sid, update: { sessionUpdate: 'user_message_chunk', content: { type: 'text', text: isFork ? 'Forked prompt' : 'Hello external' } } } });
+    send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: sid, update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: isFork ? 'Forked reply history' : (isUpdated ? 'Fresh external reply v2' : 'Old reply v1') } } } });
+    if (isUpdated) {
+      send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: sid, update: { sessionUpdate: 'user_message_chunk', content: { type: 'text', text: 'Second external message' } } } });
+      send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: sid, update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'Second external answer' } } } });
+    }
+    send({ jsonrpc: '2.0', id: msg.id, result: { modes: { currentModeId: 'default', availableModes: [{ id: 'default', name: 'Default' }] } } });
+  } else if (msg.method === 'session/fork') {
+    const forkedId = 'fork-' + (++forkCount);
+    send({ jsonrpc: '2.0', id: msg.id, result: {
+      sessionId: forkedId,
+      models: { currentModelId: 'neon', availableModels: [{ modelId: 'neon', name: 'Neon' }] },
+      modes: { currentModeId: 'default', availableModes: [{ id: 'default', name: 'Default' }] },
+    } });
+  } else if (msg.method === 'session/prompt') {
+    const sid = msg.params.sessionId;
+    send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: sid, update: { sessionUpdate: 'session_info_update', title: 'Auto Renamed Live Title' } } });
+    send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: sid, update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'Live ok' } } } });
+    send({ jsonrpc: '2.0', id: msg.id, result: { stopReason: 'end_turn' } });
+  } else if (msg.method === 'session/close') {
+    closedIds.push(msg.params.sessionId);
+    send({ jsonrpc: '2.0', id: msg.id, result: {} });
+  }
+});
+`;
+
+  const dir = await mkdtemp(join(tmpdir(), 'yard-acp-sync-fork-'));
+  const externallyDeleted: string[] = [];
+  const service = createAcpService({
+    bin: process.execPath,
+    args: ['-e', syncAndForkMock],
+    defaultCwd: '/workspace/proj',
+    dataDir: dir,
+    deleteExternalSession: async sid => { externallyDeleted.push(sid); },
+  });
+  const projects = [{ id: 'proj-1', roots: ['/workspace/proj'] }];
+  try {
+    // 1. Initial sync discovers ext-1 as read (no unread flood on first import)
+    await service.listSessions();
+    let sidebar = service.listSidebarThreads(projects);
+    assert.equal(sidebar.threads.length, 1);
+    assert.equal(sidebar.threads[0]?.title, 'Initial External Title');
+    assert.equal(sidebar.threads[0]?.unread, undefined);
+
+    // Load ext-1 into memory (v1) and attach an active SSE subscriber
+    const v1 = await service.loadSessionView('ext-1', '/workspace/proj');
+    assert.equal(v1.turns.length, 1);
+    const reloads: AcpStreamPayload[] = [];
+    const unsub = service.subscribe('ext-1', payload => {
+      if (payload.type === 'reload') reloads.push(payload);
+    }, { skipInitialSnapshot: true });
+
+    // 2. Second sync observes newer updatedAt & title on ext-1 and new session ext-2
+    await service.listSessions();
+    assert.equal(reloads.length, 1, 'open idle session receives SSE reload signal');
+    assert.equal(service.isSessionStale('ext-1'), true);
+
+    sidebar = service.listSidebarThreads(projects);
+    const ext1Row = sidebar.threads.find(t => t.id === 'ext-1');
+    const ext2Row = sidebar.threads.find(t => t.id === 'ext-2');
+    assert.equal(ext1Row?.title, 'Updated External Title');
+    assert.equal(ext1Row?.unread, true, 'external update marks existing session unread');
+    assert.equal(ext2Row?.title, 'Brand New External Chat');
+    assert.equal(ext2Row?.unread, true, 'brand new external session after sync watermark starts unread');
+
+    // Calling loadSessionView automatically reloads because ext-1 is marked stale
+    const v2 = await service.loadSessionView('ext-1', '/workspace/proj');
+    assert.equal(v2.turns.length, 2, 'reloaded view includes newly arrived external turn');
+    assert.equal(service.isSessionStale('ext-1'), false);
+
+    // 3. Mark read / manual unread roundtrip
+    service.setReadState('ext-1', false);
+    assert.equal(service.listSidebarThreads(projects).threads.find(t => t.id === 'ext-1')?.unread, undefined);
+    service.setReadState('ext-1', true);
+    assert.equal(service.listSidebarThreads(projects).threads.find(t => t.id === 'ext-1')?.unread, true);
+
+    // 4. session_info_update updates live title when no customTitle is set
+    let doneResolve!: () => void;
+    const done = new Promise<void>(r => { doneResolve = r; });
+    const unsubDone = service.subscribe('ext-1', p => {
+      if (p.type === 'event' && p.event.kind === 'turn_complete') doneResolve();
+    }, { skipInitialSnapshot: true });
+    await service.sendPrompt('ext-1', 'Trigger auto title');
+    await done;
+    unsubDone();
+    assert.equal(service.getSessionMeta('ext-1')?.title, 'Auto Renamed Live Title');
+
+    // Custom title is preserved across subsequent syncs
+    service.renameSession('ext-1', 'My Pinned Custom Title');
+    await service.listSessions();
+    assert.equal(service.getSessionMeta('ext-1')?.title, 'My Pinned Custom Title');
+
+    // 5. Fork session inherits metadata and loads copied transcript via session/load
+    await service.setPermissionPolicy('ext-1', 'full-access');
+    const forked = await service.forkSession('ext-1', { projectId: 'proj-1' });
+    assert.equal(forked.sessionId, 'fork-1');
+    assert.equal(forked.forkedFromSessionId, 'ext-1');
+    assert.equal(forked.projectId, 'proj-1');
+    assert.equal(forked.title, 'My Pinned Custom Title');
+    assert.equal(service.getSession('fork-1'), null, 'forked session is not pre-seeded with empty events');
+
+    const forkedView = await service.loadSessionView('fork-1');
+    assert.equal(forkedView.permissionPolicy, 'full-access');
+    assert.equal(forkedView.turns.length, 1);
+    const forkedReply = forkedView.turns[0]!.turn.items.find(i => i.type === 'agentMessage');
+    assert.equal(forkedReply?.text, 'Forked reply history');
+
+    // 6. Permanent delete removes from disk hook, memory, and store
+    unsub();
+    const deleted = await service.deleteSession('fork-1');
+    assert.deepEqual(deleted, { deleted: true, sessionId: 'fork-1' });
+    assert.deepEqual(externallyDeleted, ['fork-1']);
+    assert.equal(service.hasSession('fork-1'), false);
+    assert.equal(service.listSidebarThreads(projects).threads.some(t => t.id === 'fork-1'), false);
+  } finally {
+    await service.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});

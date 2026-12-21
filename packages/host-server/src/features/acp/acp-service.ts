@@ -1,3 +1,6 @@
+import { execFile } from 'node:child_process';
+import { basename } from 'node:path';
+import { promisify } from 'node:util';
 import {
   adaptAcpTurnFull,
   adaptAcpTurnSummary,
@@ -27,9 +30,12 @@ import type { StartupThread } from '@agent-yard/protocol';
 import { AcpProcess, type AcpProcessOptions, type JsonRpcNotification, type JsonRpcRequest } from './acp-process.ts';
 import { AcpStore, matchProjectForCwd, type LocalProjectRoot } from './acp-store.ts';
 
+const execFileAsync = promisify(execFile);
+
 export type AcpStreamPayload =
   | { type: 'snapshot'; session: AcpSessionStateSnapshot }
   | { type: 'event'; sessionId: string; seq?: number; event: AcpTranscriptEvent }
+  | { type: 'reload'; sessionId: string; updatedAt?: string }
   | {
     type: 'meta';
     sessionId: string;
@@ -73,6 +79,8 @@ interface SessionRecord {
   updatedAt: string;
   running: boolean;
   replaying?: boolean;
+  stale?: boolean;
+  replayBuffer?: AcpTranscriptEvent[];
   activePromptGen: number;
   cancelling: boolean;
   queuedPrompts: AcpQueuedPrompt[];
@@ -89,6 +97,16 @@ interface SessionRecord {
   events: AcpTranscriptEvent[];
   pendingPermissions: Map<string, PendingPermission>;
   turnCache?: SessionTurnCache;
+}
+
+export interface ForkAcpSessionInput {
+  cwd?: string;
+  title?: string;
+  projectId?: string | null;
+}
+
+export interface LoadAcpSessionOptions {
+  refresh?: boolean;
 }
 
 export interface CreateAcpSessionInput {
@@ -108,10 +126,38 @@ function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
 }
 
-function parseTimestampSeconds(iso: string | null | undefined): number | undefined {
-  if (!iso) return undefined;
+function parseTimestampMs(iso: string | null | undefined): number | null {
+  if (!iso) return null;
   const ms = Date.parse(iso);
-  return Number.isFinite(ms) ? Math.floor(ms / 1000) : undefined;
+  return Number.isFinite(ms) ? ms : null;
+}
+
+function parseTimestampSeconds(iso: string | null | undefined): number | undefined {
+  const ms = parseTimestampMs(iso);
+  return ms !== null ? Math.floor(ms / 1000) : undefined;
+}
+
+function isNewerTimestamp(candidate: string | null | undefined, baseline: string | null | undefined): boolean {
+  const c = parseTimestampMs(candidate);
+  if (c === null) return false;
+  const b = parseTimestampMs(baseline);
+  return b === null ? true : c > b;
+}
+
+function latestIsoTimestamp(...values: Array<string | null | undefined>): string | undefined {
+  let bestIso: string | undefined;
+  let bestMs = -Infinity;
+  for (const val of values) {
+    if (!val) continue;
+    const ms = parseTimestampMs(val);
+    if (ms !== null && ms > bestMs) {
+      bestMs = ms;
+      bestIso = val;
+    } else if (bestIso === undefined) {
+      bestIso = val;
+    }
+  }
+  return bestIso;
 }
 
 function normalizePolicy(value: unknown): AcpPermissionPolicy {
@@ -268,6 +314,7 @@ export interface AcpServiceOptions extends AcpProcessOptions {
   store?: AcpStore;
   getProjectRoots?: () => string[];
   getMcpServers?: (sessionId?: string) => AcpMcpServerSpec[];
+  deleteExternalSession?: (sessionId: string) => Promise<void>;
 }
 
 export class AcpService {
@@ -278,9 +325,12 @@ export class AcpService {
   readonly store: AcpStore;
   private readonly getProjectRoots: () => string[];
   private getMcpServers: (sessionId?: string) => AcpMcpServerSpec[];
+  private readonly deleteExternalSession?: (sessionId: string) => Promise<void>;
   private readonly sessions = new Map<string, SessionRecord>();
   private readonly inFlightLoads = new Map<string, Promise<SessionRecord>>();
-  private readonly earlyUpdates = new Map<string, { commands?: AcpCommandInfo[]; usage?: AcpContextUsage }>();
+  private inFlightList: Promise<{ sessions: AcpSessionInfo[]; warning?: string }> | null = null;
+  private lastSyncAttemptMs = 0;
+  private readonly earlyUpdates = new Map<string, { commands?: AcpCommandInfo[]; usage?: AcpContextUsage; title?: string; updatedAt?: string }>();
   private readonly remoteCache = new Map<string, AcpSessionInfo>();
   private readonly listeners = new Map<string, Set<(payload: AcpStreamPayload) => void>>();
   private readonly changeListeners = new Set<(event: AcpChangeEvent) => void>();
@@ -293,6 +343,7 @@ export class AcpService {
     this.defaultCwd = options.defaultCwd || process.cwd();
     this.getProjectRoots = options.getProjectRoots ?? (() => []);
     this.getMcpServers = options.getMcpServers ?? (() => []);
+    this.deleteExternalSession = options.deleteExternalSession;
     this.store = options.store ?? new AcpStore(options.dataDir);
     this.process = new AcpProcess(options);
     this.process.on('notification', msg => this.handleNotification(msg));
@@ -436,6 +487,25 @@ export class AcpService {
     }
   }
 
+  private isSessionUnread(sessionId: string): boolean {
+    const live = this.sessions.get(sessionId);
+    if (live?.running) return false;
+    const meta = this.store.get(sessionId);
+    if (meta?.manualUnread === true) return true;
+    const remote = this.remoteCache.get(sessionId);
+    const updatedAt = latestIsoTimestamp(live?.updatedAt, meta?.updatedAt, remote?.updatedAt);
+    if (!updatedAt || !meta?.lastReadAt) return false;
+    return isNewerTimestamp(updatedAt, meta.lastReadAt);
+  }
+
+  isSessionStale(sessionId: string): boolean {
+    const live = this.sessions.get(sessionId);
+    if (!live || live.running) return false;
+    if (live.stale) return true;
+    const remote = this.remoteCache.get(sessionId);
+    return isNewerTimestamp(remote?.updatedAt, live.updatedAt);
+  }
+
   private buildSessionInfo(sessionId: string): AcpSessionInfo {
     const live = this.sessions.get(sessionId);
     const meta = this.store.get(sessionId);
@@ -446,9 +516,11 @@ export class AcpService {
       harnessLabel: this.harnessLabel,
       cwd: live?.cwd ?? meta?.cwd ?? remote?.cwd,
       title: meta?.customTitle || live?.title || meta?.title || remote?.title || null,
-      updatedAt: live?.updatedAt ?? meta?.updatedAt ?? remote?.updatedAt ?? null,
+      updatedAt: latestIsoTimestamp(live?.updatedAt, meta?.updatedAt, remote?.updatedAt) ?? null,
       pinned: meta?.pinned ?? false,
       archived: meta?.archived ?? false,
+      unread: this.isSessionUnread(sessionId),
+      ...(meta?.forkedFromSessionId ? { forkedFromSessionId: meta.forkedFromSessionId } : {}),
       projectId: meta?.projectId,
       running: live?.running ?? false,
       awaitingApproval: (live?.pendingPermissions.size ?? 0) > 0,
@@ -482,9 +554,10 @@ export class AcpService {
       if (query && !title.toLocaleLowerCase().includes(query) && !(cwd && cwd.toLocaleLowerCase().includes(query))) continue;
 
       const projectId = meta?.projectId !== undefined ? meta.projectId : matchProjectForCwd(cwd, projects);
-      const updatedAt = live?.updatedAt ?? meta?.updatedAt ?? remote?.updatedAt ?? undefined;
+      const updatedAt = latestIsoTimestamp(live?.updatedAt, meta?.updatedAt, remote?.updatedAt);
       const recencyAt = parseTimestampSeconds(updatedAt);
       const awaitingApproval = (live?.pendingPermissions.size ?? 0) > 0;
+      const unread = this.isSessionUnread(sessionId);
       const lastEvent = live?.events.at(-1);
       const error = !live?.running && lastEvent?.kind === 'error' ? lastEvent.message : undefined;
 
@@ -497,6 +570,7 @@ export class AcpService {
         ...(cwd ? { cwd } : {}),
         ...(recencyAt !== undefined ? { recencyAt } : {}),
         ...(awaitingApproval ? { attention: 'approval' as const } : live?.running ? { active: true as const } : {}),
+        ...(unread ? { unread: true as const } : {}),
         ...(error ? { error } : {}),
       };
       threads.push(thread);
@@ -507,15 +581,48 @@ export class AcpService {
     return { threads, pinnedIds };
   }
 
+  async syncSessionsIfStale(minIntervalMs = 10_000): Promise<void> {
+    if (this.inFlightList) {
+      await this.inFlightList;
+      return;
+    }
+    const now = Date.now();
+    if (minIntervalMs > 0 && now - this.lastSyncAttemptMs < minIntervalMs) return;
+    this.lastSyncAttemptMs = now;
+    await this.listSessions();
+  }
+
   async listSessions(cwd?: string): Promise<{ sessions: AcpSessionInfo[]; warning?: string }> {
+    if (!cwd && this.inFlightList) return this.inFlightList;
+    const run = this.listSessionsInternal(cwd);
+    if (!cwd) {
+      this.inFlightList = run;
+      try {
+        return await run;
+      } finally {
+        if (this.inFlightList === run) this.inFlightList = null;
+      }
+    }
+    return run;
+  }
+
+  private async listSessionsInternal(cwd?: string): Promise<{ sessions: AcpSessionInfo[]; warning?: string }> {
     let warning: string | undefined;
-    let discoveredNew = false;
+    let sidebarChanged = false;
+    const staleOpenSessions: Array<{ sessionId: string; updatedAt?: string }> = [];
     try {
       await this.ensureReady();
       const params: Record<string, unknown> = {};
       if (cwd) params.cwd = cwd;
       const result = asRecord(await this.process.request('session/list', params, 10_000));
       const rawSessions = Array.isArray(result.sessions) ? result.sessions : [];
+
+      const existingHarnessSessions = this.store.listByHarness(this.harnessId);
+      const prevSyncedAt = this.store.getLastSyncedAt(this.harnessId)
+        ?? latestIsoTimestamp(...existingHarnessSessions.map(s => s.updatedAt))
+        ?? null;
+      const syncNowIso = new Date().toISOString();
+
       for (const entry of rawSessions) {
         const item = asRecord(entry);
         if (typeof item.sessionId !== 'string') continue;
@@ -525,20 +632,67 @@ export class AcpService {
           harnessId: this.harnessId,
           harnessLabel: this.harnessLabel,
           cwd: typeof item.cwd === 'string' ? item.cwd : undefined,
-          title: typeof item.title === 'string' && item.title ? item.title : null,
+          title: typeof item.title === 'string' && item.title.trim() ? item.title.trim() : null,
           updatedAt: typeof item.updatedAt === 'string' ? item.updatedAt : null,
         };
-        if (!this.remoteCache.has(sessionId) && !this.store.get(sessionId)) discoveredNew = true;
-        this.remoteCache.set(sessionId, info);
+        const prevRemote = this.remoteCache.get(sessionId);
         const existingMeta = this.store.get(sessionId);
+        const live = this.sessions.get(sessionId);
+
+        const isNew = !prevRemote && !existingMeta;
+        const updatedAtAdvanced = isNewerTimestamp(info.updatedAt, existingMeta?.updatedAt);
+        const titleChanged = Boolean(info.title && !existingMeta?.customTitle && info.title !== existingMeta?.title);
+        const cwdChanged = Boolean(info.cwd && info.cwd !== existingMeta?.cwd);
+
+        if (isNew || updatedAtAdvanced || titleChanged || cwdChanged) {
+          sidebarChanged = true;
+        }
+
+        this.remoteCache.set(sessionId, info);
+
+        let nextLastReadAt: string | undefined;
+        if (!existingMeta) {
+          if (prevSyncedAt && isNewerTimestamp(info.updatedAt, prevSyncedAt)) {
+            nextLastReadAt = prevSyncedAt;
+          } else if (info.updatedAt) {
+            nextLastReadAt = info.updatedAt;
+          }
+        } else if (updatedAtAdvanced && !existingMeta.lastReadAt && existingMeta.updatedAt) {
+          nextLastReadAt = existingMeta.updatedAt;
+        }
+
         this.store.upsert(sessionId, {
           harnessId: this.harnessId,
           ...(info.cwd ? { cwd: info.cwd } : {}),
-          ...(info.title && !existingMeta?.title ? { title: info.title } : {}),
-          ...(info.updatedAt && !existingMeta?.updatedAt ? { updatedAt: info.updatedAt } : {}),
+          ...(info.title && !existingMeta?.customTitle ? { title: info.title } : {}),
+          ...(info.updatedAt && (!existingMeta?.updatedAt || updatedAtAdvanced) ? { updatedAt: info.updatedAt } : {}),
+          ...(nextLastReadAt !== undefined ? { lastReadAt: nextLastReadAt } : {}),
         });
+
+        if (live) {
+          let metaChanged = false;
+          if (info.title && !existingMeta?.customTitle && live.title !== info.title) {
+            live.title = info.title;
+            metaChanged = true;
+          }
+          if (!live.running && isNewerTimestamp(info.updatedAt, live.updatedAt)) {
+            live.stale = true;
+            if (this.listeners.has(sessionId)) {
+              staleOpenSessions.push({ sessionId, updatedAt: info.updatedAt ?? undefined });
+            }
+          }
+          if (metaChanged) this.broadcastMeta(live);
+        }
       }
-      if (discoveredNew) this.emitChange({ kind: 'sidebar' });
+
+      if (!cwd) {
+        this.lastSyncAttemptMs = Date.now();
+        this.store.setLastSyncedAt(syncNowIso, this.harnessId);
+      }
+      if (sidebarChanged) this.emitChange({ kind: 'sidebar' });
+      for (const stale of staleOpenSessions) {
+        this.broadcastReload(stale.sessionId, stale.updatedAt);
+      }
     } catch (error) {
       warning = error instanceof Error ? error.message : String(error);
     }
@@ -574,9 +728,9 @@ export class AcpService {
     const fallbackTitle = input.prompt?.trim()
       ? input.prompt.trim().split('\n')[0]!.slice(0, 60)
       : input.attachments?.length ? input.attachments[0]!.name.slice(0, 60) : `New ${this.harnessLabel} chat`;
-    const initialTitle = input.title?.trim() || fallbackTitle;
     const early = this.earlyUpdates.get(sessionId);
     if (early) this.earlyUpdates.delete(sessionId);
+    const initialTitle = input.title?.trim() || early?.title || fallbackTitle;
     const catalog = this.store.getCatalog(this.harnessId);
     const cachedCommands = early?.commands?.length
       ? (early.commands.length <= 1 && (catalog?.commands?.length ?? 0) > 1 ? catalog!.commands! : early.commands)
@@ -657,6 +811,8 @@ export class AcpService {
       permissionPolicy,
       archived: false,
       updatedAt: now,
+      lastReadAt: now,
+      manualUnread: false,
     });
     this.emitChange({ kind: 'sidebar', sessionId });
 
@@ -666,24 +822,96 @@ export class AcpService {
     return this.snapshotOf(record);
   }
 
-  private async ensureSessionLoaded(sessionId: string, cwd?: string): Promise<SessionRecord> {
+  async forkSession(sessionId: string, input: ForkAcpSessionInput = {}): Promise<AcpSessionInfo> {
+    await this.ensureReady();
+    const live = this.sessions.get(sessionId);
+    const meta = this.store.get(sessionId);
+    const remote = this.remoteCache.get(sessionId);
+    const cwd = input.cwd?.trim() || live?.cwd || meta?.cwd || remote?.cwd || this.defaultCwd;
+    const result = asRecord(await this.process.request('session/fork', {
+      sessionId,
+      cwd,
+      mcpServers: this.getMcpServers(undefined),
+    }, 30_000));
+    const forkedId = typeof result.sessionId === 'string' ? result.sessionId.trim() : '';
+    if (!forkedId) throw new Error('ACP session/fork did not return a sessionId.');
+
+    const { models, currentModelId } = extractModels(result);
+    const { modes, currentModeId } = extractModes(result);
+    const configOptions = extractConfigOptions(result.configOptions);
+    this.updateCatalog({
+      models,
+      defaultModelId: currentModelId,
+      modes,
+      defaultModeId: currentModeId,
+      configOptions,
+    });
+
+    const sourceTitle = meta?.customTitle || live?.title || meta?.title || remote?.title || undefined;
+    const explicitTitle = input.title?.trim() || undefined;
+    const initialTitle = explicitTitle || sourceTitle || `New ${this.harnessLabel} chat`;
+    const permissionPolicy = live?.permissionPolicy ?? meta?.permissionPolicy ?? 'ask';
+    const projectId = input.projectId !== undefined ? input.projectId : meta?.projectId;
+    const now = new Date().toISOString();
+
+    // Persist metadata without seeding an empty in-memory SessionRecord, so opening
+    // the forked route runs `session/load` and replays the copied transcript history.
+    this.store.upsert(forkedId, {
+      harnessId: this.harnessId,
+      cwd,
+      title: initialTitle,
+      ...(explicitTitle ? { customTitle: explicitTitle } : {}),
+      ...(projectId !== undefined ? { projectId } : {}),
+      permissionPolicy,
+      archived: false,
+      updatedAt: now,
+      lastReadAt: now,
+      manualUnread: false,
+      forkedFromSessionId: sessionId,
+    });
+    this.remoteCache.set(forkedId, {
+      sessionId: forkedId,
+      harnessId: this.harnessId,
+      harnessLabel: this.harnessLabel,
+      cwd,
+      title: initialTitle,
+      updatedAt: now,
+      forkedFromSessionId: sessionId,
+    });
+    this.emitChange({ kind: 'sidebar', sessionId: forkedId });
+    return this.buildSessionInfo(forkedId);
+  }
+
+  private async ensureSessionLoaded(
+    sessionId: string,
+    cwd?: string,
+    options: LoadAcpSessionOptions = {},
+  ): Promise<SessionRecord> {
     const inFlight = this.inFlightLoads.get(sessionId);
     if (inFlight) return inFlight;
     const existing = this.sessions.get(sessionId);
-    if (existing && !existing.replaying) return existing;
+    if (existing && !existing.replaying) {
+      if (existing.running) return existing;
+      const remote = this.remoteCache.get(sessionId);
+      const needsReload = options.refresh === true
+        || existing.stale === true
+        || isNewerTimestamp(remote?.updatedAt, existing.updatedAt);
+      if (!needsReload) return existing;
+    }
 
     const loadPromise = (async (): Promise<SessionRecord> => {
       await this.ensureReady();
       const meta = this.store.get(sessionId);
       const remote = this.remoteCache.get(sessionId);
-      const targetCwd = cwd?.trim() || meta?.cwd || remote?.cwd || this.defaultCwd;
-      const savedPolicy: AcpPermissionPolicy = meta?.permissionPolicy ?? 'ask';
+      const targetCwd = cwd?.trim() || existing?.cwd || meta?.cwd || remote?.cwd || this.defaultCwd;
+      const savedPolicy: AcpPermissionPolicy = existing?.permissionPolicy ?? meta?.permissionPolicy ?? 'ask';
       const catalog = this.store.getCatalog(this.harnessId);
-      const record: SessionRecord = {
+      const isReload = Boolean(existing);
+      const record: SessionRecord = existing ?? {
         sessionId,
         cwd: targetCwd,
         title: meta?.customTitle || meta?.title || remote?.title || sessionId.slice(0, 12),
-        updatedAt: meta?.updatedAt || remote?.updatedAt || new Date().toISOString(),
+        updatedAt: latestIsoTimestamp(meta?.updatedAt, remote?.updatedAt) || new Date().toISOString(),
         running: false,
         activePromptGen: 0,
         cancelling: false,
@@ -701,11 +929,19 @@ export class AcpService {
         events: [],
         pendingPermissions: new Map(),
       };
-      this.sessions.set(sessionId, record);
+      if (!isReload) this.sessions.set(sessionId, record);
+      record.replayBuffer = [];
       record.replaying = true;
       try {
         const result = asRecord(await this.process.request('session/load', { sessionId, cwd: targetCwd, mcpServers: this.getMcpServers(sessionId) }, 30_000));
+        const replayedEvents = record.replayBuffer ?? [];
+        record.replayBuffer = undefined;
         record.replaying = false;
+        record.stale = false;
+        if (!record.running) {
+          record.events = replayedEvents;
+          record.turnCache = undefined;
+        }
         const { models, currentModelId } = extractModels(result);
         const { modes, currentModeId } = extractModes(result);
         const configOptions = extractConfigOptions(result.configOptions);
@@ -722,6 +958,13 @@ export class AcpService {
         if (configOptions.length) {
           record.configOptions = mergeAcpConfigOptions(record.configOptions, configOptions);
         }
+        const latestRemote = this.remoteCache.get(sessionId);
+        const latestMeta = this.store.get(sessionId);
+        const freshUpdatedAt = latestIsoTimestamp(latestRemote?.updatedAt, latestMeta?.updatedAt, record.updatedAt);
+        if (freshUpdatedAt) record.updatedAt = freshUpdatedAt;
+        if (!latestMeta?.customTitle && latestRemote?.title && record.title !== latestRemote.title) {
+          record.title = latestRemote.title;
+        }
         this.updateCatalog({
           models,
           defaultModelId: currentModelId,
@@ -729,11 +972,17 @@ export class AcpService {
           defaultModeId: currentModeId,
           configOptions,
         });
-        this.store.upsert(sessionId, { harnessId: this.harnessId, cwd: targetCwd, title: record.title, updatedAt: record.updatedAt });
+        this.store.upsert(sessionId, {
+          harnessId: this.harnessId,
+          cwd: targetCwd,
+          ...(!latestMeta?.customTitle && record.title ? { title: record.title } : {}),
+          updatedAt: record.updatedAt,
+        });
         return record;
       } catch (error) {
+        record.replayBuffer = undefined;
         record.replaying = false;
-        this.sessions.delete(sessionId);
+        if (!isReload) this.sessions.delete(sessionId);
         throw error;
       }
     })();
@@ -748,13 +997,13 @@ export class AcpService {
     }
   }
 
-  async loadSession(sessionId: string, cwd?: string): Promise<AcpSessionStateSnapshot> {
-    const record = await this.ensureSessionLoaded(sessionId, cwd);
+  async loadSession(sessionId: string, cwd?: string, options?: LoadAcpSessionOptions): Promise<AcpSessionStateSnapshot> {
+    const record = await this.ensureSessionLoaded(sessionId, cwd, options);
     return this.snapshotOf(record);
   }
 
-  async loadSessionView(sessionId: string, cwd?: string): Promise<AcpSessionViewSnapshot> {
-    const record = await this.ensureSessionLoaded(sessionId, cwd);
+  async loadSessionView(sessionId: string, cwd?: string, options?: LoadAcpSessionOptions): Promise<AcpSessionViewSnapshot> {
+    const record = await this.ensureSessionLoaded(sessionId, cwd, options);
     return this.viewSnapshotOf(record);
   }
 
@@ -832,6 +1081,57 @@ export class AcpService {
     return this.buildSessionInfo(sessionId);
   }
 
+  setReadState(sessionId: string, unread: boolean): AcpSessionInfo {
+    const live = this.sessions.get(sessionId);
+    const meta = this.store.get(sessionId);
+    const remote = this.remoteCache.get(sessionId);
+    const effectiveUpdatedAt = latestIsoTimestamp(live?.updatedAt, meta?.updatedAt, remote?.updatedAt)
+      ?? new Date().toISOString();
+    if (unread) {
+      this.store.upsert(sessionId, { harnessId: meta?.harnessId ?? this.harnessId, manualUnread: true });
+    } else {
+      this.store.upsert(sessionId, {
+        harnessId: meta?.harnessId ?? this.harnessId,
+        manualUnread: false,
+        lastReadAt: effectiveUpdatedAt,
+      });
+    }
+    this.emitChange({ kind: 'sidebar', sessionId });
+    return this.buildSessionInfo(sessionId);
+  }
+
+  async deleteSession(sessionId: string): Promise<{ deleted: true; sessionId: string }> {
+    const live = this.sessions.get(sessionId);
+    if (live?.running) {
+      throw new Error('Stop this chat before permanently deleting it.');
+    }
+    if (live && this.process.isRunning) {
+      await this.process.request('session/close', { sessionId }, 5_000).catch(() => {});
+    }
+    if (this.deleteExternalSession) {
+      await this.deleteExternalSession(sessionId);
+    } else if (basename(this.process.bin) === 'agy') {
+      try {
+        await execFileAsync(this.process.bin, ['conversations', 'clean', '--yes', sessionId], {
+          env: this.process.env ?? process.env,
+          timeout: 15_000,
+        });
+      } catch (error) {
+        const err = error as { stderr?: string; stdout?: string; message?: string };
+        const combined = `${err.stderr ?? ''}\n${err.stdout ?? ''}\n${err.message ?? ''}`;
+        if (!/no (?:saved )?conversations? (?:matched|found)|not found/i.test(combined)) {
+          throw new Error(`Failed to permanently delete Antigravity conversation: ${combined.trim()}`);
+        }
+      }
+    }
+    this.sessions.delete(sessionId);
+    this.remoteCache.delete(sessionId);
+    this.earlyUpdates.delete(sessionId);
+    this.store.remove(sessionId);
+    this.emitChange({ kind: 'sidebar', sessionId });
+    return { deleted: true, sessionId };
+  }
+
   async sendPrompt(
     sessionId: string,
     text: string,
@@ -867,7 +1167,14 @@ export class AcpService {
     record.cancelling = false;
     if (!wasRunning) record.queuePaused = false;
     record.updatedAt = new Date().toISOString();
-    this.store.upsert(sessionId, { cwd: record.cwd, title: record.title, updatedAt: record.updatedAt, archived: false });
+    this.store.upsert(sessionId, {
+      cwd: record.cwd,
+      title: record.title,
+      updatedAt: record.updatedAt,
+      lastReadAt: record.updatedAt,
+      manualUnread: false,
+      archived: false,
+    });
 
     const eventAttachments = attachments.map(att => ({
       kind: att.kind,
@@ -1189,6 +1496,41 @@ export class AcpService {
           pending.usage = { used, size };
           this.earlyUpdates.set(sessionId, pending);
         }
+      } else if (sessionId && kind === 'session_info_update') {
+        const title = typeof update.title === 'string' && update.title.trim() ? update.title.trim() : undefined;
+        const updatedAt = typeof update.updatedAt === 'string' && update.updatedAt.trim() ? update.updatedAt.trim() : undefined;
+        if (title || updatedAt) {
+          const pending = this.earlyUpdates.get(sessionId) ?? {};
+          if (title) pending.title = title;
+          if (updatedAt) pending.updatedAt = updatedAt;
+          this.earlyUpdates.set(sessionId, pending);
+        }
+      }
+      return;
+    }
+    if (kind === 'session_info_update') {
+      const meta = this.store.get(sessionId);
+      const nextTitle = typeof update.title === 'string' && update.title.trim() ? update.title.trim() : undefined;
+      const nextUpdatedAt = typeof update.updatedAt === 'string' && update.updatedAt.trim() ? update.updatedAt.trim() : undefined;
+      let changed = false;
+      if (nextTitle && !meta?.customTitle && record.title !== nextTitle) {
+        record.title = nextTitle;
+        changed = true;
+      }
+      if (nextUpdatedAt && isNewerTimestamp(nextUpdatedAt, record.updatedAt)) {
+        record.updatedAt = nextUpdatedAt;
+        changed = true;
+      }
+      if (changed) {
+        this.store.upsert(sessionId, {
+          harnessId: this.harnessId,
+          ...(nextTitle && !meta?.customTitle ? { title: nextTitle } : {}),
+          ...(nextUpdatedAt && isNewerTimestamp(nextUpdatedAt, meta?.updatedAt) ? { updatedAt: nextUpdatedAt } : {}),
+        });
+        if (!record.replaying) {
+          this.broadcastMeta(record);
+          this.emitChange({ kind: 'sidebar', sessionId });
+        }
       }
       return;
     }
@@ -1197,7 +1539,7 @@ export class AcpService {
       record.planMode = update.currentModeId === 'plan';
       const modeOpt = record.configOptions.find(o => o.id === 'mode');
       if (modeOpt) modeOpt.currentValue = update.currentModeId;
-      this.broadcastMeta(record);
+      if (!record.replaying) this.broadcastMeta(record);
       return;
     }
     if (kind === 'config_option_update') {
@@ -1205,7 +1547,7 @@ export class AcpService {
       if (nextConfigs.length) {
         record.configOptions = mergeAcpConfigOptions(record.configOptions, nextConfigs);
         this.updateCatalog({ configOptions: record.configOptions });
-        this.broadcastMeta(record);
+        if (!record.replaying) this.broadcastMeta(record);
       }
       return;
     }
@@ -1215,7 +1557,7 @@ export class AcpService {
         record.commands = commands;
       }
       if (commands.length) this.updateCatalog({ commands });
-      this.broadcastMeta(record);
+      if (!record.replaying) this.broadcastMeta(record);
       return;
     }
     if (kind === 'usage_update') {
@@ -1223,7 +1565,7 @@ export class AcpService {
       const size = typeof update.size === 'number' && Number.isFinite(update.size) ? update.size : null;
       if (used !== null && size !== null && size > 0) {
         record.usage = { used, size };
-        this.broadcastMeta(record);
+        if (!record.replaying) this.broadcastMeta(record);
       }
       return;
     }
@@ -1310,13 +1652,24 @@ export class AcpService {
   }
 
   private pushEvent(record: SessionRecord, event: AcpTranscriptEvent) {
+    // Buffer replayed events atomically while `session/load` is in flight so
+    // reload failures never wipe existing events and SSE clients are not flooded.
+    if (record.replaying && record.replayBuffer) {
+      record.replayBuffer.push(event);
+      return;
+    }
     record.events.push(event);
-    // Suppress per-event SSE broadcasts while `session/load` is replaying history;
-    // clients receive the complete summarized view once replay finishes.
     if (record.replaying) return;
     const set = this.listeners.get(record.sessionId);
     if (!set) return;
     const payload: AcpStreamPayload = { type: 'event', sessionId: record.sessionId, seq: record.events.length, event };
+    for (const fn of set) fn(payload);
+  }
+
+  private broadcastReload(sessionId: string, updatedAt?: string) {
+    const set = this.listeners.get(sessionId);
+    if (!set) return;
+    const payload: AcpStreamPayload = { type: 'reload', sessionId, ...(updatedAt ? { updatedAt } : {}) };
     for (const fn of set) fn(payload);
   }
 
@@ -1390,6 +1743,8 @@ export class AcpService {
       running: record.running,
       pinned: meta?.pinned ?? false,
       archived: meta?.archived ?? false,
+      unread: this.isSessionUnread(record.sessionId),
+      ...(meta?.forkedFromSessionId ? { forkedFromSessionId: meta.forkedFromSessionId } : {}),
       projectId: meta?.projectId,
       permissionPolicy: record.permissionPolicy,
       planMode: record.planMode,

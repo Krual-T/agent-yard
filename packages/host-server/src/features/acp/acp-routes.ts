@@ -247,13 +247,40 @@ export async function handleAcpHttp(
       const service = resolveSessionService(target, sessionId, bodyHarnessId);
       const cwd = typeof body.cwd === 'string' ? body.cwd : undefined;
       const requestedView = viewParam ?? (typeof body.view === 'string' ? body.view.trim() : undefined);
+      const refresh = url.searchParams.get('refresh') === '1' || url.searchParams.get('refresh') === 'true' || body.refresh === true;
       if (requestedView === 'summary') {
-        const session = await service.loadSessionView(sessionId, cwd);
+        const session = await service.loadSessionView(sessionId, cwd, { refresh });
         sendJson(response, 200, { session });
         return;
       }
-      const session = await service.loadSession(sessionId, cwd);
+      const session = await service.loadSession(sessionId, cwd, { refresh });
       sendJson(response, 200, { session });
+      return;
+    }
+
+    if (action === 'fork' && method === 'POST') {
+      const body = await readJsonBody(request);
+      const bodyHarnessId = typeof body.harnessId === 'string' && body.harnessId.trim() ? body.harnessId.trim() : queryHarnessId;
+      const service = resolveSessionService(target, sessionId, bodyHarnessId);
+      const cwd = typeof body.cwd === 'string' && body.cwd.trim() ? body.cwd.trim() : undefined;
+      const title = typeof body.title === 'string' && body.title.trim() ? body.title.trim() : undefined;
+      const projectId = body.projectId === null || typeof body.projectId === 'string' ? body.projectId : undefined;
+      sendJson(response, 200, { session: await service.forkSession(sessionId, { cwd, title, projectId }) });
+      return;
+    }
+
+    if (action === 'read' && method === 'POST') {
+      const body = await readJsonBody(request);
+      const bodyHarnessId = typeof body.harnessId === 'string' && body.harnessId.trim() ? body.harnessId.trim() : queryHarnessId;
+      const service = resolveSessionService(target, sessionId, bodyHarnessId);
+      const unread = body.unread === true;
+      sendJson(response, 200, { session: service.setReadState(sessionId, unread) });
+      return;
+    }
+
+    if ((!action && method === 'DELETE') || (action === 'delete' && method === 'POST')) {
+      const service = resolveSessionService(target, sessionId, queryHarnessId);
+      sendJson(response, 200, await service.deleteSession(sessionId));
       return;
     }
 

@@ -2,7 +2,7 @@ import { hostClient as events } from '../../platform/host-transport-browser.ts';
 import { Check, ChevronDown, LoaderCircle, Monitor } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { workspaceAcpRoute, workspaceChatRoute, workspaceThreadRoute } from '../../platform/history-startup.ts';
-import { setAcpSessionArchived, setAcpSessionProject } from '../acp/acp-client.ts';
+import { deleteAcpSession, forkAcpSession, setAcpSessionArchived, setAcpSessionProject, setAcpSessionReadState } from '../acp/acp-client.ts';
 import { modelProviderOptions, sidebarActivity, visibleSidebarThreads, type ModelProviderOption, type StartupHost, type StartupProject, type StartupSidebar, type StartupThread } from '@agent-yard/agent-core';
 import { activeTurnBeforeArchive, archiveProjectTargets, archiveThread, browserAtoms, composerModels, forkConversation, onSidebarChanged, projectSections, request, updateSidebarProject, writeAtom } from '../../platform/host.ts';
 import { DeleteChatConfirmation, SidebarThreadMenu, type ThreadAction } from './sidebar-thread-menu.tsx';
@@ -267,8 +267,26 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
     try {
       if (action === 'pin') await pin(id, !pinned, hostId, target.engine);
       else if (action === 'archive') await archive(target, trigger);
-      else if (action === 'read' || action === 'unread') { await markSidebarThread(id, hostId, action === 'unread'); await refresh(hostId); }
-      else if (action === 'fork') { const thread = await forkConversation(id, undefined, hostId); await refresh(hostId); select(workspaceThreadRoute(hostId, thread.id)); }
+      else if (action === 'read' || action === 'unread') {
+        if (target.engine === 'acp') {
+          await setAcpSessionReadState(id, action === 'unread', target.harnessId);
+          await refresh('local');
+        } else {
+          await markSidebarThread(id, hostId, action === 'unread');
+          await refresh(hostId);
+        }
+      }
+      else if (action === 'fork') {
+        if (target.engine === 'acp') {
+          const forked = await forkAcpSession(id, { cwd: target.cwd, harnessId: target.harnessId, projectId: target.projectId });
+          await refresh('local');
+          select(workspaceAcpRoute(forked.sessionId));
+        } else {
+          const thread = await forkConversation(id, undefined, hostId);
+          await refresh(hostId);
+          select(workspaceThreadRoute(hostId, thread.id));
+        }
+      }
       else await copyChat(action === 'copy-link' ? 'link' : action === 'copy-directory' ? 'directory' : 'markdown', id, hostId, target.title, target.cwd, target.engine);
     } catch (error) { showError(error); }
     finally { setPending(undefined); }
@@ -289,7 +307,11 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
     if (!deleting || pending) return;
     setPending(deleting.key);
     try {
-      await permanentlyDeleteSidebarThread(deleting.id, deleting.hostId);
+      if (deleting.engine === 'acp') {
+        await deleteAcpSession(deleting.id, deleting.harnessId);
+      } else {
+        await permanentlyDeleteSidebarThread(deleting.id, deleting.hostId);
+      }
       deleted(deleting.hostId, [deleting.id]);
       setDeleting(undefined);
       await refresh(deleting.hostId);

@@ -804,7 +804,7 @@ export function AcpComposer({
                   onClick={() => { onSync(); close(); }}
                 >
                   <RefreshCw size={14} className={syncing ? 'motion-safe:animate-spin' : undefined} aria-hidden="true" />
-                  <span>Sync Antigravity chats</span>
+                  <span>Sync {harnessLabel} chats</span>
                 </button>
               )}
             </>}
