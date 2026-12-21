@@ -14,7 +14,7 @@ import { citationFile } from '../messages/message-directives.ts';
 import { useFileContextMenu } from '../files/file-context-menu.tsx';
 import { AgentLink, collectTurnAgents, emptySubagents, receivers, subagentTitle, type OpenSubagent } from './turn-agents.tsx';
 import type { Elicitation } from './turn-elicitation.tsx';
-import { activityIconsForItem, activityIconsForToolIcons, displayItemEntries, hasDisplayContent, insertRequestActivity, isActivity, isDisplayBubble, isDisplayReadableReply, isHiddenDynamicTool, isPendingActivity, isRequestActivity, keepsMcpItem, readRequestActivity, subscribeRequestActivity, transcriptActivityLabel } from '@agent-yard/agent-core';
+import { activityIconsForItem, activityIconsForToolIcons, displayItemEntries, formatCommandSemantics, hasDisplayContent, insertRequestActivity, isActivity, isDisplayBubble, isDisplayReadableReply, isHiddenDynamicTool, isPendingActivity, isRequestActivity, keepsMcpItem, parseCommandSemantics, readRequestActivity, subscribeRequestActivity, transcriptActivityLabel } from '@agent-yard/agent-core';
 import type { DisplayItemEntry, TurnStream, WorkspaceTurn } from '@agent-yard/agent-core';
 import { ActivityShimmer } from '../../ui/activity-shimmer.tsx';
 import { ActivityGlyph } from '../../ui/activity-glyph.tsx';
@@ -173,6 +173,14 @@ function toolHeading(item: AppServerItem, status = item.status): ActivityHeading
         title: (live ? 'Searching for ' : 'Searched for ') + (typeof action.query === 'string' && action.query || 'files') +
           (typeof action.path === 'string' && action.path ? ' in ' + action.path : ''),
         icon: toolIcon(item, status === 'inProgress'), status };
+    }
+    if (action.type !== 'read' && action.type !== 'listFiles' && action.type !== 'search') {
+      const parsed = parseCommandSemantics(item.command);
+      if (parsed) {
+        const locale = typeof document !== 'undefined' ? document.documentElement.lang : 'en';
+        return { title: formatCommandSemantics(parsed, { status: typeof status === 'string' ? status : undefined, locale }), openTitle: verb + 'command',
+          icon: toolIcon(item, status === 'inProgress'), status };
+      }
     }
     return { title: verb + item.command, openTitle: verb + 'command', icon: toolIcon(item, status === 'inProgress'), status };
   }

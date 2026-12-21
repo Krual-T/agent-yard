@@ -1,5 +1,6 @@
 import type { AppServerItem } from '@agent-yard/protocol';
 import { record } from '@agent-yard/protocol';
+import { formatCommandSemantics, parseCommandSemantics } from './command-semantics.ts';
 
 /** WSJu row activity. `label` is the user-facing string already resolved by
  * the webview; `labelPriority` controls whether an activity can be replaced by
@@ -181,7 +182,7 @@ function isInternalKnowledge(info: SkillPathInfo | null) {
     info.skillId === 'internal-knowledge';
 }
 
-function commandActivity(item: AppServerItem, state: ActivityItemState): TranscriptActivityStatus {
+function commandActivity(item: AppServerItem, state: ActivityItemState, locale = 'en'): TranscriptActivityStatus {
   const action = commandAction(item);
   const running = state.running;
   if (action.type === 'read' && typeof action.name === 'string' && action.name) {
@@ -198,6 +199,14 @@ function commandActivity(item: AppServerItem, state: ActivityItemState): Transcr
     const path = typeof action.path === 'string' && action.path ? ' in ' + action.path : '';
     return { kind: 'tool-status', action: 'command', label: (running ? 'Searching for ' : 'Searched for ') + query + path,
       labelPriority: 'immediate', active: running };
+  }
+  if (typeof item.command === 'string') {
+    const parsed = parseCommandSemantics(item.command);
+    if (parsed) return {
+      kind: 'tool-status', action: 'command', label: formatCommandSemantics(parsed, {
+        status: typeof item.status === 'string' ? item.status : undefined, locale,
+      }), labelPriority: 'immediate', active: running,
+    };
   }
   return { kind: 'tool-status', action: 'command', label: running ? 'Running command' : 'Ran command',
     labelPriority: 'immediate', active: running };
@@ -291,6 +300,13 @@ export function activityIconsForItem(item: AppServerItem): ActivityIconPair | un
       if (action.type === 'search') return { original: 'searchFiles', alternate: 'search' };
       if (action.type === 'listFiles') return { original: 'listFiles', alternate: 'code-searching' };
       if (item.status === 'interrupted') return { original: 'stopCommand', alternate: null };
+      if (typeof item.command === 'string') {
+        const parsed = parseCommandSemantics(item.command);
+        const inner = parsed?.kind === 'ssh' ? parsed.inner : undefined;
+        if (inner?.kind === 'read') return { original: 'readFile', alternate: 'reading' };
+        if (inner?.kind === 'search') return { original: 'searchFiles', alternate: 'search' };
+        if (inner?.kind === 'listFiles') return { original: 'listFiles', alternate: 'code-searching' };
+      }
       if (typeof item.command === 'string' && isWebSearchCommand(item.command)) {
         return { original: 'searchWeb', alternate: 'web-search' };
       }
@@ -319,12 +335,12 @@ export function activityIconsForItem(item: AppServerItem): ActivityIconPair | un
   }
 }
 
-function toolActivity(item: AppServerItem, state: ActivityItemState): TranscriptActivityStatus | undefined {
+function toolActivity(item: AppServerItem, state: ActivityItemState, locale: string): TranscriptActivityStatus | undefined {
   const running = state.running;
   switch (item.type) {
     case 'commandExecution':
     case 'exec':
-      return commandActivity(item, state);
+      return commandActivity(item, state, locale);
     case 'fileChange':
     case 'patch':
       return {
@@ -389,8 +405,8 @@ function toolActivity(item: AppServerItem, state: ActivityItemState): Transcript
 }
 
 /** Derive the WSJu row activity for one raw tool item. */
-export function activityForItem(item: AppServerItem, state: ActivityItemState): TranscriptActivityStatus | undefined {
-  const status = toolActivity(item, state);
+export function activityForItem(item: AppServerItem, state: ActivityItemState, locale = 'en'): TranscriptActivityStatus | undefined {
+  const status = toolActivity(item, state, locale);
   if (!status) return undefined;
   const icons = activityIconsForItem(item);
   return icons ? { ...status, icons } : status;

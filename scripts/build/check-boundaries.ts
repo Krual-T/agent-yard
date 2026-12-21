@@ -19,7 +19,8 @@ for (const [name, dependencies] of Object.entries(allowed)) {
         ? target.startsWith(root + '/') || name === 'host-server' && target.startsWith(resolve('runtimes') + '/')
         : specifier.startsWith('@agent-yard/')
           ? dependencies.some(pkg => specifier === '@agent-yard/' + pkg)
-          : name === 'agent-core' && specifier === 'diff' || !pure && (name === 'host-server' ? !/^react(?:-dom)?(\/|$)/.test(specifier) : !isBuiltin(specifier));
+          : name === 'agent-core' && (specifier === 'diff' || specifier === 'shell-quote') ||
+          !pure && (name === 'host-server' ? !/^react(?:-dom)?(\/|$)/.test(specifier) : !isBuiltin(specifier));
       if (!ok) violations.push(relative(process.cwd(), file) + ':' +
         (source.getLineAndCharacterOfPosition(at.getStart()).line + 1) + ' → ' + specifier);
     }

@@ -1,6 +1,7 @@
 export * from './conversation/turn-types.ts';
 export * from './conversation/turn-window.ts';
 export * from './conversation/activity-status.ts';
+export * from './conversation/command-semantics.ts';
 export * from './conversation/turn-item-events.ts';
 export * from './conversation/turn-state-events.ts';
 export * from './conversation/turn-request-activity.ts';
