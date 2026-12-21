@@ -1,25 +1,18 @@
 import {
-  acpEventsToTurns,
   displayItemEntries,
   sectionCollapsed,
-  transcriptActivityLabel,
-  TurnStream,
   turnTranscriptBlocks,
-  type AcpAdaptedTurn,
   type AcpFollowUpMode,
   type AcpPermissionOption,
-  type AcpPermissionPolicy,
   type AcpPermissionRequestEvent,
   type AcpPromptAttachment,
   type AcpQueuedPrompt,
   type AcpSessionMetaSnapshot,
-  type AcpSessionViewSnapshot,
-  type AcpTranscriptEvent,
   type WorkspaceTurn,
 } from '@agent-yard/agent-core';
 import type { AppServerItem } from '@agent-yard/protocol';
 import { CircleAlert, CornerDownRight, FileText, ListEnd, Pencil, Play, Send, ShieldAlert, Trash2 } from 'lucide-react';
-import { Fragment, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
+import { useImperativeHandle, useRef, type Ref } from 'react';
 import { ActivityShimmer } from '../../ui/activity-shimmer.tsx';
 import { ToolMenu, ToolMenuItem } from '../../ui/new-tab-tools.tsx';
 import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
@@ -34,24 +27,6 @@ import { messageNavigationId } from '../messages/message-navigation-history.ts';
 import type { OpenSubagent } from '../tools/turn-agents.tsx';
 import { TurnChangeCard, type OpenTurnChanges } from '../tools/turn-changes-view.tsx';
 import { PlanProgress } from '../tools/turn-plan.tsx';
-import {
-  cancelAcpTurn,
-  deleteAcpQueuedPrompt,
-  fetchAcpSessions,
-  fetchAcpTurnItems,
-  formatAcpHarnessLabel,
-  loadAcpSessionView,
-  reorderAcpQueuedPrompts,
-  respondAcpPermission,
-  sendAcpPrompt,
-  sendAcpQueuedPrompt,
-  setAcpConfigOption,
-  setAcpModel,
-  setAcpPermissionPolicy,
-  setAcpPlanMode,
-  setAcpSessionReadState,
-  subscribeAcpSession,
-} from './acp-client.ts';
 import { AcpComposer, type AcpComposerHandle } from './acp-composer.tsx';
 import { useAcpConversation } from './use-acp-conversation.ts';
 import './acp-conversation.css';
@@ -175,10 +150,6 @@ function AcpQueuedMessages({
       })}
     </section>
   );
-}
-
-function turnStatusLabel(status: unknown) {
-  return transcriptActivityLabel(status) ?? 'Working';
 }
 
 function PermissionCard({
@@ -383,7 +354,8 @@ export function AcpConversation({
                 active={active}
                 renderedAnswerIds={renderedAnswerIds}
                 lastActivity={lastActivity}
-                expandedFor={expandedFor}
+                sectionExpanded={sectionExpanded}
+          inlineExpanded={expandedFor(undefined) ?? true}
                 changeWork={(key, next) => setWorkOpen(previous => {
                   const updated = new Map(previous).set(key, next);
                   if (restoreFull && key !== turn.id + ':inline') updated.set(turn.id, next);

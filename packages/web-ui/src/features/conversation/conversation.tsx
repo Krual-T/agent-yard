@@ -620,7 +620,8 @@ export function Transcript({ positions, page, stream, more, branch, openChanges,
           active={active}
           renderedAnswerIds={renderedAnswerIds}
           lastActivity={lastActivity}
-          expandedFor={expandedFor}
+          sectionExpanded={sectionExpanded}
+          inlineExpanded={expandedFor(undefined) ?? true}
           changeWork={(key, next) => setWorkOpen(previous => {
             const updated = new Map(previous).set(key, next);
             if (restoreFull && key !== turn.id + ':inline') updated.set(turn.id, next);

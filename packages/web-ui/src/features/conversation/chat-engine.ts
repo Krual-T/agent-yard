@@ -3,6 +3,7 @@ import type { ComposerReference } from '../composer/composer-references.ts';
 import type { OutputType, PluginMention } from '../outputs/output-types.ts';
 import type { ResponseQuote } from './response-selection.tsx';
 import { parseWorkspaceAcpRoute, parseWorkspaceThreadRoute } from '../../app/routing.ts';
+import { formatAcpHarnessLabel } from '../acp/acp-client.ts';
 
 export interface ActiveChatTarget {
   id: string;
@@ -56,10 +57,8 @@ export interface HarnessCapabilitiesOptions {
   supportsCodexSidechat?: boolean;
 }
 
-const DEFAULT_ACP_HARNESS_LABEL = 'ACP';
-
 function harnessLabel(harnessId: string, label?: string) {
-  return label?.trim() || (harnessId === 'codex' ? 'Codex' : harnessId === 'antigravity' ? 'Antigravity' : DEFAULT_ACP_HARNESS_LABEL);
+  return label?.trim() || formatAcpHarnessLabel(harnessId);
 }
 
 export function resolveActiveChatTarget(route: string, options: ResolveActiveChatTargetOptions = {}): ActiveChatTarget | undefined {
@@ -85,8 +84,8 @@ export function harnessCapabilities(target: ActiveChatTarget, options: HarnessCa
       plugins: false,
       goals: false,
       imageEditor: false,
-      mcpApps: true,
-      queuedSidechat: true,
+      mcpApps: false,
+      queuedSidechat: false,
     };
   }
   const sidechat = options.supportsCodexSidechat === true;

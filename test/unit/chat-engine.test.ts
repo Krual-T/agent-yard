@@ -16,6 +16,7 @@ test('resolveActiveChatTarget normalizes Codex local, remote, ACP harness, and n
   assert.deepEqual(resolveActiveChatTarget('/acp/session-3', { harnessId: 'antigravity', harnessLabel: 'Antigravity' }), {
     id: 'session-3', hostId: 'local', engine: 'acp', harnessId: 'antigravity', harnessLabel: 'Antigravity', route: '/acp/session-3',
   });
+  assert.equal(resolveActiveChatTarget('/acp/session-4', { harnessId: 'claude-code' })?.harnessLabel, 'Claude Code');
   assert.equal(resolveActiveChatTarget('/settings/general-settings'), undefined);
   assert.equal(resolveActiveChatTarget('/'), undefined);
 });
@@ -29,7 +30,7 @@ test('harnessCapabilities returns engine-specific capability flags', () => {
   });
   assert.deepEqual(harnessCapabilities(acp), {
     fork: true, forkFromTurn: false, sidechat: true, editMessage: false, plugins: false,
-    goals: false, imageEditor: false, mcpApps: true, queuedSidechat: true,
+    goals: false, imageEditor: false, mcpApps: false, queuedSidechat: false,
   });
 });
 

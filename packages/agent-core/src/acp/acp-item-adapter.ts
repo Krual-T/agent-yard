@@ -1361,18 +1361,24 @@ export function adaptAcpTurnSummary(
       case 'tool_call_update': {
         markWorkStart(event.timestampMs, event.replayed);
         const previousDiffState = summaryDiffStates.get(event.toolCallId);
-        summaryDiffStates.set(event.toolCallId, {
-          toolCallId: event.toolCallId,
-          title: event.title ?? previousDiffState?.title ?? 'Tool call',
-          toolKind: event.toolKind ?? previousDiffState?.toolKind,
-          status: event.status ?? previousDiffState?.status,
-          rawInput: event.rawInput ?? previousDiffState?.rawInput,
-          rawOutput: event.rawOutput ?? previousDiffState?.rawOutput,
-          content: event.content ?? previousDiffState?.content,
-          locations: event.locations ?? previousDiffState?.locations,
-          startedAtMs: previousDiffState?.startedAtMs,
-          completedAtMs: previousDiffState?.completedAtMs,
-        });
+        const effectiveKind = (event.toolKind ?? previousDiffState?.toolKind ?? '').toLowerCase();
+        const hasDiffContent = event.content?.some(block => block.type === 'diff') === true;
+        const shouldTrackDiffState = previousDiffState !== undefined
+          || ['edit', 'delete', 'move'].includes(effectiveKind)
+          || hasDiffContent;
+        if (shouldTrackDiffState) {
+          summaryDiffStates.set(event.toolCallId, {
+            toolCallId: event.toolCallId,
+            title: event.title ?? previousDiffState?.title ?? 'Tool call',
+            toolKind: event.toolKind ?? previousDiffState?.toolKind,
+            status: event.status ?? previousDiffState?.status,
+            rawInput: event.rawInput ?? previousDiffState?.rawInput,
+            content: event.content ?? previousDiffState?.content,
+            locations: event.locations ?? previousDiffState?.locations,
+            startedAtMs: previousDiffState?.startedAtMs,
+            completedAtMs: previousDiffState?.completedAtMs,
+          });
+        }
         const existing = tools.get(event.toolCallId);
         if (existing?.folded) {
           // Already classified as folded work. The lightweight diff state above

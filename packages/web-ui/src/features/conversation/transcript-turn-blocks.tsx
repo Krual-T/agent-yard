@@ -32,7 +32,8 @@ export interface TranscriptTurnBlocksProps {
   active: boolean;
   renderedAnswerIds: ReadonlySet<string>;
   lastActivity?: TurnBlock;
-  expandedFor(sectionKey: string | undefined): boolean | undefined;
+  sectionExpanded(sectionKey: string | undefined): boolean;
+  inlineExpanded: boolean;
   changeWork(sectionKey: string, expanded: boolean): void;
   restorePrompts?(items: AppServerItem[]): void;
   loadActivity?: (threadId: string, turnId: string, hostId: string) => Promise<AppServerItem[]>;
@@ -57,7 +58,8 @@ export function TranscriptTurnBlocks({
   active,
   renderedAnswerIds,
   lastActivity,
-  expandedFor,
+  sectionExpanded,
+  inlineExpanded,
   changeWork,
   restorePrompts,
   loadActivity,
@@ -88,7 +90,7 @@ export function TranscriptTurnBlocks({
       if (block.kind === 'activity') {
         const section = block.sectionKey ? transcript.sections.get(block.sectionKey) : undefined;
         const sectionDisclosure = section?.kind === 'disclosure';
-        const sectionOpen = sectionDisclosure ? expandedFor(block.sectionKey) : true;
+        const sectionOpen = sectionDisclosure ? sectionExpanded(block.sectionKey) : true;
         const liveHeader = block.live === true;
         const showHeader = liveHeader || (sectionDisclosure
           ? block.sectionHeader === true
@@ -111,7 +113,7 @@ export function TranscriptTurnBlocks({
             loadActivity={loadActivity}
             showHeader={showHeader}
             disclosure={{
-              expanded: sectionDisclosure ? sectionOpen : expandedFor(undefined),
+              expanded: sectionDisclosure ? sectionOpen : inlineExpanded,
               change: next => changeWork(turn.id + ':' + stateKey, next),
             }}
             toolInspected={toolInspected}
