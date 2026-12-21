@@ -3,8 +3,12 @@ import { AtSign, ChevronDown, Diff, Folders, MessageSquare, MessageSquarePlus } 
 import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
 import { lazy, Suspense, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { Ref, RefObject } from 'react';
-import type { AppServerThread, AppServerTurn } from '@agent-yard/protocol';
+import type { AppServerItem, AppServerThread, AppServerTurn } from '@agent-yard/protocol';
+import type { AcpPermissionPolicy, AcpPromptAttachment, AcpSessionInfo, AcpSessionMetaSnapshot, AcpSubagentInfo } from '@agent-yard/agent-core';
 import { mergeSidechats } from '../../platform/sidechat-thread-view.ts';
+import { hostClient } from '../../platform/host-transport-browser.ts';
+import { AcpComposer, AcpConversation, type AcpComposerHandle } from '../acp/acp-conversation.tsx';
+import { fetchAcpSidechats, forkAcpSession, formatAcpHarnessLabel, sendAcpPrompt, setAcpPermissionPolicy, setAcpPlanMode } from '../acp/acp-client.ts';
 import { Composer, moveComposerDraft, persistUnknownDelivery, recoverQueuedDraft, type ComposerHandle, type ComposerImageAttachments } from '../composer/composer.tsx';
 import { Transcript, useConversation } from './conversation.tsx';
 import { AsyncQuestionsProvider } from '../tools/async-questions.tsx';
@@ -15,7 +19,7 @@ import { browserAtoms, writeAtom } from '../../platform/host.ts';
 import { Outputs } from '../outputs/outputs.tsx';
 import { attachmentOutput, type OutputFile, type OutputType, type PluginMention } from '../outputs/output-types.ts';
 import { SourcesPanel, SourcesSummary } from './conversation-sources.tsx';
-import { useConversationAssets } from './use-conversation-assets.ts';
+import { useConversationAssets, type ConversationAssetsSource } from './use-conversation-assets.ts';
 import { composerInput, type PromptAttachment } from '../composer/composer-input.ts';
 import { conversationScope, pendingMessages } from '../composer/pending-messages.ts';
 import { FileTypeIcon } from '../../ui/file-type-icon.tsx';
@@ -33,6 +37,7 @@ import { WorkspaceSplitter } from '../../app/workspace-splitter.tsx';
 import { McpAppTabContent, type McpAppTab } from '../tools/mcp-app.tsx';
 import type { ChromeWindow } from '../browser/browser-bridge.ts';
 import { WorkspaceOutputLinks } from '../markdown/message-markdown.tsx';
+import type { ActiveChatTarget, ChatSidechatItem, ChatSubagentItem, HarnessCapabilities } from './chat-engine.ts';
 import { openClientBrowser } from '../../platform/client-browser.ts';
 import '../tabs/tool-tabs.css';
 import { ConversationGoalEditor, useConversationGoal } from './conversation-goal.tsx';
@@ -92,12 +97,161 @@ function ImageEditorTab({ tool, visible, select, openImage }: {
 
 const fallbackTitle = (index: number) => index === 1 ? 'Side chat' : 'Side chat ' + index;
 type Tool = { kind: 'new'; placeholder?: boolean; working?: boolean; error?: string } | { kind: 'draft-chat' } | { kind: 'chat'; view: ConversationView; error?: string } |
+  { kind: 'acp-chat'; sessionId: string; title?: string } | { kind: 'acp-agent'; sessionId: string; title: string } |
   { kind: 'agent'; view: ConversationView; title: string } |
   { kind: 'output'; file: OutputFile; reveal?: number } | { kind: 'terminal'; session: WorkspaceTerminalSession; number: number } |
   { kind: 'files'; cwd: string; query?: string; file?: OutputFile } | { kind: 'browser'; view: WorkspaceBrowserView } | { kind: 'iab' } |
   { kind: 'changes'; turnId: string; expanded: boolean } | { kind: 'sources' } | { kind: 'mcp-app'; app: McpAppTab } |
   { kind: 'goal'; threadId: string; hostId: string } | { kind: 'image-preview'; image: EditableImage; hostId: string } | ImageEditorTool;
 type ToolTab = { id: string; tool: Tool };
+
+function AcpDraftSidechat({
+  parentId,
+  harnessId,
+  cwd,
+  acpSnapshot,
+  quote,
+  consumed,
+  promote,
+}: {
+  parentId: string;
+  harnessId?: string;
+  cwd?: string;
+  acpSnapshot?: AcpSessionMetaSnapshot | null;
+  quote?: ResponseQuote;
+  consumed(): void;
+  promote(sessionId: string, title: string): void;
+}) {
+  const composer = useRef<AcpComposerHandle>(null);
+  const applied = useRef<ResponseQuote | undefined>(undefined);
+  const [selectedModel, setSelectedModel] = useState<string | null>(null);
+  const [selectedThoughtLevel, setSelectedThoughtLevel] = useState<string | null>(null);
+  const [permissionPolicy, setPermissionPolicy] = useState<AcpPermissionPolicy>(acpSnapshot?.permissionPolicy ?? 'ask');
+  const [planMode, setPlanMode] = useState<boolean>(acpSnapshot?.planMode ?? false);
+  const [error, setError] = useState<string>();
+  const scope = `acp-sidechat-draft:${parentId}`;
+  const harnessLabel = acpSnapshot?.harnessLabel || formatAcpHarnessLabel(acpSnapshot?.harnessId ?? harnessId);
+
+  useLayoutEffect(() => {
+    if (quote && quote !== applied.current && composer.current) {
+      applied.current = quote;
+      composer.current.addQuote(quote);
+      consumed();
+    }
+  }, [quote, consumed]);
+
+  return <>
+    <div className="yard-source-sidechat-draft">
+      <p>Start a side chat</p>
+      {error && <p role="alert">{error}</p>}
+    </div>
+    <div className="yard-source-composer">
+      <AcpComposer
+        ref={composer}
+        scope={scope}
+        cwd={acpSnapshot?.cwd ?? cwd}
+        harnessLabel={harnessLabel}
+        placeholder={`Side chat with ${harnessLabel}`}
+        configOptions={acpSnapshot?.configOptions ?? []}
+        fallbackModels={acpSnapshot?.models ?? []}
+        fallbackModelId={acpSnapshot?.currentModelId ?? null}
+        selectedModel={selectedModel}
+        selectedThoughtLevel={selectedThoughtLevel}
+        permissionPolicy={permissionPolicy}
+        planMode={planMode}
+        commands={acpSnapshot?.commands ?? []}
+        onSelectModel={setSelectedModel}
+        onSelectThoughtLevel={setSelectedThoughtLevel}
+        onSelectPermissionPolicy={setPermissionPolicy}
+        onTogglePlanMode={setPlanMode}
+        onSend={async (text: string, attachments: AcpPromptAttachment[]) => {
+          setError(undefined);
+          try {
+            const title = text.trim().split('\n')[0]?.slice(0, 240) || attachments[0]?.name || 'Side chat';
+            const forked = await forkAcpSession(parentId, {
+              sidechat: true,
+              cwd: acpSnapshot?.cwd ?? cwd,
+              harnessId: acpSnapshot?.harnessId ?? harnessId,
+              projectId: acpSnapshot?.projectId,
+              title,
+            });
+            if (permissionPolicy !== (acpSnapshot?.permissionPolicy ?? 'ask')) {
+              await setAcpPermissionPolicy(forked.sessionId, permissionPolicy).catch(() => {});
+            }
+            if (planMode !== (acpSnapshot?.planMode ?? false)) {
+              await setAcpPlanMode(forked.sessionId, planMode).catch(() => {});
+            }
+            await sendAcpPrompt(forked.sessionId, text, attachments);
+            promote(forked.sessionId, forked.title || title);
+          } catch (cause) {
+            const message = cause instanceof Error ? cause.message : String(cause);
+            setError(message);
+            throw cause;
+          }
+        }}
+      />
+    </div>
+  </>;
+}
+
+function AcpSidechat({
+  sessionId,
+  harnessId,
+  cwd,
+  openOutput,
+  revealOutput,
+  openPage,
+  openChanges,
+  openImagePreview,
+}: {
+  sessionId: string;
+  harnessId?: string;
+  cwd?: string;
+  openOutput(file: OutputFile): void;
+  revealOutput(file: OutputFile): void;
+  openPage(url: string): void;
+  openChanges?: OpenTurnChanges;
+  openImagePreview(image: EditableImage, hostId: string): void;
+}) {
+  const composer = useRef<AcpComposerHandle>(null);
+  const [snapshot, setSnapshot] = useState<AcpSessionMetaSnapshot | null>(null);
+  const effectiveCwd = snapshot?.cwd ?? cwd ?? '';
+  return <ScopedComposerContext
+    scope={conversationScope(sessionId, 'local')}
+    hostId="local"
+    threadId={sessionId}
+    insertReference={reference => composer.current?.appendPrompt(
+      reference.kind === 'file' || reference.kind === 'directory'
+        ? `@${reference.path}${reference.kind === 'directory' && !reference.path.endsWith('/') ? '/' : ''}`
+        : `${reference.label} (${reference.path})`,
+    )}
+    appendPrompt={text => composer.current?.appendPrompt(text)}
+  >
+    <WorkspaceOutputLinks value={{
+      cwd: effectiveCwd,
+      hostId: 'local',
+      threadId: sessionId,
+      open: openOutput,
+      reveal: revealOutput,
+      openPage,
+      appendPrompt: text => composer.current?.appendPrompt(text),
+      openImages: (images, selectedId) => {
+        const selected = images.find(image => image.id === selectedId) ?? images[0];
+        if (selected) openImagePreview(selected, 'local');
+      },
+    }}>
+      <AcpConversation
+        key={sessionId}
+        sessionId={sessionId}
+        harnessId={harnessId}
+        cwd={cwd}
+        composerRef={composer}
+        onSnapshot={setSnapshot}
+        openChanges={openChanges}
+      />
+    </WorkspaceOutputLinks>
+  </ScopedComposerContext>;
+}
 
 function DraftSidechat({ source, promote, quote, consumed }: { quote?: ResponseQuote; consumed(): void; source: TurnStream; promote(view: ConversationView): void }) {
   const composer = useRef<ComposerHandle>(null);
@@ -230,15 +384,49 @@ export type ConversationPanelsHandle = {
   closeMcpApp(id: string): void;
   openGoal(threadId: string, hostId: string): void;
   openImages(images: readonly EditableImage[], selectedId: string, target: ImageEditorTarget): void;
+  openImagePreview(image: EditableImage, ownerHostId: string): void;
 };
-export function ConversationPanels({ openDocument, ref, parentId, hostId, title, workspace, createOutput, attachSource, insertPlugin, appendPrompt, insertReference, cwd, turns, stream, subagents, openBottomTerminal }: {
+export function ConversationPanels({
+  openDocument,
+  ref,
+  target,
+  capabilities,
+  engine = 'codex',
+  harnessId,
+  acpSnapshot,
+  assetsSource,
+  loadTurnActivity,
+  acpSubagents,
+  parentId,
+  hostId,
+  title,
+  workspace,
+  createOutput,
+  attachSource,
+  insertPlugin,
+  appendPrompt,
+  insertReference,
+  cwd,
+  turns,
+  stream,
+  subagents,
+  openBottomTerminal,
+}: {
   ref?: Ref<ConversationPanelsHandle>;
   openDocument?(file: OutputFile): void;
+  target?: ActiveChatTarget;
+  capabilities?: HarnessCapabilities;
+  engine?: 'codex' | 'acp';
+  harnessId?: string;
+  acpSnapshot?: AcpSessionMetaSnapshot | null;
+  assetsSource?: ConversationAssetsSource;
+  loadTurnActivity?(turnId: string): Promise<AppServerItem[]>;
+  acpSubagents?: readonly AcpSubagentInfo[];
   parentId: string; hostId: string; workspace: RefObject<HTMLDivElement | null>;
   title?: string;
   createOutput(type: OutputType): void;
-  attachSource(): void;
-  insertPlugin(mention: PluginMention): void;
+  attachSource?(): void;
+  insertPlugin?(mention: PluginMention): void;
   appendPrompt(text: string): void;
   insertReference?(reference: ComposerReference): void;
   cwd?: string;
@@ -247,6 +435,8 @@ export function ConversationPanels({ openDocument, ref, parentId, hostId, title,
   subagents: ReadonlyMap<string, AppServerThread>;
   openBottomTerminal(): void;
 }) {
+  const activeEngine = target?.engine ?? engine;
+  const isAcp = activeEngine === 'acp';
   const summaryId = useId(), tabId = useId();
   const browserStateKey = 'yard-source-browser-tabs:' + hostId + ':' + parentId;
   const [savedBrowserState] = useState(() => {
@@ -329,11 +519,12 @@ export function ConversationPanels({ openDocument, ref, parentId, hostId, title,
     return () => observer.disconnect();
   }, [workspace]);
 
-  const subscribe = useCallback((listener: () => void) => sidechats.subscribe(hostId, parentId, listener), [hostId, parentId]);
+  const subscribe = useCallback((listener: () => void) => isAcp ? () => {} : sidechats.subscribe(hostId, parentId, listener), [isAcp, hostId, parentId]);
   const read = useCallback(() => sidechats.snapshot(hostId, parentId), [hostId, parentId]);
   const branch = useSyncExternalStore(subscribe, read);
-  const parentStream = useMemo(() => stream ?? conversationStream(parentId, hostId), [stream, parentId, hostId]);
-  const supported = sidechats.supportsHost(hostId);
+  const parentStream = useMemo(() => isAcp ? undefined : (stream ?? conversationStream(parentId, hostId)), [isAcp, stream, parentId, hostId]);
+  const supported = capabilities?.sidechat ?? (isAcp ? true : sidechats.supportsHost(hostId));
+  const hasChangesTarget = Boolean(stream || (turns && turns.length > 0));
   const activeTab = tabs.find(row => row.id === selected) ?? tabs.at(-1);
   const tab = activeTab ?? closing?.tab;
   const expanded = activeTab ? activeTab.tool.kind === 'changes' ? activeTab.tool.expanded : toolsExpanded : closing?.expanded ?? false;
@@ -343,13 +534,15 @@ export function ConversationPanels({ openDocument, ref, parentId, hostId, title,
   const mainPanelId = tabId + '-main-panel';
   const mainLabel = title?.trim() || 'Main chat';
   const renderTabs = closing && !tabs.some(row => row.id === closing.tab.id) ? [...tabs, closing.tab] : tabs;
-  const keepMainComposer = expanded && !mainSelected && !!tab && !['chat', 'draft-chat', 'agent', 'terminal', 'image-preview', 'image-editor'].includes(tab.tool.kind);
+  const keepMainComposer = expanded && !mainSelected && !!tab && !['chat', 'draft-chat', 'agent', 'acp-chat', 'acp-agent', 'terminal', 'image-preview', 'image-editor'].includes(tab.tool.kind);
   const preserveMainComposer = keepMainComposer || rightOpen && !mainSelected && tab?.tool.kind === 'image-editor' && !tab.tool.target.ownerTabId;
   const [floatingSurface, setFloatingSurface] = useState<HTMLElement>();
   const floatingScope = hostId + ':' + parentId;
   const [floatingState, setFloatingState] = useState(() => readFloatingChat(floatingScope));
-  const floatingRequest = useTurnRequest(parentId, hostId);
-  const forceFloatingExpanded = !!floatingRequest && isBlockingRequest(floatingRequest);
+  const floatingRequest = useTurnRequest(isAcp ? undefined : parentId, hostId);
+  const forceFloatingExpanded = isAcp
+    ? Boolean(acpSnapshot?.pendingPermissions?.length)
+    : (!!floatingRequest && isBlockingRequest(floatingRequest));
   const floatingMinimized = !forceFloatingExpanded && floatingState.minimized;
   const showFloatingTranscript = rightOpen && keepMainComposer && !floatingMinimized && (forceFloatingExpanded || floatingState.presentation === 'expanded');
   useLayoutEffect(() => {
@@ -437,14 +630,14 @@ export function ConversationPanels({ openDocument, ref, parentId, hostId, title,
       if (event.defaultPrevented || event.isComposing || event.repeat || event.altKey || !(mac ? event.metaKey : event.ctrlKey) || document.querySelector('dialog:modal')) return;
       const key = event.key.toLowerCase();
       const action = key === 'p' && !event.shiftKey && cwd ? 'open-file' :
-        key === '`' && !event.shiftKey && cwd ? 'terminal' : key === 'g' && event.shiftKey && stream ? 'review' : null;
+        key === '`' && !event.shiftKey && cwd ? 'terminal' : key === 'g' && event.shiftKey && hasChangesTarget ? 'review' : null;
       if (!action) return;
       event.preventDefault();
       openLauncherAction(action);
     };
     window.addEventListener('keydown', shortcut);
     return () => window.removeEventListener('keydown', shortcut);
-  }, [mac, cwd, stream, turns, tabs]);
+  }, [mac, cwd, hasChangesTarget, stream, turns, tabs]);
   useEffect(() => {
     if (!rightOpen) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -472,9 +665,32 @@ export function ConversationPanels({ openDocument, ref, parentId, hostId, title,
     };
   }, [rightOpen, tabs, mac, expanded, mainTabId, tabId]);
   const summaryOpen = !rightOpen && (inline ? pinned : popoverOpen);
-  const assets = useConversationAssets(turns, stream, { hostId, threadId: parentId, cwd,
-    enabled: summaryOpen || rightOpen && tab?.tool.kind === 'sources' });
+  const assetsEnabled = (summaryOpen || rightOpen && tab?.tool.kind === 'sources') && (!isAcp || !!acpSnapshot);
+  const assets = useConversationAssets(turns, isAcp ? undefined : stream, {
+    hostId,
+    threadId: parentId,
+    cwd,
+    enabled: assetsEnabled,
+    source: isAcp ? assetsSource : undefined,
+  });
   const sources = { ...assets.sources, history: assets };
+  const [acpSidechats, setAcpSidechats] = useState<AcpSessionInfo[]>([]);
+  const refreshAcpSidechats = useCallback(() => {
+    if (!isAcp) return;
+    void fetchAcpSidechats(parentId, harnessId).then(list => {
+      if (alive.current) setAcpSidechats(list);
+    }).catch(() => {});
+  }, [isAcp, parentId, harnessId]);
+  useEffect(() => {
+    if (!isAcp) return;
+    refreshAcpSidechats();
+    return hostClient.subscribe(message => {
+      if (message?.type === 'yard-acp-sidebar-updated') refreshAcpSidechats();
+    });
+  }, [isAcp, refreshAcpSidechats]);
+  useEffect(() => {
+    if (isAcp && summaryOpen) refreshAcpSidechats();
+  }, [isAcp, summaryOpen, refreshAcpSidechats]);
   useEffect(() => {
     if (!summaryOpen || inline) return;
     const outside = (event: PointerEvent) => {
@@ -494,20 +710,28 @@ export function ConversationPanels({ openDocument, ref, parentId, hostId, title,
     };
   }, [inline, summaryOpen]);
   useEffect(() => {
-    if (!supported || !summaryOpen || branch.loading || branch.error) return;
+    if (isAcp || !supported || !summaryOpen || branch.loading || branch.error) return;
     const list = (params: Record<string, unknown>) => listSidechats(params, hostId);
     if (!branch.loaded) void sidechats.load(hostId, parentId, list);
     else if (branch.nextCursor) void sidechats.load(hostId, parentId, list, true);
-  }, [supported, summaryOpen, hostId, parentId, branch.loaded, branch.loading, branch.error, branch.nextCursor]);
+  }, [isAcp, supported, summaryOpen, hostId, parentId, branch.loaded, branch.loading, branch.error, branch.nextCursor]);
 
-  const rows = mergeSidechats(sidechats, hostId, branch.children, [], branch.loaded, fallbackTitle);
-  const labels = { new: 'New tab', 'draft-chat': 'Side chat', chat: 'Side chat', agent: 'Subagent', output: 'Output preview', terminal: 'Terminal', files: 'Files', browser: 'Browser', iab: 'Agent Browser',
+  const rows = isAcp ? [] : mergeSidechats(sidechats, hostId, branch.children, [], branch.loaded, fallbackTitle);
+  const summarySubagents: readonly ChatSubagentItem[] = isAcp
+    ? (acpSubagents ?? [])
+    : [...subagents].map(([id, child]) => ({ id, name: subagentTitle(child), status: child.status.type === 'active' ? 'running' as const : undefined }));
+  const summarySidechats: readonly ChatSidechatItem[] = isAcp
+    ? acpSidechats.map(row => ({ id: row.sessionId, title: row.title ?? 'Side chat', running: Boolean(row.running || row.externalRunning) }))
+    : rows.map(row => ({ id: row.conversationId, title: row.title ?? 'Side chat', running: Boolean(row.isResponseInProgress) }));
+  const labels = { new: 'New tab', 'draft-chat': 'Side chat', chat: 'Side chat', 'acp-chat': 'Side chat', agent: 'Subagent', 'acp-agent': 'Subagent', output: 'Output preview', terminal: 'Terminal', files: 'Files', browser: 'Browser', iab: 'Agent Browser',
     changes: 'Changes', sources: 'Sources', 'mcp-app': 'Tool app', goal: 'Goal', 'image-editor': 'Image editor', 'image-preview': 'Image preview' };
   const tabButton = (id: string) => tabId + '-button-' + id;
   const tabPanel = (id: string) => tabId + '-panel-' + id;
   function toolTitle(tool: Tool) {
     if (tool.kind === 'chat') return rows.find(row => row.conversationId === tool.view.stream.threadId)?.title ?? 'Side chat';
+    if (tool.kind === 'acp-chat') return acpSidechats.find(row => row.sessionId === tool.sessionId)?.title ?? tool.title ?? 'Side chat';
     if (tool.kind === 'agent') return subagents.has(tool.view.stream.threadId) ? subagentTitle(subagents.get(tool.view.stream.threadId)) : tool.title;
+    if (tool.kind === 'acp-agent') return acpSubagents?.find(agent => agent.id === tool.sessionId)?.name ?? tool.title;
     if (tool.kind === 'output') return tool.file.name;
     if (tool.kind === 'files' && tool.file) return tool.file.name;
     if (tool.kind === 'terminal') return 'Terminal ' + tool.number;
@@ -538,17 +762,29 @@ export function ConversationPanels({ openDocument, ref, parentId, hostId, title,
       session: { sessionId: crypto.randomUUID(), hostId, cwd } });
     else if (action === 'side-chat') openDraftSidechat(id);
     else if (action === 'open-file' && cwd) replaceTab(id, { kind: 'files', cwd });
-    else if (action === 'review' && stream) replaceTab(id, { kind: 'changes',
-      turnId: stream.read().at(-1)?.id ?? turns?.at(-1)?.id ?? '', expanded: false });
+    else if (action === 'review' && hasChangesTarget) replaceTab(id, { kind: 'changes',
+      turnId: stream?.read().at(-1)?.id ?? turns?.at(-1)?.id ?? '', expanded: false });
     else if (action === 'agent-browser') replaceTab(id, { kind: 'iab' });
   }
 
   function openChild(id: string) {
+    if (isAcp) {
+      const existing = tabs.find(row => row.tool.kind === 'acp-chat' && row.tool.sessionId === id);
+      const title = acpSidechats.find(row => row.sessionId === id)?.title ?? undefined;
+      showTab({ kind: 'acp-chat', sessionId: id, title }, existing);
+      return;
+    }
     const existing = tabs.find(row => row.tool.kind === 'chat' && row.tool.view.stream.threadId === id);
     showTab({ kind: 'chat', view: { stream: conversationStream(id, hostId) } }, existing);
   }
 
   function openSubagent(id: string, title: string) {
+    if (isAcp) {
+      const existing = tabs.find(row => row.tool.kind === 'acp-agent' && row.tool.sessionId === id);
+      showTab({ kind: 'acp-agent', sessionId: id, title }, existing);
+      setToolsExpanded(true);
+      return;
+    }
     const existing = tabs.find(row => row.tool.kind === 'agent' && row.tool.view.stream.threadId === id);
     showTab({ kind: 'agent', view: { stream: conversationStream(id, hostId) }, title }, existing);
     setToolsExpanded(true);
@@ -665,6 +901,13 @@ export function ConversationPanels({ openDocument, ref, parentId, hostId, title,
     else showTab({ kind: 'draft-chat' });
   }
 
+  function openChangesTab(turnId: string) {
+    const existing = tabs.find(row => row.tool.kind === 'changes');
+    const tool = { kind: 'changes', turnId, expanded: existing?.tool.kind === 'changes' ? existing.tool.expanded : true } as const;
+    if (existing?.tool.kind === 'changes' && existing.tool.turnId !== turnId) replaceTab(existing.id, tool);
+    showTab(tool, existing);
+  }
+
   useImperativeHandle(ref, () => ({
     createSidechat(quote) { setSideQuote(quote); openDraftSidechat(); },
     openQueuedSidechat(item) { return createChild(showTab(), item); },
@@ -674,6 +917,7 @@ export function ConversationPanels({ openDocument, ref, parentId, hostId, title,
     openSubagent,
     openGoal,
     openImages,
+    openImagePreview,
     openMcpApp(app) {
       const existing = tabs.find(row => row.id === app.id);
       showTab({ kind: 'mcp-app', app }, existing, app.id);
@@ -684,12 +928,7 @@ export function ConversationPanels({ openDocument, ref, parentId, hostId, title,
       const existing = tabs.find(row => row.id === id && row.tool.kind === 'mcp-app');
       if (existing) closeTab(existing, false);
     },
-    openChanges(turnId) {
-      const existing = tabs.find(row => row.tool.kind === 'changes');
-      const tool = { kind: 'changes', turnId, expanded: existing?.tool.kind === 'changes' ? existing.tool.expanded : true } as const;
-      if (existing?.tool.kind === 'changes' && existing.tool.turnId !== turnId) replaceTab(existing.id, tool);
-      showTab(tool, existing);
-    },
+    openChanges: openChangesTab,
   }));
 
   function openPage(url: string) {
@@ -739,24 +978,24 @@ export function ConversationPanels({ openDocument, ref, parentId, hostId, title,
       aria-label="Conversation summary" data-summary-inline={inline} data-summary-panel-variant="summary" data-summary-panel-density="default">
       <div data-plan-navigation-scope={JSON.stringify([hostId, parentId])} />
       <Outputs create={createOutput} choose={openOutput} reveal={revealOutput} hostId={hostId} assets={assets} />
-      {subagents.size > 0 && <SummarySection key={`${hostId}:${parentId}:subagents`} sectionKey="subagents"
-        title="Subagents" itemCount={subagents.size} className="yard-source-subagent-list">
-        {[...subagents].map(([id, child]) => <AgentLink key={id} id={id} name={subagentTitle(child)}
-          status={child.status.type === 'active' ? 'running' : undefined} open={openSubagent} />)}
+      {summarySubagents.length > 0 && <SummarySection key={`${hostId}:${parentId}:subagents`} sectionKey="subagents"
+        title="Subagents" itemCount={summarySubagents.length} className="yard-source-subagent-list">
+        {summarySubagents.map(child => <AgentLink key={child.id} id={child.id} name={child.name}
+          status={child.status} open={openSubagent} />)}
       </SummarySection>}
       <SummarySection key={`${hostId}:${parentId}:side-chats`} sectionKey="side-chats"
-        title="Side chats" itemCount={rows.length} className="yard-source-sidechat-list"
+        title="Side chats" itemCount={summarySidechats.length} className="yard-source-sidechat-list"
         actions={<button type="button" className="yard-source-output-add hover:bg-primary-ghost-hover" aria-label="New side chat"
           title={supported ? 'New side chat' : 'Side chats require Codex CLI 0.169.1 or later'} disabled={!supported}
           onClick={() => openDraftSidechat()}><WorkspaceIcon name="plus" /></button>}>
-        {rows.map(row => <button type="button" key={row.conversationId}
-          data-attached-thread-id={row.conversationId} onClick={() => openChild(row.conversationId)}>
+        {summarySidechats.map(row => <button type="button" key={row.id}
+          data-attached-thread-id={row.id} onClick={() => openChild(row.id)}>
           <MessageSquare size={14} aria-hidden="true" /><span dir="auto">{row.title}</span>
-          {row.isResponseInProgress && <span className="yard-source-sidechat-activity" aria-label="In progress" />}
+          {row.running && <span className="yard-source-sidechat-activity" aria-label="In progress" />}
         </button>)}
       </SummarySection>
       <SourcesSummary key={`${hostId}:${parentId}:sources`} data={sources} openDetails={openSources} openFile={openSourceFile} attach={attachSource} cwd={cwd} insertPlugin={insertPlugin} hostId={hostId} />
-      {branch.error && <p role="alert">{branch.error}</p>}
+      {!isAcp && branch.error && <p role="alert">{branch.error}</p>}
     </aside>}
     <aside ref={rightPane} className="yard-source-sidechat" id={tabId} data-panel-open={rightOpen} data-expanded={expanded}
       data-active-surface={mainSelected ? 'main' : 'tool'} data-main-composer={keepMainComposer}
@@ -795,9 +1034,9 @@ export function ConversationPanels({ openDocument, ref, parentId, hostId, title,
             title={tool.kind === 'browser' ? undefined : toolTitle(tool)} onClick={() => { setSelected(id); setActiveSurface('tool'); }}
             onAuxClick={event => { if (event.button === 1) { event.preventDefault(); closeTab(row); } }}
             onMouseDown={event => { if (event.button === 1) event.preventDefault(); }}>
-            {tool.kind === 'agent' ? <WorkspaceIcon name="toolAgent" className="yard-source-subagent-icon" size={14} /> :
+            {tool.kind === 'agent' || tool.kind === 'acp-agent' ? <WorkspaceIcon name="toolAgent" className="yard-source-subagent-icon" size={14} /> :
               tool.kind === 'terminal' ? <WorkspaceIcon name="tabTerminal" /> : tool.kind === 'browser' || tool.kind === 'iab' || tool.kind === 'new' ? <WorkspaceIcon name="tabBrowser" /> :
-              tool.kind === 'chat' || tool.kind === 'draft-chat' ? <WorkspaceIcon name="tabChat" /> : tool.kind === 'output' ? <FileTypeIcon name={tool.file.name} size={14} /> :
+              tool.kind === 'chat' || tool.kind === 'draft-chat' || tool.kind === 'acp-chat' ? <WorkspaceIcon name="tabChat" /> : tool.kind === 'output' ? <FileTypeIcon name={tool.file.name} size={14} /> :
               tool.kind === 'files' ? tool.file ? <FileTypeIcon name={tool.file.name} size={14} /> : <WorkspaceIcon name="tabFiles" /> :
               tool.kind === 'changes' ? <Diff size={14} aria-hidden="true" /> : tool.kind === 'sources' ? <WorkspaceIcon name="toolMcp" size={13} /> :
               tool.kind === 'mcp-app' ? <AtSign size={14} aria-hidden="true" /> : tool.kind === 'goal' ? <GoalIcon name="goal" size={16} /> :
@@ -838,7 +1077,7 @@ export function ConversationPanels({ openDocument, ref, parentId, hostId, title,
         const newTools = (tool.kind === 'new' || tool.kind === 'browser') && <NewTab menu={newTabMenu} actions={[
               ...(cwd ? [{ id: 'open-file', title: 'Files', keyboardShortcut: mac ? '⌘P' : 'Ctrl+P', icon: <Folders size={16} aria-hidden="true" /> },
                 { id: 'terminal', title: 'Terminal', keyboardShortcut: mac ? '⌘`' : 'Ctrl+`', icon: <WorkspaceIcon name="toolCommand" size={16} /> }] : []),
-              ...(stream ? [{ id: 'review', title: 'Changes', keyboardShortcut: mac ? '⌘⇧G' : 'Ctrl+Shift+G', icon: <Diff size={16} aria-hidden="true" /> }] : []),
+              ...(hasChangesTarget ? [{ id: 'review', title: 'Changes', keyboardShortcut: mac ? '⌘⇧G' : 'Ctrl+Shift+G', icon: <Diff size={16} aria-hidden="true" /> }] : []),
               ...(supported ? [{ id: 'side-chat', title: 'Side chat', icon: <MessageSquarePlus size={16} aria-hidden="true" /> }] : []),
               ...(hostId === 'local' ? [{ id: 'agent-browser', title: 'Agent Browser', icon: <WorkspaceIcon name="tabBrowser" /> }] : []),
             ]}
@@ -855,8 +1094,30 @@ export function ConversationPanels({ openDocument, ref, parentId, hostId, title,
             tool.kind === 'output' ? <WorkspaceFiles previewOnly root={cwd && tool.file.path.startsWith(cwd.replace(/\/$/, '') + '/') ? cwd : tool.file.path.slice(0, tool.file.path.lastIndexOf('/')) || '/'}
               file={tool.file} hostId={hostId} onSelectFile={file => replaceTab(id, { kind: 'output', file })}
               registerLeave={guard => registerFileLeave(id, guard)}
-              reveal={tool.reveal} openLinkedFile={openOutput} openPage={openPage} appendPrompt={appendPrompt} /> : tool.kind === 'draft-chat' ?
-            <DraftSidechat quote={sideQuote} consumed={() => setSideQuote(undefined)} source={parentStream} promote={view => replaceTab(id, { kind: 'chat', view })} /> : tool.kind === 'chat' ?
+              reveal={tool.reveal} openLinkedFile={openOutput} openPage={openPage} appendPrompt={appendPrompt} /> : tool.kind === 'draft-chat' ? (
+              isAcp ? <AcpDraftSidechat
+                parentId={parentId}
+                harnessId={harnessId}
+                cwd={cwd}
+                acpSnapshot={acpSnapshot}
+                quote={sideQuote}
+                consumed={() => setSideQuote(undefined)}
+                promote={(sessionId, chatTitle) => {
+                  refreshAcpSidechats();
+                  replaceTab(id, { kind: 'acp-chat', sessionId, title: chatTitle });
+                }}
+              /> : <DraftSidechat quote={sideQuote} consumed={() => setSideQuote(undefined)} source={parentStream!} promote={view => replaceTab(id, { kind: 'chat', view })} />
+            ) : tool.kind === 'acp-chat' || tool.kind === 'acp-agent' ?
+            <AcpSidechat
+              sessionId={tool.sessionId}
+              harnessId={harnessId}
+              cwd={cwd}
+              openOutput={openOutput}
+              revealOutput={revealOutput}
+              openPage={openPage}
+              openChanges={openChangesTab}
+              openImagePreview={openImagePreview}
+            /> : tool.kind === 'chat' ?
             <Sidechat view={tool.view} transferError={tool.error} openOutput={openOutput} openSubagent={openSubagent} openPage={openPage} openGoal={openGoal}
               openImages={openImages} tabId={id} /> :
             tool.kind === 'agent' ? <Sidechat view={tool.view} openOutput={openOutput} openSubagent={openSubagent} openPage={openPage} openGoal={openGoal}
@@ -870,8 +1131,8 @@ export function ConversationPanels({ openDocument, ref, parentId, hostId, title,
                 openDocument(file);
               }} /> : tool.kind === 'browser' ?
             <BrowserTab view={tool.view}>{newTools}</BrowserTab> : tool.kind === 'sources' ?
-            <SourcesPanel data={sources} openFile={openSourceFile} openPage={url => openBrowser(undefined, url)} /> : tool.kind === 'changes' && stream ?
-            <TurnChangesPanel key={tool.turnId} turnId={tool.turnId} stream={stream} turns={turns} cwd={cwd} /> :
+            <SourcesPanel data={sources} openFile={openSourceFile} openPage={url => openBrowser(undefined, url)} /> : tool.kind === 'changes' && hasChangesTarget ?
+            <TurnChangesPanel key={tool.turnId} turnId={tool.turnId} stream={stream} turns={turns} cwd={cwd} loadActivity={loadTurnActivity} /> :
             tool.kind === 'goal' ? <GoalTab threadId={tool.threadId} hostId={tool.hostId} /> :
             tool.kind === 'image-editor' ? <ImageEditorTab tool={tool} visible={visible} select={selectedId => replaceTab(id, { ...tool, selectedId })} openImage={openImagePreview} /> :
             tool.kind === 'image-preview' ? <Suspense fallback={null}><GeneratedImageEditor readOnly images={[tool.image]} selectedId={tool.image.id}

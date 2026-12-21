@@ -165,6 +165,22 @@ test('AcpHarnessRegistry routes sessions by harnessId, isolates per-harness cata
       })).json() as { deleted: boolean; sessionId: string };
       assert.equal(deleteRes.deleted, true);
       assert.equal(deleteRes.sessionId, forkedRes.session.sessionId);
+
+      // Sidechat fork + GET /api/acp/sessions/:id/sidechats
+      const sideRes = await (await fetch(`${base}/api/acp/sessions/${encodeURIComponent(claudeSession.sessionId)}/fork`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sidechat: true, title: 'Side exploration' }),
+      })).json() as { session: { sessionId: string; sidechat?: boolean; parentSessionId?: string } };
+      assert.equal(sideRes.session.sidechat, true);
+      assert.equal(sideRes.session.parentSessionId, claudeSession.sessionId);
+
+      const sideListRes = await (await fetch(`${base}/api/acp/sessions/${encodeURIComponent(claudeSession.sessionId)}/sidechats`)).json() as {
+        sessions: Array<{ sessionId: string; title: string }>;
+      };
+      assert.equal(sideListRes.sessions.length, 1);
+      assert.equal(sideListRes.sessions[0]?.sessionId, sideRes.session.sessionId);
+      assert.equal(sideListRes.sessions[0]?.title, 'Side exploration');
     } finally {
       await new Promise<void>(done => server.close(() => done()));
     }

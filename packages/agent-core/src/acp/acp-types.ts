@@ -78,9 +78,18 @@ export interface AcpSessionInfo {
   archived?: boolean;
   unread?: boolean;
   forkedFromSessionId?: string | null;
+  parentSessionId?: string | null;
+  sidechat?: boolean;
   projectId?: string | null;
   running?: boolean;
+  externalRunning?: boolean;
   awaitingApproval?: boolean;
+}
+
+export interface AcpSubagentInfo {
+  id: string;
+  name: string;
+  status?: 'running' | 'completed' | 'errored';
 }
 
 export interface AcpModelOption {
@@ -148,10 +157,13 @@ export interface AcpSessionStateSnapshot {
   cwd: string;
   title: string;
   running: boolean;
+  externalRunning?: boolean;
   pinned?: boolean;
   archived?: boolean;
   unread?: boolean;
   forkedFromSessionId?: string | null;
+  parentSessionId?: string | null;
+  sidechat?: boolean;
   projectId?: string | null;
   permissionPolicy: AcpPermissionPolicy;
   planMode: boolean;
@@ -166,6 +178,7 @@ export interface AcpSessionStateSnapshot {
   pendingPermissions: AcpPermissionRequestEvent[];
   queuedPrompts?: AcpQueuedPrompt[];
   queuePaused?: boolean;
+  subagents?: AcpSubagentInfo[];
 }
 
 export interface AcpUserMessageEvent {

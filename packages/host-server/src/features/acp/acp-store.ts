@@ -34,6 +34,8 @@ export interface AcpSessionMetadata {
   lastReadAt?: string;
   manualUnread?: boolean;
   forkedFromSessionId?: string;
+  parentSessionId?: string;
+  sidechat?: boolean;
 }
 
 interface PersistedState {
@@ -148,6 +150,10 @@ export class AcpStore {
           ...(typeof value.forkedFromSessionId === 'string' && value.forkedFromSessionId.trim()
             ? { forkedFromSessionId: value.forkedFromSessionId.trim() }
             : {}),
+          ...(typeof value.parentSessionId === 'string' && value.parentSessionId.trim()
+            ? { parentSessionId: value.parentSessionId.trim() }
+            : {}),
+          ...(typeof value.sidechat === 'boolean' ? { sidechat: value.sidechat } : {}),
         });
       }
     } catch {
@@ -208,6 +214,8 @@ export class AcpStore {
       ...(patch.lastReadAt !== undefined ? { lastReadAt: patch.lastReadAt } : {}),
       ...(patch.manualUnread !== undefined ? { manualUnread: patch.manualUnread } : {}),
       ...(patch.forkedFromSessionId !== undefined ? { forkedFromSessionId: patch.forkedFromSessionId } : {}),
+      ...(patch.parentSessionId !== undefined ? { parentSessionId: patch.parentSessionId } : {}),
+      ...(patch.sidechat !== undefined ? { sidechat: patch.sidechat } : {}),
     };
     this.sessions.set(sessionId, next);
     this.scheduleSave();

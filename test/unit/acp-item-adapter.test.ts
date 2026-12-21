@@ -9,8 +9,12 @@ import {
   buildUnifiedDiff,
   classifyShellCommand,
   displayItemEntries,
+  extractAcpSubagentFromItem,
+  extractAcpSubagents,
+  extractAcpSubagentsFromEvents,
   parseAcpSessionUpdate,
   splitAcpEventTurns,
+  turnChanges,
   turnTranscriptBlocks,
   type AcpTranscriptEvent,
 } from '@agent-yard/agent-core';
@@ -500,6 +504,11 @@ test('adaptAcpTurnSummary omits folded tools and reasoning while preserving visi
   assert.equal(summary.turn.itemsView, 'summary');
   assert.equal(full.turn.itemsView, 'full');
 
+  const summaryChanges = turnChanges(summary.turn, '/repo');
+  assert.deepEqual(summaryChanges.files.map(file => file.path), ['app.ts']);
+  assert.equal(summaryChanges.added, 1);
+  assert.equal(summaryChanges.removed, 1);
+
   // Folded tools, diffs, reasoning, and superseded commentary are omitted from summary
   assert.deepEqual(
     summary.turn.items.map(i => i.type),
@@ -560,4 +569,50 @@ test('adaptAcpTurnSummary keeps itemsView full for reasoning-only, active, and f
     idPrefix: 'acp-live',
   });
   assert.equal(liveAdapted[0]!.turn.id, 'acp-live-turn-1');
+});
+
+test('extractAcpSubagents and extractAcpSubagentsFromEvents surface spawned subagents across structured and text outputs', () => {
+  const events: AcpTranscriptEvent[] = [
+    { kind: 'user_message', id: 'u1', text: 'Investigate codebase' },
+    {
+      kind: 'tool_call',
+      toolCallId: 'sub-1',
+      title: 'Run invoke_subagent',
+      toolKind: 'other',
+      status: 'completed',
+      rawInput: { TypeName: 'research', Role: 'Codebase Researcher', Prompt: 'Inspect ACP' },
+      rawOutput: { conversationId: '11111111-2222-3333-4444-555555555555', state: 'completed' },
+    },
+    {
+      kind: 'tool_call',
+      toolCallId: 'sub-2',
+      title: 'Run invoke_subagent',
+      toolKind: 'other',
+      status: 'in_progress',
+      rawInput: { TypeName: 'browser', Role: 'UI Verifier', Prompt: 'Check panel' },
+      content: [{ type: 'content', content: { type: 'text', text: 'Launched subagent conversationId: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"' } }],
+    },
+    { kind: 'agent_message_chunk', text: 'Spawned two subagents.' },
+    { kind: 'turn_complete', stopReason: 'end_turn' },
+  ];
+
+  const fromEvents = extractAcpSubagentsFromEvents(events);
+  const directItem = {
+    id: 'acp-subagent-item',
+    type: 'mcpToolCall',
+    server: 'subagent',
+    tool: 'invoke_subagent',
+    status: 'completed',
+    arguments: { Role: 'Codebase Researcher' },
+    result: { structuredContent: { conversationId: '11111111-2222-3333-4444-555555555555' } },
+  } as never;
+  assert.deepEqual(extractAcpSubagentFromItem(directItem), fromEvents[0]);
+  assert.deepEqual(fromEvents, [
+    { id: '11111111-2222-3333-4444-555555555555', name: 'Codebase Researcher', status: 'completed' },
+    { id: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', name: 'UI Verifier', status: 'running' },
+  ]);
+
+  const turns = acpEventsToTurns(events, { running: false }).map(a => a.turn);
+  const fromTurns = extractAcpSubagents(turns);
+  assert.deepEqual(fromTurns, fromEvents);
 });

@@ -1,11 +1,13 @@
 import { ChevronsUpDown, ChevronRight, Columns2, Diff, FileSearch, PanelRight, Rows2, Undo2, WrapText } from 'lucide-react';
 import { Fragment, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import type { AppServerTurn } from '@agent-yard/protocol';
+import type { AppServerItem, AppServerTurn } from '@agent-yard/protocol';
 import { changeName, turnChanges, type ChangedPatch } from '@agent-yard/agent-core';
 import { mergeLiveTurns, type TurnStream, type WorkspaceTurn } from '@agent-yard/agent-core';
 
 export type OpenTurnChanges = (turnId: string) => void;
 const subscribeEmpty = () => () => {};
+const emptyLiveTurns: readonly WorkspaceTurn[] = [];
+const readEmptyLiveTurns = () => emptyLiveTurns;
 const fileLabel = (count: number) => count + (count === 1 ? ' file changed' : ' files changed');
 
 function ChangeStats({ added, removed }: { added: number; removed: number }) {
@@ -111,12 +113,29 @@ export function PatchLines({ patch, split, wrap }: { patch: ChangedPatch; split:
   </div>;
 }
 
-export function TurnChangesPanel({ turnId, stream, turns, cwd }: {
-  turnId: string; stream: TurnStream; turns?: AppServerTurn[]; cwd?: string;
+export function TurnChangesPanel({ turnId, stream, turns, cwd, loadActivity }: {
+  turnId: string;
+  stream?: TurnStream;
+  turns?: readonly AppServerTurn[];
+  cwd?: string;
+  loadActivity?(turnId: string): Promise<AppServerItem[]>;
 }) {
-  const live = useSyncExternalStore(stream.subscribe, stream.read);
+  const live = useSyncExternalStore(stream?.subscribe ?? subscribeEmpty, stream?.read ?? readEmptyLiveTurns);
   const loaded = useMemo(() => mergeLiveTurns(turns, live), [turns, live]);
-  const turn = loaded.find(turn => turn.id === turnId);
+  const [hydratedItems, setHydratedItems] = useState<{ turnId: string; items: AppServerItem[] }>();
+  const baseTurn = loaded.find(turn => turn.id === turnId) ?? loaded.at(-1);
+  useEffect(() => {
+    if (!loadActivity || !baseTurn || baseTurn.itemsView === 'full' || baseTurn.status === 'inProgress') return;
+    if (hydratedItems?.turnId === baseTurn.id) return;
+    let active = true;
+    void loadActivity(baseTurn.id).then(items => {
+      if (active) setHydratedItems({ turnId: baseTurn.id, items });
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [baseTurn, loadActivity, hydratedItems?.turnId]);
+  const turn = baseTurn && hydratedItems?.turnId === baseTurn.id
+    ? { ...baseTurn, items: hydratedItems.items, itemsView: 'full' as const }
+    : baseTurn;
   const changes = useMemo(() => turnChanges(turn, cwd), [turn, cwd]);
   const panel = useRef<HTMLElement>(null);
   const jump = useRef<HTMLDivElement>(null);

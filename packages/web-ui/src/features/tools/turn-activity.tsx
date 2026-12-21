@@ -14,7 +14,7 @@ import { citationFile } from '../messages/message-directives.ts';
 import { useFileContextMenu } from '../files/file-context-menu.tsx';
 import { AgentLink, collectTurnAgents, emptySubagents, receivers, subagentTitle, type OpenSubagent } from './turn-agents.tsx';
 import type { Elicitation } from './turn-elicitation.tsx';
-import { activityIconsForItem, activityIconsForToolIcons, displayItemEntries, hasDisplayContent, insertRequestActivity, isActivity, isDisplayBubble, isDisplayReadableReply, isHiddenDynamicTool, isPendingActivity, isRequestActivity, keepsMcpItem, readRequestActivity, subscribeRequestActivity, transcriptActivityLabel } from '@agent-yard/agent-core';
+import { activityIconsForItem, activityIconsForToolIcons, displayItemEntries, extractAcpSubagentFromItem, hasDisplayContent, insertRequestActivity, isActivity, isDisplayBubble, isDisplayReadableReply, isHiddenDynamicTool, isPendingActivity, isRequestActivity, keepsMcpItem, readRequestActivity, subscribeRequestActivity, transcriptActivityLabel } from '@agent-yard/agent-core';
 import type { DisplayItemEntry, TurnStream, WorkspaceTurn } from '@agent-yard/agent-core';
 import { ActivityShimmer } from '../../ui/activity-shimmer.tsx';
 import { ActivityGlyph } from '../../ui/activity-glyph.tsx';
@@ -499,7 +499,7 @@ function ReadFileRow({ path, name, cwd }: { path: string; name: string; cwd?: st
   </div>;
 }
 
-function ActivityTool({ item, onInspect }: { item: AppServerItem; onInspect(): void }) {
+function ActivityTool({ item, onInspect, openSubagent }: { item: AppServerItem; onInspect(): void; openSubagent?: OpenSubagent }) {
   const heading = toolHeading(item);
   const action = item.type === 'commandExecution' ? commandAction(item) : undefined;
   if (item.status === 'completed' && action?.type === 'read' && typeof action.name === 'string' && typeof action.path === 'string') {
@@ -507,8 +507,15 @@ function ActivityTool({ item, onInspect }: { item: AppServerItem; onInspect(): v
   }
   if (item.type === 'webSearch') return <div className="yard-source-activity-search">{heading.icon}<span>{heading.title}</span></div>;
   const inspectable = item.type === 'commandExecution' || item.type === 'mcpToolCall';
+  const subagent = item.type === 'mcpToolCall' && item.server === 'subagent'
+    ? extractAcpSubagentFromItem(item) : null;
   return <ActivityDetails {...heading} onOpen={inspectable ? onInspect : undefined}>
-    {() => <ToolContent item={item} />}
+    {() => <>
+      <ToolContent item={item} />
+      {subagent && <div className="yard-source-agent-task">
+        <AgentLink id={subagent.id} name={subagent.name} status={subagent.status} open={openSubagent} />
+      </div>}
+    </>}
   </ActivityDetails>;
 }
 
@@ -525,7 +532,7 @@ function repeatableMcpKey(item: AppServerItem) {
   return JSON.stringify([item.server, item.tool, item.pluginId, app.connectorId, app.linkId, app.actionName]);
 }
 
-function ActivityToolRows({ items, onInspect }: { items: AppServerItem[]; onInspect(): void }) {
+function ActivityToolRows({ items, onInspect, openSubagent }: { items: AppServerItem[]; onInspect(): void; openSubagent?: OpenSubagent }) {
   const runs: AppServerItem[][] = [];
   let previous: string | undefined;
   for (const item of items) {
@@ -536,19 +543,19 @@ function ActivityToolRows({ items, onInspect }: { items: AppServerItem[]; onInsp
   }
   return runs.map(run => {
     const first = run[0]!;
-    if (run.length === 1) return <ActivityTool key={first.id} item={first} onInspect={onInspect} />;
+    if (run.length === 1) return <ActivityTool key={first.id} item={first} onInspect={onInspect} openSubagent={openSubagent} />;
     const { icon, title } = toolHeading(first);
     return <ActivityDetails key={first.id} icon={icon}
       title={<span className="yard-source-repeat-tool"><span>{title}</span>{' '}<span>· {run.length} calls</span></span>}>
       {() => <div className="yard-source-repeat-tool-rows">
-        {run.map(item => <ActivityTool key={item.id} item={item} onInspect={onInspect} />)}
+        {run.map(item => <ActivityTool key={item.id} item={item} onInspect={onInspect} openSubagent={openSubagent} />)}
       </div>}
     </ActivityDetails>;
   });
 }
 
-function ActivityGroup({ items, phase, thinkingCaption, onInspect }: {
-  items: AppServerItem[]; phase: 'active' | 'thinking' | 'summary'; thinkingCaption?: AppServerItem; onInspect(): void;
+function ActivityGroup({ items, phase, thinkingCaption, onInspect, openSubagent }: {
+  items: AppServerItem[]; phase: 'active' | 'thinking' | 'summary'; thinkingCaption?: AppServerItem; onInspect(): void; openSubagent?: OpenSubagent;
 }) {
   const first = items[0]!;
   let running: AppServerItem | undefined;
@@ -579,11 +586,11 @@ function ActivityGroup({ items, phase, thinkingCaption, onInspect }: {
   const standaloneShell = phase === 'summary' && first.type === 'commandExecution' && first.status === 'completed' &&
     (!Array.isArray(first.commandActions) || first.commandActions.every(action => record(action).type === 'unknown'));
   if (items.length === 1 && (first.type === 'webSearch' || standaloneShell)) {
-    return <ActivityTool item={first} onInspect={onInspect} />;
+    return <ActivityTool item={first} onInspect={onInspect} openSubagent={openSubagent} />;
   }
   return <ActivityDetails {...heading} openTitle={undefined} grouped={items.length > 1 && phase === 'summary'}>
     {() => <MessageActions className="yard-source-live-activity vertical-scroll-fade-mask" tooltipClassName="yard-source-path-tooltip">
-      <ActivityToolRows items={items} onInspect={onInspect} />
+      <ActivityToolRows items={items} onInspect={onInspect} openSubagent={openSubagent} />
     </MessageActions>}
   </ActivityDetails>;
 }
@@ -834,7 +841,7 @@ export function TurnActivity({ stream, turn, range, restorePrompts, loadActivity
       if (!transition.visible && !('item' in block && isRequestActivity(block.item) && isPendingActivity(block.item))) return null;
       return 'tools' in block ?
         <ActivityGroup key={block.key} items={block.tools} thinkingCaption={index === blocks.length - 1 ? toolThought : undefined}
-          onInspect={inspectTool} phase={toolFollowup && index === lastToolIndex ? 'thinking' :
+          onInspect={inspectTool} openSubagent={openSubagent} phase={toolFollowup && index === lastToolIndex ? 'thinking' :
           live && !hasAnswer && index === blocks.length - 1 ? 'active' : 'summary'} /> :
         <ActivityItem key={block.key} item={block.item} live={live} threadId={threadId} hostId={stream.hostId}
           subagents={subagents} openSubagent={openSubagent} displayText={displayEntries.get(block.item.id)?.displayText} />;

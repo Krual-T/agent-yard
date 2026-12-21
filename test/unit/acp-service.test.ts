@@ -8,6 +8,7 @@ import {
   formatAcpPromptError,
   isTransientModelResolutionError,
   mergeAcpConfigOptions,
+  parseAgyActiveConversationIds,
   type AcpChangeEvent,
   type AcpStreamPayload,
 } from '../../packages/host-server/src/features/acp/acp-service.ts';
@@ -679,6 +680,119 @@ rl.on('line', line => {
     assert.deepEqual(externallyDeleted, ['fork-1']);
     assert.equal(service.hasSession('fork-1'), false);
     assert.equal(service.listSidebarThreads(projects).threads.some(t => t.id === 'fork-1'), false);
+  } finally {
+    await service.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('parseAgyActiveConversationIds parses active and running lines from agy conversations list output', () => {
+  const sample = [
+    'ID                                    STATUS  STEPS  AGE  TITLE',
+    '774b04d9-3cdc-430f-8c71-df6b2194f636  active  12     0m   Working on Yard',
+    '11111111-2222-3333-4444-555555555555  idle    8      5m   Finished task',
+    'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee  running 3      1m   Another live chat',
+    '',
+  ].join('\n');
+  const active = parseAgyActiveConversationIds(sample);
+  assert.deepEqual([...active].sort(), [
+    '774b04d9-3cdc-430f-8c71-df6b2194f636',
+    'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+  ]);
+});
+
+test('AcpService tracks external active status transitions and isolates forked sidechats from main sidebar', async () => {
+  const script = `
+const readline = require('node:readline');
+const rl = readline.createInterface({ input: process.stdin });
+function send(msg) { process.stdout.write(JSON.stringify(msg) + '\\n'); }
+let listCount = 0;
+let forkCount = 0;
+rl.on('line', line => {
+  if (!line.trim()) return;
+  const msg = JSON.parse(line);
+  if (msg.method === 'initialize') {
+    send({ jsonrpc: '2.0', id: msg.id, result: { protocolVersion: 1, agentInfo: { name: 'Mock Agy', version: '1.6.1' }, agentCapabilities: { sessionCapabilities: { list: {}, load: {}, fork: {} } }, authMethods: [] } });
+  } else if (msg.method === 'session/list') {
+    listCount++;
+    const updatedAt = listCount >= 3 ? '2026-12-21T12:10:00.000Z' : '2026-12-21T12:00:00.000Z';
+    send({ jsonrpc: '2.0', id: msg.id, result: { sessions: [
+      { sessionId: 'main-1', cwd: '/workspace/proj', title: 'Main Agy Chat', updatedAt },
+    ] } });
+  } else if (msg.method === 'session/load') {
+    const sid = msg.params.sessionId;
+    send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: sid, update: { sessionUpdate: 'user_message_chunk', content: { type: 'text', text: 'Hello' } } } });
+    send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: sid, update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: listCount >= 3 ? 'Done externally' : 'Initial' } } } });
+    send({ jsonrpc: '2.0', id: msg.id, result: {
+      models: { currentModelId: 'm1', availableModels: [{ modelId: 'm1', name: 'M1' }] },
+      modes: { currentModeId: 'default', availableModes: [{ id: 'default', name: 'Default' }] },
+    } });
+  } else if (msg.method === 'session/fork') {
+    forkCount++;
+    send({ jsonrpc: '2.0', id: msg.id, result: {
+      sessionId: 'side-' + forkCount,
+      models: { currentModelId: 'm1', availableModels: [{ modelId: 'm1', name: 'M1' }] },
+      modes: { currentModeId: 'default', availableModes: [{ id: 'default', name: 'Default' }] },
+    } });
+  }
+});
+`;
+  const dir = await mkdtemp(join(tmpdir(), 'yard-acp-external-sidechat-'));
+  let externalActive = new Set<string>();
+  const service = createAcpService({
+    bin: process.execPath,
+    args: ['-e', script],
+    defaultCwd: '/workspace/proj',
+    dataDir: dir,
+    probeExternalActiveSessions: async () => externalActive,
+  });
+  const projects = [{ id: 'proj-1', roots: ['/workspace/proj'] }];
+  try {
+    // 1. Initial idle sync + open session
+    await service.listSessions();
+    const initialView = await service.loadSessionView('main-1');
+    assert.equal(initialView.externalRunning, false);
+
+    const reloads: Array<{ externalRunning?: boolean }> = [];
+    const unsub = service.subscribe('main-1', payload => {
+      if (payload.type === 'reload') reloads.push({ externalRunning: payload.externalRunning });
+    }, { skipInitialSnapshot: true });
+
+    // 2. External session becomes active -> sidebar shows active, unread suppressed, reload pushed
+    externalActive = new Set(['main-1']);
+    await service.listSessions();
+    let row = service.listSidebarThreads(projects).threads.find(t => t.id === 'main-1');
+    assert.equal(row?.active, true);
+    assert.equal(row?.unread, undefined);
+    assert.equal(reloads.at(-1)?.externalRunning, true);
+
+    // 3. External session finishes (idle + newer updatedAt) -> active clears, unread lights up, reload pushed
+    externalActive = new Set();
+    await service.listSessions();
+    row = service.listSidebarThreads(projects).threads.find(t => t.id === 'main-1');
+    assert.equal(row?.active, undefined);
+    assert.equal(row?.unread, true);
+    assert.equal(reloads.at(-1)?.externalRunning, false);
+
+    const refreshedView = await service.loadSessionView('main-1');
+    assert.equal(refreshedView.externalRunning, false);
+    const reply = refreshedView.turns[0]?.turn.items.find(i => i.type === 'agentMessage');
+    assert.equal(reply?.text, 'Done externally');
+    unsub();
+
+    // 4. Fork sidechat -> excluded from sidebar and main listSessions, exposed via listSidechats
+    const side = await service.forkSession('main-1', { sidechat: true, title: 'Quick question' });
+    assert.equal(side.sessionId, 'side-1');
+    assert.equal(side.sidechat, true);
+    assert.equal(side.parentSessionId, 'main-1');
+    assert.equal(service.listSidebarThreads(projects).threads.some(t => t.id === 'side-1'), false);
+    const mainList = await service.listSessions();
+    assert.equal(mainList.sessions.some(s => s.sessionId === 'side-1'), false);
+
+    const sidechats = service.listSidechats('main-1');
+    assert.equal(sidechats.length, 1);
+    assert.equal(sidechats[0]?.sessionId, 'side-1');
+    assert.equal(sidechats[0]?.title, 'Quick question');
   } finally {
     await service.close();
     await rm(dir, { recursive: true, force: true });
