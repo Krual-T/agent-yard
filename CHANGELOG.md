@@ -1,3 +1,7 @@
+## v0.40.0
+
+- feat(acp): auto-sync external sessions, reload stale history, and support fork/unread/delete/markdown
+
 ## v0.39.1
 
 - fix(yard): only disable configured codex_app MCP and bundled plugin
