@@ -1,3 +1,9 @@
+## v0.42.0
+
+- fix(conversation): unwrap shell wrappers, keep ssh user, and pass locale
+- feat(usage): redesign analytics with model metrics, session titles, and bilingual UI
+- feat(conversation): translate ssh and python exec_command labels
+
 ## v0.41.0
 
 - fix(web): restore disclosure state and tighten ACP summaries
