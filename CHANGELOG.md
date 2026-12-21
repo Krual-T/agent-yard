@@ -1,3 +1,7 @@
+## v0.39.1
+
+- fix(yard): only disable configured codex_app MCP and bundled plugin
+
 ## v0.39.0
 
 - feat(yard): promote Yard ProjectStore, unify yard-mcp harness API, and drop duplicate codex_app injection
