@@ -341,7 +341,7 @@ export function buildTurnTranscriptRows(items: readonly AppServerItem[], options
       (item.completed === false || item.status === 'inProgress');
     const commandRow = role === 'work' && (item.type === 'commandExecution' || item.type === 'exec' || isProcessMcpTool(item));
     const runningWork = isRunningWorkItem(item, sourceIndex, liveTailIndex, streaming);
-    const activity = activityForItem(item, { running: runningWork, completed, commandRow });
+    const activity = activityForItem(item, { running: runningWork, completed, commandRow }, baseOptions.locale);
     rows.push({
       ...baseRow,
       role,

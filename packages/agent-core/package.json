@@ -12,6 +12,10 @@
   "types": "./src/index.ts",
   "dependencies": {
     "@agent-yard/protocol": "0.1.0",
-    "diff": "9.0.0"
+    "diff": "9.0.0",
+    "shell-quote": "1.12.0"
+  },
+  "devDependencies": {
+    "@types/shell-quote": "1.7.5"
   }
 }

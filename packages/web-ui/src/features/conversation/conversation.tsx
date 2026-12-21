@@ -561,8 +561,9 @@ export function Transcript({ positions, page, stream, more, branch, openChanges,
       const waiting = active && request && (request.turnId === turn.id || request.turnId === null) ? request : undefined;
       const awaitingEdit = waiting?.kind === 'file' ? waiting.itemId : undefined;
       const displayEntries = displayItemEntries(turn.items, { streaming: active, turnStatus: turn.status });
+      const locale = typeof document !== 'undefined' ? document.documentElement.lang : undefined;
       const projection = turnTranscriptBlocks(turn.items, active, turn.itemsView !== 'full', {
-        streaming: active, turnStatus: turn.status,
+        streaming: active, turnStatus: turn.status, locale,
       });
       const transcript = projection.transcript;
       const changes = !active && openChanges ? <TurnChangeCard turn={turn} open={openChanges} /> : undefined;

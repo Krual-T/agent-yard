@@ -294,9 +294,11 @@ export function AcpConversation({
           const turn = restored ? { ...summaryTurn, itemsView: 'full' as const, items: restored } : summaryTurn;
           const active = turn.status === 'inProgress';
           const displayEntries = displayItemEntries(turn.items, { streaming: active, turnStatus: turn.status });
+          const locale = typeof document !== 'undefined' ? document.documentElement.lang : undefined;
           const projection = turnTranscriptBlocks(turn.items, active, turn.itemsView !== 'full', {
             streaming: active,
             turnStatus: turn.status,
+            locale,
           });
           const transcript = projection.transcript;
           const expandedFor = (sectionKey: string | undefined) =>
