@@ -1,3 +1,7 @@
+## v0.40.1
+
+- fix(web-ui): align summary transcript offset and soften top scroll scrim
+
 ## v0.40.0
 
 - feat(acp): auto-sync external sessions, reload stale history, and support fork/unread/delete/markdown
