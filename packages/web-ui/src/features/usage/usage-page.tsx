@@ -1,23 +1,16 @@
 import { Gauge, RefreshCw } from 'lucide-react';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type {
-  UsageContextPoint, UsageDailyRow, UsageGroupRow, UsageQueryResult, UsageReport, UsageSessionDetail,
-  UsageSessionSummary, UsageSummary, UsageTable,
+  UsageCallRow, UsageContextPoint, UsageDailyRow, UsageGroupRow, UsageQueryResult, UsageReport, UsageSessionDetail,
+  UsageSessionSummary, UsageTable,
 } from '@agent-yard/protocol';
-import { failureText, fetchHost, PageError, usePageData, type WorkspacePageProps } from '../../app/page-controls.tsx';
+import { fetchHost, PageError, usePageData, type WorkspacePageProps } from '../../app/page-controls.tsx';
+import { useUsageI18n, type UsageDictionary } from './usage-i18n.ts';
 import './usage-page.css';
 
-const numberFormat = new Intl.NumberFormat('en-US');
-const formatNumber = (value: number | null | undefined) => numberFormat.format(Math.round(value ?? 0));
-const formatPercent = (value: number | null | undefined, digits = 1) => `${((value ?? 0) * 100).toFixed(digits)}%`;
-
-const FIELD_LABELS: Record<string, string> = {
-  tool: 'Tool', nestedTools: 'Nested tools', primaryCommand: 'Primary command', primarySignature: 'Primary signature',
-  workdir: 'Workdir', argsSummary: 'Arguments', date: 'Date', hour: 'Hour', sessionId: 'Session',
-  truncated: 'Truncated', tokenSource: 'Token source', command: 'Command', subcommand: 'Subcommand',
-  signature: 'Command + flags', flags: 'Flags', commandFlag: 'Command + flag', isPrimary: 'Primary',
-  cmd: 'Command text', callId: 'Call ID',
-};
+type Tab = 'overview' | 'diagnostics';
+type Trend = 'tokens' | 'activity';
+type ConsumerMode = 'tool' | 'command' | 'call';
 
 const GROUP_OPTIONS: Record<UsageTable, string[]> = {
   calls: ['tool', 'nestedTools', 'primaryCommand', 'primarySignature', 'workdir', 'argsSummary', 'date', 'hour', 'sessionId', 'tokenSource', 'truncated'],
@@ -25,524 +18,276 @@ const GROUP_OPTIONS: Record<UsageTable, string[]> = {
   flags: ['commandFlag', 'flag', 'command', 'subcommand', 'workdir', 'date', 'hour', 'sessionId', 'isPrimary'],
 };
 
-const SORT_OPTIONS = [
-  ['actualTokens', 'Actual tokens'], ['calls', 'Calls'], ['avgTokens', 'Average tokens'], ['p90Tokens', 'P90 tokens'],
-  ['maxTokens', 'Max tokens'], ['origTokens', 'Original tokens'], ['savedTokens', 'Saved tokens'], ['truncated', 'Truncated calls'],
-] as const;
+function fieldLabel(field: string, d: UsageDictionary): string {
+  const labels: Record<string, string> = {
+    tool: d.tool, nestedTools: d.byTool, primaryCommand: d.command, primarySignature: d.commandFlags, workdir: d.workdirs, argsSummary: d.nonShellArgs,
+    date: d.date, hour: d.date, sessionId: d.sessions, truncated: d.truncated, tokenSource: d.source, command: d.command, subcommand: d.command,
+    signature: d.commandFlags, flags: d.commandFlags, commandFlag: d.commandFlags, isPrimary: d.tool,
+  };
+  return labels[field] ?? field;
+}
 
 function isoDaysAgo(days: number): string {
   const date = new Date();
   date.setDate(date.getDate() - days);
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${date.getFullYear()}-${month}-${day}`;
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
-function shortTime(value: string): string {
-  if (!value) return '—';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value.slice(0, 19).replace('T', ' ');
-  return date.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+function ratio(value: number | null | undefined): number {
+  return Math.max(0, Math.min(1, value ?? 0));
 }
 
-function displayValue(field: string, value: string | number | undefined): string {
-  if (value === '' || value === undefined || value === null) return '—';
-  if (field === 'isPrimary' || field === 'truncated') {
-    if (value === 'true') return 'Yes';
-    if (value === 'false') return 'No';
-  }
-  return String(value);
+function shortText(value: string, limit = 80): string {
+  const flat = value.replace(/\s+/g, ' ').trim();
+  return flat.length <= limit ? flat : flat.slice(0, limit - 1) + '…';
 }
 
-function Kpi({ label, value, hint }: { label: string; value: string; hint?: string }) {
-  return <div className="yard-usage-kpi"><span>{label}</span><strong>{value}</strong>{hint && <small>{hint}</small>}</div>;
+function Kpi({ label, value, hint }: { label: string; value: string; hint: string }) {
+  return <div className="yard-usage-kpi"><span>{label}</span><strong>{value}</strong><small>{hint}</small></div>;
 }
 
-function GroupTable({ rows, groupBy, emptyText = 'No data in this range.' }: {
-  rows: UsageGroupRow[]; groupBy: string[]; emptyText?: string;
-}) {
-  if (!rows.length) return <p className="yard-page-muted">{emptyText}</p>;
-  return <div className="yard-usage-table-wrap">
-    <table className="yard-usage-table">
-      <thead><tr>
-        {groupBy.map(field => <th key={field}>{FIELD_LABELS[field] ?? field}</th>)}
-        <th className="yard-usage-num">Calls</th>
-        <th className="yard-usage-num">Call %</th>
-        <th className="yard-usage-num">Actual tokens</th>
-        <th className="yard-usage-num">Token %</th>
-        <th className="yard-usage-num">Original</th>
-        <th className="yard-usage-num">Avg</th>
-        <th className="yard-usage-num">P50</th>
-        <th className="yard-usage-num">P90</th>
-        <th className="yard-usage-num">Max</th>
-        <th className="yard-usage-num">Truncated</th>
-      </tr></thead>
-      <tbody>
-        {rows.map((row, index) => <tr key={index}>
-          {groupBy.map(field => <td key={field} className={field === 'workdir' || field === 'argsSummary' || field === 'primarySignature' ? 'yard-usage-wrap' : undefined}>
-            {displayValue(field, row[field])}
-          </td>)}
-          <td className="yard-usage-num">{formatNumber(row.calls)}</td>
-          <td className="yard-usage-num">{formatPercent(row.callShare)}</td>
-          <td className="yard-usage-num">{formatNumber(row.actualTokens)}</td>
-          <td className="yard-usage-num">{formatPercent(row.tokenShare)}</td>
-          <td className="yard-usage-num">{formatNumber(row.origTokens)}</td>
-          <td className="yard-usage-num">{formatNumber(row.avgTokens)}</td>
-          <td className="yard-usage-num">{formatNumber(row.p50Tokens)}</td>
-          <td className="yard-usage-num">{formatNumber(row.p90Tokens)}</td>
-          <td className="yard-usage-num">{formatNumber(row.maxTokens)}</td>
-          <td className="yard-usage-num">{formatNumber(row.truncated)}</td>
-        </tr>)}
-      </tbody>
-    </table>
+function Empty({ children }: { children: string }) {
+  return <p className="yard-page-muted">{children}</p>;
+}
+
+function StackedBar({ actual, saved = 0, max, label }: { actual: number; saved?: number; max: number; label?: string }) {
+  const ceiling = Math.max(1, max, actual + saved);
+  return <div className="yard-usage-stack" aria-label={label} title={label}>
+    <span className="yard-usage-bar-actual" style={{ width: `${actual / ceiling * 100}%` }} />
+    {saved > 0 && <span className="yard-usage-bar-saved" style={{ width: `${saved / ceiling * 100}%` }} />}
   </div>;
 }
 
-function ContextChart({ points, contextWindow }: { points: UsageContextPoint[]; contextWindow: number | null }) {
-  if (!points.length) return <p className="yard-page-muted">No token usage records in this session yet.</p>;
-  const width = 760, height = 200;
-  const padding = { left: 54, right: 16, top: 14, bottom: 26 };
-  const peak = Math.max(...points.map(point => point.inputTokens), 1);
-  const ceiling = contextWindow && contextWindow > 0 ? contextWindow : peak;
-  const plotWidth = width - padding.left - padding.right;
-  const plotHeight = height - padding.top - padding.bottom;
-  const xAt = (index: number) => padding.left + (points.length === 1 ? plotWidth / 2 : (index / (points.length - 1)) * plotWidth);
-  const yAt = (tokens: number) => padding.top + plotHeight - Math.min(1, tokens / ceiling) * plotHeight;
-  const path = points.map((point, index) => `${index === 0 ? 'M' : 'L'}${xAt(index).toFixed(1)} ${yAt(point.inputTokens).toFixed(1)}`).join(' ');
-  const area = `${path} L${xAt(points.length - 1).toFixed(1)} ${(padding.top + plotHeight).toFixed(1)} L${xAt(0).toFixed(1)} ${(padding.top + plotHeight).toFixed(1)} Z`;
-  const gridRatios = [0, 0.25, 0.5, 0.75, 1];
+function DailyTrend({ rows, mode, onMode, number, d }: { rows: UsageDailyRow[]; mode: Trend; onMode(mode: Trend): void; number(value: number): string; d: UsageDictionary }) {
+  const visible = rows.slice(-60);
+  const max = Math.max(1, ...visible.map(row => mode === 'tokens' ? row.inputTokens + row.outputTokens : row.calls));
+  if (!visible.length) return <Empty>{d.noData}</Empty>;
+  const labelEvery = Math.max(1, Math.ceil(visible.length / 12));
+  const totalSessions = visible.reduce((sum, row) => sum + row.sessions, 0);
+  const totalCalls = visible.reduce((sum, row) => sum + row.calls, 0);
   return <div className="yard-usage-chart-wrap">
-    <svg className="yard-usage-chart" viewBox={`0 0 ${width} ${height}`} role="img"
-      aria-label={`Context occupancy timeline with ${points.length} token records`}>
-      {gridRatios.map(ratio => {
-        const y = padding.top + plotHeight - ratio * plotHeight;
-        return <g key={ratio}>
-          <line x1={padding.left} x2={width - padding.right} y1={y} y2={y} className="yard-usage-grid" />
-          <text x={padding.left - 8} y={y + 4} textAnchor="end" className="yard-usage-axis">
-            {contextWindow ? formatNumber(ceiling * ratio) : `${Math.round(ratio * 100)}%`}
-          </text>
-        </g>;
+    <div className="yard-usage-switch" role="group" aria-label={d.dailyTrend}>
+      <button type="button" aria-pressed={mode === 'tokens'} onClick={() => onMode('tokens')}>{d.tokens}</button>
+      <button type="button" aria-pressed={mode === 'activity'} onClick={() => onMode('activity')}>{d.activity}</button>
+    </div>
+    <div className="yard-usage-daily-bars">
+      {visible.map((row, index) => {
+        const uncached = Math.max(0, row.inputTokens - row.cachedInputTokens);
+        const cached = row.cachedInputTokens;
+        const output = row.outputTokens;
+        const value = mode === 'tokens' ? uncached + cached + output : row.calls;
+        const tooltip = mode === 'tokens'
+          ? `${row.date} · ${number(uncached)} ${d.uncachedInput} · ${number(cached)} ${d.cachedTokens} · ${number(output)} ${d.output}`
+          : `${row.date} · ${number(row.calls)} ${d.calls} · ${number(row.sessions)} ${d.sessions}`;
+        return <div className="yard-usage-daily-column" key={row.date} title={tooltip}>
+          <div className="yard-usage-daily-bar" style={{ height: `${value > 0 ? Math.max(3, value / max * 100) : 0}%` }}>
+            {mode === 'tokens'
+              ? <>{output > 0 && <span className="yard-usage-daily-output" style={{ height: `${output / Math.max(1, value) * 100}%` }} />}{cached > 0 && <span className="yard-usage-daily-cached" style={{ height: `${cached / Math.max(1, value) * 100}%` }} />}{uncached > 0 && <span className="yard-usage-daily-uncached" style={{ height: `${uncached / Math.max(1, value) * 100}%` }} />}</>
+              : value > 0 && <span className="yard-usage-daily-calls" style={{ height: '100%' }} />}
+          </div>
+          <small>{index % labelEvery === 0 || index === visible.length - 1 ? row.date.slice(5) : '\u00a0'}</small>
+        </div>;
       })}
-      <path d={area} className="yard-usage-area" />
-      <path d={path} className="yard-usage-line" />
-      {points.map((point, index) => point.compaction && <g key={'c' + index}>
-        <line x1={xAt(index)} x2={xAt(index)} y1={padding.top} y2={padding.top + plotHeight} className="yard-usage-compaction" />
-        <circle cx={xAt(index)} cy={yAt(point.inputTokens)} r={4} className="yard-usage-compaction-dot" />
-      </g>)}
-      <text x={padding.left} y={height - 7} className="yard-usage-axis">start</text>
-      <text x={width - padding.right} y={height - 7} textAnchor="end" className="yard-usage-axis">latest</text>
-    </svg>
+    </div>
     <div className="yard-usage-chart-legend">
-      <span><i className="yard-usage-line-swatch" /> Context input tokens</span>
-      <span><i className="yard-usage-compaction-swatch" /> Compaction</span>
-      {contextWindow && <span>Window: {formatNumber(contextWindow)} tokens</span>}
+      {mode === 'tokens'
+        ? <><span><i className="yard-usage-swatch yard-usage-swatch-uncached" />{d.uncachedInput}</span><span><i className="yard-usage-swatch yard-usage-swatch-cached" />{d.cachedTokens}</span><span><i className="yard-usage-swatch yard-usage-swatch-output" />{d.output}</span></>
+        : <><span><i className="yard-usage-swatch yard-usage-swatch-calls" />{number(totalCalls)} {d.calls}</span><span>{number(totalSessions)} {d.sessions}</span></>}
     </div>
   </div>;
 }
 
-const SOURCE_COLORS: Record<string, string> = {
-  logged: '#2f6feb', context_delta: '#2f8f6f', estimated: '#c58a1a', image: '#7a5bd6',
-};
-
-function TokenSourceComposition({ summary }: { summary: UsageSummary }) {
-  const entries = Object.entries(summary.tokenSourceTokens).filter(([, tokens]) => tokens > 0)
-    .sort((a, b) => b[1] - a[1]);
-  const total = entries.reduce((sum, [, tokens]) => sum + tokens, 0);
-  if (!total) return <p className="yard-page-muted">No tokens in this range.</p>;
-  return <div className="yard-usage-source-chart">
-    <div className="yard-usage-stack" role="img" aria-label="Token source composition">
-      {entries.map(([source, tokens]) => <span key={source}
-        style={{ width: `${tokens / total * 100}%`, background: SOURCE_COLORS[source] ?? '#888' }}
-        title={`${source}: ${formatNumber(tokens)} tokens (${formatPercent(tokens / total)})`} />)}
-    </div>
-    <div className="yard-usage-source-legend">
-      {entries.map(([source, tokens]) => <div key={source} className="yard-usage-source-item">
-        <i style={{ background: SOURCE_COLORS[source] ?? '#888' }} />
-        <strong>{FIELD_LABELS[source] ?? source}</strong>
-        <span>{formatNumber(summary.tokenSources[source])} calls</span>
-        <span>{formatNumber(tokens)} tokens · {formatPercent(tokens / total)}</span>
-      </div>)}
-    </div>
-  </div>;
+function ProjectBreakdown({ report, number, percent, onProject, d }: { report: UsageReport; number(value: number): string; percent(value: number): string; onProject(path: string): void; d: UsageDictionary }) {
+  const max = Math.max(1, ...report.projects.map(project => project.inputTokens + project.outputTokens));
+  if (!report.projects.length) return <Empty>{d.noData}</Empty>;
+  return <><div className="yard-usage-breakdown-list">{report.projects.slice(0, 10).map(project => <button type="button" className="yard-usage-breakdown-row" key={project.path} onClick={() => onProject(project.path)}>
+    <span className="yard-usage-breakdown-name"><strong>{project.label}</strong><small>{project.path}</small></span>
+    <span className="yard-usage-breakdown-bar"><span style={{ width: `${(project.inputTokens + project.outputTokens) / max * 100}%` }} /></span>
+    <span className="yard-usage-breakdown-value">{number(project.sessions)} · {number(project.inputTokens)} / {number(project.outputTokens)} · {percent(project.cacheHitRatio)}</span>
+  </button>)}</div><div className="yard-usage-table-wrap"><table className="yard-usage-table"><thead><tr><th>{d.projectName}</th><th className="yard-usage-num">{d.sessions}</th><th className="yard-usage-num">{d.input} / {d.output}</th><th className="yard-usage-num">{d.cacheRate}</th><th className="yard-usage-num">{d.actualTokens}</th><th className="yard-usage-num">{d.compactions}</th></tr></thead><tbody>{report.projects.slice(0, 10).map(project => <tr key={project.path}><td>{project.label}</td><td className="yard-usage-num">{number(project.sessions)}</td><td className="yard-usage-num">{number(project.inputTokens)} / {number(project.outputTokens)}</td><td className="yard-usage-num">{percent(project.cacheHitRatio)}</td><td className="yard-usage-num">{number(project.actualTokens)}</td><td className="yard-usage-num">{number(project.compactions)}</td></tr>)}</tbody></table></div></>;
 }
 
-function StackedTokenBars({ rows, groupField, limit = 10 }: {
-  rows: UsageGroupRow[]; groupField: string; limit?: number;
-}) {
-  const items = rows.slice(0, limit);
-  if (!items.length) return <p className="yard-page-muted">No data in this range.</p>;
-  const max = Math.max(...items.map(row => row.origTokens), 1);
-  return <div className="yard-usage-bars">
-    {items.map((row, index) => {
-      const label = displayValue(groupField, row[groupField]);
-      const actualPct = (row.actualTokens / max) * 100;
-      const savedPct = (row.savedTokens / max) * 100;
-      return <div key={index} className="yard-usage-bar-row"
-        title={`${label}: actual ${formatNumber(row.actualTokens)}, saved ${formatNumber(row.savedTokens)}, original ${formatNumber(row.origTokens)}, ${formatNumber(row.calls)} calls`}>
-        <span className="yard-usage-bar-label">{label}</span>
-        <div className="yard-usage-bar-track">
-          <span className="yard-usage-bar-actual" style={{ width: `${actualPct}%` }} />
-          {row.savedTokens > 0 && <span className="yard-usage-bar-saved" style={{ width: `${savedPct}%` }} />}
-        </div>
-        <span className="yard-usage-bar-detail">{formatPercent(row.tokenShare)} · {formatNumber(row.actualTokens)} tok{row.savedTokens > 0 ? ` · saved ${formatNumber(row.savedTokens)}` : ''}</span>
-      </div>;
-    })}
-  </div>;
+function ModelBreakdown({ report, number, percent, d }: { report: UsageReport; number(value: number): string; percent(value: number): string; d: UsageDictionary }) {
+  if (!report.models.length) return <Empty>{d.noData}</Empty>;
+  return <div className="yard-usage-table-wrap"><table className="yard-usage-table"><thead><tr><th>{d.model}</th><th className="yard-usage-num">{d.requests}</th><th className="yard-usage-num">{d.sessions}</th><th className="yard-usage-num">{d.input}</th><th className="yard-usage-num">{d.cacheRate}</th><th className="yard-usage-num">{d.output} / {d.reasoning}</th><th className="yard-usage-num">{d.share}</th></tr></thead><tbody>{report.models.map(row => <tr key={row.model}><td>{row.model}</td><td className="yard-usage-num">{number(row.requests)}</td><td className="yard-usage-num">{number(row.sessions)}</td><td className="yard-usage-num">{number(row.inputTokens)}</td><td className="yard-usage-num">{percent(row.cacheHitRatio)}</td><td className="yard-usage-num">{number(row.outputTokens)} / {number(row.reasoningTokens)}</td><td className="yard-usage-num">{percent(row.tokenShare)}</td></tr>)}</tbody></table></div>;
 }
 
-function DailyTrendChart({ rows }: { rows: UsageDailyRow[] }) {
-  const data = rows.slice(-60);
-  if (!data.length) return <p className="yard-page-muted">No daily activity in this range.</p>;
-  const width = 760, height = 220;
-  const padding = { left: 56, right: 46, top: 16, bottom: 30 };
-  const plotWidth = width - padding.left - padding.right;
-  const plotHeight = height - padding.top - padding.bottom;
-  const maxTokens = Math.max(...data.map(row => row.origTokens), 1);
-  const maxCalls = Math.max(...data.map(row => row.calls), 1);
-  const band = plotWidth / data.length;
-  const barWidth = Math.min(18, band * 0.55);
-  const center = (index: number) => padding.left + band * (index + 0.5);
-  const yTokens = (value: number) => padding.top + plotHeight - (value / maxTokens) * plotHeight;
-  const yCalls = (value: number) => padding.top + plotHeight - (value / maxCalls) * plotHeight;
-  const callsPath = data.map((row, index) => `${index === 0 ? 'M' : 'L'}${center(index).toFixed(1)} ${yCalls(row.calls).toFixed(1)}`).join(' ');
-  const labelEvery = Math.max(1, Math.ceil(data.length / 8));
-  return <div className="yard-usage-chart-wrap">
-    <svg className="yard-usage-chart" viewBox={`0 0 ${width} ${height}`} role="img"
-      aria-label="Daily token usage and calls trend">
-      {[0, 0.5, 1].map(ratio => {
-        const y = padding.top + plotHeight - ratio * plotHeight;
-        return <g key={ratio}>
-          <line x1={padding.left} x2={width - padding.right} y1={y} y2={y} className="yard-usage-grid" />
-          <text x={padding.left - 8} y={y + 4} textAnchor="end" className="yard-usage-axis">{formatNumber(maxTokens * ratio)}</text>
-          <text x={width - padding.right + 8} y={y + 4} className="yard-usage-axis">{formatNumber(Math.round(maxCalls * ratio))}</text>
-        </g>;
-      })}
-      {data.map((row, index) => {
-        const yActual = yTokens(row.actualTokens);
-        const yTotal = yTokens(row.origTokens);
-        const baseY = padding.top + plotHeight;
-        return <g key={row.date}>
-          <rect x={center(index) - barWidth / 2} y={yActual} width={barWidth} height={Math.max(0, baseY - yActual)} className="yard-usage-trend-actual">
-            <title>{row.date}: actual {formatNumber(row.actualTokens)} tokens</title>
-          </rect>
-          {row.savedTokens > 0 && <rect x={center(index) - barWidth / 2} y={yTotal} width={barWidth} height={Math.max(0, yActual - yTotal)} className="yard-usage-trend-saved">
-            <title>{row.date}: saved {formatNumber(row.savedTokens)} tokens</title>
-          </rect>}
-          {index % labelEvery === 0 && <text x={center(index)} y={height - 8} textAnchor="middle" className="yard-usage-axis">{row.date.slice(5)}</text>}
-        </g>;
-      })}
-      <path d={callsPath} className="yard-usage-trend-calls" />
-      {data.map((row, index) => <circle key={row.date} cx={center(index)} cy={yCalls(row.calls)} r={2.6} className="yard-usage-trend-dot">
-        <title>{row.date}: {formatNumber(row.calls)} calls</title>
-      </circle>)}
-    </svg>
-    <div className="yard-usage-chart-legend">
-      <span><i className="yard-usage-actual-swatch" /> Actual tokens (left)</span>
-      <span><i className="yard-usage-saved-swatch" /> Saved by truncation (left)</span>
-      <span><i className="yard-usage-calls-swatch" /> Calls (right)</span>
-    </div>
-  </div>;
+function ContextPressure({ sessions, number, percent, selected, onSelect, d }: { sessions: UsageSessionSummary[]; number(value: number): string; percent(value: number): string; selected: string; onSelect(id: string): void; d: UsageDictionary }) {
+  const ranked = sessions.filter(item => item.contextWindow && item.peakInputTokens > 0).sort((a, b) => (b.peakInputTokens / (b.contextWindow ?? 1)) - (a.peakInputTokens / (a.contextWindow ?? 1))).slice(0, 10);
+  if (!ranked.length) return <Empty>{d.noContext}</Empty>;
+  return <div className="yard-usage-pressure-list">{ranked.map(session => {
+    const pressure = session.peakInputTokens / (session.contextWindow ?? 1);
+    return <button type="button" className={selected === session.id ? 'yard-usage-pressure-row yard-usage-selected' : 'yard-usage-pressure-row'} key={session.id} onClick={() => onSelect(session.id)}>
+      <span className="yard-usage-breakdown-name"><strong>{session.title}</strong><small>{session.timestamp.slice(0, 10)} · {session.projectLabel}</small></span>
+      <span className="yard-usage-pressure-bar"><span className={pressure >= .85 ? 'danger' : pressure >= .65 ? 'warn' : ''} style={{ width: `${Math.min(100, pressure * 100)}%` }} /></span>
+      <span className="yard-usage-breakdown-value">{percent(pressure)} · {number(session.compactions)}</span>
+    </button>;
+  })}</div>;
 }
 
-function SessionOccupancyBars({ sessions }: { sessions: UsageSessionSummary[] }) {
-  if (!sessions.length) return <p className="yard-page-muted">No sessions matched the current filters.</p>;
-  const fallback = Math.max(1, ...sessions.map(session => session.peakInputTokens));
-  const ranked = sessions.map(session => {
-    const ceiling = session.contextWindow && session.contextWindow > 0 ? session.contextWindow : fallback;
-    return { session, ceiling, ratio: ceiling > 0 ? session.peakInputTokens / ceiling : 0 };
-  }).sort((a, b) => b.ratio - a.ratio).slice(0, 10);
-  return <div className="yard-usage-bars">
-    {ranked.map(({ session, ceiling, ratio }) => {
-      const tone = ratio >= 0.85 ? 'danger' : ratio >= 0.65 ? 'warn' : 'ok';
-      return <div key={session.id} className="yard-usage-bar-row" title={session.cwd || session.id}>
-        <span className="yard-usage-bar-label">{session.id.slice(0, 8)} <small>{session.timestamp.slice(0, 10)}</small></span>
-        <div className="yard-usage-bar-track"><span className={`yard-usage-bar-fill ${tone}`} style={{ width: `${Math.min(100, ratio * 100)}%` }} /></div>
-        <span className="yard-usage-bar-detail">{session.contextWindow
-          ? `${formatPercent(ratio)} · ${formatNumber(session.peakInputTokens)} / ${formatNumber(ceiling)}`
-          : `${formatNumber(session.peakInputTokens)} tok · no window`}</span>
-      </div>;
-    })}
-  </div>;
+function ContextChart({ points, contextWindow, number, dateTime, d }: { points: UsageContextPoint[]; contextWindow: number | null; number(value: number): string; dateTime(value: string): string; d: UsageDictionary }) {
+  if (!points.length) return <Empty>{d.noContext}</Empty>;
+  const width = 760, height = 230, pad = { left: 56, right: 14, top: 16, bottom: 30 };
+  const peak = Math.max(1, ...points.map(point => Math.max(point.inputTokens, point.cachedInputTokens)));
+  const max = contextWindow && contextWindow > peak ? contextWindow : peak;
+  const plotWidth = width - pad.left - pad.right;
+  const x = (index: number) => points.length === 1 ? pad.left + plotWidth / 2 : pad.left + index / (points.length - 1) * plotWidth;
+  const y = (value: number) => height - pad.bottom - Math.min(1, value / max) * (height - pad.top - pad.bottom);
+  const line = points.map((point, index) => `${x(index).toFixed(1)},${y(point.inputTokens).toFixed(1)}`).join(' ');
+  const cachedPolygon = `${points.map((point, index) => `${x(index).toFixed(1)},${y(point.cachedInputTokens).toFixed(1)}`).join(' ')} ${x(points.length - 1).toFixed(1)},${y(0).toFixed(1)} ${x(0).toFixed(1)},${y(0).toFixed(1)}`;
+  return <div className="yard-usage-chart-wrap"><svg className="yard-usage-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={d.sessionContextInspector}>
+    <line className="yard-usage-grid" x1={pad.left} x2={width - pad.right} y1={y(max)} y2={y(max)} /><line className="yard-usage-grid" x1={pad.left} x2={width - pad.right} y1={y(max / 2)} y2={y(max / 2)} /><line className="yard-usage-grid" x1={pad.left} x2={width - pad.right} y1={y(0)} y2={y(0)} />
+    {points.length > 1 && <polygon className="yard-usage-area" points={cachedPolygon} />}
+    {points.map((point, index) => point.compaction && <line key={`compaction-${index}`} className="yard-usage-compaction" x1={x(index)} x2={x(index)} y1={pad.top} y2={height - pad.bottom} />)}
+    {points.length > 1 && <polyline className="yard-usage-line" points={line} />}
+    {points.map((point, index) => <circle key={`${point.timestamp}-${index}`} className="yard-usage-chart-point" cx={x(index)} cy={y(point.inputTokens)} r="3"><title>{`${dateTime(point.timestamp)} · ${number(point.inputTokens)} ${d.input} · ${number(point.cachedInputTokens)} ${d.cachedTokens} · ${number(point.outputTokens)} ${d.output}${point.reasoningOutputTokens ? ` (${number(point.reasoningOutputTokens)} ${d.reasoning})` : ''}${point.compaction ? ` · ${d.compaction}` : ''}`}</title></circle>)}
+    <text className="yard-usage-axis" x={pad.left - 8} y={y(max) + 4} textAnchor="end">{number(max)}</text><text className="yard-usage-axis" x={pad.left - 8} y={y(max / 2) + 4} textAnchor="end">{number(max / 2)}</text><text className="yard-usage-axis" x={pad.left - 8} y={y(0) + 4} textAnchor="end">0</text>
+  </svg><div className="yard-usage-chart-legend"><span><i className="yard-usage-line-swatch" />{d.input}</span><span><i className="yard-usage-area-swatch" />{d.cachedTokens}</span><span><i className="yard-usage-compaction-swatch" />{d.compaction}</span></div></div>;
 }
 
-function SessionList({ sessions, activeId, onSelect }: {
-  sessions: UsageSessionSummary[]; activeId: string; onSelect(id: string): void;
-}) {
-  if (!sessions.length) return <p className="yard-page-muted">No sessions matched the current filters.</p>;
-  return <div className="yard-usage-table-wrap">
-    <table className="yard-usage-table">
-      <thead><tr>
-        <th>Date</th><th>Session</th><th>Working directory</th>
-        <th className="yard-usage-num">Calls</th><th className="yard-usage-num">Actual tokens</th>
-        <th className="yard-usage-num">Original</th><th className="yard-usage-num">Peak context</th>
-        <th className="yard-usage-num">Compactions</th><th className="yard-usage-num">Truncated</th>
-      </tr></thead>
-      <tbody>
-        {sessions.map(session => <tr key={session.id} className={session.id === activeId ? 'yard-usage-selected' : undefined}>
-          <td>{session.timestamp.slice(0, 10) || '—'}</td>
-          <td><button type="button" className="yard-usage-link" onClick={() => onSelect(session.id)}>
-            {session.id.slice(0, 8)}{session.archived ? ' · archived' : ''}
-          </button></td>
-          <td className="yard-usage-wrap">{session.cwd || '—'}</td>
-          <td className="yard-usage-num">{formatNumber(session.calls)}</td>
-          <td className="yard-usage-num">{formatNumber(session.actualTokens)}</td>
-          <td className="yard-usage-num">{formatNumber(session.origTokens)}</td>
-          <td className="yard-usage-num">{formatNumber(session.peakInputTokens)}{session.contextWindow ? ` / ${formatNumber(session.contextWindow)}` : ''}</td>
-          <td className="yard-usage-num">{formatNumber(session.compactions)}</td>
-          <td className="yard-usage-num">{formatNumber(session.truncated)}</td>
-        </tr>)}
-      </tbody>
-    </table>
-  </div>;
+function SessionTable({ sessions, number, percent, onSelect, d }: { sessions: UsageSessionSummary[]; number(value: number): string; percent(value: number): string; onSelect(id: string): void; d: UsageDictionary }) {
+  const recent = [...sessions].sort((a, b) => b.timestamp.localeCompare(a.timestamp)).slice(0, 10);
+  if (!recent.length) return <Empty>{d.noSessions}</Empty>;
+  return <div className="yard-usage-table-wrap"><table className="yard-usage-table"><thead><tr><th>{d.date}</th><th>{d.title}</th><th>{d.projectName}</th><th>{d.peakContext}</th><th className="yard-usage-num">{d.input} / {d.output}</th><th className="yard-usage-num">{d.cacheRate}</th><th className="yard-usage-num">{d.compactions}</th></tr></thead><tbody>{recent.map(session => {
+    const pressure = session.contextWindow ? session.peakInputTokens / session.contextWindow : 0;
+    return <tr key={session.id}><td>{session.timestamp.slice(0, 10)}</td><td><button type="button" className="yard-usage-link" onClick={() => onSelect(session.id)}>{shortText(session.title)}{session.archived ? ` · ${d.archived}` : ''}</button></td><td title={session.cwd}>{session.projectLabel}</td><td><div className="yard-usage-inline-pressure"><span className={pressure >= .85 ? 'danger' : pressure >= .65 ? 'warn' : ''} style={{ width: `${Math.min(100, pressure * 100)}%` }} /></div>{session.contextWindow ? percent(pressure) : '—'}</td><td className="yard-usage-num">{number(session.inputTokens)} / {number(session.outputTokens)}</td><td className="yard-usage-num">{percent(session.cacheHitRatio)}</td><td className="yard-usage-num">{number(session.compactions)}</td></tr>;
+  })}</tbody></table></div>;
 }
 
-export default function UsagePage(_props: WorkspacePageProps) {
-  const [range, setRange] = useState<'7' | '30' | 'all'>('30');
-  const [since, setSince] = useState('');
-  const [until, setUntil] = useState('');
-  const [project, setProject] = useState('');
-  const [limit, setLimit] = useState(30);
-  const [includeArchived, setIncludeArchived] = useState(false);
-  const [tab, setTab] = useState<'overview' | 'commands' | 'sessions' | 'custom'>('overview');
-  const [selectedSession, setSelectedSession] = useState('');
+function CallsTable({ calls, number, onSort, d }: { calls: UsageCallRow[]; number(value: number): string; onSort: 'time' | 'actual'; d: UsageDictionary }) {
+  const rows = [...calls].sort((a, b) => onSort === 'actual' ? b.actualTokens - a.actualTokens : b.timestamp.localeCompare(a.timestamp));
+  if (!rows.length) return <Empty>{d.noCalls}</Empty>;
+  return <div className="yard-usage-table-wrap yard-usage-scroll"><table className="yard-usage-table"><thead><tr><th>{d.date}</th><th>{d.tool}</th><th className="yard-usage-num">{d.actualTokens}</th><th className="yard-usage-num">{d.original}</th><th>{d.truncated}</th><th>{d.command}</th></tr></thead><tbody>{rows.map(call => <tr key={call.sessionId + call.callId}><td>{call.timestamp.slice(0, 16).replace('T', ' ')}</td><td>{call.tool}</td><td className="yard-usage-num" title={`${d.source}: ${call.tokenSource}`}>{number(call.actualTokens)}</td><td className="yard-usage-num">{number(call.origTokens)}</td><td>{call.truncated ? d.yes : '—'}</td><td className="yard-usage-wrap yard-usage-cmd" title={call.cmd || call.argsSummary}>{call.cmd || call.argsSummary}</td></tr>)}</tbody></table></div>;
+}
 
+function GroupTable({ rows, groupBy, number, percent, d }: { rows: UsageGroupRow[]; groupBy: string[]; number(value: number): string; percent(value: number): string; d: UsageDictionary }) {
+  if (!rows.length) return <Empty>{d.noData}</Empty>;
+  return <div className="yard-usage-table-wrap"><table className="yard-usage-table"><thead><tr>{groupBy.map(field => <th key={field}>{fieldLabel(field, d)}</th>)}<th className="yard-usage-num">{d.calls}</th><th className="yard-usage-num">{d.actualTokens}</th><th className="yard-usage-num">{d.share}</th><th className="yard-usage-num">{d.average}</th><th className="yard-usage-num">{d.p90Max}</th><th className="yard-usage-num">{d.truncated}</th></tr></thead><tbody>{rows.map((row, index) => <tr key={index}>{groupBy.map(field => <td key={field} className="yard-usage-wrap">{String(row[field] ?? '—')}</td>)}<td className="yard-usage-num">{number(row.calls)}</td><td className="yard-usage-num">{number(row.actualTokens)}</td><td className="yard-usage-num">{percent(row.tokenShare)}</td><td className="yard-usage-num">{number(row.avgTokens)}</td><td className="yard-usage-num">{number(row.p90Tokens)} / {number(row.maxTokens)}</td><td className="yard-usage-num">{number(row.truncated)}</td></tr>)}</tbody></table></div>;
+}
+
+function TopCalls({ calls, number, d }: { calls: UsageCallRow[]; number(value: number): string; d: UsageDictionary }) {
+  if (!calls.length) return <Empty>{d.noData}</Empty>;
+  return <div className="yard-usage-table-wrap"><table className="yard-usage-table"><thead><tr><th>{d.date}</th><th>{d.tool}</th><th className="yard-usage-num">{d.actualTokens}</th><th className="yard-usage-num">{d.savedTokens}</th><th>{d.command}</th><th>{d.truncated}</th></tr></thead><tbody>{calls.slice(0, 10).map(call => <tr key={call.sessionId + call.callId}><td>{call.timestamp.slice(0, 16).replace('T', ' ')}</td><td>{call.tool}</td><td className="yard-usage-num" title={call.tokenSource}>{number(call.actualTokens)}</td><td className="yard-usage-num">{number(call.savedTokens)}</td><td className="yard-usage-wrap yard-usage-cmd">{call.cmd || call.argsSummary}</td><td>{call.truncated ? d.yes : '—'}</td></tr>)}</tbody></table></div>;
+}
+
+function AdvancedExplorer({ report, scopeParams, number, percent, d }: { report: UsageReport; scopeParams: Record<string, unknown>; number(value: number): string; percent(value: number): string; d: UsageDictionary }) {
   const [table, setTable] = useState<UsageTable>('calls');
   const [groupBy, setGroupBy] = useState('tool');
   const [groupBy2, setGroupBy2] = useState('');
   const [sort, setSort] = useState('actualTokens');
-  const [filterDraft, setFilterDraft] = useState('');
-  const [filters, setFilters] = useState('');
-  const [queryTop, setQueryTop] = useState(25);
+  const [top, setTop] = useState(25);
+  const [filter, setFilter] = useState('');
+  const [result, setResult] = useState<UsageQueryResult>();
+  const [error, setError] = useState('');
+  const run = async () => {
+    setError('');
+    try {
+      setResult(await fetchHost<UsageQueryResult>('usage-query', { ...scopeParams, table, groupBy: [groupBy, groupBy2].filter(Boolean), sort, top, filter: filter.split('\n').map(line => line.trim()).filter(Boolean) }));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    }
+  };
+  return <details className="yard-usage-details"><summary>{d.advanced} / {d.rawExplorer}</summary>
+    <section className="yard-page-section"><h3>{d.commandFlags}</h3><GroupTable rows={report.parameterGroups} groupBy={['signature']} number={number} percent={percent} d={d} /></section>
+    <section className="yard-page-section"><h3>{d.workdirs}</h3><GroupTable rows={report.workdirs} groupBy={['workdir']} number={number} percent={percent} d={d} /></section>
+    <section className="yard-page-section"><h3>{d.nonShellArgs}</h3><GroupTable rows={report.nonShellGroups} groupBy={['tool', 'argsSummary']} number={number} percent={percent} d={d} /></section>
+    <section className="yard-page-section"><h3>{d.tokenSources}</h3><div className="yard-usage-source-list">{Object.entries(report.summary.tokenSourceTokens).map(([source, value]) => <div key={source}><span>{source}</span><strong>{number(value)}</strong><small>{percent(report.summary.actualTokens ? value / report.summary.actualTokens : 0)}</small></div>)}</div></section>
+    <section className="yard-page-section"><h3>{d.customQuery}</h3><div className="yard-usage-custom-controls"><label>{d.table}<select value={table} onChange={event => { const next = event.currentTarget.value as UsageTable; setTable(next); setGroupBy(GROUP_OPTIONS[next][0]); setGroupBy2(''); }}><option value="calls">calls</option><option value="commands">commands</option><option value="flags">flags</option></select></label><label>{d.groupBy}<select value={groupBy} onChange={event => setGroupBy(event.currentTarget.value)}>{GROUP_OPTIONS[table].map(field => <option key={field}>{field}</option>)}</select></label><label>{d.secondGroup}<select value={groupBy2} onChange={event => setGroupBy2(event.currentTarget.value)}><option value="">{d.all}</option>{GROUP_OPTIONS[table].map(field => <option key={field}>{field}</option>)}</select></label><label>{d.sortBy}<select value={sort} onChange={event => setSort(event.currentTarget.value)}><option value="actualTokens">actualTokens</option><option value="calls">calls</option><option value="avgTokens">avgTokens</option><option value="p90Tokens">p90Tokens</option><option value="maxTokens">maxTokens</option></select></label><label>{d.topRows}<input type="number" min="1" max="1000" value={top} onChange={event => setTop(Number(event.currentTarget.value) || 25)} /></label></div><textarea value={filter} onChange={event => setFilter(event.currentTarget.value)} placeholder="tool=exec_command\nactualTokens>=100" aria-label={d.customQuery} /><button type="button" onClick={() => void run()}>{d.apply}</button><PageError error={error} />{result && <GroupTable rows={result.rows} groupBy={result.groupBy} number={number} percent={percent} d={d} />}</section>
+  </details>;
+}
+
+export default function UsagePage({ route, navigate }: WorkspacePageProps) {
+  const { locale, dictionary: d } = useUsageI18n();
+  const numberFormatter = useMemo(() => new Intl.NumberFormat(locale), [locale]);
+  const percentFormatter = useMemo(() => new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 }), [locale]);
+  const dateFormatter = useMemo(() => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }), [locale]);
+  const number = useCallback((value: number | null | undefined) => numberFormatter.format(Math.round(value ?? 0)), [numberFormatter]);
+  const percent = useCallback((value: number | null | undefined) => percentFormatter.format(ratio(value)), [percentFormatter]);
+  const routeParams = useMemo(() => new URLSearchParams(route.includes('?') ? route.slice(route.indexOf('?') + 1) : ''), [route]);
+  const [range, setRange] = useState<'7' | '30' | 'all'>('30');
+  const [since, setSince] = useState('');
+  const [until, setUntil] = useState('');
+  const [project, setProject] = useState('');
+  const [limit, setLimit] = useState(200);
+  const [includeArchived, setIncludeArchived] = useState(false);
+  const [tab, setTab] = useState<Tab>(routeParams.get('tab') === 'diagnostics' ? 'diagnostics' : 'overview');
+  const [selectedSession, setSelectedSession] = useState(routeParams.get('session') ?? '');
+  const [trend, setTrend] = useState<Trend>('tokens');
+  const [consumerMode, setConsumerMode] = useState<ConsumerMode>('tool');
+  const [callSort, setCallSort] = useState<'time' | 'actual'>('actual');
+
+  const [knownProjects, setKnownProjects] = useState<Array<{ path: string; label: string }>>([]);
+
+  useEffect(() => {
+    const nextTab = routeParams.get('tab');
+    const nextSession = routeParams.get('session');
+    if (nextTab === 'diagnostics') setTab('diagnostics');
+    if (nextSession) setSelectedSession(nextSession);
+  }, [routeParams]);
 
   const scopeParams = useMemo(() => ({
     ...(since ? { since } : range === 'all' ? {} : { since: isoDaysAgo(Number(range)) }),
-    ...(until ? { until } : {}),
-    ...(project.trim() ? { project: project.trim() } : {}),
-    includeArchived,
-    limit: Math.max(1, Math.min(500, limit || 30)),
+    ...(until ? { until } : {}), ...(project ? { project } : {}), includeArchived, limit,
   }), [since, until, range, project, includeArchived, limit]);
-
-  const readReport = useCallback(() => fetchHost<UsageReport>('usage-report', { ...scopeParams, top: 15 }), [scopeParams]);
+  const readReport = useCallback(() => fetchHost<UsageReport>('usage-report', { ...scopeParams, top: 20 }), [scopeParams]);
   const reportData = usePageData(readReport);
   const report = reportData.value;
-
+  useEffect(() => {
+    if (!report) return;
+    const next = report.projects.map(item => ({ path: item.path, label: item.label }));
+    if (!project) {
+      setKnownProjects(next);
+    } else if (next.length) {
+      setKnownProjects(current => {
+        const seen = new Map(current.map(item => [item.path, item]));
+        for (const item of next) seen.set(item.path, item);
+        return [...seen.values()];
+      });
+    }
+  }, [report, project]);
+  const projectOptions = useMemo(() => {
+    const items = new Map(knownProjects.map(item => [item.path, item]));
+    for (const item of report?.projects ?? []) items.set(item.path, { path: item.path, label: item.label });
+    if (project && !items.has(project)) items.set(project, { path: project, label: project });
+    return [...items.values()];
+  }, [knownProjects, report, project]);
   const activeSessionId = selectedSession || report?.contextSessionId || '';
-  const readSession = useCallback(() => tab === 'sessions' && activeSessionId
-    ? fetchHost<UsageSessionDetail>('usage-session', { sessionId: activeSessionId, includeArchived })
-    : Promise.resolve(null), [tab, activeSessionId, includeArchived]);
+  const readSession = useCallback(() => tab === 'diagnostics' && activeSessionId ? fetchHost<UsageSessionDetail>('usage-session', { sessionId: activeSessionId, includeArchived }) : Promise.resolve(null), [tab, activeSessionId, includeArchived]);
   const sessionData = usePageData(readSession);
-
-  const readQuery = useCallback(() => tab === 'custom'
-    ? fetchHost<UsageQueryResult>('usage-query', {
-      ...scopeParams, table, groupBy: [groupBy, groupBy2].filter(Boolean),
-      filter: filters.split('\n').map(line => line.trim()).filter(Boolean),
-      sort, top: queryTop || 25,
-    })
-    : Promise.resolve(null), [tab, scopeParams, table, groupBy, groupBy2, filters, sort, queryTop]);
-  const queryData = usePageData(readQuery);
-
-  const refreshAll = () => { reportData.refresh(); sessionData.refresh(); queryData.refresh(); };
+  const detail = sessionData.value;
+  const refresh = () => { reportData.refresh(); sessionData.refresh(); };
+  const selectSession = (id: string) => { setSelectedSession(id); setTab('diagnostics'); navigate(`/usage?tab=diagnostics&session=${encodeURIComponent(id)}`); };
+  const formatDateTime = useCallback((value: string) => {
+    if (!value) return '—';
+    const dt = new Date(value);
+    return Number.isNaN(dt.getTime()) ? value : dateFormatter.format(dt);
+  }, [dateFormatter]);
   const summary = report?.summary;
-  const activeSession = sessionData.value?.session;
-  const contextPoints = sessionData.value?.context ?? (tab === 'sessions' ? [] : report?.context ?? []);
-  const contextWindow = activeSession?.contextWindow ?? report?.sessions.find(item => item.id === (activeSessionId || report?.contextSessionId))?.contextWindow ?? null;
+  const uncachedInput = Math.max(0, (summary?.totalInputTokens ?? 0) - (summary?.totalCachedInputTokens ?? 0));
+  const reasoningShare = (summary?.totalOutputTokens ?? 0) > 0 ? Math.min(1, (summary?.totalReasoningTokens ?? 0) / (summary?.totalOutputTokens ?? 1)) : 0;
+  const consumerRows = consumerMode === 'tool' ? report?.tools ?? [] : consumerMode === 'command' ? report?.shellCommands ?? [] : [];
+  const consumerMax = Math.max(1, ...consumerRows.slice(0, 8).map(row => row.origTokens || (row.actualTokens + row.savedTokens)));
 
-  function changeTable(next: UsageTable) {
-    setTable(next);
-    setGroupBy(GROUP_OPTIONS[next][0]);
-    setGroupBy2('');
-  }
-
-  return <article className="yard-workspace-page yard-usage-page" aria-label="Usage analytics">
-    <header>
-      <div><h1><Gauge size={23} />Usage</h1>
-        <p>Local Codex session tool calls, token consumption, truncation savings, and context-window history.</p></div>
-      <button type="button" onClick={refreshAll}><RefreshCw size={15} />Refresh</button>
-    </header>
+  return <article className="yard-workspace-page yard-usage-page" aria-label={d.usage}>
+    <header><div><h1><Gauge size={23} />{d.usage}</h1><p>{d.usageDescription}</p></div><button type="button" onClick={refresh} aria-label={d.refresh}><RefreshCw size={15} />{d.refresh}</button></header>
+    <section className="yard-page-section yard-usage-filters" aria-label={d.filters}><div className="yard-page-segments" role="group" aria-label={d.filters}>{([['7', d.last7Days], ['30', d.last30Days], ['all', d.allTime]] as const).map(([value, label]) => <button type="button" key={value} aria-pressed={range === value} onClick={() => { setRange(value); setSince(''); }}>{label}</button>)}</div><label>{d.since}<input type="date" value={since} onChange={event => setSince(event.currentTarget.value)} /></label><label>{d.until}<input type="date" value={until} onChange={event => setUntil(event.currentTarget.value)} /></label><label>{d.project}<select value={project} onChange={event => setProject(event.currentTarget.value)}><option value="">{d.allProjects}</option>{projectOptions.map(item => <option value={item.path} key={item.path}>{item.label} · {item.path}</option>)}</select></label><label className="yard-usage-check"><input type="checkbox" checked={includeArchived} onChange={event => setIncludeArchived(event.currentTarget.checked)} />{d.includeArchived}</label></section>
+    {!report && !reportData.error && <p role="status" className="yard-page-muted">{d.loading}</p>}
     <PageError error={reportData.error} retry={reportData.refresh} />
-
-    <section className="yard-page-section yard-usage-filters" aria-label="Filters">
-      <div className="yard-page-segments" role="group" aria-label="Time range">
-        {([['7', 'Last 7 days'], ['30', 'Last 30 days'], ['all', 'All time']] as const).map(([value, label]) =>
-          <button type="button" key={value} aria-pressed={range === value} onClick={() => { setRange(value); setSince(''); }}>{label}</button>)}
-      </div>
-      <label>Since<input type="date" value={since} onChange={event => setSince(event.currentTarget.value)} /></label>
-      <label>Until<input type="date" value={until} onChange={event => setUntil(event.currentTarget.value)} /></label>
-      <label>Project path<input type="search" placeholder="cwd contains…" value={project} onChange={event => setProject(event.currentTarget.value)} /></label>
-      <label>Sessions<input type="number" min={1} max={500} value={limit} onChange={event => setLimit(Number(event.currentTarget.value) || 30)} /></label>
-      <label className="yard-usage-check"><input type="checkbox" checked={includeArchived} onChange={event => setIncludeArchived(event.currentTarget.checked)} />Include archived</label>
-    </section>
-
-    {!report && !reportData.error && <p role="status" className="yard-page-muted">Loading local Codex sessions…</p>}
-
     {report && <>
-      <section className="yard-page-section" aria-label="Summary">
-        <div className="yard-usage-kpis">
-          <Kpi label="Sessions" value={formatNumber(summary?.sessions)} hint={includeArchived ? 'including archived' : 'active sessions'} />
-          <Kpi label="Tool calls" value={formatNumber(summary?.calls)} hint={`${formatNumber(summary?.truncated)} truncated`} />
-          <Kpi label="Actual tokens" value={formatNumber(summary?.actualTokens)} hint="entered context" />
-          <Kpi label="Original tokens" value={formatNumber(summary?.origTokens)} hint="before truncation" />
-          <Kpi label="Saved by truncation" value={formatNumber(summary?.savedTokens)} hint={formatPercent(summary?.savedRatio)} />
-          <Kpi label="Compactions" value={formatNumber(summary?.compactions)} hint="context rewrites" />
-        </div>
-      </section>
-
-      <nav className="yard-page-segments yard-usage-tabs" role="group" aria-label="Usage views">
-        {([['overview', 'Overview'], ['commands', 'Commands'], ['sessions', 'Sessions'], ['custom', 'Custom analysis']] as const).map(([value, label]) =>
-          <button type="button" key={value} aria-pressed={tab === value} onClick={() => setTab(value)}>{label}</button>)}
-      </nav>
-
-      {tab === 'overview' && <>
-        <section className="yard-page-section">
-          <h2>Token source composition</h2>
-          <TokenSourceComposition summary={report.summary} />
-        </section>
-        <section className="yard-page-section">
-          <h2>Daily token usage and calls</h2>
-          <DailyTrendChart rows={report.daily} />
-        </section>
-        <section className="yard-page-section">
-          <h2>Tool token share and truncation savings</h2>
-          <StackedTokenBars rows={report.tools} groupField="tool" />
-          <details className="yard-usage-details"><summary>Detailed tool metrics</summary>
-            <GroupTable rows={report.tools} groupBy={['tool']} />
-          </details>
-        </section>
-        <section className="yard-page-section">
-          <h2>Top calls by actual tokens</h2>
-          {report.topCalls.length ? <div className="yard-usage-table-wrap">
-            <table className="yard-usage-table">
-              <thead><tr>
-                <th>Time</th><th>Tool</th><th className="yard-usage-num">Actual</th><th className="yard-usage-num">Original</th>
-                <th>Source</th><th>Truncated</th><th>Command / arguments</th>
-              </tr></thead>
-              <tbody>{report.topCalls.map(call => <tr key={call.sessionId + call.callId}>
-                <td>{shortTime(call.timestamp)}</td>
-                <td>{call.tool}{call.nestedTools ? <small> ({call.nestedTools})</small> : ''}</td>
-                <td className="yard-usage-num">{formatNumber(call.actualTokens)}</td>
-                <td className="yard-usage-num">{formatNumber(call.origTokens)}</td>
-                <td>{call.tokenSource}</td>
-                <td>{call.truncated ? 'Yes' : ''}</td>
-                <td className="yard-usage-wrap yard-usage-cmd" title={call.cmd || call.argsSummary}>{call.cmd || call.argsSummary}</td>
-              </tr>)}</tbody>
-            </table>
-          </div> : <p className="yard-page-muted">No calls in this range.</p>}
-        </section>
-        <section className="yard-page-section">
-          <h2>Recent sessions</h2>
-          <SessionList sessions={report.sessions.slice(0, 10)} activeId={activeSessionId}
-            onSelect={id => { setSelectedSession(id); setTab('sessions'); }} />
-        </section>
+      {summary && summary.matchedSessions > summary.sessions && <div className="yard-usage-session-notice" role="status"><span>{d.sessionsExpanded} ({number(summary.sessions)} / {number(summary.matchedSessions)})</span><button type="button" onClick={() => setLimit(500)}>{d.expandSessions}</button></div>}
+      <section className="yard-page-section"><div className="yard-usage-kpis"><Kpi label={d.sessions} value={number(summary?.sessions)} hint={`${number(summary?.calls)} ${d.toolCalls.toLowerCase()}`} /><Kpi label={d.modelInputTokens} value={number(summary?.totalInputTokens)} hint={`${number(uncachedInput)} ${d.uncachedInput}`} /><Kpi label={d.cacheHitRate} value={percent(summary?.cacheHitRatio)} hint={`${number(summary?.totalCachedInputTokens)} ${d.cachedTokens}`} /><Kpi label={d.outputReasoning} value={number(summary?.totalOutputTokens)} hint={`${number(summary?.totalReasoningTokens)} ${d.reasoningShare} · ${percent(reasoningShare)}`} /><Kpi label={d.compactions} value={number(summary?.compactions)} hint={`${number(summary?.savedTokens)} ${d.tokensSaved}`} /></div></section>
+      <nav className="yard-page-segments yard-usage-tabs" role="tablist" aria-label={d.usage}><button type="button" role="tab" aria-selected={tab === 'overview'} onClick={() => setTab('overview')}>{d.overview}</button><button type="button" role="tab" aria-selected={tab === 'diagnostics'} onClick={() => setTab('diagnostics')}>{d.diagnostics}</button></nav>
+      {tab === 'overview' ? <>
+        <section className="yard-page-section"><h2>{d.dailyTrend}</h2><DailyTrend rows={report.daily} mode={trend} onMode={setTrend} number={number} d={d} /></section>
+        <section className="yard-page-section"><h2>{d.projectBreakdown}</h2><ProjectBreakdown report={report} number={number} percent={percent} onProject={setProject} d={d} /></section>
+        <section className="yard-page-section"><h2>{d.modelBreakdown}</h2><ModelBreakdown report={report} number={number} percent={percent} d={d} /></section>
+        <section className="yard-page-section"><h2>{d.recentSessions}</h2><SessionTable sessions={report.sessions} number={number} percent={percent} onSelect={selectSession} d={d} /></section>
+      </> : <>
+        <section className="yard-page-section"><h2>{d.contextPressureRanking}</h2><ContextPressure sessions={report.sessions} number={number} percent={percent} selected={activeSessionId} onSelect={selectSession} d={d} /></section>
+        <section className="yard-page-section"><h2>{d.sessionContextInspector}</h2>{detail?.session ? <><div className="yard-usage-session-heading"><div><h3>{detail.session.title}</h3><p>{detail.session.projectLabel} · {detail.session.cwd}</p></div><span>{detail.session.models.join(', ') || d.modelUnknown}</span></div><div className="yard-usage-kpis yard-usage-kpis-compact"><Kpi label={d.peakContext} value={detail.session.contextWindow ? `${number(detail.session.peakInputTokens)} / ${number(detail.session.contextWindow)}` : number(detail.session.peakInputTokens)} hint={detail.session.contextWindow ? percent(detail.session.peakInputTokens / detail.session.contextWindow) : '—'} /><Kpi label={d.cacheHitRate} value={percent(detail.session.cacheHitRatio)} hint={number(detail.session.cachedInputTokens)} /><Kpi label={d.compactions} value={number(detail.session.compactions)} hint={number(detail.session.calls) + ' ' + d.toolCalls.toLowerCase()} /><Kpi label={d.toolCalls} value={number(detail.session.calls)} hint={`${number(detail.session.actualTokens)} ${d.toolOutputActual} · ${number(detail.session.savedTokens)} ${d.toolOutputSaved}`} /></div><ContextChart points={detail.context} contextWindow={detail.session.contextWindow} number={number} dateTime={formatDateTime} d={d} /><div className="yard-usage-call-controls"><button type="button" aria-pressed={callSort === 'time'} onClick={() => setCallSort('time')}>{d.date}</button><button type="button" aria-pressed={callSort === 'actual'} onClick={() => setCallSort('actual')}>{d.actualTokens}</button></div><CallsTable calls={detail.calls} number={number} onSort={callSort} d={d} /></> : <Empty>{d.noSessions}</Empty>}</section>
+        <section className="yard-page-section"><h2>{d.topContextConsumers}</h2><div className="yard-page-segments" role="group" aria-label={d.topContextConsumers}><button type="button" aria-pressed={consumerMode === 'tool'} onClick={() => setConsumerMode('tool')}>{d.byTool}</button><button type="button" aria-pressed={consumerMode === 'command'} onClick={() => setConsumerMode('command')}>{d.byShellCommand}</button><button type="button" aria-pressed={consumerMode === 'call'} onClick={() => setConsumerMode('call')}>{d.topSingleCalls}</button></div>{consumerMode === 'call' ? <TopCalls calls={report.topCalls} number={number} d={d} /> : <><div className="yard-usage-consumer-bars">{consumerRows.slice(0, 8).map(row => <div key={String(row.tool ?? row.command)}><span>{String(row.tool ?? row.command)}</span><StackedBar actual={row.actualTokens} saved={row.savedTokens} max={consumerMax} label={`${String(row.tool ?? row.command)}: ${number(row.actualTokens)} (${percent(row.tokenShare)})`} /><small>{percent(row.tokenShare)} · {number(row.actualTokens)}</small></div>)}</div><GroupTable rows={consumerRows} groupBy={[consumerMode === 'tool' ? 'tool' : 'command']} number={number} percent={percent} d={d} /></>}</section>
       </>}
-
-      {tab === 'commands' && <>
-        <section className="yard-page-section">
-          <h2>Shell command token share and truncation savings</h2>
-          <StackedTokenBars rows={report.shellCommands} groupField="command" />
-        </section>
-        <section className="yard-page-section">
-          <h2>Shell commands</h2>
-          <p className="yard-page-muted">Pipe and chained command output is attributed to the first substantive command, skipping cd/echo.</p>
-          <GroupTable rows={report.shellCommands} groupBy={['command']} />
-        </section>
-        <section className="yard-page-section">
-          <h2>Command + flag combinations</h2>
-          <GroupTable rows={report.parameterGroups} groupBy={['signature']} />
-        </section>
-        <section className="yard-page-section">
-          <h2>Flags</h2>
-          <GroupTable rows={report.flags} groupBy={['commandFlag']} />
-        </section>
-        <section className="yard-page-section">
-          <h2>Working directories</h2>
-          <GroupTable rows={report.workdirs} groupBy={['workdir']} />
-        </section>
-        <section className="yard-page-section">
-          <h2>Non-shell tool arguments</h2>
-          <GroupTable rows={report.nonShellGroups} groupBy={['tool', 'argsSummary']} />
-        </section>
-      </>}
-
-      {tab === 'sessions' && <>
-        <section className="yard-page-section">
-          <h2>Session context window occupancy</h2>
-          <SessionOccupancyBars sessions={report.sessions} />
-        </section>
-        <section className="yard-page-section">
-          <h2>Sessions</h2>
-          <SessionList sessions={report.sessions} activeId={activeSessionId} onSelect={setSelectedSession} />
-        </section>
-        <section className="yard-page-section">
-          <h2>Context window history {activeSessionId ? <code>{activeSessionId.slice(0, 8)}</code> : ''}</h2>
-          <PageError error={sessionData.error} retry={sessionData.refresh} />
-          {!sessionData.value && activeSessionId && <p role="status" className="yard-page-muted">Loading session timeline…</p>}
-          {contextPoints.length > 0 && <ContextChart points={contextPoints} contextWindow={contextWindow} />}
-          {activeSession && <div className="yard-usage-kpis yard-usage-kpis-compact">
-            <Kpi label="Calls" value={formatNumber(activeSession.calls)} />
-            <Kpi label="Actual tokens" value={formatNumber(activeSession.actualTokens)} />
-            <Kpi label="Peak context" value={formatNumber(activeSession.peakInputTokens)} hint={activeSession.contextWindow ? `of ${formatNumber(activeSession.contextWindow)} · ${formatPercent(activeSession.peakInputTokens / activeSession.contextWindow)}` : undefined} />
-            <Kpi label="Compactions" value={formatNumber(activeSession.compactions)} />
-            <Kpi label="Truncated" value={formatNumber(activeSession.truncated)} />
-          </div>}
-        </section>
-        {sessionData.value && <section className="yard-page-section">
-          <h2>Session calls</h2>
-          <div className="yard-usage-table-wrap yard-usage-scroll">
-            <table className="yard-usage-table">
-              <thead><tr>
-                <th>Time</th><th>Tool</th><th className="yard-usage-num">Actual</th><th className="yard-usage-num">Original</th>
-                <th>Source</th><th>Truncated</th><th>Command / arguments</th>
-              </tr></thead>
-              <tbody>{sessionData.value.calls.map(call => <tr key={call.callId}>
-                <td>{shortTime(call.timestamp)}</td>
-                <td>{call.tool}</td>
-                <td className="yard-usage-num">{formatNumber(call.actualTokens)}</td>
-                <td className="yard-usage-num">{formatNumber(call.origTokens)}</td>
-                <td>{call.tokenSource}</td>
-                <td>{call.truncated ? 'Yes' : ''}</td>
-                <td className="yard-usage-wrap yard-usage-cmd" title={call.cmd || call.argsSummary}>{call.cmd || call.argsSummary}</td>
-              </tr>)}</tbody>
-            </table>
-          </div>
-        </section>}
-      </>}
-
-      {tab === 'custom' && <>
-        <section className="yard-page-section">
-          <h2>Custom grouping</h2>
-          <div className="yard-usage-custom-controls">
-            <label>Table<select value={table} onChange={event => changeTable(event.currentTarget.value as UsageTable)}>
-              <option value="calls">Calls</option><option value="commands">Commands</option><option value="flags">Flags</option>
-            </select></label>
-            <label>Group by<select value={groupBy} onChange={event => setGroupBy(event.currentTarget.value)}>
-              {GROUP_OPTIONS[table].map(field => <option key={field} value={field}>{FIELD_LABELS[field] ?? field}</option>)}
-            </select></label>
-            <label>Then by<select value={groupBy2} onChange={event => setGroupBy2(event.currentTarget.value)}>
-              <option value="">(none)</option>
-              {GROUP_OPTIONS[table].filter(field => field !== groupBy).map(field =>
-                <option key={field} value={field}>{FIELD_LABELS[field] ?? field}</option>)}
-            </select></label>
-            <label>Sort by<select value={sort} onChange={event => setSort(event.currentTarget.value)}>
-              {SORT_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select></label>
-            <label>Top<input type="number" min={0} max={1000} value={queryTop} onChange={event => setQueryTop(Number(event.currentTarget.value) || 25)} /></label>
-          </div>
-          <label className="yard-usage-filter-field">
-            <span>Filters (one per line, e.g. <code>tool=exec_command</code>, <code>actualTokens&gt;=2000</code>,
-              <code>cmd contains ssh</code>, <code>truncated=true</code>)</span>
-            <textarea rows={3} value={filterDraft} onChange={event => setFilterDraft(event.currentTarget.value)}
-              placeholder={'tool=exec_command\nactualTokens>=2000'} />
-          </label>
-          <div className="yard-usage-actions">
-            <button type="button" className="yard-page-primary" onClick={() => setFilters(filterDraft)}>Apply filters</button>
-            <button type="button" onClick={() => { setFilterDraft(''); setFilters(''); }}>Clear</button>
-            {queryData.value && <span className="yard-page-muted">{formatNumber(queryData.value.totalRows)} matching rows</span>}
-          </div>
-          <PageError error={queryData.error} retry={queryData.refresh} />
-          {!queryData.value && !queryData.error && <p role="status" className="yard-page-muted">Running query…</p>}
-          {queryData.value && <GroupTable rows={queryData.value.rows} groupBy={queryData.value.groupBy} emptyText="No rows matched this grouping and filter." />}
-        </section>
-      </>}
+      <AdvancedExplorer report={report} scopeParams={scopeParams} number={number} percent={percent} d={d} />
     </>}
   </article>;
 }

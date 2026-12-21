@@ -461,7 +461,23 @@ async function createServices(options: Options, getServer: () => import('node:ht
         url: run.threadId ? notificationRoute(run.hostId, run.threadId) : '/?initialRoute=%2Fautomations' }).catch(() => {});
     },
   });
-  const usage = createUsage({ codexHome });
+  const usage = createUsage({
+    codexHome,
+    resolveProjectLabel(cwd) {
+      const normalized = cwd.replace(/[\\/]+$/, '');
+      let best: { name: string; length: number } | undefined;
+      for (const item of projectStore.listAll()) {
+        if (item.hostId !== 'local') continue;
+        for (const root of item.rootPaths) {
+          const candidate = root.replace(/[\\/]+$/, '');
+          if (normalized === candidate || normalized.startsWith(candidate + '/')) {
+            if (!best || candidate.length > best.length) best = { name: item.name, length: candidate.length };
+          }
+        }
+      }
+      return best?.name;
+    },
+  });
   const nativeTools = createNativeAppToolHost({ ...taskHost, hostIds: () => ['local', ...sshHosts.keys()], globals, pins: sidebar.pins });
   const hostTools = await createAppTools({ adapterPath: options.adapterPath, socketPath: join(dataDir, 'app-tools.sock'),
     tools: nativeTools.tools, callTool: nativeTools.callTool,

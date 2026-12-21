@@ -80,6 +80,8 @@ export interface UsageContextPoint {
 
 export interface UsageSessionSummary {
   id: string;
+  title: string;
+  projectLabel: string;
   path: string;
   archived: boolean;
   timestamp: string;
@@ -93,6 +95,12 @@ export interface UsageSessionSummary {
   contextWindow: number | null;
   peakInputTokens: number;
   tokenSources: Partial<Record<UsageTokenSource, number>>;
+  models: string[];
+  inputTokens: number;
+  cachedInputTokens: number;
+  outputTokens: number;
+  reasoningTokens: number;
+  cacheHitRatio: number;
 }
 
 export interface UsageGroupRow {
@@ -112,6 +120,7 @@ export interface UsageGroupRow {
 
 export interface UsageSummary {
   sessions: number;
+  matchedSessions: number;
   calls: number;
   origTokens: number;
   actualTokens: number;
@@ -121,22 +130,51 @@ export interface UsageSummary {
   compactions: number;
   tokenSources: Record<string, number>;
   tokenSourceTokens: Record<string, number>;
+  totalInputTokens: number;
+  totalCachedInputTokens: number;
+  totalOutputTokens: number;
+  totalReasoningTokens: number;
+  cacheHitRatio: number;
 }
 
 export interface UsageProjectRow {
   path: string;
+  label: string;
   sessions: number;
   calls: number;
   actualTokens: number;
+  inputTokens: number;
+  cachedInputTokens: number;
+  outputTokens: number;
+  reasoningTokens: number;
+  cacheHitRatio: number;
+  compactions: number;
 }
 
 export interface UsageDailyRow {
   date: string;
+  sessions: number;
   calls: number;
   actualTokens: number;
   origTokens: number;
   savedTokens: number;
   truncated: number;
+  inputTokens: number;
+  cachedInputTokens: number;
+  outputTokens: number;
+  reasoningTokens: number;
+}
+
+export interface UsageModelRow {
+  model: string;
+  requests: number;
+  sessions: number;
+  inputTokens: number;
+  cachedInputTokens: number;
+  outputTokens: number;
+  reasoningTokens: number;
+  cacheHitRatio: number;
+  tokenShare: number;
 }
 
 export interface UsageReport {
@@ -153,6 +191,7 @@ export interface UsageReport {
   contextSessionId: string | null;
   projects: UsageProjectRow[];
   daily: UsageDailyRow[];
+  models: UsageModelRow[];
 }
 
 export type UsageTable = 'calls' | 'commands' | 'flags';
