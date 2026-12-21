@@ -18,6 +18,8 @@ import { AsyncQuestionsProvider } from '../features/tools/async-questions.tsx';
 import { HomePendingMessages, Transcript, useConversation } from '../features/conversation/conversation.tsx';
 import type { ConversationView } from '../features/conversation/conversation.tsx';
 import { ConversationPanels } from '../features/conversation/conversation-panels.tsx';
+import { ConversationSurface } from '../features/conversation/conversation-surface.tsx';
+import { harnessCapabilities, resolveActiveChatTarget, type ActiveChatTarget } from '../features/conversation/chat-engine.ts';
 import { McpAppTabs } from '../features/tools/mcp-app.tsx';
 import { TurnStream } from '@agent-yard/agent-core';
 import { conversationStream, prepareStream } from '../platform/host.ts';
@@ -570,6 +572,15 @@ function App() {
   }, [stream, navigate, refreshSidebar]);
   const acpHarnessId = acpSnapshot?.harnessId ?? selectedAcpRow?.harnessId;
   const acpCwd = acpSnapshot?.cwd ?? selectedAcpRow?.cwd;
+  const activeTarget = useMemo<ActiveChatTarget | undefined>(() => route
+    ? resolveActiveChatTarget(route, {
+      harnessId: activeEngine === 'acp' ? acpHarnessId : undefined,
+      harnessLabel: activeEngine === 'acp' ? (acpSnapshot?.harnessLabel ?? undefined) : undefined,
+    })
+    : undefined, [route, activeEngine, acpHarnessId, acpSnapshot?.harnessLabel]);
+  const activeCapabilities = useMemo(() => activeTarget
+    ? harnessCapabilities(activeTarget, { supportsCodexSidechat: activeTarget.engine === 'codex' && sidechats.supportsHost(activeTarget.hostId) })
+    : undefined, [activeTarget]);
   const acpLoadTurnActivity = useCallback(
     (turnId: string) => acpSessionId ? fetchAcpTurnItems(acpSessionId, turnId, acpHarnessId) : Promise.resolve([]),
     [acpSessionId, acpHarnessId],
@@ -584,21 +595,14 @@ function App() {
       activity: turnId => fetchAcpTurnItems(acpSessionId, turnId, acpHarnessId),
     };
   }, [acpSessionId, acpHarnessId]);
-  const formatAcpReference = useCallback((reference: { kind: string; label: string; path: string }) => {
-    if (reference.kind === 'file' || reference.kind === 'directory') {
-      const suffix = reference.kind === 'directory' && !reference.path.endsWith('/') ? '/' : '';
-      return `@${reference.path}${suffix}`;
-    }
-    return `${reference.label} (${reference.path})`;
-  }, []);
   const appendActivePrompt = useCallback((text: string) => {
     if (activeEngine === 'acp') acpComposer.current?.appendPrompt(text);
     else composer.current?.appendPrompt(text);
   }, [activeEngine]);
   const insertActiveReference = useCallback((reference: import('../features/composer/composer-references.ts').ComposerReference) => {
-    if (activeEngine === 'acp') acpComposer.current?.appendPrompt(formatAcpReference(reference));
+    if (activeTarget?.engine === 'acp') acpComposer.current?.insertReference(reference);
     else composer.current?.insertReference(reference);
-  }, [activeEngine, formatAcpReference]);
+  }, [activeTarget?.engine]);
 
   const branchAcp = useCallback(async () => {
     if (!acpSessionId || branching.current) return;
@@ -997,7 +1001,7 @@ function App() {
             ? homeSnapshot.pending ? 'Connecting to ' + homeHost.displayName + '…' : homeHost.displayName + ' is offline.'
             : 'Choose a project for this chat.'}
         </p>}
-        {stream ? <WorkspaceOutputLinks value={
+        {stream ? <ConversationSurface target={activeTarget!} capabilities={activeCapabilities!} links={
           { cwd: page?.thread?.cwd ?? '', hostId, threadId: stream.threadId, open: file => tabs.open(route!, hostId, page?.thread?.cwd, file), openPage: url => panels.current?.openPage(url),
             reveal: file => panels.current?.revealOutput(file),
             appendPrompt: text => composer.current?.appendPrompt(text),
@@ -1010,7 +1014,7 @@ function App() {
             subagents={subagents} openSubagent={(childId, name) => panels.current?.openSubagent(childId, name)}
             stop={turnId => composer.current?.stop(turnId) ?? Promise.resolve()}
             runMessageEdit={run => composer.current?.runMessageEdit(run) ?? Promise.reject(new Error('The editor is not ready.'))} />
-        </WorkspaceOutputLinks> : acpSessionId ? <WorkspaceOutputLinks value={{
+        </ConversationSurface> : acpSessionId ? <ConversationSurface target={activeTarget!} capabilities={activeCapabilities!} links={{
           cwd: acpCwd ?? '',
           hostId: 'local',
           threadId: acpSessionId,
@@ -1036,7 +1040,7 @@ function App() {
             onSideQuote={quote => panels.current?.createSidechat(quote)}
             openSubagent={(childId, name) => panels.current?.openSubagent(childId, name)}
           />
-        </WorkspaceOutputLinks> : <HomePendingMessages scope={homeScope} hostId={homeHostId}><div className="yard-source-welcome">
+        </ConversationSurface> : <HomePendingMessages scope={homeScope} hostId={homeHostId}><div className="yard-source-welcome">
           <div className="relative size-14" data-testid="home-icon" aria-hidden="true" />
           <div className="heading-xl text-center text-default">{project ? <>
             <span className="inline-block max-w-full">What should we work on in <button type="button" popoverTarget={projectMenu}
@@ -1154,6 +1158,8 @@ function App() {
       </main>
       <HomeFiles key={terminalKey} scope={activeChatId ? undefined : terminalKey} projectId={projectId} hostId={homeHostId} ready={homeDestinationKnown} />
       {activeChatId && <ConversationPanels key={route} ref={panels}
+        target={activeTarget}
+        capabilities={activeCapabilities}
         engine={activeEngine}
         harnessId={activeEngine === 'acp' ? acpHarnessId : undefined}
         acpSnapshot={activeEngine === 'acp' ? acpSnapshot : undefined}

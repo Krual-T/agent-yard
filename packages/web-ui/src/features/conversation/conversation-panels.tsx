@@ -37,6 +37,7 @@ import { WorkspaceSplitter } from '../../app/workspace-splitter.tsx';
 import { McpAppTabContent, type McpAppTab } from '../tools/mcp-app.tsx';
 import type { ChromeWindow } from '../browser/browser-bridge.ts';
 import { WorkspaceOutputLinks } from '../markdown/message-markdown.tsx';
+import type { ActiveChatTarget, ChatSidechatItem, ChatSubagentItem, HarnessCapabilities } from './chat-engine.ts';
 import { openClientBrowser } from '../../platform/client-browser.ts';
 import '../tabs/tool-tabs.css';
 import { ConversationGoalEditor, useConversationGoal } from './conversation-goal.tsx';
@@ -388,6 +389,8 @@ export type ConversationPanelsHandle = {
 export function ConversationPanels({
   openDocument,
   ref,
+  target,
+  capabilities,
   engine = 'codex',
   harnessId,
   acpSnapshot,
@@ -411,6 +414,8 @@ export function ConversationPanels({
 }: {
   ref?: Ref<ConversationPanelsHandle>;
   openDocument?(file: OutputFile): void;
+  target?: ActiveChatTarget;
+  capabilities?: HarnessCapabilities;
   engine?: 'codex' | 'acp';
   harnessId?: string;
   acpSnapshot?: AcpSessionMetaSnapshot | null;
@@ -430,7 +435,8 @@ export function ConversationPanels({
   subagents: ReadonlyMap<string, AppServerThread>;
   openBottomTerminal(): void;
 }) {
-  const isAcp = engine === 'acp';
+  const activeEngine = target?.engine ?? engine;
+  const isAcp = activeEngine === 'acp';
   const summaryId = useId(), tabId = useId();
   const browserStateKey = 'yard-source-browser-tabs:' + hostId + ':' + parentId;
   const [savedBrowserState] = useState(() => {
@@ -517,7 +523,7 @@ export function ConversationPanels({
   const read = useCallback(() => sidechats.snapshot(hostId, parentId), [hostId, parentId]);
   const branch = useSyncExternalStore(subscribe, read);
   const parentStream = useMemo(() => isAcp ? undefined : (stream ?? conversationStream(parentId, hostId)), [isAcp, stream, parentId, hostId]);
-  const supported = isAcp ? true : sidechats.supportsHost(hostId);
+  const supported = capabilities?.sidechat ?? (isAcp ? true : sidechats.supportsHost(hostId));
   const hasChangesTarget = Boolean(stream || (turns && turns.length > 0));
   const activeTab = tabs.find(row => row.id === selected) ?? tabs.at(-1);
   const tab = activeTab ?? closing?.tab;
@@ -711,6 +717,12 @@ export function ConversationPanels({
   }, [isAcp, supported, summaryOpen, hostId, parentId, branch.loaded, branch.loading, branch.error, branch.nextCursor]);
 
   const rows = isAcp ? [] : mergeSidechats(sidechats, hostId, branch.children, [], branch.loaded, fallbackTitle);
+  const summarySubagents: readonly ChatSubagentItem[] = isAcp
+    ? (acpSubagents ?? [])
+    : [...subagents].map(([id, child]) => ({ id, name: subagentTitle(child), status: child.status.type === 'active' ? 'running' as const : undefined }));
+  const summarySidechats: readonly ChatSidechatItem[] = isAcp
+    ? acpSidechats.map(row => ({ id: row.sessionId, title: row.title ?? 'Side chat', running: Boolean(row.running || row.externalRunning) }))
+    : rows.map(row => ({ id: row.conversationId, title: row.title ?? 'Side chat', running: Boolean(row.isResponseInProgress) }));
   const labels = { new: 'New tab', 'draft-chat': 'Side chat', chat: 'Side chat', 'acp-chat': 'Side chat', agent: 'Subagent', 'acp-agent': 'Subagent', output: 'Output preview', terminal: 'Terminal', files: 'Files', browser: 'Browser', iab: 'Agent Browser',
     changes: 'Changes', sources: 'Sources', 'mcp-app': 'Tool app', goal: 'Goal', 'image-editor': 'Image editor', 'image-preview': 'Image preview' };
   const tabButton = (id: string) => tabId + '-button-' + id;
@@ -966,32 +978,20 @@ export function ConversationPanels({
       aria-label="Conversation summary" data-summary-inline={inline} data-summary-panel-variant="summary" data-summary-panel-density="default">
       <div data-plan-navigation-scope={JSON.stringify([hostId, parentId])} />
       <Outputs create={createOutput} choose={openOutput} reveal={revealOutput} hostId={hostId} assets={assets} />
-      {isAcp ? (
-        (acpSubagents?.length ?? 0) > 0 && <SummarySection key={`${hostId}:${parentId}:subagents`} sectionKey="subagents"
-          title="Subagents" itemCount={acpSubagents!.length} className="yard-source-subagent-list">
-          {acpSubagents!.map(child => <AgentLink key={child.id} id={child.id} name={child.name}
-            status={child.status} open={openSubagent} />)}
-        </SummarySection>
-      ) : (
-        subagents.size > 0 && <SummarySection key={`${hostId}:${parentId}:subagents`} sectionKey="subagents"
-          title="Subagents" itemCount={subagents.size} className="yard-source-subagent-list">
-          {[...subagents].map(([id, child]) => <AgentLink key={id} id={id} name={subagentTitle(child)}
-            status={child.status.type === 'active' ? 'running' : undefined} open={openSubagent} />)}
-        </SummarySection>
-      )}
+      {summarySubagents.length > 0 && <SummarySection key={`${hostId}:${parentId}:subagents`} sectionKey="subagents"
+        title="Subagents" itemCount={summarySubagents.length} className="yard-source-subagent-list">
+        {summarySubagents.map(child => <AgentLink key={child.id} id={child.id} name={child.name}
+          status={child.status} open={openSubagent} />)}
+      </SummarySection>}
       <SummarySection key={`${hostId}:${parentId}:side-chats`} sectionKey="side-chats"
-        title="Side chats" itemCount={isAcp ? acpSidechats.length : rows.length} className="yard-source-sidechat-list"
+        title="Side chats" itemCount={summarySidechats.length} className="yard-source-sidechat-list"
         actions={<button type="button" className="yard-source-output-add hover:bg-primary-ghost-hover" aria-label="New side chat"
           title={supported ? 'New side chat' : 'Side chats require Codex CLI 0.169.1 or later'} disabled={!supported}
           onClick={() => openDraftSidechat()}><WorkspaceIcon name="plus" /></button>}>
-        {isAcp ? acpSidechats.map(row => <button type="button" key={row.sessionId}
-          data-attached-thread-id={row.sessionId} onClick={() => openChild(row.sessionId)}>
+        {summarySidechats.map(row => <button type="button" key={row.id}
+          data-attached-thread-id={row.id} onClick={() => openChild(row.id)}>
           <MessageSquare size={14} aria-hidden="true" /><span dir="auto">{row.title}</span>
-          {(row.running || row.externalRunning) && <span className="yard-source-sidechat-activity" aria-label="In progress" />}
-        </button>) : rows.map(row => <button type="button" key={row.conversationId}
-          data-attached-thread-id={row.conversationId} onClick={() => openChild(row.conversationId)}>
-          <MessageSquare size={14} aria-hidden="true" /><span dir="auto">{row.title}</span>
-          {row.isResponseInProgress && <span className="yard-source-sidechat-activity" aria-label="In progress" />}
+          {row.running && <span className="yard-source-sidechat-activity" aria-label="In progress" />}
         </button>)}
       </SummarySection>
       <SourcesSummary key={`${hostId}:${parentId}:sources`} data={sources} openDetails={openSources} openFile={openSourceFile} attach={attachSource} cwd={cwd} insertPlugin={insertPlugin} hostId={hostId} />

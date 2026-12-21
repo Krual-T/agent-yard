@@ -40,6 +40,9 @@ import {
   type Ref,
 } from 'react';
 import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
+import type { ResponseQuote } from '../conversation/response-selection.tsx';
+import { formatAcpReferenceText, type ChatComposerHandle } from '../conversation/chat-engine.ts';
+import type { ComposerReference } from '../composer/composer-references.ts';
 import { ProjectRail, type ProjectPicker } from '../composer/composer.tsx';
 import {
   EffortSlider,
@@ -89,10 +92,11 @@ interface DraftAttachment extends AcpPromptAttachment {
   previewUrl?: string;
 }
 
-export interface AcpComposerHandle {
+export interface AcpComposerHandle extends ChatComposerHandle {
   focus(): void;
-  appendPrompt(text: string): void;
-  addQuote(quote: { text: string }): void;
+  appendPrompt(text: string, mode?: 'default' | 'followup'): void;
+  addQuote(quote: ResponseQuote): void;
+  insertReference(reference: ComposerReference): void;
   openAttachmentPicker(): void;
   restoreDraft(text: string, attachments?: readonly AcpPromptAttachment[]): void;
 }
@@ -308,6 +312,11 @@ export function AcpComposer({
         el.focus();
         el.setSelectionRange(el.value.length, el.value.length);
       });
+    },
+    insertReference(reference: ComposerReference) {
+      const text = formatAcpReferenceText(reference);
+      setDraft(prev => prev ? `${prev}\n${text}` : text);
+      requestAnimationFrame(() => textareaRef.current?.focus());
     },
     openAttachmentPicker() {
       fileInputRef.current?.click();

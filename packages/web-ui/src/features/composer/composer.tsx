@@ -1,4 +1,5 @@
 import type { ResponseQuote } from '../conversation/response-selection.tsx';
+import type { ChatComposerHandle } from '../conversation/chat-engine.ts';
 import { MessageSquare, ArrowUp, Check, FolderClosed, Maximize2, Minimize2, Play, Square, X } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type Ref } from 'react';
 import { baseKeymap, exitCode, liftEmptyBlock, newlineInCode, splitBlock, toggleMark } from 'prosemirror-commands';
@@ -585,10 +586,12 @@ export type RunMessageEdit = (run: (stillSelected: () => boolean) => Promise<voi
 export type ImageComposerPlacement = { left: number; bottom: number; width: number };
 export type ComposerImageAttachments = { images: readonly string[]; comments: readonly ImageCommentGroup[]; pendingEditId?: string };
 const emptyImageAttachments: ComposerImageAttachments = { images: [], comments: [] };
-export type ComposerHandle = { appendOutput(type: OutputType): void; insertPlugin(mention: PluginMention): void;
+export interface ComposerHandle extends ChatComposerHandle {
+  appendPrompt(text: string, kind?: 'default' | 'followup'): void;
+  appendOutput(type: OutputType): void;
+  insertPlugin(mention: PluginMention): void;
   insertReference(reference: ComposerReference): void;
   addQuote(quote: ResponseQuote): void;
-  appendPrompt(text: string, kind?: 'followup'): void;
   openAttachmentPicker(): void; focus(): void; stop(turnId: string): Promise<void>;
   imageEdit(action: ImageEditAction): Promise<void>;
   element(): HTMLFormElement | null;
