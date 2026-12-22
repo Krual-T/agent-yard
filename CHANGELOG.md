@@ -1,3 +1,7 @@
+## v0.43.0
+
+- feat(web-ui): add hook trust controls and pending hook review notice
+
 ## v0.42.0
 
 - fix(conversation): unwrap shell wrappers, keep ssh user, and pass locale
