@@ -94,7 +94,7 @@ export function loadAcpHarnessConfigs(
     id: DEFAULT_ACP_HARNESS_ID,
     label: 'Antigravity',
     bin: env.AGENTS_ACP_BIN?.trim() || 'agy',
-    args: ['acp'],
+    args: ['acp', '--process-per-session'],
     enabled: true,
     builtIn: true,
   });
@@ -170,7 +170,7 @@ export class AcpHarnessRegistry {
         id: DEFAULT_ACP_HARNESS_ID,
         label: 'Antigravity',
         bin: this.env.AGENTS_ACP_BIN?.trim() || 'agy',
-        args: ['acp'],
+        args: ['acp', '--process-per-session'],
         enabled: true,
         builtIn: true,
       });
@@ -204,14 +204,22 @@ export class AcpHarnessRegistry {
   }
 
   has(harnessId: string): boolean {
-    return this.entries.has(harnessId);
+    return this.entries.has(this.normalizeHarnessId(harnessId));
   }
 
   get(harnessId?: string): AcpService {
-    const id = harnessId?.trim() || this.defaultHarnessId;
+    const id = this.normalizeHarnessId(harnessId);
     const entry = this.entries.get(id);
     if (!entry) throw new Error(`Unknown ACP harness: ${id}`);
     return entry.service;
+  }
+
+  private normalizeHarnessId(harnessId?: string): string {
+    const id = harnessId?.trim().toLowerCase() || this.defaultHarnessId;
+    if (id === 'agy' && !this.entries.has(id) && this.entries.has(DEFAULT_ACP_HARNESS_ID)) {
+      return DEFAULT_ACP_HARNESS_ID;
+    }
+    return id;
   }
 
   harnessIds(): string[] {
@@ -251,7 +259,10 @@ export class AcpHarnessRegistry {
       if (service.getSession(sessionId)) return id;
     }
     const meta = this.store.get(sessionId);
-    if (meta?.harnessId && this.entries.has(meta.harnessId)) return meta.harnessId;
+    if (meta?.harnessId) {
+      const metaHarnessId = this.normalizeHarnessId(meta.harnessId);
+      if (this.entries.has(metaHarnessId)) return metaHarnessId;
+    }
     if (meta) return this.defaultHarnessId;
     for (const [id, { service }] of this.entries) {
       if (service.hasSession(sessionId)) return id;
@@ -260,7 +271,10 @@ export class AcpHarnessRegistry {
   }
 
   resolveHarnessIdForSession(sessionId: string, hintHarnessId?: string): string {
-    if (hintHarnessId && this.entries.has(hintHarnessId)) return hintHarnessId;
+    if (hintHarnessId) {
+      const normalizedHint = this.normalizeHarnessId(hintHarnessId);
+      if (this.entries.has(normalizedHint)) return normalizedHint;
+    }
     return this.findSessionHarnessId(sessionId) ?? this.defaultHarnessId;
   }
 

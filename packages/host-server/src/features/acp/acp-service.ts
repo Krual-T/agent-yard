@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { basename } from 'node:path';
+import { basename, resolve as resolvePath } from 'node:path';
 import { promisify } from 'node:util';
 import {
   adaptAcpTurnFull,
@@ -77,6 +77,7 @@ interface SessionTurnCache {
 interface SessionRecord {
   sessionId: string;
   cwd: string;
+  process: AcpProcess;
   title: string;
   updatedAt: string;
   running: boolean;
@@ -343,6 +344,10 @@ export class AcpService {
   private getMcpServers: (sessionId?: string) => AcpMcpServerSpec[];
   private readonly deleteExternalSession?: (sessionId: string) => Promise<void>;
   private readonly probeExternalActiveSessions?: () => Promise<ReadonlySet<string>>;
+  private readonly processPool = new Map<string, AcpProcess>();
+  private readonly authenticatedProcesses = new WeakSet<AcpProcess>();
+  private readonly processOptions: AcpProcessOptions;
+  private readonly sessionProcesses = new Map<string, AcpProcess>();
   private readonly sessions = new Map<string, SessionRecord>();
   private readonly inFlightLoads = new Map<string, Promise<SessionRecord>>();
   private inFlightList: Promise<{ sessions: AcpSessionInfo[]; warning?: string }> | null = null;
@@ -352,24 +357,35 @@ export class AcpService {
   private externalActiveIds = new Set<string>();
   private readonly listeners = new Map<string, Set<(payload: AcpStreamPayload) => void>>();
   private readonly changeListeners = new Set<(event: AcpChangeEvent) => void>();
-  private authenticated = false;
   private seq = 0;
 
   constructor(options: AcpServiceOptions = {}) {
     this.harnessId = options.harnessId?.trim() || DEFAULT_ACP_HARNESS_ID;
     this.harnessLabel = options.harnessLabel?.trim() || (this.harnessId === DEFAULT_ACP_HARNESS_ID ? 'Antigravity' : this.harnessId);
-    this.defaultCwd = options.defaultCwd || process.cwd();
+    this.defaultCwd = this.normalizeCwd(options.defaultCwd || process.cwd());
     this.getProjectRoots = options.getProjectRoots ?? (() => []);
     this.getMcpServers = options.getMcpServers ?? (() => []);
     this.deleteExternalSession = options.deleteExternalSession;
     this.probeExternalActiveSessions = options.probeExternalActiveSessions;
     this.store = options.store ?? new AcpStore(options.dataDir);
-    this.process = new AcpProcess(options);
-    this.process.on('notification', msg => this.handleNotification(msg));
-    this.process.on('serverRequest', req => this.handleServerRequest(req));
-    this.process.on('exit', () => {
-      this.authenticated = false;
+    this.processOptions = { bin: options.bin, args: options.args, env: options.env };
+    this.process = this.createProcess(this.defaultCwd);
+  }
+
+  private normalizeCwd(cwd: string): string {
+    const trimmed = cwd.trim();
+    return resolvePath(this.defaultCwd ?? process.cwd(), trimmed || '.');
+  }
+
+  private createProcess(cwd: string): AcpProcess {
+    const childProcess = new AcpProcess({ ...this.processOptions, cwd });
+    this.processPool.set(cwd, childProcess);
+    childProcess.on('notification', msg => this.handleNotification(msg));
+    childProcess.on('serverRequest', req => this.handleServerRequest(req, childProcess));
+    childProcess.on('exit', () => {
+      this.authenticatedProcesses.delete(childProcess);
       for (const session of this.sessions.values()) {
+        if (session.process !== childProcess) continue;
         if (session.running) {
           session.activePromptGen++;
           session.running = false;
@@ -384,6 +400,16 @@ export class AcpService {
         }
       }
     });
+    return childProcess;
+  }
+
+  private processForCwd(cwd: string): AcpProcess {
+    const normalized = this.normalizeCwd(cwd);
+    return this.processPool.get(normalized) ?? this.createProcess(normalized);
+  }
+
+  private processForSession(session: SessionRecord): AcpProcess {
+    return session.process;
   }
 
   setMcpServersProvider(provider: (sessionId?: string) => AcpMcpServerSpec[]) {
@@ -442,19 +468,19 @@ export class AcpService {
     }, this.harnessId);
   }
 
-  private async ensureReady() {
-    const init = await this.process.ensureStarted();
-    if (!this.authenticated) {
+  private async ensureReady(acpProcess: AcpProcess = this.process) {
+    const init = await acpProcess.ensureStarted();
+    if (!this.authenticatedProcesses.has(acpProcess)) {
       const methods = Array.isArray(init.authMethods) ? init.authMethods : [];
       const oauth = methods.find(m => m.id === 'oauth-personal');
       if (oauth) {
         try {
-          await this.process.request('authenticate', { methodId: oauth.id }, 15_000);
+          await acpProcess.request('authenticate', { methodId: oauth.id }, 15_000);
         } catch {
           // Some ACP servers are already authenticated via CLI login and may reject or ignore authenticate.
         }
       }
-      this.authenticated = true;
+      this.authenticatedProcesses.add(acpProcess);
     }
     return init;
   }
@@ -511,14 +537,14 @@ export class AcpService {
     return !live?.running && this.externalActiveIds.has(sessionId);
   }
 
-  private async readExternalActiveSessions(): Promise<ReadonlySet<string> | null> {
+  private async readExternalActiveSessions(acpProcess: AcpProcess = this.process): Promise<ReadonlySet<string> | null> {
     try {
       if (this.probeExternalActiveSessions) {
         return await this.probeExternalActiveSessions();
       }
-      if (basename(this.process.bin) === 'agy') {
-        const { stdout } = await execFileAsync(this.process.bin, ['conversations', 'list', '--limit', '0', '--sort', 'age'], {
-          env: this.process.env ?? process.env,
+      if (basename(acpProcess.bin) === 'agy') {
+        const { stdout } = await execFileAsync(acpProcess.bin, ['conversations', 'list', '--limit', '0', '--sort', 'age'], {
+          env: acpProcess.env ?? process.env,
           timeout: 5_000,
           maxBuffer: 2 * 1024 * 1024,
         });
@@ -666,15 +692,20 @@ export class AcpService {
     let sidebarChanged = false;
     const staleOpenSessions = new Map<string, { updatedAt?: string; externalRunning?: boolean }>();
     try {
-      await this.ensureReady();
+      const targetCwd = cwd ? this.normalizeCwd(cwd) : this.defaultCwd;
+      const acpProcess = this.processForCwd(targetCwd);
+      const processes = cwd ? [acpProcess] : [...this.processPool.values()];
+      await Promise.all(processes.map(processForCwd => this.ensureReady(processForCwd)));
       const params: Record<string, unknown> = {};
-      if (cwd) params.cwd = cwd;
-      const [rawResult, externalActive] = await Promise.all([
-        this.process.request('session/list', params, 10_000),
-        cwd ? Promise.resolve(null) : this.readExternalActiveSessions(),
+      if (cwd) params.cwd = targetCwd;
+      const [rawResults, externalActive] = await Promise.all([
+        Promise.all(processes.map(processForCwd => processForCwd.request('session/list', params, 10_000))),
+        cwd ? Promise.resolve(null) : this.readExternalActiveSessions(this.process),
       ]);
-      const result = asRecord(rawResult);
-      const rawSessions = Array.isArray(result.sessions) ? result.sessions : [];
+      const rawSessions = rawResults.flatMap(rawResult => {
+        const result = asRecord(rawResult);
+        return Array.isArray(result.sessions) ? result.sessions : [];
+      });
 
       if (externalActive !== null) {
         const prevActive = this.externalActiveIds;
@@ -791,15 +822,16 @@ export class AcpService {
     ]);
     const sessions = [...ids]
       .map(id => this.buildSessionInfo(id))
-      .filter(info => !info.archived && !info.sidechat && (!cwd || info.cwd === cwd))
+      .filter(info => !info.archived && !info.sidechat && (!cwd || info.cwd === this.normalizeCwd(cwd)))
       .sort((a, b) => (parseTimestampSeconds(b.updatedAt) ?? 0) - (parseTimestampSeconds(a.updatedAt) ?? 0));
     return warning ? { sessions, warning } : { sessions };
   }
 
   async createSession(input: CreateAcpSessionInput = {}): Promise<AcpSessionStateSnapshot> {
-    await this.ensureReady();
-    const cwd = input.cwd?.trim() || this.defaultCwd;
-    const result = asRecord(await this.process.request('session/new', { cwd, mcpServers: this.getMcpServers(undefined) }, 30_000));
+    const cwd = this.normalizeCwd(input.cwd || this.defaultCwd);
+    const acpProcess = this.processForCwd(cwd);
+    await this.ensureReady(acpProcess);
+    const result = asRecord(await acpProcess.request('session/new', { cwd, mcpServers: this.getMcpServers(undefined) }, 30_000));
     const sessionId = typeof result.sessionId === 'string' ? result.sessionId : '';
     if (!sessionId) throw new Error('ACP session/new did not return a sessionId.');
     const { models, currentModelId } = extractModels(result);
@@ -829,6 +861,7 @@ export class AcpService {
     const record: SessionRecord = {
       sessionId,
       cwd,
+      process: acpProcess,
       title: initialTitle,
       updatedAt: now,
       running: false,
@@ -849,15 +882,16 @@ export class AcpService {
       pendingPermissions: new Map(),
     };
     this.sessions.set(sessionId, record);
+    this.sessionProcesses.set(sessionId, acpProcess);
 
     const hasModelConfig = record.configOptions.some(o => o.id === 'model');
     if (input.modelId) {
       if (hasModelConfig && record.configOptions.find(o => o.id === 'model')?.options.some(o => o.value === input.modelId)) {
-        const res = asRecord(await this.process.request('session/set_config_option', { sessionId, configId: 'model', value: input.modelId }, 15_000));
+        const res = asRecord(await acpProcess.request('session/set_config_option', { sessionId, configId: 'model', value: input.modelId }, 15_000));
         const nextConfigs = extractConfigOptions(res.configOptions);
         if (nextConfigs.length) record.configOptions = mergeAcpConfigOptions(record.configOptions, nextConfigs);
       } else if (input.modelId !== record.currentModelId) {
-        await this.process.request('session/set_model', { sessionId, modelId: input.modelId }, 15_000);
+        await acpProcess.request('session/set_model', { sessionId, modelId: input.modelId }, 15_000);
         record.currentModelId = input.modelId;
       }
     }
@@ -865,7 +899,7 @@ export class AcpService {
       const thoughtOpt = record.configOptions.find(o => o.id === 'thought_level');
       const offered = thoughtOpt?.options.some(o => o.value === input.thoughtLevel) ?? false;
       if (thoughtOpt && offered && input.thoughtLevel !== thoughtOpt.currentValue) {
-        const res = asRecord(await this.process.request('session/set_config_option', { sessionId, configId: 'thought_level', value: input.thoughtLevel }, 15_000));
+        const res = asRecord(await acpProcess.request('session/set_config_option', { sessionId, configId: 'thought_level', value: input.thoughtLevel }, 15_000));
         const nextConfigs = extractConfigOptions(res.configOptions);
         if (nextConfigs.length) record.configOptions = mergeAcpConfigOptions(record.configOptions, nextConfigs);
       }
@@ -875,7 +909,7 @@ export class AcpService {
       ? input.modeId
       : effectiveAcpMode(permissionPolicy, planMode);
     if (desiredMode && desiredMode !== record.currentModeId && (!record.modes.length || record.modes.some(m => m.id === desiredMode))) {
-      await this.process.request('session/set_mode', { sessionId, modeId: desiredMode }, 15_000);
+      await acpProcess.request('session/set_mode', { sessionId, modeId: desiredMode }, 15_000);
       record.currentModeId = desiredMode;
       const modeOpt = record.configOptions.find(o => o.id === 'mode');
       if (modeOpt) modeOpt.currentValue = desiredMode;
@@ -910,18 +944,20 @@ export class AcpService {
   }
 
   async forkSession(sessionId: string, input: ForkAcpSessionInput = {}): Promise<AcpSessionInfo> {
-    await this.ensureReady();
     const live = this.sessions.get(sessionId);
     const meta = this.store.get(sessionId);
     const remote = this.remoteCache.get(sessionId);
-    const cwd = input.cwd?.trim() || live?.cwd || meta?.cwd || remote?.cwd || this.defaultCwd;
-    const result = asRecord(await this.process.request('session/fork', {
+    const cwd = this.normalizeCwd(input.cwd || live?.cwd || meta?.cwd || remote?.cwd || this.defaultCwd);
+    const acpProcess = live?.process ?? this.processForCwd(cwd);
+    await this.ensureReady(acpProcess);
+    const result = asRecord(await acpProcess.request('session/fork', {
       sessionId,
       cwd,
       mcpServers: this.getMcpServers(undefined),
     }, 30_000));
     const forkedId = typeof result.sessionId === 'string' ? result.sessionId.trim() : '';
     if (!forkedId) throw new Error('ACP session/fork did not return a sessionId.');
+    this.sessionProcesses.set(forkedId, acpProcess);
 
     const { models, currentModelId } = extractModels(result);
     const { modes, currentModeId } = extractModes(result);
@@ -990,16 +1026,18 @@ export class AcpService {
     }
 
     const loadPromise = (async (): Promise<SessionRecord> => {
-      await this.ensureReady();
       const meta = this.store.get(sessionId);
       const remote = this.remoteCache.get(sessionId);
-      const targetCwd = cwd?.trim() || existing?.cwd || meta?.cwd || remote?.cwd || this.defaultCwd;
+      const targetCwd = this.normalizeCwd(existing?.cwd || meta?.cwd || remote?.cwd || cwd || this.defaultCwd);
+      const acpProcess = existing?.process ?? this.sessionProcesses.get(sessionId) ?? this.processForCwd(targetCwd);
+      await this.ensureReady(acpProcess);
       const savedPolicy: AcpPermissionPolicy = existing?.permissionPolicy ?? meta?.permissionPolicy ?? 'ask';
       const catalog = this.store.getCatalog(this.harnessId);
       const isReload = Boolean(existing);
       const record: SessionRecord = existing ?? {
         sessionId,
         cwd: targetCwd,
+        process: acpProcess,
         title: meta?.customTitle || meta?.title || remote?.title || sessionId.slice(0, 12),
         updatedAt: latestIsoTimestamp(meta?.updatedAt, remote?.updatedAt) || new Date().toISOString(),
         running: false,
@@ -1019,11 +1057,14 @@ export class AcpService {
         events: [],
         pendingPermissions: new Map(),
       };
-      if (!isReload) this.sessions.set(sessionId, record);
+      if (!isReload) {
+        this.sessions.set(sessionId, record);
+        this.sessionProcesses.set(sessionId, acpProcess);
+      }
       record.replayBuffer = [];
       record.replaying = true;
       try {
-        const result = asRecord(await this.process.request('session/load', { sessionId, cwd: targetCwd, mcpServers: this.getMcpServers(sessionId) }, 30_000));
+        const result = asRecord(await acpProcess.request('session/load', { sessionId, cwd: targetCwd, mcpServers: this.getMcpServers(sessionId) }, 30_000));
         const replayedEvents = record.replayBuffer ?? [];
         record.replayBuffer = undefined;
         record.replaying = false;
@@ -1072,7 +1113,10 @@ export class AcpService {
       } catch (error) {
         record.replayBuffer = undefined;
         record.replaying = false;
-        if (!isReload) this.sessions.delete(sessionId);
+        if (!isReload) {
+          this.sessions.delete(sessionId);
+          this.sessionProcesses.delete(sessionId);
+        }
         throw error;
       }
     })();
@@ -1195,15 +1239,17 @@ export class AcpService {
     if (live?.running) {
       throw new Error('Stop this chat before permanently deleting it.');
     }
-    if (live && this.process.isRunning) {
-      await this.process.request('session/close', { sessionId }, 5_000).catch(() => {});
+    const sessionProcess = live?.process;
+    if (sessionProcess?.isRunning) {
+      await sessionProcess.request('session/close', { sessionId }, 5_000).catch(() => {});
     }
     if (this.deleteExternalSession) {
       await this.deleteExternalSession(sessionId);
-    } else if (basename(this.process.bin) === 'agy') {
+    } else if (basename((sessionProcess ?? this.process).bin) === 'agy') {
       try {
-        await execFileAsync(this.process.bin, ['conversations', 'clean', '--yes', sessionId], {
-          env: this.process.env ?? process.env,
+        const cleanupProcess = sessionProcess ?? this.process;
+        await execFileAsync(cleanupProcess.bin, ['conversations', 'clean', '--yes', sessionId], {
+          env: cleanupProcess.env ?? process.env,
           timeout: 15_000,
         });
       } catch (error) {
@@ -1215,6 +1261,7 @@ export class AcpService {
       }
     }
     this.sessions.delete(sessionId);
+    this.sessionProcesses.delete(sessionId);
     this.remoteCache.delete(sessionId);
     this.earlyUpdates.delete(sessionId);
     this.store.remove(sessionId);
@@ -1247,7 +1294,8 @@ export class AcpService {
     }
 
     const wasRunning = record.running;
-    await this.ensureReady();
+    const acpProcess = this.processForSession(record);
+    await this.ensureReady(acpProcess);
     const meta = this.store.get(sessionId);
     if (record.events.length === 0 && !meta?.customTitle) {
       record.title = trimmed ? trimmed.split('\n')[0]!.slice(0, 60) : attachments[0]!.name.slice(0, 60);
@@ -1315,7 +1363,7 @@ export class AcpService {
     retried: boolean,
   ) {
     const sessionId = record.sessionId;
-    void this.process.request('session/prompt', {
+    void this.processForSession(record).request('session/prompt', {
       sessionId,
       prompt: promptBlocks,
     }, 30 * 60_000).then(res => {
@@ -1387,8 +1435,9 @@ export class AcpService {
       record.queuePaused = true;
       this.broadcastMeta(record);
     }
-    await this.ensureReady();
-    this.process.notify('session/cancel', { sessionId });
+    const acpProcess = this.processForSession(record);
+    await this.ensureReady(acpProcess);
+    acpProcess.notify('session/cancel', { sessionId });
     return { cancelled: true };
   }
 
@@ -1438,8 +1487,9 @@ export class AcpService {
   async setModel(sessionId: string, modelId: string) {
     const record = this.sessions.get(sessionId);
     if (!record) throw new Error('ACP session not found.');
-    await this.ensureReady();
-    await this.process.request('session/set_model', { sessionId, modelId }, 15_000);
+    const acpProcess = this.processForSession(record);
+    await this.ensureReady(acpProcess);
+    await acpProcess.request('session/set_model', { sessionId, modelId }, 15_000);
     record.currentModelId = modelId;
     this.updateCatalog({ models: record.models, defaultModelId: modelId, modes: record.modes, defaultModeId: record.currentModeId });
     this.broadcastMeta(record);
@@ -1449,8 +1499,9 @@ export class AcpService {
   async setMode(sessionId: string, modeId: string) {
     const record = this.sessions.get(sessionId);
     if (!record) throw new Error('ACP session not found.');
-    await this.ensureReady();
-    await this.process.request('session/set_mode', { sessionId, modeId }, 15_000);
+    const acpProcess = this.processForSession(record);
+    await this.ensureReady(acpProcess);
+    await acpProcess.request('session/set_mode', { sessionId, modeId }, 15_000);
     record.currentModeId = modeId;
     record.planMode = modeId === 'plan';
     const modeOpt = record.configOptions.find(o => o.id === 'mode');
@@ -1463,8 +1514,9 @@ export class AcpService {
   async setConfigOption(sessionId: string, configId: string, value: string) {
     const record = this.sessions.get(sessionId);
     if (!record) throw new Error('ACP session not found.');
-    await this.ensureReady();
-    const res = asRecord(await this.process.request('session/set_config_option', { sessionId, configId, value }, 15_000));
+    const acpProcess = this.processForSession(record);
+    await this.ensureReady(acpProcess);
+    const res = asRecord(await acpProcess.request('session/set_config_option', { sessionId, configId, value }, 15_000));
     const nextConfigs = extractConfigOptions(res.configOptions);
     if (nextConfigs.length) {
       record.configOptions = mergeAcpConfigOptions(record.configOptions, nextConfigs);
@@ -1490,8 +1542,9 @@ export class AcpService {
     if (!record.planMode) {
       const targetMode = effectiveAcpMode(normalized, false);
       if (targetMode !== record.currentModeId && (!record.modes.length || record.modes.some(m => m.id === targetMode))) {
-        await this.ensureReady();
-        await this.process.request('session/set_mode', { sessionId, modeId: targetMode }, 15_000);
+        const acpProcess = this.processForSession(record);
+        await this.ensureReady(acpProcess);
+        await acpProcess.request('session/set_mode', { sessionId, modeId: targetMode }, 15_000);
         record.currentModeId = targetMode;
         const modeOpt = record.configOptions.find(o => o.id === 'mode');
         if (modeOpt) modeOpt.currentValue = targetMode;
@@ -1507,8 +1560,9 @@ export class AcpService {
     record.planMode = enabled;
     const targetMode = effectiveAcpMode(record.permissionPolicy, enabled);
     if (targetMode !== record.currentModeId && (!record.modes.length || record.modes.some(m => m.id === targetMode))) {
-      await this.ensureReady();
-      await this.process.request('session/set_mode', { sessionId, modeId: targetMode }, 15_000);
+      const acpProcess = this.processForSession(record);
+      await this.ensureReady(acpProcess);
+      await acpProcess.request('session/set_mode', { sessionId, modeId: targetMode }, 15_000);
       record.currentModeId = targetMode;
       const modeOpt = record.configOptions.find(o => o.id === 'mode');
       if (modeOpt) modeOpt.currentValue = targetMode;
@@ -1526,9 +1580,9 @@ export class AcpService {
 
     const chosen = optionId ? pending.event.options.find(o => o.optionId === optionId) : undefined;
     if (chosen) {
-      this.process.respond(pending.rpcId, { outcome: { outcome: 'selected', optionId: chosen.optionId } });
+      this.processForSession(record).respond(pending.rpcId, { outcome: { outcome: 'selected', optionId: chosen.optionId } });
     } else {
-      this.process.respond(pending.rpcId, { outcome: { outcome: 'cancelled' } });
+      this.processForSession(record).respond(pending.rpcId, { outcome: { outcome: 'cancelled' } });
     }
     const resolved: AcpPermissionRequestEvent = {
       ...pending.event,
@@ -1670,13 +1724,13 @@ export class AcpService {
     }
   }
 
-  private handleServerRequest(req: JsonRpcRequest) {
+  private handleServerRequest(req: JsonRpcRequest, acpProcess: AcpProcess) {
     if (req.method === 'session/request_permission') {
       const params = asRecord(req.params);
       const sessionId = typeof params.sessionId === 'string' ? params.sessionId : '';
       const record = this.sessions.get(sessionId);
       if (!record) {
-        this.process.respond(req.id, { outcome: { outcome: 'cancelled' } });
+        acpProcess.respond(req.id, { outcome: { outcome: 'cancelled' } });
         return;
       }
       const toolCall = asRecord(params.toolCall);
@@ -1702,7 +1756,7 @@ export class AcpService {
           ?? options.find(o => /allow/i.test(o.optionId))
           ?? options[0];
         if (chosen) {
-          this.process.respond(req.id, { outcome: { outcome: 'selected', optionId: chosen.optionId } });
+          acpProcess.respond(req.id, { outcome: { outcome: 'selected', optionId: chosen.optionId } });
           this.pushEvent(record, {
             kind: 'permission_request',
             requestId,
@@ -1738,7 +1792,7 @@ export class AcpService {
       this.emitChange({ kind: 'sidebar', sessionId });
       return;
     }
-    this.process.respondError(req.id, -32601, `Unsupported client method: ${req.method}`);
+    acpProcess.respondError(req.id, -32601, `Unsupported client method: ${req.method}`);
   }
 
   private pushEvent(record: SessionRecord, event: AcpTranscriptEvent) {
@@ -1898,7 +1952,9 @@ export class AcpService {
     this.listeners.clear();
     this.changeListeners.clear();
     await this.store.flush();
-    await this.process.close();
+    await Promise.all([...this.processPool.values()].map(acpProcess => acpProcess.close()));
+    this.processPool.clear();
+    this.sessionProcesses.clear();
   }
 }
 

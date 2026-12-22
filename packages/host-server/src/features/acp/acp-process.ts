@@ -1,5 +1,6 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { EventEmitter } from 'node:events';
+import { existsSync } from 'node:fs';
 
 export interface JsonRpcRequest {
   jsonrpc: '2.0';
@@ -91,7 +92,10 @@ export class AcpProcess extends EventEmitter<{
 
   private async startInternal(): Promise<AcpInitializeResult> {
     const child = spawn(this.bin, this.args, {
-      cwd: this.cwd,
+      // A missing directory cannot be used as a child cwd. ACP still receives
+      // the requested session cwd in every RPC, while legacy callers that use
+      // placeholder paths keep the host process's normal spawn behavior.
+      cwd: this.cwd && existsSync(this.cwd) ? this.cwd : undefined,
       env: this.env ?? process.env,
       stdio: ['pipe', 'pipe', 'pipe'],
     });

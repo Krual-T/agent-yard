@@ -47,6 +47,54 @@ rl.on('line', line => {
 });
 `;
 
+const cwdIsolationMockScript = `
+const readline = require('node:readline');
+const rl = readline.createInterface({ input: process.stdin });
+let sequence = 0;
+function send(msg) { process.stdout.write(JSON.stringify(msg) + '\\n'); }
+rl.on('line', line => {
+  if (!line.trim()) return;
+  const msg = JSON.parse(line);
+  if (msg.method === 'initialize') {
+    send({ jsonrpc: '2.0', id: msg.id, result: { protocolVersion: 1, agentInfo: { name: 'cwd mock', version: '1' }, authMethods: [] } });
+  } else if (msg.method === 'session/new') {
+    send({ jsonrpc: '2.0', id: msg.id, result: { sessionId: process.cwd() + '-' + (++sequence) } });
+  } else if (msg.method === 'session/set_mode') {
+    send({ jsonrpc: '2.0', id: msg.id, result: {} });
+  }
+});
+`;
+
+test('AcpService isolates ACP processes by normalized cwd and closes the whole process pool', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'yard-acp-cwd-pool-'));
+  const firstCwd = await mkdtemp(join(root, 'first-'));
+  const secondCwd = await mkdtemp(join(root, 'second-'));
+  const service = createAcpService({
+    bin: process.execPath,
+    args: ['-e', cwdIsolationMockScript],
+    defaultCwd: root,
+  });
+  try {
+    const first = await service.createSession({ cwd: firstCwd });
+    const firstAgain = await service.createSession({ cwd: `${firstCwd}/.` });
+    const second = await service.createSession({ cwd: secondCwd });
+    assert.notEqual(first.sessionId, second.sessionId);
+    assert.ok(first.sessionId.startsWith(firstCwd));
+    assert.ok(second.sessionId.startsWith(secondCwd));
+    assert.equal(first.cwd, firstCwd);
+    assert.equal(firstAgain.cwd, firstCwd);
+    const pool = (service as unknown as { processPool: Map<string, { cwd?: string }> }).processPool;
+    assert.equal(pool.size, 3);
+    assert.equal([...pool.values()].filter(item => item.cwd === firstCwd).length, 1);
+    assert.equal([...pool.values()].filter(item => item.cwd === secondCwd).length, 1);
+  } finally {
+    await service.close();
+    const pool = (service as unknown as { processPool: Map<string, unknown> }).processPool;
+    assert.equal(pool.size, 0);
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test('AcpService handles session creation, streaming updates, permission approval, and turn completion', async () => {
   const service = createAcpService({
     bin: process.execPath,

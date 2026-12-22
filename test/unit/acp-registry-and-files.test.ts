@@ -74,9 +74,79 @@ test('loadAcpHarnessConfigs loads built-in default, acp-harnesses.json, and env 
 
     assert.deepEqual(configs.map(c => c.id), [DEFAULT_ACP_HARNESS_ID, 'claude-code', 'gemini-cli']);
     assert.equal(configs[0]!.label, 'Antigravity');
+    assert.deepEqual(configs[0]!.args, ['acp', '--process-per-session']);
     assert.equal(configs[1]!.label, 'Claude Code');
     assert.deepEqual(configs[2]!.args, ['--experimental-acp']);
   } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('AcpHarnessRegistry and HTTP routes normalize agy to antigravity unless a custom agy harness exists', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'yard-harness-alias-'));
+  const registry = createAcpHarnessRegistry({
+    defaultCwd: '/workspace',
+    dataDir: dir,
+    harnesses: [{ id: 'antigravity', label: 'Antigravity', bin: process.execPath, args: ['-e', mockHarnessScript('agy')] }],
+  });
+  try {
+    assert.equal(registry.has('AGY'), true);
+    assert.strictEqual(registry.get('agy'), registry.get('antigravity'));
+
+    const customRegistry = createAcpHarnessRegistry({
+      defaultCwd: '/workspace',
+      dataDir: join(dir, 'custom'),
+      harnesses: [
+        { id: 'antigravity', label: 'Antigravity', bin: process.execPath, args: ['-e', mockHarnessScript('agy')] },
+        { id: 'agy', label: 'Custom AGY', bin: process.execPath, args: ['-e', mockHarnessScript('custom')] },
+      ],
+    });
+    try {
+      assert.notStrictEqual(customRegistry.get('agy'), customRegistry.get('antigravity'));
+    } finally {
+      await customRegistry.close();
+    }
+
+    const server = createServer((req, res) => {
+      const url = new URL(req.url ?? '/', 'http://127.0.0.1');
+      void handleAcpHttp(registry, req, res, url, url.pathname);
+    });
+    await new Promise<void>(resolveListen => server.listen(0, '127.0.0.1', () => resolveListen()));
+    const addr = server.address() as { port: number };
+    const base = `http://127.0.0.1:${addr.port}`;
+    try {
+      const status = await (await fetch(`${base}/api/acp/status?harnessId=AGY`)).json() as { harnessId: string };
+      assert.equal(status.harnessId, 'antigravity');
+
+      const listed = await (await fetch(`${base}/api/acp/sessions?harnessId=agy`)).json() as { sessions: unknown[] };
+      assert.deepEqual(listed.sessions, []);
+
+      const created = await (await fetch(`${base}/api/acp/sessions`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ harnessId: 'agy', cwd: '/workspace' }),
+      })).json() as { session: { sessionId: string; harnessId: string } };
+      assert.equal(created.session.harnessId, 'antigravity');
+
+      const loaded = await (await fetch(`${base}/api/acp/sessions/${encodeURIComponent(created.session.sessionId)}/load?harnessId=AGY`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      })).json() as { session: { sessionId: string } };
+      assert.equal(loaded.session.sessionId, created.session.sessionId);
+
+      const forked = await (await fetch(`${base}/api/acp/sessions/${encodeURIComponent(created.session.sessionId)}/fork`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ harnessId: 'agy' }),
+      })).json() as { session: { harnessId: string; forkedFromSessionId?: string } };
+      assert.equal(forked.session.harnessId, 'antigravity');
+      assert.equal(forked.session.forkedFromSessionId, created.session.sessionId);
+    } finally {
+      await new Promise<void>(done => server.close(() => done()));
+    }
+  } finally {
+    await registry.close();
     await rm(dir, { recursive: true, force: true });
   }
 });
