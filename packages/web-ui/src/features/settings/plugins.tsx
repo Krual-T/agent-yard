@@ -2,6 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { request } from '../../platform/host.ts';
 import { failureText, fetchHost, PageDialog, PageError, PageSection, SettingRow, Toggle, usePageData, type WorkspacePageProps } from '../../app/page-controls.tsx';
 import type { PluginNetwork } from '@agent-yard/protocol';
+import {
+  buildHookEnabledEdits, buildHookTrustEdits, canToggleHook, hookSummary, hookTrustStatusLabel,
+  needsHookTrust, pendingReviewHooks, type HookEntry, type HookListGroup,
+} from './hook-trust.ts';
 
 interface Plugin { id: string; name: string; installed: boolean; enabled: boolean; version?: string | null; localVersion?: string | null; interface?: { displayName?: string; shortDescription?: string }; disabledReason?: string | null }
 interface Marketplace { name: string; path: string | null; plugins: Plugin[] }
@@ -206,21 +210,138 @@ export function McpSettings({ hostId }: { hostId: string }) {
 }
 
 export function HooksSettings({ hostId, cwd }: { hostId: string; cwd?: string }) {
-  type Hook = { key: string; eventName: string; sourcePath: string; enabled: boolean; trustStatus: string; command?: string; server?: string; tool?: string };
-  const read = useCallback(() => request<{ data: { cwd: string; hooks: Hook[]; warnings: string[]; errors: { message: string }[] }[] }>('hooks/list', { cwds: cwd ? [cwd] : [] }, { hostId }), [hostId, cwd]);
+  const read = useCallback(() => request<{ data: HookListGroup[] }>('hooks/list', { cwds: cwd ? [cwd] : [] }, { hostId }), [hostId, cwd]);
   const data = usePageData(read);
   const [file, setFile] = useState<string>();
-  return <PageSection title="Configured hooks"><button type="button" onClick={data.refresh}>Reload hooks</button><PageError error={data.error} retry={data.refresh} />
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const unreviewed = pendingReviewHooks(data.value?.data);
+
+  async function writeConfig(params: ReturnType<typeof buildHookTrustEdits>) {
+    if (busy || !params.edits.length) return;
+    setBusy(true);
+    setError('');
+    try {
+      await request('config/batchWrite', params, { hostId });
+      data.refresh();
+    } catch (cause) {
+      setError(failureText(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <PageSection title="Configured hooks">
+    <div className="yard-page-inline">
+      <button type="button" onClick={data.refresh} disabled={busy}>Reload hooks</button>
+      {unreviewed.length > 0 && <button type="button" disabled={busy} onClick={() => void writeConfig(buildHookTrustEdits(unreviewed))}>
+        Allow all ({unreviewed.length})
+      </button>}
+    </div>
+    <PageError error={error || data.error} retry={data.refresh} />
     {!data.value && !data.error && <p role="status">Loading hooks…</p>}
-    {data.value && !data.value.data.some(entry => entry.hooks.length) && <p>No hooks configured for this project.</p>}
+    {data.value && !data.value.data.some(entry => entry.hooks.length) && <p>
+      {cwd ? 'No hooks configured for this project.' : 'No user-level hooks found. Select a project above to inspect and trust project hooks.'}
+    </p>}
     {data.value?.data.map(entry => <div key={entry.cwd}>
-      {[...entry.warnings, ...entry.errors.map(error => error.message)].map((warning, i) => <p role="alert" key={i}>{warning}</p>)}
-      {entry.hooks.map(hook => <SettingRow key={hook.key} label={hook.eventName} description={hook.command ?? [hook.server, hook.tool].filter(Boolean).join(' / ')}
-        control={<div className="yard-page-inline"><span>{hook.enabled ? hook.trustStatus : 'Disabled'}</span>
-          <button type="button" onClick={() => setFile(hook.sourcePath)}>Review source</button></div>} />)}
+      {[...entry.warnings, ...entry.errors.map(item => item.message)].map((warning, i) => <p role="alert" key={i}>{warning}</p>)}
+      {entry.hooks.map(hook => {
+        const trustNeeded = needsHookTrust(hook);
+        const toggleable = canToggleHook(hook);
+        return <SettingRow key={hook.key} label={hook.eventName} description={hookSummary(hook)}
+          control={<div className="yard-page-inline">
+            <span>{hookTrustStatusLabel(hook)}</span>
+            {trustNeeded && <button type="button" disabled={busy} onClick={() => void writeConfig(buildHookTrustEdits([hook]))}>
+              {hook.trustStatus === 'modified' ? 'Re-trust' : 'Allow'}
+            </button>}
+            {toggleable && <Toggle checked={hook.enabled} disabled={busy} ariaLabel={'Enable ' + hook.eventName + ' hook'}
+              onChange={enabled => void writeConfig(buildHookEnabledEdits(hook, enabled))} />}
+            <button type="button" disabled={busy} onClick={() => setFile(hook.sourcePath)}>Review source</button>
+          </div>} />;
+      })}
     </div>)}
     {file && <TextFileDialog title="Hook source" path={file} hostId={hostId} close={() => setFile(undefined)} />}
   </PageSection>;
+}
+
+export function PendingHooksNotice({ hostId, cwd }: { hostId: string; cwd?: string }) {
+  const [hooks, setHooks] = useState<HookEntry[]>([]);
+  const [open, setOpen] = useState(false);
+  const [dismissed, setDismissed] = useState('');
+  const [file, setFile] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const load = useCallback(async () => {
+    if (!cwd) { setHooks([]); return; }
+    try {
+      const response = await request<{ data: HookListGroup[] }>('hooks/list', { cwds: [cwd] }, { hostId });
+      setHooks(pendingReviewHooks(response.data));
+    } catch {
+      setHooks([]);
+    }
+  }, [hostId, cwd]);
+
+  useEffect(() => {
+    let active = true;
+    setOpen(false);
+    setError('');
+    if (!cwd) { setHooks([]); return; }
+    void request<{ data: HookListGroup[] }>('hooks/list', { cwds: [cwd] }, { hostId })
+      .then(response => { if (active) setHooks(pendingReviewHooks(response.data)); })
+      .catch(() => { if (active) setHooks([]); });
+    return () => { active = false; };
+  }, [hostId, cwd]);
+
+  const signature = cwd ? `${hostId}:${cwd}:${hooks.map(h => `${h.key}@${h.currentHash ?? ''}`).join('|')}` : '';
+  if (!cwd || !hooks.length || dismissed === signature) return null;
+
+  async function trust(targets: HookEntry[]) {
+    const params = buildHookTrustEdits(targets);
+    if (busy || !params.edits.length) return;
+    setBusy(true);
+    setError('');
+    try {
+      await request('config/batchWrite', params, { hostId });
+      await load();
+      if (targets.length >= hooks.length) setOpen(false);
+    } catch (cause) {
+      setError(failureText(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <>
+    <div className="yard-pending-hooks-banner" role="status">
+      <span className="yard-pending-hooks-text">
+        {hooks.length === 1 ? '1 unreviewed project hook requires trust before running.' : `${hooks.length} unreviewed project hooks require trust before running.`}
+      </span>
+      <div className="yard-pending-hooks-actions">
+        <button type="button" className="yard-pending-hooks-review" onClick={() => { setError(''); setOpen(true); }}>Review hooks</button>
+        <button type="button" className="yard-pending-hooks-dismiss" aria-label="Dismiss hook notice" onClick={() => setDismissed(signature)}>×</button>
+      </div>
+    </div>
+    {open && <PageDialog title="Review project hooks" close={() => setOpen(false)}>
+      <p>These hooks were found in the project configuration and will not run until you explicitly allow them.</p>
+      <div className="yard-hook-review-list">
+        {hooks.map(hook => <SettingRow key={hook.key} label={hook.eventName} description={hookSummary(hook)}
+          control={<div className="yard-page-inline">
+            <span>{hookTrustStatusLabel(hook)}</span>
+            <button type="button" disabled={busy} onClick={() => setFile(hook.sourcePath)}>Review source</button>
+            <button type="button" disabled={busy} onClick={() => void trust([hook])}>
+              {hook.trustStatus === 'modified' ? 'Re-trust' : 'Allow'}
+            </button>
+          </div>} />)}
+      </div>
+      <PageError error={error} />
+      <footer>
+        <button type="button" disabled={busy} onClick={() => setOpen(false)}>Not now</button>
+        <button type="button" disabled={busy} onClick={() => void trust(hooks)}>Allow all</button>
+      </footer>
+    </PageDialog>}
+    {file && <TextFileDialog title="Hook source" path={file} hostId={hostId} close={() => setFile(undefined)} />}
+  </>;
 }
 
 export default function PluginsPage({ route, hosts }: WorkspacePageProps) {

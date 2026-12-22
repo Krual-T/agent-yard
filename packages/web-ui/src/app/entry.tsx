@@ -32,6 +32,7 @@ import { isInputRequest, useTurnRequests } from '../features/tools/turn-requests
 import { TerminalPanel, type WorkspaceTerminalSession } from '../features/terminal/terminal-panel.tsx';
 import { HomeFiles } from '../features/files/home-files.tsx';
 import { Sidebar, type ArchiveTarget, type RemoteSidebar } from '../features/sidebar/sidebar.tsx';
+import { PendingHooksNotice } from '../features/settings/plugins.tsx';
 import { FeishuConnectionProvider } from '../features/integrations/feishu/feishu-connection.tsx';
 import { CodeupConnectionProvider } from '../features/integrations/codeup/codeup-connection.tsx';
 import { startWorkspacePreferences } from '../platform/preferences.ts';
@@ -1071,6 +1072,7 @@ function App() {
           </div>
         </div></HomePendingMessages>}
         {!acpSessionId && <div className="yard-source-composer">
+          {stream && page?.thread?.cwd && <PendingHooksNotice hostId={hostId} cwd={page.thread.cwd} />}
           {!stream && activeHomeHarnessId ? <AcpComposer
             ref={acpComposer}
             scope={`acp-home:${activeHomeHarnessId}:${projectId ?? 'standalone'}`}

@@ -664,6 +664,25 @@ button.yard-source-turn-activity-toggle:focus-visible { outline: 2px solid var(-
   margin-inline: auto;
 }
 .yard-source-composer .yard-conversation-goal { margin-inline: 13px; margin-block-end: -4px; padding-block-end: 4px; background: var(--yard-composer-rail-background); }
+.yard-pending-hooks-banner {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin: 0 13px 8px; padding: 8px 12px; border-radius: 12px;
+  border: 1px solid var(--color-border-subtle); background: var(--yard-composer-rail-background);
+  color: var(--color-text-primary); font-size: 13px; line-height: 18px;
+}
+.yard-pending-hooks-text { min-width: 0; color: var(--color-text-secondary); }
+.yard-pending-hooks-actions { display: flex; align-items: center; gap: 6px; flex: none; }
+.yard-pending-hooks-review {
+  height: 26px; padding: 0 10px; border-radius: 9999px; font-size: 12px; font-weight: 500;
+  border: 1px solid var(--color-border-default); background: var(--color-background-surface); color: var(--color-text-primary);
+}
+.yard-pending-hooks-review:is(:hover, :focus-visible) { border-color: var(--color-border-strong); }
+.yard-pending-hooks-dismiss {
+  display: grid; place-items: center; width: 24px; height: 24px; border-radius: 9999px;
+  color: var(--color-text-tertiary); font-size: 16px; line-height: 1;
+}
+.yard-pending-hooks-dismiss:is(:hover, :focus-visible) { color: var(--color-text-primary); background: var(--color-background-primary-ghost-hover); }
+.yard-hook-review-list { display: flex; flex-direction: column; gap: 6px; margin-block: 10px; }
 
 .yard-source-welcome + .yard-source-composer { flex: 1 0 auto; display: flex; align-items: flex-start; }
 .yard-source-composer [data-composer-placement="home"] { padding-top: 8px; }
