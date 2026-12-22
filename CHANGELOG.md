@@ -1,3 +1,12 @@
+## v0.44.0
+
+- feat(mcp): support host-scoped stdio mounts in yard-mcp-http
+- feat(mcp): support merging stdio MCP tools into primary yard-mcp-http endpoint
+- fix(mcp): drop form-action 'self' CSP so Chrome follows OAuth 302 redirect
+- feat(mcp): support mounting additional stdio MCP servers in yard-mcp-http
+- chore(mcp): log HTTP request method, path, and status in yard-mcp-http
+- feat(mcp): add OAuth 2.0 Streamable HTTP gateway (yard-mcp-http)
+
 ## v0.43.1
 
 - fix(acp): isolate ACP processes by cwd and normalize agy alias
