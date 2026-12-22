@@ -1,7 +1,9 @@
+import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { dirname, join, resolve } from 'node:path';
+import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { resolveYardMcpSocket, sendSocketRpc } from './yard-mcp-stdio.ts';
 
@@ -90,6 +92,13 @@ interface IssuedAuthCode {
   expiresAt: number;
 }
 
+export interface StdioMountSpec {
+  path: string;
+  command: string;
+  args?: string[];
+  cwd?: string;
+}
+
 export interface YardMcpHttpOptions {
   host?: string;
   port?: number;
@@ -97,6 +106,7 @@ export interface YardMcpHttpOptions {
   statePath: string;
   publicOrigin?: string;
   mcpPath?: string;
+  stdioMounts?: StdioMountSpec[];
   initialPasscode?: string;
 }
 
@@ -105,6 +115,7 @@ export interface YardMcpHttpHandle {
   host: string;
   port: number;
   mcpPath: string;
+  mountedPaths: string[];
   statePath: string;
   credentials: InitializedCredentials;
   close(): Promise<void>;
@@ -397,6 +408,191 @@ function parseBasicAuth(header: string | undefined): { clientId: string; clientS
   }
 }
 
+class StdioMcpBridge {
+  private readonly spec: StdioMountSpec;
+  private child: ChildProcessWithoutNullStreams | null = null;
+  private initPromise: Promise<Record<string, unknown>> | null = null;
+  private initResult: Record<string, unknown> | null = null;
+  private nextId = 1;
+  private pending = new Map<number, { resolve: (msg: Record<string, unknown>) => void; reject: (err: Error) => void; timer: NodeJS.Timeout }>();
+  private closed = false;
+
+  constructor(spec: StdioMountSpec) {
+    this.spec = spec;
+  }
+
+  private rejectAll(err: Error) {
+    for (const entry of this.pending.values()) {
+      clearTimeout(entry.timer);
+      entry.reject(err);
+    }
+    this.pending.clear();
+  }
+
+  private ensureStarted(): Promise<Record<string, unknown>> {
+    if (this.closed) return Promise.reject(new Error(`MCP mount ${this.spec.path} is closed.`));
+    if (this.initResult && this.child && !this.child.killed && this.child.exitCode === null) {
+      return Promise.resolve(this.initResult);
+    }
+    if (this.initPromise) return this.initPromise;
+
+    this.initPromise = (async () => {
+      const child = spawn(this.spec.command, this.spec.args ?? [], {
+        cwd: this.spec.cwd || process.cwd(),
+        env: process.env,
+        stdio: ['pipe', 'pipe', 'pipe'],
+      });
+      this.child = child;
+      this.initResult = null;
+
+      const rl = createInterface({ input: child.stdout, crlfDelay: Infinity });
+      rl.on('line', line => {
+        const trimmed = line.trim();
+        if (!trimmed) return;
+        let msg: Record<string, unknown>;
+        try {
+          msg = JSON.parse(trimmed) as Record<string, unknown>;
+        } catch {
+          return;
+        }
+        const id = typeof msg.id === 'number' ? msg.id : undefined;
+        if (id === undefined) return;
+        const waiter = this.pending.get(id);
+        if (!waiter) return;
+        this.pending.delete(id);
+        clearTimeout(waiter.timer);
+        waiter.resolve(msg);
+      });
+
+      const onDrop = (reason: string) => {
+        if (this.child === child) {
+          this.child = null;
+          this.initResult = null;
+          this.initPromise = null;
+        }
+        rl.close();
+        this.rejectAll(new Error(reason));
+      };
+      child.once('error', err => onDrop(`Stdio MCP ${this.spec.path} error: ${err.message}`));
+      child.once('exit', (code, signal) => onDrop(`Stdio MCP ${this.spec.path} exited (code=${code}, signal=${signal}).`));
+
+      const initResponse = await this.sendRaw('initialize', {
+        protocolVersion: PROTOCOL_VERSION,
+        capabilities: {},
+        clientInfo: { name: 'agent-yard-http-gateway', version: '1.0.0' },
+      }, 45_000);
+      if (initResponse.error) {
+        throw new Error(`Stdio MCP ${this.spec.path} initialize failed: ${JSON.stringify(initResponse.error)}`);
+      }
+      const result = (initResponse.result && typeof initResponse.result === 'object'
+        ? initResponse.result
+        : { protocolVersion: PROTOCOL_VERSION, capabilities: { tools: {} }, serverInfo: { name: this.spec.path.slice(1), version: '1.0.0' } }) as Record<string, unknown>;
+      this.initResult = result;
+      child.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
+      return result;
+    })();
+
+    return this.initPromise.catch(err => {
+      this.initPromise = null;
+      throw err;
+    });
+  }
+
+  private sendRaw(method: string, params: Record<string, unknown> | undefined, timeoutMs = 120_000): Promise<Record<string, unknown>> {
+    return new Promise((resolveReq, rejectReq) => {
+      if (!this.child || this.child.killed || this.child.exitCode !== null) {
+        rejectReq(new Error(`Stdio MCP ${this.spec.path} is not running.`));
+        return;
+      }
+      const id = this.nextId++;
+      const timer = setTimeout(() => {
+        this.pending.delete(id);
+        rejectReq(new Error(`Timed out waiting for stdio MCP ${this.spec.path} (${method}).`));
+      }, timeoutMs);
+      this.pending.set(id, { resolve: resolveReq, reject: rejectReq, timer });
+      this.child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, ...(params !== undefined ? { params } : {}) }) + '\n');
+    });
+  }
+
+  async handleJsonRpc(
+    msg: { id?: string | number | null; method?: string; params?: Record<string, unknown> },
+    sessionIdRef: { value?: string },
+    sessions: Set<string>,
+  ): Promise<unknown | null> {
+    const hasId = msg.id !== undefined && msg.id !== null;
+    const method = msg.method;
+
+    if (method === 'initialize') {
+      const initResult = await this.ensureStarted();
+      const requested = typeof msg.params?.protocolVersion === 'string' ? msg.params.protocolVersion : PROTOCOL_VERSION;
+      const newSessionId = generateToken(16);
+      sessions.add(newSessionId);
+      sessionIdRef.value = newSessionId;
+      return {
+        jsonrpc: '2.0',
+        id: msg.id ?? null,
+        result: {
+          ...initResult,
+          protocolVersion: requested || (typeof initResult.protocolVersion === 'string' ? initResult.protocolVersion : PROTOCOL_VERSION),
+        },
+      };
+    }
+
+    if (method === 'notifications/initialized' || method === 'notifications/cancelled' || !hasId) {
+      return null;
+    }
+
+    if (method === 'ping') {
+      return { jsonrpc: '2.0', id: msg.id, result: {} };
+    }
+
+    if (!method) {
+      return { jsonrpc: '2.0', id: msg.id, error: { code: -32600, message: 'Invalid Request' } };
+    }
+
+    try {
+      await this.ensureStarted();
+      const raw = await this.sendRaw(method, msg.params);
+      if ('error' in raw && raw.error) {
+        return { jsonrpc: '2.0', id: msg.id, error: raw.error };
+      }
+      return { jsonrpc: '2.0', id: msg.id, result: raw.result };
+    } catch (err) {
+      return {
+        jsonrpc: '2.0',
+        id: msg.id,
+        error: { code: -32000, message: err instanceof Error ? err.message : String(err) },
+      };
+    }
+  }
+
+  close() {
+    this.closed = true;
+    this.rejectAll(new Error(`MCP mount ${this.spec.path} closed.`));
+    if (this.child && !this.child.killed && this.child.exitCode === null) {
+      try { this.child.kill('SIGTERM'); } catch {}
+    }
+    this.child = null;
+    this.initResult = null;
+    this.initPromise = null;
+  }
+}
+
+export function parseMountSpecs(rawList: readonly string[]): StdioMountSpec[] {
+  const specs: StdioMountSpec[] = [];
+  for (const raw of rawList) {
+    const trimmed = raw.trim();
+    if (!trimmed) continue;
+    const eq = trimmed.indexOf('=');
+    if (eq <= 0) throw new Error(`Invalid mount spec "${raw}". Expected "/path=/command [args...]".`);
+    const mountPath = normalizeMcpPath(trimmed.slice(0, eq));
+    const cmdParts = trimmed.slice(eq + 1).trim().split(/\s+/).filter(Boolean);
+    if (cmdParts.length === 0) throw new Error(`Missing command in mount spec "${raw}".`);
+    specs.push({ path: mountPath, command: cmdParts[0]!, args: cmdParts.slice(1) });
+  }
+  return specs;
+}
+
 export async function createYardMcpHttpServer(options: YardMcpHttpOptions): Promise<YardMcpHttpHandle> {
   const host = options.host || '127.0.0.1';
   const requestedPort = options.port ?? 8788;
@@ -404,6 +600,14 @@ export async function createYardMcpHttpServer(options: YardMcpHttpOptions): Prom
   const statePath = resolve(options.statePath);
   const mcpPath = normalizeMcpPath(options.mcpPath);
   const { state, credentials } = loadOrInitOAuthState(statePath, options.initialPasscode);
+
+  const mountedBridges = new Map<string, StdioMcpBridge>();
+  for (const spec of options.stdioMounts ?? []) {
+    const normPath = normalizeMcpPath(spec.path);
+    if (normPath === mcpPath) throw new Error(`Mount path ${normPath} conflicts with primary Yard MCP path.`);
+    mountedBridges.set(normPath, new StdioMcpBridge({ ...spec, path: normPath }));
+  }
+  const allMcpPaths = [mcpPath, ...mountedBridges.keys()];
 
   const pendingConsents = new Map<string, PendingConsent>();
   const authCodes = new Map<string, IssuedAuthCode>();
@@ -591,11 +795,7 @@ export async function createYardMcpHttpServer(options: YardMcpHttpOptions): Prom
       }
 
       // 1. Protected Resource Metadata (RFC 9728)
-      if (
-        method === 'GET' &&
-        (path === '/.well-known/oauth-protected-resource' ||
-          path === `/.well-known/oauth-protected-resource${mcpPath}`)
-      ) {
+      if (method === 'GET' && path === '/.well-known/oauth-protected-resource') {
         sendJson(response, 200, {
           resource: `${origin}${mcpPath}`,
           authorization_servers: [origin],
@@ -604,13 +804,25 @@ export async function createYardMcpHttpServer(options: YardMcpHttpOptions): Prom
         });
         return;
       }
+      if (method === 'GET' && path.startsWith('/.well-known/oauth-protected-resource/')) {
+        const suffix = path.slice('/.well-known/oauth-protected-resource'.length);
+        if (allMcpPaths.includes(suffix)) {
+          sendJson(response, 200, {
+            resource: `${origin}${suffix}`,
+            authorization_servers: [origin],
+            bearer_methods_supported: ['header'],
+            scopes_supported: [DEFAULT_SCOPE],
+          });
+          return;
+        }
+      }
 
       // 2. Authorization Server Metadata (RFC 8414 & OIDC discovery fallback)
       if (
         method === 'GET' &&
         (path === '/.well-known/oauth-authorization-server' ||
           path === '/.well-known/openid-configuration' ||
-          path === `/.well-known/oauth-authorization-server${mcpPath}`)
+          allMcpPaths.some(p => path === `/.well-known/oauth-authorization-server${p}` || path === `/.well-known/openid-configuration${p}`))
       ) {
         sendJson(response, 200, {
           issuer: origin,
@@ -890,8 +1102,8 @@ export async function createYardMcpHttpServer(options: YardMcpHttpOptions): Prom
         return;
       }
 
-      // 8. Protected Streamable HTTP MCP Endpoint
-      if (path === mcpPath) {
+      // 8. Protected Streamable HTTP MCP Endpoints (primary Yard + mounted stdio MCPs)
+      if (path === mcpPath || mountedBridges.has(path)) {
         const tokenRecord = verifyBearerToken(request.headers.authorization);
         if (!tokenRecord) {
           sendJson(
@@ -899,11 +1111,19 @@ export async function createYardMcpHttpServer(options: YardMcpHttpOptions): Prom
             401,
             { error: 'unauthorized', error_description: 'Valid Bearer access token required.' },
             {
-              'WWW-Authenticate': `Bearer realm="agent-yard", resource_metadata="${origin}/.well-known/oauth-protected-resource"`,
+              'WWW-Authenticate': `Bearer realm="agent-yard", resource_metadata="${origin}/.well-known/oauth-protected-resource${path}"`,
             },
           );
           return;
         }
+
+        const mountedBridge = mountedBridges.get(path);
+        const dispatchRpc = (
+          msg: { id?: string | number | null; method?: string; params?: Record<string, unknown> },
+          sessionIdRef: { value?: string },
+        ) => mountedBridge
+          ? mountedBridge.handleJsonRpc(msg, sessionIdRef, sessions)
+          : handleJsonRpcMessage(msg, sessionIdRef);
 
         if (method === 'POST') {
           const raw = await readBody(request, MAX_MCP_BODY_BYTES);
@@ -922,7 +1142,7 @@ export async function createYardMcpHttpServer(options: YardMcpHttpOptions): Prom
 
           if (Array.isArray(payload)) {
             const results = (await Promise.all(
-              payload.map(item => handleJsonRpcMessage(item as { id?: string | number | null; method?: string; params?: Record<string, unknown> }, sessionIdRef)),
+              payload.map(item => dispatchRpc(item as { id?: string | number | null; method?: string; params?: Record<string, unknown> }, sessionIdRef)),
             )).filter(item => item !== null);
             if (results.length === 0) {
               setCommonHeaders(response);
@@ -935,7 +1155,7 @@ export async function createYardMcpHttpServer(options: YardMcpHttpOptions): Prom
             return;
           }
 
-          const result = await handleJsonRpcMessage(
+          const result = await dispatchRpc(
             payload as { id?: string | number | null; method?: string; params?: Record<string, unknown> },
             sessionIdRef,
           );
@@ -995,8 +1215,8 @@ export async function createYardMcpHttpServer(options: YardMcpHttpOptions): Prom
         return;
       }
 
-      if (path === '/health' && method === 'GET') {
-        sendJson(response, 200, { ok: true, mcpPath, socketExists: existsSync(socketPath) });
+      if (path === '/health' && (method === 'GET' || method === 'HEAD')) {
+        sendJson(response, 200, { ok: true, mcpPath, mountedPaths: [...mountedBridges.keys()], socketExists: existsSync(socketPath) });
         return;
       }
 
@@ -1029,9 +1249,13 @@ export async function createYardMcpHttpServer(options: YardMcpHttpOptions): Prom
     host,
     port: actualPort,
     mcpPath,
+    mountedPaths: [...mountedBridges.keys()],
     statePath,
     credentials,
     async close() {
+      for (const bridge of mountedBridges.values()) {
+        bridge.close();
+      }
       for (const stream of sseStreams) {
         try { stream.end(); } catch {}
       }
@@ -1047,6 +1271,20 @@ function readArgValue(argv: readonly string[], flag: string): string | undefined
   const prefix = flag + '=';
   const inline = argv.find(item => item.startsWith(prefix));
   return inline ? inline.slice(prefix.length) : undefined;
+}
+
+function readAllArgValues(argv: readonly string[], flag: string): string[] {
+  const out: string[] = [];
+  const prefix = flag + '=';
+  for (let i = 0; i < argv.length; i++) {
+    const item = argv[i]!;
+    if (item === flag && i + 1 < argv.length) {
+      out.push(argv[++i]!);
+    } else if (item.startsWith(prefix)) {
+      out.push(item.slice(prefix.length));
+    }
+  }
+  return out;
 }
 
 async function runCli() {
@@ -1103,6 +1341,12 @@ async function runCli() {
   }
   const publicOrigin = readArgValue(argv, '--public-origin') || process.env.YARD_MCP_PUBLIC_ORIGIN;
   const mcpPath = normalizeMcpPath(readArgValue(argv, '--path') || process.env.YARD_MCP_HTTP_PATH || '/mcp');
+  const envMounts = (process.env.YARD_MCP_HTTP_MOUNTS || '')
+    .split(';')
+    .map(item => item.trim())
+    .filter(Boolean);
+  const cliMounts = readAllArgValues(argv, '--mount');
+  const stdioMounts = parseMountSpecs([...envMounts, ...cliMounts]);
 
   const handle = await createYardMcpHttpServer({
     host,
@@ -1111,12 +1355,14 @@ async function runCli() {
     statePath,
     publicOrigin,
     mcpPath,
+    stdioMounts,
     initialPasscode: readArgValue(argv, '--passcode') || process.env.YARD_MCP_PASSCODE,
   });
 
   console.log(JSON.stringify({
     event: 'yard-mcp-http-started',
     listen: `http://${handle.host}:${handle.port}${handle.mcpPath}`,
+    mountedPaths: handle.mountedPaths,
     publicOrigin: publicOrigin || null,
     socketPath,
     statePath: handle.statePath,

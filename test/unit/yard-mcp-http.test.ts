@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import {
   createYardMcpHttpServer,
+  parseMountSpecs,
   revokeAllTokens,
   rotateOwnerPasscode,
   rotateStaticClient,
@@ -91,7 +92,7 @@ test('yard-mcp-http enforces OAuth 2.0 + PKCE and proxies Streamable HTTP MCP ca
     });
     assert.equal(unauth.status, 401);
     const wwwAuth = unauth.headers.get('www-authenticate') || '';
-    assert.match(wwwAuth, /resource_metadata="https:\/\/yard\.example\.ts\.net:8443\/\.well-known\/oauth-protected-resource"/);
+    assert.match(wwwAuth, /resource_metadata="https:\/\/yard\.example\.ts\.net:8443\/\.well-known\/oauth-protected-resource\/mcp"/);
 
     // 2. Discovery metadata endpoints
     const prm = await (await fetch(`${base}/.well-known/oauth-protected-resource`)).json() as Record<string, unknown>;
@@ -287,6 +288,96 @@ test('yard-mcp-http enforces OAuth 2.0 + PKCE and proxies Streamable HTTP MCP ca
   } finally {
     await httpServer.close();
     await fakeSocket.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('yard-mcp-http serves mounted stdio MCP servers under separate OAuth-protected paths', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'yard-mcp-mount-'));
+  const socketPath = join(dir, 'yard-mcp.sock');
+  const statePath = join(dir, 'yard-mcp-oauth.json');
+  const fakeStdioScript = [
+    'const rl = require("node:readline").createInterface({ input: process.stdin });',
+    'rl.on("line", line => {',
+    '  if (!line.trim()) return;',
+    '  const m = JSON.parse(line);',
+    '  if (m.method === "initialize") process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id: m.id, result: { protocolVersion: "2025-03-26", capabilities: { tools: {} }, serverInfo: { name: "mock-mneme", version: "1.0.0" } } }) + "\\n");',
+    '  else if (m.method === "tools/list") process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id: m.id, result: { tools: [{ name: "mneme_search", description: "Search", inputSchema: { type: "object" } }] } }) + "\\n");',
+    '  else if (m.method === "tools/call") process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id: m.id, result: { content: [{ type: "text", text: "found:" + m.params.arguments.q }] } }) + "\\n");',
+    '});',
+  ].join('\n');
+
+  const specs = parseMountSpecs(['/mneme=/usr/bin/env']);
+  assert.equal(specs[0]?.path, '/mneme');
+
+  const httpServer = await createYardMcpHttpServer({
+    host: '127.0.0.1',
+    port: 0,
+    socketPath,
+    statePath,
+    publicOrigin: 'https://yard.example.ts.net',
+    mcpPath: '/yard',
+    stdioMounts: [{ path: '/mneme', command: process.execPath, args: ['-e', fakeStdioScript] }],
+  });
+
+  try {
+    const base = `http://127.0.0.1:${httpServer.port}`;
+    const unauth = await fetch(`${base}/mneme`, { method: 'HEAD' });
+    assert.equal(unauth.status, 401);
+    assert.match(unauth.headers.get('www-authenticate') || '', /oauth-protected-resource\/mneme/);
+
+    const prmMneme = await (await fetch(`${base}/.well-known/oauth-protected-resource/mneme`)).json() as Record<string, unknown>;
+    assert.equal(prmMneme.resource, 'https://yard.example.ts.net/mneme');
+
+    // Authorize static client
+    const { verifier, challenge } = pkcePair();
+    const redirectUri = 'https://gemini.google.com/oauth/callback';
+    const consentHtml = await (await fetch(
+      `${base}/oauth/authorize?response_type=code&client_id=${encodeURIComponent(httpServer.credentials.clientId)}&redirect_uri=${encodeURIComponent(redirectUri)}&code_challenge=${challenge}&code_challenge_method=S256`,
+    )).text();
+    const requestId = extractRequestId(consentHtml);
+    const approve = await fetch(`${base}/oauth/authorize`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ request_id: requestId, decision: 'approve', passcode: httpServer.credentials.ownerPasscode! }),
+      redirect: 'manual',
+    });
+    const code = new URL(approve.headers.get('location')!).searchParams.get('code')!;
+    const { access_token } = await (await fetch(`${base}/oauth/token`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        grant_type: 'authorization_code',
+        code,
+        redirect_uri: redirectUri,
+        client_id: httpServer.credentials.clientId,
+        client_secret: httpServer.credentials.clientSecret!,
+        code_verifier: verifier,
+      }),
+    })).json() as { access_token: string };
+
+    const init = await (await fetch(`${base}/mneme`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${access_token}` },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-03-26' } }),
+    })).json() as { result: { serverInfo: { name: string } } };
+    assert.equal(init.result.serverInfo.name, 'mock-mneme');
+
+    const list = await (await fetch(`${base}/mneme`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${access_token}` },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} }),
+    })).json() as { result: { tools: Array<{ name: string }> } };
+    assert.equal(list.result.tools[0]?.name, 'mneme_search');
+
+    const call = await (await fetch(`${base}/mneme`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${access_token}` },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'mneme_search', arguments: { q: 'tailscale' } } }),
+    })).json() as { result: { content: Array<{ text: string }> } };
+    assert.equal(call.result.content[0]?.text, 'found:tailscale');
+  } finally {
+    await httpServer.close();
     await rm(dir, { recursive: true, force: true });
   }
 });
