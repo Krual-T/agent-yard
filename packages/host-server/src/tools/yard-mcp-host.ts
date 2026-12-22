@@ -467,7 +467,14 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
   function acpLive(snapshot: { events: readonly unknown[]; running: boolean; pendingPermissions: readonly unknown[] }) {
     const status = snapshot.pendingPermissions.length > 0 ? 'awaiting_permission' : snapshot.running ? 'running' : 'idle';
     if (status !== 'running' && status !== 'awaiting_permission') return undefined;
-    const lastComplete = snapshot.events.findLastIndex(event => isRecord(event) && event.kind === 'turn_complete');
+    let lastComplete = -1;
+    for (let index = snapshot.events.length - 1; index >= 0; index -= 1) {
+      const event = snapshot.events[index];
+      if (isRecord(event) && event.kind === 'turn_complete') {
+        lastComplete = index;
+        break;
+      }
+    }
     const activeEvents = snapshot.events.slice(lastComplete + 1);
     const startedAt = activeEvents.find(event => isRecord(event) && typeof event.timestampMs === 'number');
     return {
