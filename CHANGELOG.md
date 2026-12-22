@@ -1,3 +1,7 @@
+## v0.43.1
+
+- fix(acp): isolate ACP processes by cwd and normalize agy alias
+
 ## v0.43.0
 
 - feat(web-ui): add hook trust controls and pending hook review notice
