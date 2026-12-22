@@ -66,7 +66,7 @@ export function resolveYardMcpSocket(argv: readonly string[] = process.argv.slic
   return candidates[0] ?? join(dataHome, 'agent-yard', 'yard-mcp.sock');
 }
 
-function sendSocketRpc(socketPath: string, method: string, params: Record<string, unknown>, timeoutMs = 630_000): Promise<unknown> {
+export function sendSocketRpc(socketPath: string, method: string, params: Record<string, unknown>, timeoutMs = 630_000): Promise<unknown> {
   return new Promise((resolveRpc, rejectRpc) => {
     const socket = createConnection({ path: socketPath });
     let buffer = '';

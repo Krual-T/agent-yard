@@ -22,6 +22,13 @@ await build({
   banner: { js: '#!/usr/bin/env node' }, logLevel: 'info',
 });
 await chmod(join(project, '.local/yard-mcp.mjs'), 0o755);
+await build({
+  absWorkingDir: project, nodePaths: [workspaceNodeModules],
+  entryPoints: ['packages/host-server/src/tools/yard-mcp-http.ts'], outfile: '.local/yard-mcp-http.mjs',
+  bundle: true, platform: 'node', format: 'esm', target: 'node22',
+  banner: { js: '#!/usr/bin/env node' }, logLevel: 'info',
+});
+await chmod(join(project, '.local/yard-mcp-http.mjs'), 0o755);
 // A downloadable Node companion, containing our compiled TypeScript transport.
 // npm installs the same pinned official MCP on the access computer; no Chrome
 // executable, custom CDP client, or browser profile is included.
