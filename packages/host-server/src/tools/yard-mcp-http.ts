@@ -99,6 +99,12 @@ export interface StdioMountSpec {
   cwd?: string;
 }
 
+export interface StdioMergeSpec {
+  command: string;
+  args?: string[];
+  cwd?: string;
+}
+
 export interface YardMcpHttpOptions {
   host?: string;
   port?: number;
@@ -107,6 +113,7 @@ export interface YardMcpHttpOptions {
   publicOrigin?: string;
   mcpPath?: string;
   stdioMounts?: StdioMountSpec[];
+  stdioMerges?: StdioMergeSpec[];
   initialPasscode?: string;
 }
 
@@ -593,6 +600,18 @@ export function parseMountSpecs(rawList: readonly string[]): StdioMountSpec[] {
   return specs;
 }
 
+export function parseMergeSpecs(rawList: readonly string[]): StdioMergeSpec[] {
+  const specs: StdioMergeSpec[] = [];
+  for (const raw of rawList) {
+    const trimmed = raw.trim();
+    if (!trimmed) continue;
+    const cmdParts = trimmed.split(/\s+/).filter(Boolean);
+    if (cmdParts.length === 0) continue;
+    specs.push({ command: cmdParts[0]!, args: cmdParts.slice(1) });
+  }
+  return specs;
+}
+
 export async function createYardMcpHttpServer(options: YardMcpHttpOptions): Promise<YardMcpHttpHandle> {
   const host = options.host || '127.0.0.1';
   const requestedPort = options.port ?? 8788;
@@ -607,6 +626,38 @@ export async function createYardMcpHttpServer(options: YardMcpHttpOptions): Prom
     if (normPath === mcpPath) throw new Error(`Mount path ${normPath} conflicts with primary Yard MCP path.`);
     mountedBridges.set(normPath, new StdioMcpBridge({ ...spec, path: normPath }));
   }
+  const mergedBridges: StdioMcpBridge[] = (options.stdioMerges ?? []).map(
+    (spec, idx) => new StdioMcpBridge({ ...spec, path: `merge:${idx}` }),
+  );
+  const mergedToolOwners = new Map<string, StdioMcpBridge>();
+  let mergedToolsLoaded = false;
+
+  async function refreshMergedTools(): Promise<Array<Record<string, unknown>>> {
+    const aggregated: Array<Record<string, unknown>> = [];
+    mergedToolOwners.clear();
+    await Promise.all(mergedBridges.map(async bridge => {
+      try {
+        const res = await bridge.handleJsonRpc({ id: 1, method: 'tools/list', params: {} }, {}, new Set()) as {
+          result?: { tools?: Array<Record<string, unknown>> };
+        } | null;
+        const tools = Array.isArray(res?.result?.tools) ? res.result.tools : [];
+        for (const tool of tools) {
+          const name = typeof tool.name === 'string' ? tool.name : '';
+          if (name && !mergedToolOwners.has(name)) {
+            mergedToolOwners.set(name, bridge);
+            aggregated.push(tool);
+          }
+        }
+      } catch (err) {
+        if (process.env.YARD_MCP_HTTP_QUIET !== '1') {
+          console.error(JSON.stringify({ event: 'merge-tools-list-error', error: err instanceof Error ? err.message : String(err) }));
+        }
+      }
+    }));
+    mergedToolsLoaded = true;
+    return aggregated;
+  }
+
   const allMcpPaths = [mcpPath, ...mountedBridges.keys()];
 
   const pendingConsents = new Map<string, PendingConsent>();
@@ -741,8 +792,14 @@ export async function createYardMcpHttpServer(options: YardMcpHttpOptions): Prom
 
     if (method === 'tools/list') {
       try {
-        const result = await sendSocketRpc(socketPath, 'tools/list', {}, 15_000);
-        return { jsonrpc: '2.0', id: msg.id, result };
+        const [yardResult, mergedTools] = await Promise.all([
+          sendSocketRpc(socketPath, 'tools/list', {}, 15_000) as Promise<{ tools?: Array<Record<string, unknown>> }>,
+          mergedBridges.length > 0 ? refreshMergedTools() : Promise.resolve([]),
+        ]);
+        const yardTools = Array.isArray(yardResult?.tools) ? yardResult.tools : [];
+        const seen = new Set(yardTools.map(t => (typeof t.name === 'string' ? t.name : '')));
+        const combined = [...yardTools, ...mergedTools.filter(t => typeof t.name === 'string' && !seen.has(t.name))];
+        return { jsonrpc: '2.0', id: msg.id, result: { ...yardResult, tools: combined } };
       } catch (err) {
         return { jsonrpc: '2.0', id: msg.id, error: { code: -32000, message: err instanceof Error ? err.message : String(err) } };
       }
@@ -750,6 +807,14 @@ export async function createYardMcpHttpServer(options: YardMcpHttpOptions): Prom
 
     if (method === 'tools/call') {
       const params = msg.params ?? {};
+      const toolName = typeof params.name === 'string' ? params.name : '';
+      if (mergedBridges.length > 0 && toolName) {
+        if (!mergedToolsLoaded) await refreshMergedTools();
+        const owner = mergedToolOwners.get(toolName);
+        if (owner) {
+          return owner.handleJsonRpc(msg, sessionIdRef, sessions);
+        }
+      }
       try {
         const result = await sendSocketRpc(socketPath, 'tools/call', {
           name: params.name,
@@ -1216,7 +1281,7 @@ export async function createYardMcpHttpServer(options: YardMcpHttpOptions): Prom
       }
 
       if (path === '/health' && (method === 'GET' || method === 'HEAD')) {
-        sendJson(response, 200, { ok: true, mcpPath, mountedPaths: [...mountedBridges.keys()], socketExists: existsSync(socketPath) });
+        sendJson(response, 200, { ok: true, mcpPath, mountedPaths: [...mountedBridges.keys()], mergedCount: mergedBridges.length, socketExists: existsSync(socketPath) });
         return;
       }
 
@@ -1254,6 +1319,9 @@ export async function createYardMcpHttpServer(options: YardMcpHttpOptions): Prom
     credentials,
     async close() {
       for (const bridge of mountedBridges.values()) {
+        bridge.close();
+      }
+      for (const bridge of mergedBridges) {
         bridge.close();
       }
       for (const stream of sseStreams) {
@@ -1347,6 +1415,12 @@ async function runCli() {
     .filter(Boolean);
   const cliMounts = readAllArgValues(argv, '--mount');
   const stdioMounts = parseMountSpecs([...envMounts, ...cliMounts]);
+  const envMerges = (process.env.YARD_MCP_HTTP_MERGE || '')
+    .split(';')
+    .map(item => item.trim())
+    .filter(Boolean);
+  const cliMerges = readAllArgValues(argv, '--merge');
+  const stdioMerges = parseMergeSpecs([...envMerges, ...cliMerges]);
 
   const handle = await createYardMcpHttpServer({
     host,
@@ -1356,6 +1430,7 @@ async function runCli() {
     publicOrigin,
     mcpPath,
     stdioMounts,
+    stdioMerges,
     initialPasscode: readArgValue(argv, '--passcode') || process.env.YARD_MCP_PASSCODE,
   });
 
@@ -1363,6 +1438,7 @@ async function runCli() {
     event: 'yard-mcp-http-started',
     listen: `http://${handle.host}:${handle.port}${handle.mcpPath}`,
     mountedPaths: handle.mountedPaths,
+    mergedCount: stdioMerges.length,
     publicOrigin: publicOrigin || null,
     socketPath,
     statePath: handle.statePath,
