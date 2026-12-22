@@ -93,6 +93,7 @@ interface IssuedAuthCode {
 }
 
 export interface StdioMountSpec {
+  host?: string;
   path: string;
   command: string;
   args?: string[];
@@ -591,11 +592,19 @@ export function parseMountSpecs(rawList: readonly string[]): StdioMountSpec[] {
     const trimmed = raw.trim();
     if (!trimmed) continue;
     const eq = trimmed.indexOf('=');
-    if (eq <= 0) throw new Error(`Invalid mount spec "${raw}". Expected "/path=/command [args...]".`);
-    const mountPath = normalizeMcpPath(trimmed.slice(0, eq));
+    if (eq <= 0) throw new Error(`Invalid mount spec "${raw}". Expected "[host:]/path=/command [args...]".`);
+    const lhs = trimmed.slice(0, eq).trim();
+    let mountHost: string | undefined;
+    let rawPath = lhs;
+    const hostSep = lhs.indexOf(':/');
+    if (hostSep > 0) {
+      mountHost = lhs.slice(0, hostSep).trim().toLowerCase();
+      rawPath = lhs.slice(hostSep + 1);
+    }
+    const mountPath = normalizeMcpPath(rawPath);
     const cmdParts = trimmed.slice(eq + 1).trim().split(/\s+/).filter(Boolean);
     if (cmdParts.length === 0) throw new Error(`Missing command in mount spec "${raw}".`);
-    specs.push({ path: mountPath, command: cmdParts[0]!, args: cmdParts.slice(1) });
+    specs.push({ ...(mountHost ? { host: mountHost } : {}), path: mountPath, command: cmdParts[0]!, args: cmdParts.slice(1) });
   }
   return specs;
 }
@@ -621,10 +630,19 @@ export async function createYardMcpHttpServer(options: YardMcpHttpOptions): Prom
   const { state, credentials } = loadOrInitOAuthState(statePath, options.initialPasscode);
 
   const mountedBridges = new Map<string, StdioMcpBridge>();
+  const hostMountedBridges = new Map<string, StdioMcpBridge>();
+  const mountedPathSet = new Set<string>();
   for (const spec of options.stdioMounts ?? []) {
     const normPath = normalizeMcpPath(spec.path);
-    if (normPath === mcpPath) throw new Error(`Mount path ${normPath} conflicts with primary Yard MCP path.`);
-    mountedBridges.set(normPath, new StdioMcpBridge({ ...spec, path: normPath }));
+    const normHost = spec.host?.trim().toLowerCase();
+    if (normHost) {
+      hostMountedBridges.set(`${normHost}${normPath}`, new StdioMcpBridge({ ...spec, host: normHost, path: normPath }));
+      mountedPathSet.add(normPath);
+    } else {
+      if (normPath === mcpPath) throw new Error(`Mount path ${normPath} conflicts with primary Yard MCP path.`);
+      mountedBridges.set(normPath, new StdioMcpBridge({ ...spec, path: normPath }));
+      mountedPathSet.add(normPath);
+    }
   }
   const mergedBridges: StdioMcpBridge[] = (options.stdioMerges ?? []).map(
     (spec, idx) => new StdioMcpBridge({ ...spec, path: `merge:${idx}` }),
@@ -658,7 +676,7 @@ export async function createYardMcpHttpServer(options: YardMcpHttpOptions): Prom
     return aggregated;
   }
 
-  const allMcpPaths = [mcpPath, ...mountedBridges.keys()];
+  const allMcpPaths = [...new Set([mcpPath, ...mountedPathSet])];
 
   const pendingConsents = new Map<string, PendingConsent>();
   const authCodes = new Map<string, IssuedAuthCode>();
@@ -1168,7 +1186,13 @@ export async function createYardMcpHttpServer(options: YardMcpHttpOptions): Prom
       }
 
       // 8. Protected Streamable HTTP MCP Endpoints (primary Yard + mounted stdio MCPs)
-      if (path === mcpPath || mountedBridges.has(path)) {
+      const reqHost = (
+        typeof request.headers['x-forwarded-host'] === 'string'
+          ? request.headers['x-forwarded-host'].split(',')[0]?.trim()
+          : request.headers.host || ''
+      )?.split(':')[0]?.toLowerCase() || '';
+      const mountedBridge = hostMountedBridges.get(`${reqHost}${path}`) ?? mountedBridges.get(path);
+      if (path === mcpPath || mountedBridge) {
         const tokenRecord = verifyBearerToken(request.headers.authorization);
         if (!tokenRecord) {
           sendJson(
@@ -1182,7 +1206,6 @@ export async function createYardMcpHttpServer(options: YardMcpHttpOptions): Prom
           return;
         }
 
-        const mountedBridge = mountedBridges.get(path);
         const dispatchRpc = (
           msg: { id?: string | number | null; method?: string; params?: Record<string, unknown> },
           sessionIdRef: { value?: string },
@@ -1281,7 +1304,7 @@ export async function createYardMcpHttpServer(options: YardMcpHttpOptions): Prom
       }
 
       if (path === '/health' && (method === 'GET' || method === 'HEAD')) {
-        sendJson(response, 200, { ok: true, mcpPath, mountedPaths: [...mountedBridges.keys()], mergedCount: mergedBridges.length, socketExists: existsSync(socketPath) });
+        sendJson(response, 200, { ok: true, mcpPath, mountedPaths: [...mountedBridges.keys(), ...hostMountedBridges.keys()], mergedCount: mergedBridges.length, socketExists: existsSync(socketPath) });
         return;
       }
 
@@ -1314,11 +1337,14 @@ export async function createYardMcpHttpServer(options: YardMcpHttpOptions): Prom
     host,
     port: actualPort,
     mcpPath,
-    mountedPaths: [...mountedBridges.keys()],
+    mountedPaths: [...mountedBridges.keys(), ...hostMountedBridges.keys()],
     statePath,
     credentials,
     async close() {
       for (const bridge of mountedBridges.values()) {
+        bridge.close();
+      }
+      for (const bridge of hostMountedBridges.values()) {
         bridge.close();
       }
       for (const bridge of mergedBridges) {
