@@ -570,9 +570,15 @@ export async function createYardMcpHttpServer(options: YardMcpHttpOptions): Prom
 
   let actualPort = requestedPort;
   const server = createServer(async (request, response) => {
+    const reqMethod = request.method || 'GET';
+    const reqPath = (() => { try { return new URL(request.url || '/', 'http://local').pathname; } catch { return request.url || '/'; } })();
+    response.once('finish', () => {
+      if (process.env.YARD_MCP_HTTP_QUIET === '1') return;
+      console.log(JSON.stringify({ event: 'http', method: reqMethod, path: reqPath, status: response.statusCode }));
+    });
     try {
       pruneEphemeral();
-      const method = request.method || 'GET';
+      const method = reqMethod;
       const url = new URL(request.url || '/', 'http://local');
       const path = url.pathname;
       const origin = derivePublicOrigin(request, options.publicOrigin, actualPort);
