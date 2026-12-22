@@ -317,7 +317,7 @@ function sendHtml(response: ServerResponse, statusCode: number, html: string) {
   response.setHeader('X-Frame-Options', 'DENY');
   response.setHeader(
     'Content-Security-Policy',
-    "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'",
+    "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'",
   );
   response.writeHead(statusCode, { 'Content-Type': 'text/html; charset=utf-8' });
   response.end(html);
