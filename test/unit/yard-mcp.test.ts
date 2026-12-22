@@ -158,12 +158,12 @@ async function spawnStdioClient(socketPath: string, extraEnv: Record<string, str
   };
 }
 
-test('normalizeHarnessInput maps codex, agy/antigravity, custom ACP harnesses, and legacy engine fields', () => {
+test('normalizeHarnessInput maps codex, agy/antigravity, and custom ACP harnesses', () => {
   assert.deepEqual(normalizeHarnessInput('codex'), { engine: 'codex', harness: 'codex' });
   assert.deepEqual(normalizeHarnessInput('agy'), { engine: 'acp', harness: 'antigravity', harnessId: 'antigravity' });
   assert.deepEqual(normalizeHarnessInput('antigravity'), { engine: 'acp', harness: 'antigravity', harnessId: 'antigravity' });
   assert.deepEqual(normalizeHarnessInput('claude-code'), { engine: 'acp', harness: 'claude-code', harnessId: 'claude-code' });
-  assert.deepEqual(normalizeHarnessInput(undefined, 'acp', 'antigravity'), { engine: 'acp', harness: 'antigravity', harnessId: 'antigravity' });
+  assert.deepEqual(normalizeHarnessInput('antigravity'), { engine: 'acp', harness: 'antigravity', harnessId: 'antigravity' });
   assert.equal(normalizeHarnessInput(undefined), null);
 });
 
@@ -221,7 +221,8 @@ test('YardMcpHost + stdio bridge supports cross-engine Codex/ACP creation, early
     const init = await client.rpc('initialize', { protocolVersion: '2025-03-26', clientInfo: { name: 'test', version: '1.0' } });
     assert.equal((init.result as { serverInfo: { name: string } }).serverInfo.name, 'agent-yard');
     const listed = await client.rpc('tools/list');
-    const toolNames = ((listed.result as { tools: Array<{ name: string }> }).tools).map(t => t.name);
+    const listedTools = (listed.result as { tools: Array<{ name: string; annotations?: Record<string, unknown> }> }).tools;
+    const toolNames = listedTools.map(t => t.name);
     assert.deepEqual(toolNames, [
       'yard_list_projects',
       'yard_list_threads',
@@ -231,6 +232,10 @@ test('YardMcpHost + stdio bridge supports cross-engine Codex/ACP creation, early
       'yard_read_thread',
       'yard_manage_thread',
     ]);
+    for (const name of ['yard_list_projects', 'yard_list_threads', 'yard_read_thread', 'yard_wait_threads']) {
+      const tool = listedTools.find(item => item.name === name)!;
+      assert.deepEqual(tool.annotations, { readOnlyHint: true, destructiveHint: false });
+    }
 
     const call = async (name: string, args: Record<string, unknown> = {}) => {
       const res = await client.rpc('tools/call', { name, arguments: args });
@@ -257,7 +262,7 @@ test('YardMcpHost + stdio bridge supports cross-engine Codex/ACP creation, early
     assert.equal(acpCreated.isError, false);
     assert.equal(acpCreated.data.harness, 'antigravity');
     assert.equal(acpCreated.data.status, 'completed');
-    assert.equal(acpCreated.data.reply, 'ACP reply: Hello AGY');
+    assert.equal(acpCreated.data.assistantSummary, 'ACP reply: Hello AGY');
     assert.equal(acpCreated.data.route, '/acp/' + encodeURIComponent(acpCreated.data.threadId));
 
     // 4. Create & wait on a Codex thread
@@ -267,7 +272,7 @@ test('YardMcpHost + stdio bridge supports cross-engine Codex/ACP creation, early
     assert.equal(codexCreated.isError, false);
     assert.equal(codexCreated.data.harness, 'codex');
     assert.equal(codexCreated.data.status, 'completed');
-    assert.equal(codexCreated.data.reply, 'Codex reply: Hello Codex');
+    assert.equal(codexCreated.data.assistantSummary, 'Codex reply: Hello Codex');
 
     // 5. List threads shows both harnesses and supports filtering by harness
     const threadsRes = await call('yard_list_threads', { projectId: 'proj-local' });
@@ -277,16 +282,26 @@ test('YardMcpHost + stdio bridge supports cross-engine Codex/ACP creation, early
     const agyOnly = await call('yard_list_threads', { projectId: 'proj-local', harness: 'agy' });
     assert.equal(agyOnly.data.threads.every((t: { harness: string }) => t.harness === 'antigravity'), true);
 
-    // 6. Early return on awaiting_permission + follow-up wait WITHOUT passing harness (auto-resolved!)
+    // 6. Early return on awaiting_permission + live control-plane projection.
     const permThread = await call('yard_create_thread', {
       harness: 'antigravity', projectId: 'proj-local', prompt: 'NEED_PERM please run', wait: true, timeoutMs: 5000,
     });
     assert.equal(permThread.isError, false);
     assert.equal(permThread.data.status, 'awaiting_permission');
-    assert.equal(permThread.data.pendingPermissions[0].title, 'Run shell command');
+    assert.equal(permThread.data.pendingPermission.summary, 'Run shell command');
+    const liveThreads = await call('yard_list_threads', { projectId: 'proj-local', harness: 'antigravity' });
+    const liveThread = liveThreads.data.threads.find((item: { threadId: string }) => item.threadId === permThread.data.threadId);
+    assert.equal(liveThread.status, 'awaiting_permission');
+    assert.equal(typeof liveThread.updatedAtIso, 'string');
+    assert.match(liveThread.updatedAtIso, /T.*(?:Z|[+-]\d{2}:?\d{2})$/);
+    assert.match(liveThread.age, /ago$/);
+    assert.equal(typeof liveThread.turnCount, 'number');
+    assert.equal(typeof liveThread.updatedAt, 'undefined');
+    assert.equal(typeof liveThread.live.elapsedSec, 'number');
+    assert.equal(liveThread.live.pendingPermission.summary, 'Run shell command');
 
     // Approve permission in Yard and wait for completion (omitting harness)
-    acp.respondPermission(permThread.data.threadId, permThread.data.pendingPermissions[0].requestId, 'allow');
+    acp.respondPermission(permThread.data.threadId, acp.getSession(permThread.data.threadId)!.pendingPermissions[0]!.requestId, 'allow');
     const waited = await call('yard_wait_threads', {
       targets: [{ threadId: permThread.data.threadId }],
       timeoutMs: 5000,
@@ -294,15 +309,41 @@ test('YardMcpHost + stdio bridge supports cross-engine Codex/ACP creation, early
     assert.equal(waited.isError, false);
     assert.equal(waited.data.results[0].harness, 'antigravity');
     assert.equal(waited.data.results[0].status, 'completed');
-    assert.equal(waited.data.results[0].reply, 'Approved and completed!');
+    assert.equal(waited.data.results[0].assistantSummary, 'Approved and completed!');
 
     // 7. Read both ACP and Codex threads (omitting harness; auto-resolved by threadId)
     const readAcp = await call('yard_read_thread', { threadId: permThread.data.threadId });
     assert.equal(readAcp.data.harness, 'antigravity');
-    assert.equal(readAcp.data.turns[0].assistant, 'Approved and completed!');
+    assert.equal(readAcp.data.totalTurns, 1);
+    assert.deepEqual(readAcp.data.returnedRange, [1, 1]);
+    assert.equal(readAcp.data.truncated, false);
+    assert.equal(readAcp.data.turns[0].turnIndex, 1);
+    assert.equal(readAcp.data.turns.at(-1).assistant, 'Approved and completed!');
     const readCodex = await call('yard_read_thread', { threadId: codexCreated.data.threadId });
     assert.equal(readCodex.data.harness, 'codex');
     assert.equal(readCodex.data.turns[0].assistant, 'Codex reply: Hello Codex');
+    assert.equal(typeof readCodex.data.updatedAt, 'undefined');
+
+    fakeCodex.threads.set('fixture-read', {
+      id: 'fixture-read', name: 'Fixture Read', cwd: '/workspace/local-app', projectId: 'proj-local',
+      status: { type: 'idle' }, turns: [
+        { id: 'empty', status: 'completed', items: [{ id: 'placeholder', type: 'reasoning' }] },
+        { id: 'valid', status: 'completed', items: [
+          { id: 'user', type: 'userMessage', content: [{ type: 'text', text: 'U'.repeat(800) }] },
+          { id: 'tool', type: 'commandExecution', command: 'pytest tests/citations', status: 'completed', durationMs: 18 },
+          { id: 'assistant', type: 'agentMessage', text: 'worker done' },
+        ] },
+      ], updatedAt: Math.floor(Date.now() / 1000),
+    } as unknown as AppServerThread & { updatedAt?: number });
+    const compact = await call('yard_read_thread', { threadId: 'fixture-read', maxChars: 500, maxUserChars: 20, includeToolTrace: true });
+    assert.equal(compact.data.totalTurns, 1);
+    assert.deepEqual(compact.data.returnedRange, [1, 1]);
+    assert.equal(compact.data.turns[0].userTruncated, true);
+    assert.equal(compact.data.turns[0].assistant, 'worker done');
+    assert.equal(compact.data.turns[0].toolTrace[0].tool, 'commandExecution');
+    const assistantOnly = await call('yard_read_thread', { threadId: 'fixture-read', view: 'assistant_only' });
+    assert.equal(Object.hasOwn(assistantOnly.data.turns[0], 'user'), false);
+    assert.equal(assistantOnly.data.truncated, false);
 
     // 8. Manage thread sidebar state symmetrically across ACP & Codex
     const renameAcp = await call('yard_manage_thread', { threadId: acpCreated.data.threadId, action: 'rename', title: 'Renamed AGY' });
