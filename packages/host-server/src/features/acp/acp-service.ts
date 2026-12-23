@@ -468,7 +468,7 @@ export class AcpService {
     }
 
     for (const [cwd, acpProcess] of this.processPool) {
-      if (cwd === this.defaultCwd) continue;
+      if (cwd === this.normalizeCwd(this.defaultCwd)) continue;
       const hasLiveSession = [...this.sessions.values()].some(record =>
         record.process === acpProcess && (record.workerLoaded || record.running || record.queuedPrompts.length > 0 || record.pendingPermissions.size > 0));
       if (hasLiveSession) {
@@ -1516,6 +1516,13 @@ export class AcpService {
   }
 
   async cancelTurn(sessionId: string) {
+    const existing = this.sessions.get(sessionId);
+    if (!existing) throw new Error('ACP session not found.');
+    if (!existing.running && !existing.workerLoaded) {
+      existing.queuePaused = true;
+      this.broadcastMeta(existing);
+      return { cancelled: true };
+    }
     const record = await this.ensureWritableSession(sessionId);
     record.cancelling = true;
     if (record.queuedPrompts.length > 0) {

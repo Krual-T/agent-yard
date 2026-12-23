@@ -498,10 +498,11 @@ test('yard-mcp-http exposes an OAuth-free loopback MCP endpoint with caller forw
     assert.equal(init.status, 200);
     const list = await fetch(`${localBase}/yard/mcp`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Yard-Caller-Engine': 'acp', 'X-Yard-Caller-Thread-Id': 'sess-1' },
+      headers: { 'Content-Type': 'application/json', 'X-Yard-Caller-Thread-Id': 'sess-1' },
       body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} }),
     });
     assert.equal(list.status, 200);
+    assert.deepEqual(fakeSocket.calls.at(-1)?.params.caller, { engine: 'external', threadId: 'sess-1' });
     const call = await fetch(`${localBase}/yard/mcp`, {
       method: 'POST',
       headers: {
@@ -523,6 +524,9 @@ test('yard-mcp-http exposes an OAuth-free loopback MCP endpoint with caller forw
       body: JSON.stringify({ jsonrpc: '2.0', id: 4, method: 'ping' }),
     });
     assert.equal(blocked.status, 403);
+    const options = await fetch(`${localBase}/yard/mcp`, { method: 'OPTIONS' });
+    assert.equal(options.status, 204);
+    assert.equal(options.headers.get('allow'), 'POST, GET, DELETE, OPTIONS');
     const publicUnauth = await fetch(`http://127.0.0.1:${httpServer.port}/mcp`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -530,8 +534,8 @@ test('yard-mcp-http exposes an OAuth-free loopback MCP endpoint with caller forw
     });
     assert.equal(publicUnauth.status, 401);
     await assert.rejects(() => createYardMcpHttpServer({
-      port: 0,
-      localPort: 0,
+      port: 18788,
+      localPort: 18788,
       socketPath,
       statePath: join(dir, 'other-state.json'),
     }), /localPort must differ/);

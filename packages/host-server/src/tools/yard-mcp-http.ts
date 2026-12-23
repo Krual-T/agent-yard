@@ -633,7 +633,7 @@ export async function createYardMcpHttpServer(options: YardMcpHttpOptions): Prom
   const mcpPath = normalizeMcpPath(options.mcpPath);
   const localPath = normalizeMcpPath(options.localPath || '/yard/mcp');
   const requestedLocalPort = options.localPort;
-  if (requestedLocalPort !== undefined && requestedLocalPort === requestedPort) {
+  if (requestedLocalPort !== undefined && requestedLocalPort !== 0 && requestedLocalPort === requestedPort) {
     throw new Error('Yard MCP localPort must differ from the public OAuth port.');
   }
   const { state, credentials } = loadOrInitOAuthState(statePath, options.initialPasscode);
@@ -1371,9 +1371,12 @@ export async function createYardMcpHttpServer(options: YardMcpHttpOptions): Prom
         }
 
         const callerEngine = request.headers['x-yard-caller-engine'] || url.searchParams.get('yard_caller_engine') || undefined;
+        const validEngine = typeof callerEngine === 'string'
+          && (callerEngine === 'codex' || callerEngine === 'acp' || callerEngine === 'external')
+          ? callerEngine
+          : undefined;
         const caller = {
-          ...(typeof callerEngine === 'string' && (callerEngine === 'codex' || callerEngine === 'acp' || callerEngine === 'external')
-            ? { engine: callerEngine } : {}),
+          engine: validEngine ?? 'external',
           ...((request.headers['x-yard-caller-thread-id'] || url.searchParams.get('yard_caller_thread_id'))
             ? { threadId: String(request.headers['x-yard-caller-thread-id'] || url.searchParams.get('yard_caller_thread_id')) } : {}),
           ...((request.headers['x-yard-caller-host-id'] || url.searchParams.get('yard_caller_host_id'))
@@ -1415,6 +1418,13 @@ export async function createYardMcpHttpServer(options: YardMcpHttpOptions): Prom
           } else {
             sendJson(response, 200, result, sessionIdRef.value ? { 'Mcp-Session-Id': sessionIdRef.value } : undefined);
           }
+          return;
+        }
+        if (method === 'OPTIONS') {
+          setCommonHeaders(response);
+          response.setHeader('Allow', 'POST, GET, DELETE, OPTIONS');
+          response.writeHead(204);
+          response.end();
           return;
         }
         if (method === 'GET') {
@@ -1575,7 +1585,8 @@ async function runCli() {
   }
   const publicOrigin = readArgValue(argv, '--public-origin') || process.env.YARD_MCP_PUBLIC_ORIGIN;
   const mcpPath = normalizeMcpPath(readArgValue(argv, '--path') || process.env.YARD_MCP_HTTP_PATH || '/mcp');
-  const localPortRaw = readArgValue(argv, '--local-port') || process.env.YARD_MCP_LOCAL_PORT;
+  const localPortValue = readArgValue(argv, '--local-port') ?? process.env.YARD_MCP_LOCAL_PORT;
+  const localPortRaw = localPortValue?.trim() || undefined;
   const localPort = localPortRaw === undefined ? undefined : Number.parseInt(localPortRaw, 10);
   if (localPortRaw !== undefined && (!Number.isFinite(localPort) || localPort! < 0 || localPort! > 65535)) {
     throw new Error(`Invalid local port: ${localPortRaw}`);

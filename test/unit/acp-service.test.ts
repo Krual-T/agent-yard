@@ -140,6 +140,68 @@ test('AcpService evicts idle sessions by LRU and reloads them before the next wr
   }
 });
 
+test('AcpService honors TTL, active listeners, running sessions, and non-default process eviction', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'yard-acp-eviction-guards-'));
+  const logPath = join(dir, 'rpc.log');
+  const script = `
+    const fs = require('node:fs');
+    const readline = require('node:readline');
+    const rl = readline.createInterface({ input: process.stdin });
+    let next = 0;
+    const log = method => fs.appendFileSync(process.env.ACP_LOG, method + ':' + process.pid + '\\n');
+    const send = msg => process.stdout.write(JSON.stringify(msg) + '\\n');
+    rl.on('line', line => {
+      const msg = JSON.parse(line); log(msg.method);
+      if (msg.method === 'initialize') send({ jsonrpc: '2.0', id: msg.id, result: { protocolVersion: 1, authMethods: [] } });
+      else if (msg.method === 'session/new') send({ jsonrpc: '2.0', id: msg.id, result: { sessionId: 'guard-' + (++next) } });
+      else if (msg.method === 'session/load') send({ jsonrpc: '2.0', id: msg.id, result: {} });
+      else if (msg.id !== undefined) send({ jsonrpc: '2.0', id: msg.id, result: {} });
+    });
+  `;
+  const service = createAcpService({
+    bin: process.execPath,
+    args: ['-e', script],
+    env: { ...process.env, ACP_LOG: logPath },
+    defaultCwd: dir,
+    idleSessionLimit: 10,
+    idleSessionTtlMs: 1,
+    idleProcessTtlMs: 0,
+    evictionIntervalMs: 60_000,
+  });
+  try {
+    const ttl = await service.createSession();
+    const subscribed = await service.createSession();
+    const running = await service.createSession();
+    const unsubscribe = service.subscribe(subscribed.sessionId, () => {});
+    const records = (service as unknown as { sessions: Map<string, { lastActivityAt: number; running: boolean; workerLoaded: boolean; process: unknown }> }).sessions;
+    records.get(ttl.sessionId)!.lastActivityAt = Date.now() - 100;
+    records.get(subscribed.sessionId)!.lastActivityAt = Date.now() - 100;
+    records.get(running.sessionId)!.lastActivityAt = Date.now() - 100;
+    records.get(running.sessionId)!.running = true;
+    await (service as unknown as { evictIdle(): Promise<void> }).evictIdle();
+    const afterFirst = await readFile(logPath, 'utf8');
+    assert.match(afterFirst, /session\/close/);
+    assert.equal(records.get(subscribed.sessionId)!.workerLoaded, true);
+    assert.equal(records.get(running.sessionId)!.workerLoaded, true);
+    unsubscribe();
+
+    const projectCwd = await mkdtemp(join(dir, 'project-'));
+    const projectSession = await service.createSession({ cwd: projectCwd });
+    const projectRecord = records.get(projectSession.sessionId)!;
+    projectRecord.workerLoaded = false;
+    (service as unknown as { sessionProcesses: Map<string, unknown> }).sessionProcesses.delete(projectSession.sessionId);
+    await (service as unknown as { evictIdle(): Promise<void> }).evictIdle();
+    await (service as unknown as { evictIdle(): Promise<void> }).evictIdle();
+    const beforeRestart = (await readFile(logPath, 'utf8')).split('\n').filter(line => line.startsWith('initialize:')).length;
+    await service.createSession({ cwd: projectCwd });
+    const afterRestart = (await readFile(logPath, 'utf8')).split('\n').filter(line => line.startsWith('initialize:')).length;
+    assert.ok(afterRestart > beforeRestart);
+  } finally {
+    await service.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
 test('AcpService handles session creation, streaming updates, permission approval, and turn completion', async () => {
   const service = createAcpService({
     bin: process.execPath,
