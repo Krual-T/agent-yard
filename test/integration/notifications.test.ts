@@ -9,7 +9,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import WebSocket from 'ws';
 import { CodexConnection } from '../../packages/host-server/src/codex/codex.ts';
 import { createBrowserNotifications, defaultNotificationPreferences, notificationRoute } from '../../packages/host-server/src/features/notifications/notifications.ts';
-import type { BrowserNotification } from '../../packages/host-server/src/features/notifications/notifications.ts';
+import type { BrowserNotification, NotificationOptions } from '../../packages/host-server/src/features/notifications/notifications.ts';
 import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
 import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../helpers/fake-codex.ts';
 import { nativeFixture } from '../helpers/native-fixture.ts';
@@ -31,11 +31,11 @@ function receiver(name = 'fixture') {
   };
   return { subscription, payloads, requests, transport };
 }
-async function fixture(t: import('node:test').TestContext) {
+async function fixture(t: import('node:test').TestContext, overrides: Partial<NotificationOptions> = {}) {
   const root = await mkdtemp('/tmp/yard-push-'), dataDir = join(root, 'data'); await mkdir(dataDir);
   const fake = await createFakeCodex(root), connection = new CodexConnection(fake.socketPath); await connection.connect();
   const device = receiver();
-  const options = { dataDir, hostIds: () => [], connectionFor: async () => connection, fetch: device.transport, intervalMs: 60000 };
+  const options: NotificationOptions = { dataDir, hostIds: () => [], connectionFor: async () => connection, fetch: device.transport, intervalMs: 60000, ...overrides };
   let notifications = await createBrowserNotifications(options);
   t.after(async () => { await notifications.close(); connection.close(); await fake.close(); await rm(root, { recursive: true, force: true }); });
   return { root, dataDir, fake, connection, device, get service() { return notifications; },
@@ -80,6 +80,69 @@ test('server observation survives restart and a completed turn generates one pus
   await h.restart(); h.service.observe('local', duplicate); await h.service.close();
   assert.equal(h.device.payloads.length, 1);
   assert.equal(h.fake.calls('thread/resume').length, 0);
+});
+
+test('missing terminal turns are retried a finite number of times and then removed', async t => {
+  const h = await fixture(t); await h.subscribe();
+  const thread = fixtureThread('missing-turn', h.root, { status: { type: 'idle' }, turns: [fixtureTurn('replacement')] });
+  h.fake.threads.set(thread.id, thread); h.service.watch('local', thread.id, 'interrupted-turn');
+  await h.service.tick();
+  const afterFirst = h.fake.calls('thread/turns/list').length;
+  await h.service.tick();
+  assert.equal(h.service.status().watching, 0);
+  const data = JSON.parse(await readFile(join(h.dataDir, 'browser-notifications.json'), 'utf8'));
+  assert.equal(data.watches.length, 0);
+  await h.service.tick();
+  assert.equal(h.fake.calls('thread/turns/list').length, afterFirst + 1);
+});
+
+test('archived and deleted threads are removed without retrying permanent RPC errors', async t => {
+  const archived = await fixture(t); await archived.subscribe();
+  const archivedThread = fixtureThread('archived-thread', archived.root, { status: { type: 'idle' }, turns: [fixtureTurn('turn')] });
+  archived.fake.threads.set(archivedThread.id, archivedThread);
+  archived.fake.handlers.set('thread/queue/list', () => { throw new Error('session archived-thread is archived. Run `codex unarchive archived-thread` to unarchive it first.'); });
+  archived.service.watch('local', archivedThread.id, 'turn');
+  await archived.service.tick();
+  assert.equal(archived.service.status().watching, 0);
+  assert.equal(JSON.parse(await readFile(join(archived.dataDir, 'browser-notifications.json'), 'utf8')).watches.length, 0);
+
+  const deleted = await fixture(t); await deleted.subscribe();
+  deleted.fake.handlers.set('thread/read', () => { throw new Error('thread not loaded: deleted-thread'); });
+  deleted.service.watch('local', 'deleted-thread', 'turn');
+  await deleted.service.tick(); await deleted.service.tick();
+  assert.equal(deleted.service.status().watching, 0);
+  assert.equal(deleted.fake.calls('thread/read').length, 1);
+});
+
+test('transient reconcile errors back off and recover after the backend returns', async t => {
+  let currentTime = 0;
+  const h = await fixture(t, { now: () => currentTime }); await h.subscribe();
+  const thread = fixtureThread('recovering-thread', h.root, { name: 'Recovering task', status: { type: 'idle' }, turns: [fixtureTurn('turn')] });
+  h.fake.threads.set(thread.id, thread);
+  let reads = 0;
+  h.fake.handlers.set('thread/read', (params) => {
+    if (++reads === 1) throw new Error('temporary backend outage');
+    return h.fake.defaultResult('thread/read', params);
+  });
+  h.service.watch('local', thread.id, 'turn');
+  await h.service.tick(); await h.service.tick();
+  assert.equal(reads, 1);
+  currentTime = 5_000; await h.service.tick();
+  assert.equal(reads, 3);
+  assert.equal(h.device.payloads.length, 1);
+  assert.equal(h.service.status().watching, 0);
+});
+
+test('inactive watches past the configured TTL are removed and persisted', async t => {
+  let currentTime = 0;
+  const h = await fixture(t, { now: () => currentTime, watchTtlMs: 10 }); await h.subscribe();
+  h.service.watch('local', 'expired-thread', 'turn');
+  h.fake.handlers.set('thread/read', () => ({ thread: { status: { type: 'idle' } } }));
+  h.fake.handlers.set('thread/turns/list', () => ({ data: [], nextCursor: null, backwardsCursor: null }));
+  await h.service.tick();
+  currentTime = 11; await h.service.tick();
+  assert.equal(h.service.status().watching, 0);
+  assert.equal(JSON.parse(await readFile(join(h.dataDir, 'browser-notifications.json'), 'utf8')).watches.length, 0);
 });
 
 test('background approvals, device preferences, failed turns and interrupted turns keep their own semantics', async t => {

@@ -15,6 +15,7 @@ interface Device {
 interface Watch {
   hostId: string; threadId: string; turnId: string; waiting?: boolean; waitingTurnId?: string; waitingSequence?: number;
   inputCursor?: { turnId: string; itemId: string };
+  createdAt?: number;
 }
 interface State { keys: VapidKeys; devices: Device[]; watches: Watch[]; sent: string[] }
 export interface NotificationOptions {
@@ -24,6 +25,9 @@ export interface NotificationOptions {
   subject?: string;
   fetch?: typeof fetch;
   intervalMs?: number;
+  inactiveWatchTtlMs?: number;
+  watchTtlMs?: number;
+  now?: () => number;
 }
 
 function subscription(value: unknown): PushSubscription {
@@ -88,7 +92,15 @@ export async function createBrowserNotifications(options: NotificationOptions) {
   let saving = Promise.resolve(), working: Promise<void> | undefined, closed = false;
   const jobs = new Set<Promise<unknown>>();
   const sent = new Set(state.sent);
-  const watches = new Map(state.watches.map(watch => [keyFor(watch.hostId, watch.threadId), watch]));
+  const now = options.now ?? Date.now;
+  const startedAt = now();
+  const watches = new Map(state.watches.map(watch => [keyFor(watch.hostId, watch.threadId), { ...watch, createdAt: watch.createdAt ?? startedAt }]));
+  const retry = new Map<string, { consecutiveFailures: number; nextRetryAt: number }>();
+  const inactiveSince = new Map<string, number>();
+  const lastActiveAt = new Map<string, number>();
+  const missingAttempts = new Map<string, number>();
+  const maxMissingAttempts = 2;
+  const inactiveWatchTtlMs = options.watchTtlMs ?? options.inactiveWatchTtlMs ?? 24 * 60 * 60 * 1000;
   function save() {
     state.watches = [...watches.values()]; state.sent = [...sent].slice(-512);
     const body = JSON.stringify(state) + '\n';
@@ -97,6 +109,12 @@ export async function createBrowserNotifications(options: NotificationOptions) {
       await rename(path + '.tmp', path);
     });
     return saving;
+  }
+  function forgetWatch(key: string, watched?: Watch) {
+    if (watched && watches.get(key) !== watched) return false;
+    if (!watches.delete(key)) return false;
+    retry.delete(key); inactiveSince.delete(key); lastActiveAt.delete(key); missingAttempts.delete(key);
+    return true;
   }
   await save();
   function background(job: Promise<unknown>) {
@@ -138,14 +156,18 @@ export async function createBrowserNotifications(options: NotificationOptions) {
   function watch(hostId: string, threadId: string, turnId: string) {
     if (closed || !state.devices.length || !threadId || !turnId) return;
     const key = keyFor(hostId, threadId);
-    if (!watches.has(key)) { watches.set(key, { hostId, threadId, turnId }); background(save()); }
+    if (!watches.has(key)) {
+      watches.set(key, { hostId, threadId, turnId, createdAt: now() });
+      missingAttempts.delete(key); inactiveSince.delete(key); lastActiveAt.delete(key); retry.delete(key);
+      background(save());
+    }
   }
   async function trackThread(hostId: string, threadId: string) {
     if (closed || !state.devices.length || watches.has(keyFor(hostId, threadId))) return;
     const connection = await options.connectionFor(hostId);
     const { thread } = await connection.request('thread/read', { threadId, includeTurns: false });
     if (thread.status.type !== 'active') return;
-    const page = await connection.request<Page<AppServerTurn>>('thread/turns/list', { threadId, limit: 1, sortDirection: 'desc', itemsView: 'full' });
+    const page = await connection.request<Page<AppServerTurn>>('thread/turns/list', { threadId, limit: 1, sortDirection: 'desc', itemsView: 'summary' });
     const turn = page.data.find(turn => turn.status === 'inProgress');
     if (turn) watch(hostId, threadId, turn.id);
   }
@@ -241,11 +263,36 @@ export async function createBrowserNotifications(options: NotificationOptions) {
       watched.inputCursor = { turnId, itemId: lastItemId }; await save();
     }
   }
+  async function loadTurnItems(connection: CodexConnection, threadId: string, turns: AppServerTurn[]) {
+    for (const turn of turns) {
+      let cursor: string | null = null;
+      const items: AppServerItem[] = [];
+      const cursors = new Set<string>();
+      do {
+        const page: Page<{ item: AppServerItem }> = await connection.request('thread/items/list', {
+          threadId, turnId: turn.id, sortDirection: 'asc', limit: 100, ...(cursor ? { cursor } : {}),
+        });
+        for (const { item } of page.data) items.push(item);
+        cursor = page.nextCursor;
+        if (cursor && cursors.has(cursor)) throw new Error('通知观察的消息分页游标未前进。');
+        if (cursor) cursors.add(cursor);
+      } while (cursor);
+      turn.items = items;
+    }
+  }
+  function errorMessage(error: unknown) {
+    return error instanceof Error ? error.message : String(error);
+  }
+  function isPermanentWatchError(error: unknown) {
+    return /thread\s+(?:not loaded|not found)|thread not loaded|session .* not found|no rollout found|is archived/i.test(errorMessage(error));
+  }
   async function reconcile(watched: Watch) {
     const { hostId, threadId, turnId } = watched;
     const connection = await options.connectionFor(hostId);
     const { thread } = await connection.request('thread/read', { threadId, includeTurns: false });
     if (thread.status.type === 'active') {
+      const key = keyFor(hostId, threadId);
+      inactiveSince.delete(key); lastActiveAt.set(key, now());
       if (thread.status.activeFlags.some(flag => /approval|input/i.test(flag))) await notifyWaiting(hostId, threadId, turnId);
       else clearWaiting(hostId, threadId);
       // A disconnected page receives no item events. Read only new items from
@@ -253,16 +300,31 @@ export async function createBrowserNotifications(options: NotificationOptions) {
       await reconcileInputs(watched, connection);
       return;
     }
+    const key = keyFor(hostId, threadId);
+    const currentTime = now();
+    const since = inactiveSince.get(key) ?? lastActiveAt.get(key) ?? watched.createdAt ?? currentTime;
+    inactiveSince.set(key, since);
+    if (currentTime - since >= inactiveWatchTtlMs) {
+      if (forgetWatch(key, watched)) await save();
+      return;
+    }
     let cursor: string | null = null, found = false;
     const turns: AppServerTurn[] = [], cursors = new Set<string>();
     do {
-      const page: Page<AppServerTurn> = await connection.request('thread/turns/list', { threadId, limit: 50, sortDirection: 'desc', itemsView: 'full', ...(cursor ? { cursor } : {}) });
+      const page: Page<AppServerTurn> = await connection.request('thread/turns/list', { threadId, limit: 50, sortDirection: 'desc', itemsView: 'summary', ...(cursor ? { cursor } : {}) });
       for (const turn of page.data) { turns.push(turn); if (turn.id === turnId) { found = true; break; } }
       cursor = page.nextCursor;
       if (cursor && cursors.has(cursor)) throw new Error('通知观察的会话分页游标未前进。');
       if (cursor) cursors.add(cursor);
     } while (!found && cursor);
-    if (!found) return; // Never infer a terminal state from missing history.
+    if (!found) {
+      const attempts = (missingAttempts.get(key) ?? 0) + 1;
+      missingAttempts.set(key, attempts);
+      if (attempts >= maxMissingAttempts && forgetWatch(key, watched)) await save();
+      return;
+    }
+    missingAttempts.delete(key);
+    await loadTurnItems(connection, threadId, turns);
     const answered = answeredQuestions(turns.flatMap(turn => turn.items));
     for (const turn of turns.reverse()) {
       for (const item of turn.items) await notifyInput(hostId, threadId, turn.id, item, answered);
@@ -272,7 +334,7 @@ export async function createBrowserNotifications(options: NotificationOptions) {
     // thread until the backend queue is empty, without pinning a subscription.
     const queue = await connection.request<Page<unknown>>('thread/queue/list', { threadId, limit: 1 });
     if (!queue.data.length && watches.get(keyFor(hostId, threadId)) === watched) {
-      watches.delete(keyFor(hostId, threadId)); await save();
+      forgetWatch(keyFor(hostId, threadId), watched); await save();
     }
   }
   function tick() {
@@ -280,7 +342,21 @@ export async function createBrowserNotifications(options: NotificationOptions) {
     return working ??= (async () => {
       for (const watched of watches.values()) {
         if (closed) break;
-        try { await reconcile(watched); } catch { /* Backend restart or SSH outage: retry the read next tick. */ }
+        const key = keyFor(watched.hostId, watched.threadId);
+        const state = retry.get(key);
+        if (state && state.nextRetryAt > now()) continue;
+        try {
+          await reconcile(watched);
+          retry.delete(key);
+        } catch (error) {
+          if (isPermanentWatchError(error)) {
+            if (forgetWatch(key, watched)) await save();
+            continue;
+          }
+          const consecutiveFailures = (state?.consecutiveFailures ?? 0) + 1;
+          const delays = [5_000, 15_000, 30_000, 60_000, 300_000];
+          retry.set(key, { consecutiveFailures, nextRetryAt: now() + delays[Math.min(consecutiveFailures - 1, delays.length - 1)] });
+        }
       }
     })().finally(() => { working = undefined; });
   }
@@ -310,7 +386,7 @@ export async function createBrowserNotifications(options: NotificationOptions) {
       }
       if (operation === 'unsubscribe') {
         state.devices = state.devices.filter(current => current !== device);
-        if (!state.devices.length) watches.clear();
+        if (!state.devices.length) { watches.clear(); retry.clear(); inactiveSince.clear(); lastActiveAt.clear(); missingAttempts.clear(); }
         await save(); return { subscribed: false };
       }
       if (operation === 'test') {
