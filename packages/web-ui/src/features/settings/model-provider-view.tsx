@@ -24,6 +24,7 @@ interface SettingsUI {
   };
 }
 interface QueryClient { invalidateQueries(options: { queryKey: readonly unknown[] }): unknown }
+interface CodeModeCatalogStatus { sourceAvailable: boolean; overriddenModels: number; error?: string }
 
 
 function ProviderOptions({ options, Item, renderOption }: MenuProps) {
@@ -50,6 +51,8 @@ function ProviderOptions({ options, Item, renderOption }: MenuProps) {
 function ProviderSettings({ ui: { useHost, Row, Toggle, Section } }: { ui: SettingsUI }) {
   const hostId = useHost();
   const [snapshot, setSnapshot] = React.useState<ProviderSnapshot>();
+  const [disableCodeMode, setDisableCodeMode] = React.useState(false);
+  const [catalogStatus, setCatalogStatus] = React.useState<CodeModeCatalogStatus>();
   const [error, setError] = React.useState(''), [busy, setBusy] = React.useState(false);
   const generation = React.useRef(0), pending = React.useRef(false);
   React.useEffect(() => {
@@ -57,8 +60,16 @@ function ProviderSettings({ ui: { useHost, Row, Toggle, Section } }: { ui: Setti
     setSnapshot(undefined); setError('');
     const load = () => {
       if (pending.current) return;
-      void hostClient.fetch<ProviderSnapshot>('model-providers', {}, hostId).then(value => {
-        if (revision === generation.current && !pending.current) setSnapshot(value);
+      void Promise.all([
+        hostClient.fetch<ProviderSnapshot>('model-providers', {}, hostId),
+        hostClient.fetch<{ value?: unknown }>('get-global-state', { key: 'disableCodeModeOverride' }, hostId),
+        hostClient.fetch<CodeModeCatalogStatus>('code-mode-catalog-status', {}, hostId),
+      ]).then(([value, setting, status]) => {
+        if (revision === generation.current && !pending.current) {
+          setSnapshot(value);
+          setDisableCodeMode(setting.value === true);
+          setCatalogStatus(status);
+        }
       }).catch(cause => { if (revision === generation.current) setError((cause as Error).message); });
     };
     load(); window.addEventListener('focus', load);
@@ -74,6 +85,13 @@ function ProviderSettings({ ui: { useHost, Row, Toggle, Section } }: { ui: Setti
     } catch (cause) { if (revision === generation.current) setError((cause as Error).message); }
     finally { pending.current = false; setBusy(false); }
   }
+  async function toggleCodeMode(enabled: boolean) {
+    if (pending.current) return;
+    pending.current = true; setBusy(true); setError(''); setDisableCodeMode(enabled);
+    try { await hostClient.fetch('set-global-state', { key: 'disableCodeModeOverride', value: enabled }, hostId); }
+    catch (cause) { setDisableCodeMode(!enabled); setError((cause as Error).message); }
+    finally { pending.current = false; setBusy(false); }
+  }
   return <Section><Section.Header title="模型供应商" /><Section.Content>
     <div data-yard-provider-settings data-codex-character-input-boundary>
       <p className="px-4 py-2 text-sm text-secondary">读取当前主机 config.toml 中的供应商。启用后可在模型菜单中选择；关闭会隐藏目录，当前任务继续运行。</p>
@@ -82,6 +100,15 @@ function ProviderSettings({ ui: { useHost, Row, Toggle, Section } }: { ui: Setti
         description={provider.error ?? (provider.id !== provider.name ? provider.id : undefined)}
         control={<Toggle checked={provider.enabled} disabled={busy} ariaLabel={'启用 ' + provider.name}
           onChange={enabled => { void toggle(provider.id, enabled); }} />} />)}
+      <Row label="禁用模型目录 Code Mode"
+        description={<>
+          通过派生 model_catalog_json 将 tool_mode 覆盖为 null，并将 use_responses_lite 设为 false。
+          不会修改原始 models_cache.json，仅对新会话生效。原生 exec_command、tool_output_token_limit 与 web_search 仍可用。
+          {catalogStatus ? ' 当前检测到 ' + (catalogStatus.sourceAvailable ? 'models_cache.json' : '没有 models_cache.json') +
+            '，覆盖 ' + catalogStatus.overriddenModels + ' 个模型。' : ''}
+        </>}
+        control={<Toggle checked={disableCodeMode} disabled={busy} ariaLabel="禁用模型目录 Code Mode"
+          onChange={enabled => { void toggleCodeMode(enabled); }} />} />
       {error ? <p role="alert" className="px-4 py-2 text-sm">{error}</p> : null}
     </div>
   </Section.Content></Section>;

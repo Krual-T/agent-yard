@@ -31,7 +31,7 @@ type Dependencies = Pick<HostServices,
   'browsers' | 'chromeClients' | 'options' | 'sshHosts' | 'catalog' |
   'clients' | 'terminals' | 'send' | 'fileConnections' | 'threadProjects' |
   'threadPins' | 'petAssets' | 'getBrowser' | 'queuedSendLocks' | 'petOverlay' |
-  'defaultAppLocale' | 'dataDir' | 'projectRoots' | 'unsupported'> & {
+  'defaultAppLocale' | 'dataDir' | 'projectRoots' | 'unsupported' | 'codeModeCatalog'> & {
   connectedFor: ReturnType<typeof createConnections>['connectedFor'];
   connectionFor: ReturnType<typeof createConnections>['connectionFor'];
   notifyConnection: ReturnType<typeof createConnections>['notifyConnection'];
@@ -45,7 +45,7 @@ export function createEndpoints({
   portForwarding, notifications, browsers, chromeClients, options,
   sshHosts, catalog, clients, terminals, send,
   fileConnections, notifyConnection, threadProjects, threadPins, petAssets,
-  getBrowser, queuedSendLocks, petOverlay, defaultAppLocale, dataDir,
+  getBrowser, queuedSendLocks, petOverlay, defaultAppLocale, dataDir, codeModeCatalog,
   projectRoots, unsupported
 }: Dependencies) {
   async function fetchHost(endpoint: string, params: ObjectValue, client: WebSocket, connections: Map<string, CodexConnection>): Promise<unknown> {
@@ -92,6 +92,10 @@ export function createEndpoints({
           return result;
         }
         return modelProviders.snapshot(hostId, connection);
+      }
+      case 'code-mode-catalog-status': {
+        const connection = hostId === 'local' ? control : await connectedFor(client, connections, hostId);
+        return codeModeCatalog.status(hostId, connection);
       }
       case 'startup-sidebar': {
         const searchTerm = typeof params.searchTerm === 'string' ? params.searchTerm.trim().slice(0, 240) : '';
