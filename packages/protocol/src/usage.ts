@@ -25,6 +25,12 @@ export interface UsageCallRow {
   outputLines: number;
   images: number;
   imageTokens: number;
+  model?: string;
+  idlePoll?: boolean;
+  yieldTimeMs?: number | null;
+  readTargets?: string[];
+  editedTargets?: string[];
+  step?: number;
 }
 
 export interface UsageCommandRow {
@@ -78,6 +84,62 @@ export interface UsageContextPoint {
   compaction: boolean;
 }
 
+export interface UsageCostBreakdown {
+  freshUsd: number;
+  cachedUsd: number;
+  outputUsd: number;
+  estimatedCostUsd: number | null;
+  freshShare: number;
+  cachedShare: number;
+  outputShare: number;
+  longContextRequests: number;
+  unpricedRequests: number;
+}
+
+export interface UsageHarnessStage {
+  stage: 'S0' | 'S1' | 'S2' | 'S3+';
+  unmodifiedRereadRatio: number;
+  avgDeltaInputPerStep: number;
+  idlePollRatio: number;
+}
+
+export interface UsageHarnessMetrics {
+  cost: UsageCostBreakdown;
+  effectiveActions: number;
+  costPerActionUsd: number | null;
+  requestsPerAction: number | null;
+  avgDeltaInputPerStep: number;
+  residualRatio: number;
+  idlePollCount: number;
+  idlePollRatio: number;
+  idleShortWaitRatio: number;
+  idlePollInputTokenShare: number;
+  idlePollCostShare: number;
+  truncationRate: number;
+  readAfterTruncationRate: number;
+  truncationBaselineDelta: number;
+  sameTargetRereadRatio: number;
+  unmodifiedRereadRatio: number;
+  readPrecisionMedian: number;
+  docTaxRatio: number;
+  absWorkdirRatio: number;
+  hasCdRatio: number;
+  rgShare: number;
+  depthDrift: Array<{ bucket: '1-15' | '16-50' | '51-150' | '151+'; absWorkdirRatio: number; hasCdRatio: number; rgShare: number }>;
+  searchQuality: { empty: number; sweet: number; broad: number };
+  batchingFactor: number;
+  stages: UsageHarnessStage[];
+  compactionAmnesiaRate: number;
+  reasoningInflation: Array<{ bucket: '0-40k' | '40-80k' | '80-120k' | '120-160k' | '160-200k' | '200k+'; reasoningTokensMedian: number }>;
+}
+
+export interface UsageComparisonSegment {
+  label: string;
+  since: string | null;
+  until: string | null;
+  summary: UsageHarnessMetrics;
+}
+
 export interface UsageSessionSummary {
   id: string;
   title: string;
@@ -101,6 +163,9 @@ export interface UsageSessionSummary {
   outputTokens: number;
   reasoningTokens: number;
   cacheHitRatio: number;
+  estimatedCostUsd: number | null;
+  cost: UsageCostBreakdown;
+  harness: UsageHarnessMetrics;
 }
 
 export interface UsageGroupRow {
@@ -135,6 +200,9 @@ export interface UsageSummary {
   totalOutputTokens: number;
   totalReasoningTokens: number;
   cacheHitRatio: number;
+  estimatedCostUsd: number | null;
+  cost: UsageCostBreakdown;
+  harness: UsageHarnessMetrics;
 }
 
 export interface UsageProjectRow {
@@ -175,6 +243,8 @@ export interface UsageModelRow {
   reasoningTokens: number;
   cacheHitRatio: number;
   tokenShare: number;
+  estimatedCostUsd: number | null;
+  cost: UsageCostBreakdown;
 }
 
 export interface UsageReport {
@@ -192,6 +262,8 @@ export interface UsageReport {
   projects: UsageProjectRow[];
   daily: UsageDailyRow[];
   models: UsageModelRow[];
+  harness: UsageHarnessMetrics;
+  comparisons: UsageComparisonSegment[];
 }
 
 export type UsageTable = 'calls' | 'commands' | 'flags';

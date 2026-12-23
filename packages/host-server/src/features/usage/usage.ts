@@ -5,7 +5,7 @@ import { createInterface } from 'node:readline';
 import type {
   UsageCallRow, UsageCommandRow, UsageContextPoint, UsageDailyRow, UsageFlagRow, UsageGroupRow,
   UsageModelRow, UsageProjectRow, UsageQueryResult, UsageReport, UsageSessionDetail, UsageSessionSummary,
-  UsageSummary, UsageTable, UsageTokenSource,
+  UsageSummary, UsageTable, UsageTokenSource, UsageCostBreakdown, UsageHarnessMetrics, UsageComparisonSegment,
 } from '@agent-yard/protocol';
 import { isRecord } from '@agent-yard/protocol';
 
@@ -56,6 +56,7 @@ interface RawCall {
   timestamp: string;
   nested: NestedCall[];
   inputText: string;
+  output?: ParsedOutput;
 }
 
 interface ShellCommand {
@@ -94,7 +95,10 @@ interface ParsedSession {
     cachedInputTokens: number;
     outputTokens: number;
     reasoningTokens: number;
+    responseId?: string;
   }>;
+  assistantFiles: string[];
+  compactionTimestamps: string[];
 }
 
 interface DiscoverResult {
@@ -109,6 +113,9 @@ interface Scope {
   includeArchived: boolean;
   limit: number;
   sessionId: string;
+  model: string;
+  excludeOutliers: boolean;
+  splitPoints: string[];
 }
 
 const emptyOutput = (): ParsedOutput => ({
@@ -262,7 +269,7 @@ function parseOutput(raw: unknown): ParsedOutput {
       images: 0,
       imageTokens: 0,
       estimatedTokens: estimateTextTokens(body),
-      text: '',
+      text: body,
     };
   }
   const items = Array.isArray(raw) ? raw : [raw];
@@ -293,7 +300,7 @@ function parseOutput(raw: unknown): ParsedOutput {
     images,
     imageTokens,
     estimatedTokens: estimateTextTokens(body),
-    text: '',
+    text: body,
   };
 }
 
@@ -667,11 +674,354 @@ function readScope(params: Record<string, unknown>): Scope {
     includeArchived: params.includeArchived === true,
     limit: Math.min(500, Math.max(1, intParam(params.limit, 200))),
     sessionId: text(params.sessionId).trim(),
+    model: text(params.model).trim(),
+    excludeOutliers: params.excludeOutliers === true,
+    splitPoints: stringList(params.splitPoints).slice(0, 2).sort(),
   };
 }
 
 function sessionDate(meta: SessionMeta): string {
   return meta.timestamp.slice(0, 10);
+}
+
+const PRICING: Record<string, { short: [number, number, number]; long: [number, number, number] }> = {
+  'gpt-6.2-sol': { short: [2, .1, 10], long: [4, .2, 15] },
+  'gpt-6.1-sol': { short: [2, .1, 10], long: [4, .2, 15] },
+  'gpt-6.3-astra': { short: [8, .4, 40], long: [16, .8, 60] },
+  'deepseek-flash': { short: [.28, .028, .42], long: [.28, .028, .42] },
+  'deepseek-v4.1-flash-1214': { short: [.28, .028, .42], long: [.28, .028, .42] },
+  'deepseek-v4-pro': { short: [.28, .028, .42], long: [.28, .028, .42] },
+};
+const READ_COMMANDS = new Set(['cat', 'sed', 'head', 'tail', 'less', 'more', 'awk', 'cut', 'sort', 'uniq', 'rg', 'grep', 'find', 'git']);
+const SEARCH_COMMANDS = new Set(['rg', 'grep', 'find']);
+
+function emptyCost(): UsageCostBreakdown {
+  return { freshUsd: 0, cachedUsd: 0, outputUsd: 0, estimatedCostUsd: null, freshShare: 0, cachedShare: 0, outputShare: 0, longContextRequests: 0, unpricedRequests: 0 };
+}
+
+function costForUsages(usages: ParsedSession['modelUsages']): UsageCostBreakdown {
+  const cost = emptyCost();
+  for (const usage of usages) {
+    const price = PRICING[usage.model];
+    if (!price) { cost.unpricedRequests++; continue; }
+    const long = usage.inputTokens > 272_000;
+    const [fresh, cached, output] = long ? price.long : price.short;
+    const freshTokens = Math.max(0, usage.inputTokens - usage.cachedInputTokens);
+    cost.freshUsd += freshTokens / 1e6 * fresh;
+    cost.cachedUsd += Math.max(0, usage.cachedInputTokens) / 1e6 * cached;
+    cost.outputUsd += Math.max(0, usage.outputTokens) / 1e6 * output;
+    if (long) cost.longContextRequests++;
+  }
+  const total = cost.freshUsd + cost.cachedUsd + cost.outputUsd;
+  cost.estimatedCostUsd = total || (cost.unpricedRequests ? null : 0);
+  cost.freshShare = total ? cost.freshUsd / total : 0;
+  cost.cachedShare = total ? cost.cachedUsd / total : 0;
+  cost.outputShare = total ? cost.outputUsd / total : 0;
+  return cost;
+}
+
+function ratioOf(value: number, total: number): number { return total > 0 ? value / total : 0; }
+function median(values: number[]): number { return percentile(values, .5); }
+
+function callArgs(call: UsageCallRow): Record<string, unknown> {
+  try { return JSON.parse(call.argsSummary) as Record<string, unknown>; } catch { return {}; }
+}
+
+function fileTargets(command: string, primary: string): string[] {
+  if (!READ_COMMANDS.has(primary) && !command.includes('tools.exec')) return [];
+  const values = [...command.matchAll(/(?:^|\s)([./~][^\s|;&>]+|[A-Za-z0-9_./-]+\.(?:ts|tsx|js|jsx|json|md|css|html|py|yaml|yml|toml|txt))/g)].map(m => m[1]);
+  return [...new Set(values.map(item => item.replace(/[),:'"]+$/, '')))].filter(item => !item.startsWith('-'));
+}
+
+function editedTargets(command: string, primary: string): string[] {
+  if (command.includes('apply_patch')) {
+    return [...command.matchAll(/\*\*\* (?:Update|Add|Delete) File:\s*([^\s]+)/g)].map(match => match[1]);
+  }
+  if (!/(?:apply_patch|\s(?:-i|--in-place)\b|(?:>|>>)|\b(?:touch|tee|mv|cp|rm)\b|writeFile(?:Sync)?)/.test(command)) return [];
+  return fileTargets(command, primary).length ? fileTargets(command, primary) : [...command.matchAll(/(?:>|>>|writeFile(?:Sync)?\s*\()\s*['"]?([^\s,'")]+)/g)].map(m => m[1]);
+}
+
+function isReadCall(call: UsageCallRow | undefined): boolean { return !!call && READ_COMMANDS.has(call.primaryCommand); }
+function isSearchCall(call: UsageCallRow | undefined): boolean { return !!call && SEARCH_COMMANDS.has(call.primaryCommand); }
+
+function callParameter(call: RawCall, key: string): unknown {
+  if (key in call.args) return call.args[key];
+  for (const nested of call.nested) if (key in nested.args) return nested.args[key];
+  return undefined;
+}
+
+function blankHarness(cost: UsageCostBreakdown): UsageHarnessMetrics {
+  return { cost, effectiveActions: 0, costPerActionUsd: null, requestsPerAction: null, avgDeltaInputPerStep: 0, residualRatio: 0, idlePollCount: 0, idlePollRatio: 0, idleShortWaitRatio: 0, idlePollInputTokenShare: 0, idlePollCostShare: 0, truncationRate: 0, readAfterTruncationRate: 0, truncationBaselineDelta: 0, sameTargetRereadRatio: 0, unmodifiedRereadRatio: 0, readPrecisionMedian: 0, docTaxRatio: 0, absWorkdirRatio: 0, hasCdRatio: 0, rgShare: 0, depthDrift: [], searchQuality: { empty: 0, sweet: 0, broad: 0 }, batchingFactor: 0, stages: [], compactionAmnesiaRate: 0, reasoningInflation: [] };
+}
+
+interface HarnessRatioStat { numerator: number; denominator: number }
+interface HarnessStats {
+  effectiveActions: number;
+  idlePoll: HarnessRatioStat;
+  idleShortWait: HarnessRatioStat;
+  idleInput: HarnessRatioStat;
+  idleCost: HarnessRatioStat;
+  truncation: HarnessRatioStat;
+  readAfterTruncation: HarnessRatioStat;
+  sameTargetReread: HarnessRatioStat;
+  truncationBaseline: HarnessRatioStat;
+  baselineReads: HarnessRatioStat;
+  unmodifiedReread: HarnessRatioStat;
+  readPrecision: number[];
+  docTax: HarnessRatioStat;
+  absWorkdir: HarnessRatioStat;
+  hasCd: HarnessRatioStat;
+  rg: HarnessRatioStat;
+  depthDrift: Record<'1-15' | '16-50' | '51-150' | '151+', { absWorkdir: HarnessRatioStat; hasCd: HarnessRatioStat; rg: HarnessRatioStat }>;
+  searchQuality: { empty: HarnessRatioStat; sweet: HarnessRatioStat; broad: HarnessRatioStat };
+  batching: HarnessRatioStat;
+  deltaInput: { sum: number; count: number };
+  residual: HarnessRatioStat;
+  stages: Record<'S0' | 'S1' | 'S2' | 'S3+', { reread: HarnessRatioStat; delta: { sum: number; count: number }; idle: HarnessRatioStat }>;
+  compactionAmnesia: HarnessRatioStat;
+  reasoning: Record<'0-40k' | '40-80k' | '80-120k' | '120-160k' | '160-200k' | '200k+', number[]>;
+}
+
+const harnessStatsByMetrics = new WeakMap<UsageHarnessMetrics, HarnessStats>();
+
+function ratioStat(numerator: number, denominator: number): HarnessRatioStat { return { numerator, denominator }; }
+
+function buildHarness(parsed: ParsedSession): UsageHarnessMetrics {
+  const { session, calls, context, modelUsages, compactionTimestamps } = parsed;
+  const cost = costForUsages(modelUsages);
+  const metrics = blankHarness(cost);
+  const effective = calls.filter(call => !call.idlePoll);
+  const idle = calls.filter(call => call.idlePoll);
+  metrics.effectiveActions = effective.length;
+  metrics.costPerActionUsd = cost.estimatedCostUsd === null ? null : cost.estimatedCostUsd / Math.max(1, effective.length);
+  metrics.requestsPerAction = modelUsages.length / Math.max(1, effective.length);
+  metrics.idlePollCount = idle.length;
+  metrics.idlePollRatio = ratioOf(idle.length, calls.filter(call => call.tool === 'write_stdin' || call.nestedTools.includes('write_stdin')).length);
+  metrics.idleShortWaitRatio = ratioOf(idle.filter(call => (call.yieldTimeMs ?? 0) <= 1000).length, idle.length);
+  const idleFollowups = idle.map(call => modelUsages.find(usage => usage.timestamp > call.timestamp)).filter((usage): usage is NonNullable<typeof usage> => !!usage);
+  const idleInput = idleFollowups.reduce((sum, usage) => sum + usage.inputTokens, 0);
+  metrics.idlePollInputTokenShare = ratioOf(idleInput, modelUsages.reduce((sum, usage) => sum + usage.inputTokens, 0));
+  const idleCost = costForUsages(idleFollowups).estimatedCostUsd;
+  metrics.idlePollCostShare = cost.estimatedCostUsd && idleCost !== null ? idleCost / cost.estimatedCostUsd : 0;
+  metrics.truncationRate = ratioOf(calls.filter(call => call.truncated).length, calls.length);
+  let readAfter = 0, sameTarget = 0, truncated = 0, baselineReads = 0, baselineTotal = 0;
+  for (let i = 0; i < calls.length; i++) {
+    const current = calls[i];
+    if (current.truncated) {
+      truncated++;
+      const next = calls[i + 1];
+      if (next && isReadCall(next)) { readAfter++; if ((current.readTargets ?? []).some(target => (next.readTargets ?? []).includes(target) || next.cmd.includes(target))) sameTarget++; }
+    }
+    if (isReadCall(current) && !current.truncated) { baselineTotal++; if (isReadCall(calls[i + 1])) baselineReads++; }
+  }
+  metrics.readAfterTruncationRate = ratioOf(readAfter, truncated);
+  metrics.sameTargetRereadRatio = ratioOf(sameTarget, truncated);
+  metrics.truncationBaselineDelta = ratioOf(readAfter, truncated) - ratioOf(baselineReads, baselineTotal);
+  const seen = new Set<string>(), edited = new Set<string>();
+  let rereads = 0, reads = 0, docs = 0;
+  const usefulBySession = new Set<string>();
+  const readBySession = new Set<string>();
+  for (const call of calls) {
+    for (const file of call.editedTargets ?? []) edited.add(file);
+    for (const file of call.readTargets ?? []) {
+      reads++; readBySession.add(file);
+      if (/\.md$|AGENTS(?:\.md)?$|SKILL(?:\.md)?$/i.test(file)) docs++;
+      if (seen.has(file) && !edited.has(file)) rereads++;
+      seen.add(file);
+      if (edited.has(file) || parsed.assistantFiles.some(item => item.endsWith(file) || file.endsWith(item))) usefulBySession.add(file);
+    }
+  }
+  metrics.unmodifiedRereadRatio = ratioOf(rereads, reads);
+  metrics.docTaxRatio = ratioOf(docs, reads);
+  metrics.readPrecisionMedian = ratioOf(usefulBySession.size, readBySession.size);
+  const shell = calls.filter(call => call.primaryCommand);
+  const rg = shell.filter(call => call.primaryCommand === 'rg').length;
+  const grepFind = shell.filter(call => call.primaryCommand === 'grep' || call.primaryCommand === 'find').length;
+  metrics.rgShare = ratioOf(rg, rg + grepFind);
+  metrics.absWorkdirRatio = ratioOf(shell.filter(call => call.workdir === session.cwd).length, shell.length);
+  metrics.hasCdRatio = ratioOf(shell.filter(call => /(?:^|[;&|])\s*cd(?:\s|$)/.test(call.cmd)).length, shell.length);
+  const buckets: Array<{ label: '1-15' | '16-50' | '51-150' | '151+'; test: (n: number) => boolean }> = [
+    { label: '1-15', test: n => n <= 15 }, { label: '16-50', test: n => n <= 50 }, { label: '51-150', test: n => n <= 150 }, { label: '151+', test: () => true },
+  ];
+  metrics.depthDrift = buckets.map(bucket => { const rows = shell.filter((call, index) => bucket.test(index + 1) && (bucket.label === '1-15' || (bucket.label === '16-50' ? index + 1 > 15 : bucket.label === '51-150' ? index + 1 > 50 : index + 1 > 150))); return { bucket: bucket.label, absWorkdirRatio: ratioOf(rows.filter(call => call.workdir === session.cwd).length, rows.length), hasCdRatio: ratioOf(rows.filter(call => /(?:^|[;&|])\s*cd(?:\s|$)/.test(call.cmd)).length, rows.length), rgShare: ratioOf(rows.filter(call => call.primaryCommand === 'rg').length, rows.filter(call => ['rg', 'grep', 'find'].includes(call.primaryCommand)).length) }; });
+  const searches = calls.filter(isSearchCall);
+  const empty = searches.filter(call => call.outputLines === 0 || /Process exited with code 1/.test(call.cmd) || call.outputChars < 5).length;
+  const broad = searches.filter(call => call.truncated || call.outputLines > 60).length;
+  metrics.searchQuality = { empty: ratioOf(empty, searches.length), broad: ratioOf(broad, searches.length), sweet: ratioOf(Math.max(0, searches.length - empty - broad), searches.length) };
+  const requestCounts = modelUsages.map((usage, index) => { const previous = modelUsages[index - 1]?.timestamp ?? ''; return calls.filter(call => call.timestamp <= usage.timestamp && call.timestamp > previous).length; });
+  metrics.batchingFactor = ratioOf(requestCounts.filter(count => count >= 2).length, requestCounts.filter(count => count > 0).length);
+  const deltaPoints = context.filter(point => !point.compaction && point.inputDeltaTokens !== null && point.inputDeltaTokens > 0 && point.inputDeltaTokens <= 30_000);
+  const deltas = deltaPoints.map(point => point.inputDeltaTokens!);
+  metrics.avgDeltaInputPerStep = deltas.length ? deltas.reduce((a, b) => a + b, 0) / deltas.length : 0;
+  const residuals = deltaPoints.map(point => {
+    const previousCall = [...calls].reverse().find(call => call.timestamp <= point.timestamp);
+    return Math.max(0, (point.inputDeltaTokens ?? 0) - (previousCall?.actualTokens ?? 0));
+  });
+  metrics.residualRatio = ratioOf(residuals.reduce((a, b) => a + b, 0), deltas.reduce((a, b) => a + b, 0));
+  const stageMap = new Map<string, { delta: number[]; reread: number; read: number; idle: number; calls: number }>();
+  const stageSeen = new Set<string>();
+  const stageEdited = new Set<string>();
+  for (const call of calls) {
+    const stageCount = compactionTimestamps.filter(timestamp => timestamp <= call.timestamp).length;
+    const stage = stageCount === 0 ? 'S0' : stageCount === 1 ? 'S1' : stageCount === 2 ? 'S2' : 'S3+';
+    const item = stageMap.get(stage) ?? { delta: [], reread: 0, read: 0, idle: 0, calls: 0 };
+    item.calls++;
+    if (call.idlePoll) item.idle++;
+    for (const file of call.readTargets ?? []) {
+      item.read++;
+      if (stageSeen.has(file) && !stageEdited.has(file)) item.reread++;
+      stageSeen.add(file);
+    }
+    for (const file of call.editedTargets ?? []) stageEdited.add(file);
+    stageMap.set(stage, item);
+  }
+  for (const point of deltaPoints) {
+    const stageCount = compactionTimestamps.filter(timestamp => timestamp <= point.timestamp).length;
+    const stage = stageCount === 0 ? 'S0' : stageCount === 1 ? 'S1' : stageCount === 2 ? 'S2' : 'S3+';
+    (stageMap.get(stage) ?? stageMap.set(stage, { delta: [], reread: 0, read: 0, idle: 0, calls: 0 }).get(stage)!).delta.push(point.inputDeltaTokens!);
+  }
+  metrics.stages = (['S0', 'S1', 'S2', 'S3+'] as const).map(stage => { const item = stageMap.get(stage) ?? { delta: [], reread: 0, read: 0, idle: 0, calls: 0 }; return { stage, unmodifiedRereadRatio: ratioOf(item.reread, item.read), avgDeltaInputPerStep: item.delta.length ? item.delta.reduce((a, b) => a + b, 0) / item.delta.length : 0, idlePollRatio: ratioOf(item.idle, item.calls) }; });
+  const compactionPoints = compactionTimestamps;
+  let amnesiaNumerator = 0, amnesiaDenominator = 0;
+  for (const timestamp of compactionPoints) {
+    const before = new Set(calls.filter(call => call.timestamp < timestamp).flatMap(call => call.readTargets ?? []));
+    const after = calls.filter(call => call.timestamp >= timestamp).slice(0, 8).flatMap(call => call.readTargets ?? []);
+    for (const file of before) { amnesiaDenominator++; if (after.includes(file)) amnesiaNumerator++; }
+  }
+  metrics.compactionAmnesiaRate = ratioOf(amnesiaNumerator, amnesiaDenominator);
+  const bucketsReason: Array<{ bucket: UsageHarnessMetrics['reasoningInflation'][number]['bucket']; min: number; max: number }> = [{ bucket: '0-40k', min: 0, max: 40_000 }, { bucket: '40-80k', min: 40_000, max: 80_000 }, { bucket: '80-120k', min: 80_000, max: 120_000 }, { bucket: '120-160k', min: 120_000, max: 160_000 }, { bucket: '160-200k', min: 160_000, max: 200_000 }, { bucket: '200k+', min: 200_000, max: Infinity }];
+  metrics.reasoningInflation = bucketsReason.map(item => ({ bucket: item.bucket, reasoningTokensMedian: median(modelUsages.filter(usage => usage.inputTokens >= item.min && usage.inputTokens < item.max).map(usage => usage.reasoningTokens)) }));
+  const shellCount = shell.length;
+  const stageStats = (['S0', 'S1', 'S2', 'S3+'] as const).reduce((result, stage) => {
+    const item = stageMap.get(stage) ?? { delta: [], reread: 0, read: 0, idle: 0, calls: 0 };
+    result[stage] = { reread: ratioStat(item.reread, item.read), delta: { sum: item.delta.reduce((sum, value) => sum + value, 0), count: item.delta.length }, idle: ratioStat(item.idle, item.calls) };
+    return result;
+  }, {} as HarnessStats['stages']);
+  const depthStats = (['1-15', '16-50', '51-150', '151+'] as const).reduce((result, bucket) => {
+    const rows = shell.filter((call, index) => bucket === '1-15' ? index < 15 : bucket === '16-50' ? index >= 15 && index < 50 : bucket === '51-150' ? index >= 50 && index < 150 : index >= 150);
+    const searchesInBucket = rows.filter(call => ['rg', 'grep', 'find'].includes(call.primaryCommand));
+    result[bucket] = {
+      absWorkdir: ratioStat(rows.filter(call => call.workdir === session.cwd).length, rows.length),
+      hasCd: ratioStat(rows.filter(call => /(?:^|[;&|])\s*cd(?:\s|$)/.test(call.cmd)).length, rows.length),
+      rg: ratioStat(rows.filter(call => call.primaryCommand === 'rg').length, searchesInBucket.length),
+    };
+    return result;
+  }, {} as HarnessStats['depthDrift']);
+  const reasoningStats = bucketsReason.reduce((result, item) => {
+    result[item.bucket] = modelUsages.filter(usage => usage.inputTokens >= item.min && usage.inputTokens < item.max).map(usage => usage.reasoningTokens);
+    return result;
+  }, {} as HarnessStats['reasoning']);
+  harnessStatsByMetrics.set(metrics, {
+    effectiveActions: effective.length,
+    idlePoll: ratioStat(idle.length, calls.filter(call => call.tool === 'write_stdin' || call.nestedTools.includes('write_stdin')).length),
+    idleShortWait: ratioStat(idle.filter(call => (call.yieldTimeMs ?? 0) <= 1000).length, idle.length),
+    idleInput: ratioStat(idleInput, modelUsages.reduce((sum, usage) => sum + usage.inputTokens, 0)),
+    idleCost: ratioStat(idleCost ?? 0, cost.estimatedCostUsd ?? 0),
+    truncation: ratioStat(calls.filter(call => call.truncated).length, calls.length),
+    readAfterTruncation: ratioStat(readAfter, truncated),
+    sameTargetReread: ratioStat(sameTarget, truncated),
+    truncationBaseline: ratioStat(readAfter, truncated),
+    baselineReads: ratioStat(baselineReads, baselineTotal),
+    unmodifiedReread: ratioStat(rereads, reads),
+    readPrecision: reads > 0 ? [metrics.readPrecisionMedian] : [],
+    docTax: ratioStat(docs, reads),
+    absWorkdir: ratioStat(shell.filter(call => call.workdir === session.cwd).length, shellCount),
+    hasCd: ratioStat(shell.filter(call => /(?:^|[;&|])\s*cd(?:\s|$)/.test(call.cmd)).length, shellCount),
+    rg: ratioStat(rg, rg + grepFind),
+    depthDrift: depthStats,
+    searchQuality: { empty: ratioStat(empty, searches.length), sweet: ratioStat(Math.max(0, searches.length - empty - broad), searches.length), broad: ratioStat(broad, searches.length) },
+    batching: ratioStat(requestCounts.filter(count => count >= 2).length, requestCounts.filter(count => count > 0).length),
+    deltaInput: { sum: deltas.reduce((sum, value) => sum + value, 0), count: deltas.length },
+    residual: ratioStat(residuals.reduce((sum, value) => sum + value, 0), deltas.reduce((sum, value) => sum + value, 0)),
+    stages: stageStats,
+    compactionAmnesia: ratioStat(amnesiaNumerator, amnesiaDenominator),
+    reasoning: reasoningStats,
+  });
+  return metrics;
+}
+
+function aggregateHarness(parsed: ParsedSession[]): UsageHarnessMetrics {
+  const metrics = blankHarness(emptyCost());
+  const stats = parsed.map(item => harnessStatsByMetrics.get(item.session.harness)).filter((item): item is HarnessStats => !!item);
+  if (!stats.length) return metrics;
+  const add = (items: HarnessRatioStat[]): HarnessRatioStat => items.reduce((result, item) => ({ numerator: result.numerator + item.numerator, denominator: result.denominator + item.denominator }), ratioStat(0, 0));
+  const ratio = (stat: HarnessRatioStat): number => ratioOf(stat.numerator, stat.denominator);
+  const cost = emptyCost();
+  for (const item of parsed.map(session => session.session.harness.cost)) {
+    cost.freshUsd += item.freshUsd;
+    cost.cachedUsd += item.cachedUsd;
+    cost.outputUsd += item.outputUsd;
+    cost.longContextRequests += item.longContextRequests;
+    cost.unpricedRequests += item.unpricedRequests;
+  }
+  const totalCost = cost.freshUsd + cost.cachedUsd + cost.outputUsd;
+  cost.estimatedCostUsd = totalCost || (cost.unpricedRequests ? null : 0);
+  cost.freshShare = ratioOf(cost.freshUsd, totalCost);
+  cost.cachedShare = ratioOf(cost.cachedUsd, totalCost);
+  cost.outputShare = ratioOf(cost.outputUsd, totalCost);
+  metrics.cost = cost;
+  const sumNumber = (selector: (item: HarnessStats) => number) => stats.reduce((sum, item) => sum + selector(item), 0);
+  const idlePoll = add(stats.map(item => item.idlePoll));
+  const idleShortWait = add(stats.map(item => item.idleShortWait));
+  const idleInput = add(stats.map(item => item.idleInput));
+  const idleCost = add(stats.map(item => item.idleCost));
+  const truncation = add(stats.map(item => item.truncation));
+  const readAfter = add(stats.map(item => item.readAfterTruncation));
+  const sameTarget = add(stats.map(item => item.sameTargetReread));
+  const unmodified = add(stats.map(item => item.unmodifiedReread));
+  const docTax = add(stats.map(item => item.docTax));
+  const absWorkdir = add(stats.map(item => item.absWorkdir));
+  const hasCd = add(stats.map(item => item.hasCd));
+  const rg = add(stats.map(item => item.rg));
+  const batching = add(stats.map(item => item.batching));
+  const residual = add(stats.map(item => item.residual));
+  const amnesia = add(stats.map(item => item.compactionAmnesia));
+  const baselineReads = add(stats.map(item => item.baselineReads));
+  metrics.effectiveActions = sumNumber(item => item.effectiveActions);
+  metrics.idlePollCount = sumNumber(item => item.idlePoll.numerator);
+  metrics.idlePollRatio = ratio(idlePoll);
+  metrics.idleShortWaitRatio = ratio(idleShortWait);
+  metrics.idlePollInputTokenShare = ratio(idleInput);
+  metrics.idlePollCostShare = ratio(idleCost);
+  metrics.costPerActionUsd = cost.estimatedCostUsd === null ? null : cost.estimatedCostUsd / Math.max(1, metrics.effectiveActions);
+  metrics.requestsPerAction = parsed.reduce((sum, item) => sum + item.modelUsages.length, 0) / Math.max(1, metrics.effectiveActions);
+  metrics.truncationRate = ratio(truncation);
+  metrics.readAfterTruncationRate = ratio(readAfter);
+  metrics.sameTargetRereadRatio = ratio(sameTarget);
+  metrics.truncationBaselineDelta = ratio(readAfter) - ratio(baselineReads);
+  metrics.unmodifiedRereadRatio = ratio(unmodified);
+  metrics.readPrecisionMedian = median(stats.flatMap(item => item.readPrecision));
+  metrics.docTaxRatio = ratio(docTax);
+  metrics.absWorkdirRatio = ratio(absWorkdir);
+  metrics.hasCdRatio = ratio(hasCd);
+  metrics.rgShare = ratio(rg);
+  metrics.batchingFactor = ratio(batching);
+  metrics.avgDeltaInputPerStep = ratioOf(sumNumber(item => item.deltaInput.sum), sumNumber(item => item.deltaInput.count));
+  metrics.residualRatio = ratio(residual);
+  metrics.compactionAmnesiaRate = ratio(amnesia);
+  metrics.searchQuality = {
+    empty: ratio(add(stats.map(item => item.searchQuality.empty))),
+    sweet: ratio(add(stats.map(item => item.searchQuality.sweet))),
+    broad: ratio(add(stats.map(item => item.searchQuality.broad))),
+  };
+  const buckets = ['1-15', '16-50', '51-150', '151+'] as const;
+  metrics.depthDrift = buckets.map(bucket => ({
+    bucket,
+    absWorkdirRatio: ratio(add(stats.map(item => item.depthDrift[bucket].absWorkdir))),
+    hasCdRatio: ratio(add(stats.map(item => item.depthDrift[bucket].hasCd))),
+    rgShare: ratio(add(stats.map(item => item.depthDrift[bucket].rg))),
+  }));
+  const stages = ['S0', 'S1', 'S2', 'S3+'] as const;
+  metrics.stages = stages.map(stage => {
+    const reread = add(stats.map(item => item.stages[stage].reread));
+    const idle = add(stats.map(item => item.stages[stage].idle));
+    const deltaSum = sumNumber(item => item.stages[stage].delta.sum);
+    const deltaCount = sumNumber(item => item.stages[stage].delta.count);
+    return { stage, unmodifiedRereadRatio: ratio(reread), avgDeltaInputPerStep: ratioOf(deltaSum, deltaCount), idlePollRatio: ratio(idle) };
+  });
+  const reasoningBuckets = ['0-40k', '40-80k', '80-120k', '120-160k', '160-200k', '200k+'] as const;
+  metrics.reasoningInflation = reasoningBuckets.map(bucket => ({ bucket, reasoningTokensMedian: median(stats.flatMap(item => item.reasoning[bucket])) }));
+  return metrics;
 }
 
 export function createUsage(options: {
@@ -756,6 +1106,8 @@ export function createUsage(options: {
     const windows: { timestamp: string; window: number }[] = [];
     const seenResponses = new Set<string>();
     const modelUsages: ParsedSession['modelUsages'] = [];
+    const assistantFiles: string[] = [];
+    const compactionTimestamps: string[] = [];
     let fallbackTitle = '';
     let compactions = 0;
     let sessionId = meta.id, cwd = meta.cwd, sessionTimestamp = meta.timestamp;
@@ -787,6 +1139,7 @@ export function createUsage(options: {
         }
         if (type === 'compacted') {
           compactions++;
+          compactionTimestamps.push(timestamp);
           timeline.push({ kind: 'compaction', timestamp });
           continue;
         }
@@ -824,11 +1177,18 @@ export function createUsage(options: {
               cachedInputTokens: token.cachedInputTokens,
               outputTokens: token.outputTokens,
               reasoningTokens: token.reasoningOutputTokens,
+              responseId: responseId || undefined,
             });
           }
           continue;
         }
         if (type !== 'response_item') continue;
+
+        if (ptype === 'message' && (text(payload.role) === 'assistant' || text(payload.role) === 'system')) {
+          const content = payload.content;
+          const raw = typeof content === 'string' ? content : Array.isArray(content) ? content.map(item => isRecord(item) ? text(item.text) || text(item.content) : text(item)).join('\n') : '';
+          for (const match of raw.matchAll(/(?:^|\s)([./~][^\s)\],;]+|[A-Za-z0-9_-]+\.(?:ts|tsx|js|jsx|json|md|css|html|py|yaml|yml|toml|txt))/g)) assistantFiles.push(match[1]);
+        }
 
         if (ptype === 'function_call' || ptype === 'custom_tool_call') {
           const callId = text(payload.call_id) || text(payload.id);
@@ -857,7 +1217,10 @@ export function createUsage(options: {
         if (ptype === 'function_call_output' || ptype === 'custom_tool_call_output') {
           const callId = text(payload.call_id);
           if (!callId) continue;
-          outputs.set(callId, parseOutput(payload.output));
+          const parsedOutput = parseOutput(payload.output);
+          outputs.set(callId, parsedOutput);
+          const rawCall = rawCalls.find(call => call.callId === callId);
+          if (rawCall) rawCall.output = parsedOutput;
           timeline.push({ kind: 'output', callId, timestamp });
         }
       }
@@ -943,6 +1306,12 @@ export function createUsage(options: {
       const hour = timestamp.length >= 13 ? timestamp.slice(11, 13) : '';
       const workdir = workdirForCall(call);
       const rawCmd = commandForCall(call);
+      const idlePoll = (call.name === 'write_stdin' || call.nested.some(item => item.name === 'write_stdin'))
+        && (callParameter(call, 'chars') === '' || callParameter(call, 'chars') === '\n');
+      const yieldTimeMs = integer(callParameter(call, 'yield_time_ms'));
+      const model = modelUsages.find(item => item.timestamp >= timestamp)?.model || modelUsages.at(-1)?.model || 'unknown';
+      const readTargets = fileTargets(rawCmd, primary?.command ?? '');
+      const edited = editedTargets(rawCmd, primary?.command ?? '');
       const row: UsageCallRow = {
         sessionId,
         date,
@@ -967,6 +1336,12 @@ export function createUsage(options: {
         outputLines: stats.lines,
         images: stats.images,
         imageTokens: stats.imageTokens,
+        model,
+        idlePoll,
+        yieldTimeMs,
+        readTargets,
+        editedTargets: edited,
+        step: calls.length + 1,
       };
       calls.push(row);
 
@@ -1029,8 +1404,16 @@ export function createUsage(options: {
       outputTokens,
       reasoningTokens,
       cacheHitRatio: inputTokens > 0 ? cachedInputTokens / inputTokens : 0,
+      estimatedCostUsd: null,
+      cost: emptyCost(),
+      harness: blankHarness(emptyCost()),
     };
-    return { session, calls, commands, flags, context, modelUsages };
+    const provisional: ParsedSession = { session, calls, commands, flags, context, modelUsages, assistantFiles, compactionTimestamps };
+    const harness = buildHarness(provisional);
+    session.estimatedCostUsd = harness.cost.estimatedCostUsd;
+    session.cost = harness.cost;
+    session.harness = harness;
+    return provisional;
   }
 
   async function loadParsed(scope: Scope): Promise<{ sessions: ParsedSession[]; matchedSessions: number }> {
@@ -1063,7 +1446,9 @@ export function createUsage(options: {
       }
       return parsed;
     });
-    return { sessions, matchedSessions: discovered.matchedSessions };
+    const filtered = sessions.filter(item => !scope.model || item.modelUsages.some(usage => usage.model === scope.model))
+      .filter(item => !scope.excludeOutliers || item.session.calls <= 2000);
+    return { sessions: filtered, matchedSessions: discovered.matchedSessions };
   }
 
   function summaryFor(sessions: ParsedSession[], matchedSessions: number): UsageSummary {
@@ -1081,6 +1466,7 @@ export function createUsage(options: {
     const totalCachedInputTokens = sessions.reduce((sum, session) => sum + session.session.cachedInputTokens, 0);
     const totalOutputTokens = sessions.reduce((sum, session) => sum + session.session.outputTokens, 0);
     const totalReasoningTokens = sessions.reduce((sum, session) => sum + session.session.reasoningTokens, 0);
+    const harness = aggregateHarness(sessions);
     return {
       sessions: sessions.length,
       matchedSessions,
@@ -1098,6 +1484,9 @@ export function createUsage(options: {
       totalOutputTokens,
       totalReasoningTokens,
       cacheHitRatio: totalInputTokens > 0 ? totalCachedInputTokens / totalInputTokens : 0,
+      estimatedCostUsd: harness.cost.estimatedCostUsd,
+      cost: harness.cost,
+      harness,
     };
   }
 
@@ -1216,6 +1605,7 @@ export function createUsage(options: {
       cachedInputTokens: number;
       outputTokens: number;
       reasoningTokens: number;
+      usages: ParsedSession['modelUsages'];
     }>();
     for (const parsed of sessions) {
       for (const usage of parsed.modelUsages) {
@@ -1226,6 +1616,7 @@ export function createUsage(options: {
           cachedInputTokens: 0,
           outputTokens: 0,
           reasoningTokens: 0,
+          usages: [],
         };
         current.requests++;
         current.sessions.add(parsed.session.id);
@@ -1233,12 +1624,15 @@ export function createUsage(options: {
         current.cachedInputTokens += usage.cachedInputTokens;
         current.outputTokens += usage.outputTokens;
         current.reasoningTokens += usage.reasoningTokens;
+        current.usages.push(usage);
         modelMap.set(usage.model, current);
       }
     }
     const totalModelTokens = [...modelMap.values()].reduce((sum, row) =>
       sum + row.inputTokens + row.outputTokens, 0);
-    const models: UsageModelRow[] = [...modelMap.entries()].map(([model, row]) => ({
+    const models: UsageModelRow[] = [...modelMap.entries()].map(([model, row]) => {
+      const cost = costForUsages(row.usages);
+      return {
       model,
       requests: row.requests,
       sessions: row.sessions.size,
@@ -1248,10 +1642,21 @@ export function createUsage(options: {
       reasoningTokens: row.reasoningTokens,
       cacheHitRatio: row.inputTokens > 0 ? row.cachedInputTokens / row.inputTokens : 0,
       tokenShare: totalModelTokens > 0 ? (row.inputTokens + row.outputTokens) / totalModelTokens : 0,
-    })).sort((a, b) => b.tokenShare - a.tokenShare);
+      estimatedCostUsd: cost.estimatedCostUsd,
+      cost,
+    }; }).sort((a, b) => b.tokenShare - a.tokenShare);
 
     const contextSession = sessions.find(session => session.session.id === text(params.sessionId)) ?? sessions[0];
     const slice = (rows: UsageGroupRow[]) => rows.slice(0, top);
+    const splitPoints = scope.splitPoints;
+    const comparisons: UsageComparisonSegment[] = splitPoints.length
+      ? Array.from({ length: splitPoints.length + 1 }, (_, index) => {
+        const lower = index === 0 ? null : splitPoints[index - 1];
+        const upper = index === splitPoints.length ? null : splitPoints[index];
+        const segment = sessions.filter(item => (!lower || item.session.timestamp >= lower) && (!upper || item.session.timestamp < upper));
+        return { label: index === 0 ? 'before' : index === splitPoints.length ? 'after' : `segment-${index}`, since: lower, until: upper, summary: aggregateHarness(segment) };
+      })
+      : [];
 
     return {
       summary: summaryFor(sessions, loaded.matchedSessions),
@@ -1268,6 +1673,8 @@ export function createUsage(options: {
       projects,
       daily,
       models,
+      harness: aggregateHarness(sessions),
+      comparisons,
     };
   }
 
