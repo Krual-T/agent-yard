@@ -204,3 +204,75 @@ test('shell command splitting skips heredoc bodies and redirect targets', async 
   assert.deepEqual(detail.commands.map((row: any) => row.command), ['cat', 'python3']);
   assert.equal(detail.calls[0].nCommands, 2);
 });
+
+test('harness diagnostics calculate long-window pricing and noise metrics', async t => {
+  const home = mkdtempSync(join(tmpdir(), 'yard-harness-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const dir = join(home, 'sessions', '2026', '12', '23');
+  mkdirSync(dir, { recursive: true });
+  const id = '44444444-4444-4444-4444-444444444444';
+  const lines: unknown[] = [
+    { timestamp: '2026-12-23T10:00:00.000Z', type: 'session_meta', payload: { id, timestamp: '2026-12-23T10:00:00.000Z', cwd: '/tmp/project' } },
+    { timestamp: '2026-12-23T10:00:01.000Z', type: 'response_item', payload: { type: 'function_call', call_id: 'poll', name: 'write_stdin', arguments: JSON.stringify({ chars: '', yield_time_ms: 500 }) } },
+    { timestamp: '2026-12-23T10:00:01.100Z', type: 'response_item', payload: { type: 'function_call_output', call_id: 'poll', output: 'Output:\n' } },
+    { timestamp: '2026-12-23T10:00:02.000Z', type: 'response_item', payload: { type: 'function_call', call_id: 'read', name: 'exec_command', arguments: JSON.stringify({ cmd: 'sed -n 1,20p src/index.ts', workdir: '/tmp/project' }) } },
+    { timestamp: '2026-12-23T10:00:02.100Z', type: 'response_item', payload: { type: 'function_call_output', call_id: 'read', output: 'Output:\nhello' } },
+    { timestamp: '2026-12-23T10:00:02.200Z', type: 'token_usage_record', payload: { response_id: 'long-1', model: 'gpt-6.2-sol', usage: { input_tokens: 300000, cached_input_tokens: 100000, output_tokens: 100, reasoning_output_tokens: 50 } } },
+    { timestamp: '2026-12-23T10:00:03.000Z', type: 'response_item', payload: { type: 'function_call', call_id: 'search', name: 'exec_command', arguments: JSON.stringify({ cmd: 'rg -n foo src/index.ts', workdir: '/tmp/project' }) } },
+    { timestamp: '2026-12-23T10:00:03.100Z', type: 'response_item', payload: { type: 'function_call_output', call_id: 'search', output: 'Warning: truncated output\nOriginal token count: 100\nOutput:\nfoo' } },
+    { timestamp: '2026-12-23T10:00:03.200Z', type: 'token_usage_record', payload: { response_id: 'long-2', model: 'gpt-6.2-sol', usage: { input_tokens: 301000, cached_input_tokens: 100000, output_tokens: 100, reasoning_output_tokens: 50 } } },
+    { timestamp: '2026-12-23T10:00:04.000Z', type: 'compacted', payload: {} },
+    { timestamp: '2026-12-23T10:00:05.000Z', type: 'response_item', payload: { type: 'function_call', call_id: 'reread', name: 'exec_command', arguments: JSON.stringify({ cmd: 'sed -n 1,20p src/index.ts', workdir: '/tmp/project' }) } },
+    { timestamp: '2026-12-23T10:00:05.100Z', type: 'response_item', payload: { type: 'function_call_output', call_id: 'reread', output: 'Output:\nhello' } },
+    { timestamp: '2026-12-23T10:00:05.200Z', type: 'token_usage_record', payload: { response_id: 'long-3', model: 'gpt-6.2-sol', usage: { input_tokens: 302000, cached_input_tokens: 100000, output_tokens: 100, reasoning_output_tokens: 50 } } },
+  ];
+  writeFileSync(join(dir, `rollout-2026-12-23T10-00-00-${id}.jsonl`), lines.map(line => JSON.stringify(line)).join('\n') + '\n');
+  const report = await createUsage({ codexHome: home }).fetch('usage-report', { limit: 10, since: '2026-12-23' }) as any;
+  assert.equal(report.summary.cost.longContextRequests, 3);
+  assert.ok(Math.abs(report.summary.estimatedCostUsd - (0.8 + 0.02 + 0.0015 + 0.804 + 0.02 + 0.0015 + 0.808 + 0.02 + 0.0015)) < 1e-9);
+  assert.equal(report.summary.harness.idlePollCount, 1);
+  assert.equal(report.summary.harness.effectiveActions, 3);
+  assert.equal(report.summary.harness.truncationRate, 1 / 4);
+  assert.equal(report.summary.harness.readAfterTruncationRate, 1);
+  assert.ok(report.summary.harness.compactionAmnesiaRate >= 0);
+  assert.equal(report.models[0].cost.longContextRequests, 3);
+  const split = await createUsage({ codexHome: home }).fetch('usage-report', { limit: 10, since: '2026-12-23', splitPoints: ['2026-12-23T10:00:03Z'] }) as any;
+  assert.equal(split.comparisons.length, 2);
+});
+
+test('harness stages use ordered file state and aggregate only observed denominators', async t => {
+  const home = mkdtempSync(join(tmpdir(), 'yard-harness-aggregate-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const dir = join(home, 'sessions', '2026', '12', '24');
+  mkdirSync(dir, { recursive: true });
+  const writeSession = (id: string, compact: boolean, twoReads: boolean) => {
+    const base = `2026-12-24T10:${id.slice(-2)}:00.000Z`;
+    const lines: unknown[] = [
+      { timestamp: base, type: 'session_meta', payload: { id, timestamp: base, cwd: '/tmp/project' } },
+      { timestamp: `2026-12-24T10:${id.slice(-2)}:01.000Z`, type: 'response_item', payload: { type: 'function_call', call_id: 'read1', name: 'exec_command', arguments: JSON.stringify({ cmd: 'cat src/a.ts', workdir: '/tmp/project' }) } },
+      { timestamp: `2026-12-24T10:${id.slice(-2)}:01.100Z`, type: 'response_item', payload: { type: 'function_call_output', call_id: 'read1', output: 'Output:\nhello' } },
+      { timestamp: `2026-12-24T10:${id.slice(-2)}:01.200Z`, type: 'token_usage_record', payload: { response_id: `${id}-1`, model: 'deepseek-flash', usage: { input_tokens: 1000, cached_input_tokens: 0, output_tokens: 10, reasoning_output_tokens: 2 } } },
+    ];
+    if (compact) lines.push({ timestamp: `2026-12-24T10:${id.slice(-2)}:02.000Z`, type: 'compacted', payload: {} });
+    if (twoReads || compact) {
+      lines.push(
+        { timestamp: `2026-12-24T10:${id.slice(-2)}:03.000Z`, type: 'response_item', payload: { type: 'function_call', call_id: 'read2', name: 'exec_command', arguments: JSON.stringify({ cmd: 'cat src/a.ts', workdir: '/tmp/project' }) } },
+        { timestamp: `2026-12-24T10:${id.slice(-2)}:03.100Z`, type: 'response_item', payload: { type: 'function_call_output', call_id: 'read2', output: 'Output:\nhello' } },
+        { timestamp: `2026-12-24T10:${id.slice(-2)}:03.200Z`, type: 'token_usage_record', payload: { response_id: `${id}-2`, model: 'deepseek-flash', usage: { input_tokens: 1100, cached_input_tokens: 0, output_tokens: 10, reasoning_output_tokens: 2 } } },
+      );
+    }
+    writeFileSync(join(dir, `rollout-2026-12-24T10-${id.slice(-2)}-00-${id}.jsonl`), lines.map(line => JSON.stringify(line)).join('\n') + '\n');
+  };
+  const amnesiaId = '55555555-5555-5555-5555-555555555501';
+  writeSession(amnesiaId, true, false);
+  const repeatedId = '55555555-5555-5555-5555-555555555502';
+  writeSession(repeatedId, false, true);
+  for (let index = 3; index <= 12; index++) writeSession(`55555555-5555-5555-5555-5555555555${String(index).padStart(2, '0')}`, false, false);
+  const usage = createUsage({ codexHome: home });
+  const report = await usage.fetch('usage-report', { limit: 50, since: '2026-12-24' }) as any;
+  const repeated = report.sessions.find((session: any) => session.id === repeatedId);
+  assert.equal(repeated.harness.stages.find((stage: any) => stage.stage === 'S0').unmodifiedRereadRatio, .5);
+  assert.equal(report.harness.stages.find((stage: any) => stage.stage === 'S1').unmodifiedRereadRatio, 1);
+  assert.equal(report.harness.compactionAmnesiaRate, 1);
+  assert.equal(report.summary.cost.unpricedRequests, 0);
+});
