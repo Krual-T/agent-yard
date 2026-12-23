@@ -36,6 +36,7 @@ export interface AcpSessionMetadata {
   forkedFromSessionId?: string;
   parentSessionId?: string;
   sidechat?: boolean;
+  turnCount?: number;
 }
 
 interface PersistedState {
@@ -154,6 +155,7 @@ export class AcpStore {
             ? { parentSessionId: value.parentSessionId.trim() }
             : {}),
           ...(typeof value.sidechat === 'boolean' ? { sidechat: value.sidechat } : {}),
+          ...(typeof value.turnCount === 'number' && Number.isFinite(value.turnCount) ? { turnCount: value.turnCount } : {}),
         });
       }
     } catch {
@@ -216,6 +218,7 @@ export class AcpStore {
       ...(patch.forkedFromSessionId !== undefined ? { forkedFromSessionId: patch.forkedFromSessionId } : {}),
       ...(patch.parentSessionId !== undefined ? { parentSessionId: patch.parentSessionId } : {}),
       ...(patch.sidechat !== undefined ? { sidechat: patch.sidechat } : {}),
+      ...(patch.turnCount !== undefined ? { turnCount: patch.turnCount } : {}),
     };
     this.sessions.set(sessionId, next);
     this.scheduleSave();

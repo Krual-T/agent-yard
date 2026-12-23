@@ -389,3 +389,84 @@ test('YardMcpHost + stdio bridge supports cross-engine Codex/ACP creation, early
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('yard_list_threads uses cached ACP turnCount without loading and ACP MCP can switch to local HTTP', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'yard-mcp-cache-'));
+  const acp = createAcpService({ defaultCwd: '/workspace/local-app', dataDir: dir });
+  const socketPath = join(dir, 'yard-mcp.sock');
+  const host = await createYardMcpHost({
+    socketPath,
+    stdioEntryPath: join(process.cwd(), 'packages/host-server/src/tools/yard-mcp-stdio.ts'),
+    defaultWorkspace: '/workspace/local-app',
+    acp,
+    listProjects: async () => [{ projectId: 'proj-local', projectKind: 'local', label: 'Local', path: '/workspace/local-app', hostId: 'local', hostDisplayName: null }],
+    localProjectRoots: () => [{ id: 'proj-local', roots: ['/workspace/local-app'] }],
+    hostIds: () => ['local'],
+    connectionFor: async () => { throw new Error('not used'); },
+    configFor: async () => ({}),
+    setMembership: async () => {},
+  });
+  let loadCount = 0;
+  const originalLoad = acp.loadSession.bind(acp);
+  acp.loadSession = (async (...args: Parameters<typeof acp.loadSession>) => {
+    loadCount++;
+    return originalLoad(...args);
+  }) as typeof acp.loadSession;
+  acp.store.upsert('cached-1', {
+    harnessId: acp.harnessId,
+    cwd: '/workspace/local-app',
+    title: 'Cached session',
+    projectId: 'proj-local',
+    updatedAt: new Date().toISOString(),
+    turnCount: 7,
+  });
+  const client = await spawnStdioClient(socketPath);
+  try {
+    await client.rpc('initialize', { protocolVersion: '2025-03-26' });
+    const listed = await client.rpc('tools/call', { name: 'yard_list_threads', arguments: { projectId: 'proj-local' } });
+    const body = listed.result as { content: Array<{ text: string }> };
+    const data = JSON.parse(body.content[0]!.text) as { threads: Array<{ threadId: string; turnCount: number }> };
+    assert.equal(loadCount, 0);
+    assert.equal(data.threads.find(thread => thread.threadId === 'cached-1')?.turnCount, 7);
+  } finally {
+    client.close();
+    await host.close();
+    await acp.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+
+  const localDir = await mkdtemp(join(tmpdir(), 'yard-mcp-http-spec-'));
+  const localAcp = createAcpService({ defaultCwd: '/workspace/local-app', dataDir: localDir });
+  const makeOptions = (socket: string, localHttpUrl?: string) => ({
+    socketPath: socket,
+    stdioEntryPath: join(process.cwd(), 'packages/host-server/src/tools/yard-mcp-stdio.ts'),
+    defaultWorkspace: '/workspace/local-app',
+    acp: localAcp,
+    listProjects: async () => [],
+    localProjectRoots: () => [],
+    hostIds: () => ['local'],
+    connectionFor: async () => { throw new Error('not used'); },
+    configFor: async () => ({}),
+    setMembership: async () => {},
+    ...(localHttpUrl ? { localHttpUrl } : {}),
+  });
+  const stdioHost = await createYardMcpHost(makeOptions(join(localDir, 'stdio.sock')));
+  const httpHost = await createYardMcpHost(makeOptions(join(localDir, 'http.sock'), 'http://127.0.0.1:18788/yard/mcp'));
+  try {
+    assert.equal(stdioHost.acpMcpServers('sid')[0]?.type, undefined);
+    assert.deepEqual(httpHost.acpMcpServers('sid')[0], {
+      type: 'http',
+      name: 'yard',
+      url: 'http://127.0.0.1:18788/yard/mcp',
+      headers: [
+        { name: 'X-Yard-Caller-Engine', value: 'acp' },
+        { name: 'X-Yard-Caller-Thread-Id', value: 'sid' },
+      ],
+    });
+  } finally {
+    await stdioHost.close();
+    await httpHost.close();
+    await localAcp.close();
+    await rm(localDir, { recursive: true, force: true });
+  }
+});

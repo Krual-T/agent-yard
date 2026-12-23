@@ -113,6 +113,8 @@ export interface YardMcpHttpOptions {
   statePath: string;
   publicOrigin?: string;
   mcpPath?: string;
+  localPort?: number;
+  localPath?: string;
   stdioMounts?: StdioMountSpec[];
   stdioMerges?: StdioMergeSpec[];
   initialPasscode?: string;
@@ -123,6 +125,8 @@ export interface YardMcpHttpHandle {
   host: string;
   port: number;
   mcpPath: string;
+  localPort?: number;
+  localPath?: string;
   mountedPaths: string[];
   statePath: string;
   credentials: InitializedCredentials;
@@ -627,6 +631,11 @@ export async function createYardMcpHttpServer(options: YardMcpHttpOptions): Prom
   const socketPath = resolve(options.socketPath);
   const statePath = resolve(options.statePath);
   const mcpPath = normalizeMcpPath(options.mcpPath);
+  const localPath = normalizeMcpPath(options.localPath || '/yard/mcp');
+  const requestedLocalPort = options.localPort;
+  if (requestedLocalPort !== undefined && requestedLocalPort !== 0 && requestedLocalPort === requestedPort) {
+    throw new Error('Yard MCP localPort must differ from the public OAuth port.');
+  }
   const { state, credentials } = loadOrInitOAuthState(statePath, options.initialPasscode);
 
   const mountedBridges = new Map<string, StdioMcpBridge>();
@@ -780,6 +789,7 @@ export async function createYardMcpHttpServer(options: YardMcpHttpOptions): Prom
   async function handleJsonRpcMessage(
     msg: { id?: string | number | null; method?: string; params?: Record<string, unknown> },
     sessionIdRef: { value?: string },
+    caller?: { engine?: string; threadId?: string; hostId?: string },
   ): Promise<unknown | null> {
     const hasId = msg.id !== undefined && msg.id !== null;
     const method = msg.method;
@@ -811,7 +821,7 @@ export async function createYardMcpHttpServer(options: YardMcpHttpOptions): Prom
     if (method === 'tools/list') {
       try {
         const [yardResult, mergedTools] = await Promise.all([
-          sendSocketRpc(socketPath, 'tools/list', {}, 15_000) as Promise<{ tools?: Array<Record<string, unknown>> }>,
+          sendSocketRpc(socketPath, 'tools/list', { caller: caller ?? { engine: 'external' } }, 15_000) as Promise<{ tools?: Array<Record<string, unknown>> }>,
           mergedBridges.length > 0 ? refreshMergedTools() : Promise.resolve([]),
         ]);
         const yardTools = Array.isArray(yardResult?.tools) ? yardResult.tools : [];
@@ -837,7 +847,7 @@ export async function createYardMcpHttpServer(options: YardMcpHttpOptions): Prom
         const result = await sendSocketRpc(socketPath, 'tools/call', {
           name: params.name,
           arguments: params.arguments ?? {},
-          caller: { engine: 'external' },
+          caller: caller ?? { engine: 'external' },
         });
         return { jsonrpc: '2.0', id: msg.id, result };
       } catch (err) {
@@ -1332,11 +1342,148 @@ export async function createYardMcpHttpServer(options: YardMcpHttpOptions): Prom
   const addr = server.address();
   actualPort = typeof addr === 'object' && addr ? addr.port : requestedPort;
 
+  let localServer: Server | null = null;
+  let actualLocalPort: number | undefined;
+  if (requestedLocalPort !== undefined) {
+    localServer = createServer(async (request, response) => {
+      try {
+        const method = request.method || 'GET';
+        const url = new URL(request.url || '/', 'http://127.0.0.1');
+        const path = url.pathname;
+        const proxyHeaders = ['cf-connecting-ip', 'x-forwarded-for', 'forwarded', 'x-real-ip'];
+        if (proxyHeaders.some(header => request.headers[header] !== undefined)) {
+          sendJson(response, 403, { error: 'forbidden' });
+          return;
+        }
+        if (path === '/health' && (method === 'GET' || method === 'HEAD')) {
+          sendJson(response, 200, {
+            ok: true,
+            mcpPath: localPath,
+            mountedPaths: [...mountedBridges.keys(), ...hostMountedBridges.keys()],
+            mergedCount: mergedBridges.length,
+            socketExists: existsSync(socketPath),
+          });
+          return;
+        }
+        if (path !== localPath) {
+          sendJson(response, 404, { error: 'not_found' });
+          return;
+        }
+
+        const callerEngine = request.headers['x-yard-caller-engine'] || url.searchParams.get('yard_caller_engine') || undefined;
+        const validEngine = typeof callerEngine === 'string'
+          && (callerEngine === 'codex' || callerEngine === 'acp' || callerEngine === 'external')
+          ? callerEngine
+          : undefined;
+        const caller = {
+          engine: validEngine ?? 'external',
+          ...((request.headers['x-yard-caller-thread-id'] || url.searchParams.get('yard_caller_thread_id'))
+            ? { threadId: String(request.headers['x-yard-caller-thread-id'] || url.searchParams.get('yard_caller_thread_id')) } : {}),
+          ...((request.headers['x-yard-caller-host-id'] || url.searchParams.get('yard_caller_host_id'))
+            ? { hostId: String(request.headers['x-yard-caller-host-id'] || url.searchParams.get('yard_caller_host_id')) } : {}),
+        };
+
+        if (method === 'POST') {
+          const raw = await readBody(request, MAX_MCP_BODY_BYTES);
+          let payload: unknown;
+          try {
+            payload = JSON.parse(raw);
+          } catch {
+            sendJson(response, 400, { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } });
+            return;
+          }
+          const incomingSessionId = typeof request.headers['mcp-session-id'] === 'string'
+            ? request.headers['mcp-session-id'] : undefined;
+          const sessionIdRef: { value?: string } = { value: incomingSessionId };
+          const dispatch = (msg: { id?: string | number | null; method?: string; params?: Record<string, unknown> }) =>
+            handleJsonRpcMessage(msg, sessionIdRef, caller);
+          if (Array.isArray(payload)) {
+            const results = (await Promise.all(payload.map(item => dispatch(item as typeof payload[0])))).filter(item => item !== null);
+            if (!results.length) {
+              setCommonHeaders(response);
+              if (sessionIdRef.value) response.setHeader('Mcp-Session-Id', sessionIdRef.value);
+              response.writeHead(202);
+              response.end();
+            } else {
+              sendJson(response, 200, results, sessionIdRef.value ? { 'Mcp-Session-Id': sessionIdRef.value } : undefined);
+            }
+            return;
+          }
+          const result = await dispatch(payload as { id?: string | number | null; method?: string; params?: Record<string, unknown> });
+          if (result === null) {
+            setCommonHeaders(response);
+            if (sessionIdRef.value) response.setHeader('Mcp-Session-Id', sessionIdRef.value);
+            response.writeHead(202);
+            response.end();
+          } else {
+            sendJson(response, 200, result, sessionIdRef.value ? { 'Mcp-Session-Id': sessionIdRef.value } : undefined);
+          }
+          return;
+        }
+        if (method === 'OPTIONS') {
+          setCommonHeaders(response);
+          response.setHeader('Allow', 'POST, GET, DELETE, OPTIONS');
+          response.writeHead(204);
+          response.end();
+          return;
+        }
+        if (method === 'GET') {
+          if (!(request.headers.accept || '').includes('text/event-stream')) {
+            setCommonHeaders(response);
+            response.setHeader('Allow', 'POST, GET, DELETE, OPTIONS');
+            response.writeHead(405);
+            response.end();
+            return;
+          }
+          setCommonHeaders(response);
+          response.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', Connection: 'keep-alive' });
+          response.write(': ok\n\n');
+          sseStreams.add(response);
+          const keepalive = setInterval(() => {
+            if (!response.writableEnded) response.write(': keepalive\n\n');
+          }, 25_000);
+          keepalive.unref();
+          request.once('close', () => {
+            clearInterval(keepalive);
+            sseStreams.delete(response);
+          });
+          return;
+        }
+        if (method === 'DELETE') {
+          const incomingSessionId = typeof request.headers['mcp-session-id'] === 'string'
+            ? request.headers['mcp-session-id'] : undefined;
+          if (incomingSessionId) sessions.delete(incomingSessionId);
+          setCommonHeaders(response);
+          response.writeHead(204);
+          response.end();
+          return;
+        }
+        setCommonHeaders(response);
+        response.setHeader('Allow', 'POST, GET, DELETE, OPTIONS');
+        response.writeHead(405);
+        response.end();
+      } catch (err) {
+        if (!response.headersSent) sendJson(response, 500, { error: 'server_error', error_description: err instanceof Error ? err.message : String(err) });
+        else response.destroy();
+      }
+    });
+    await new Promise<void>((resolveListen, rejectListen) => {
+      localServer!.once('error', rejectListen);
+      localServer!.listen(requestedLocalPort, '127.0.0.1', () => {
+        localServer!.off('error', rejectListen);
+        resolveListen();
+      });
+    });
+    const localAddr = localServer.address();
+    actualLocalPort = typeof localAddr === 'object' && localAddr ? localAddr.port : requestedLocalPort;
+  }
+
   return {
     server,
     host,
     port: actualPort,
     mcpPath,
+    ...(actualLocalPort !== undefined ? { localPort: actualLocalPort, localPath } : {}),
     mountedPaths: [...mountedBridges.keys(), ...hostMountedBridges.keys()],
     statePath,
     credentials,
@@ -1355,6 +1502,9 @@ export async function createYardMcpHttpServer(options: YardMcpHttpOptions): Prom
       }
       sseStreams.clear();
       await new Promise<void>((resolveClose) => server.close(() => resolveClose()));
+      if (localServer) {
+        await new Promise<void>((resolveClose) => localServer!.close(() => resolveClose()));
+      }
     },
   };
 }
@@ -1435,6 +1585,13 @@ async function runCli() {
   }
   const publicOrigin = readArgValue(argv, '--public-origin') || process.env.YARD_MCP_PUBLIC_ORIGIN;
   const mcpPath = normalizeMcpPath(readArgValue(argv, '--path') || process.env.YARD_MCP_HTTP_PATH || '/mcp');
+  const localPortValue = readArgValue(argv, '--local-port') ?? process.env.YARD_MCP_LOCAL_PORT;
+  const localPortRaw = localPortValue?.trim() || undefined;
+  const localPort = localPortRaw === undefined ? undefined : Number.parseInt(localPortRaw, 10);
+  if (localPortRaw !== undefined && (!Number.isFinite(localPort) || localPort! < 0 || localPort! > 65535)) {
+    throw new Error(`Invalid local port: ${localPortRaw}`);
+  }
+  const localPath = normalizeMcpPath(readArgValue(argv, '--local-path') || process.env.YARD_MCP_LOCAL_PATH || '/yard/mcp');
   const envMounts = (process.env.YARD_MCP_HTTP_MOUNTS || '')
     .split(';')
     .map(item => item.trim())
@@ -1455,6 +1612,8 @@ async function runCli() {
     statePath,
     publicOrigin,
     mcpPath,
+    localPort,
+    localPath,
     stdioMounts,
     stdioMerges,
     initialPasscode: readArgValue(argv, '--passcode') || process.env.YARD_MCP_PASSCODE,
@@ -1463,6 +1622,7 @@ async function runCli() {
   console.log(JSON.stringify({
     event: 'yard-mcp-http-started',
     listen: `http://${handle.host}:${handle.port}${handle.mcpPath}`,
+    ...(handle.localPort !== undefined ? { localListen: `http://127.0.0.1:${handle.localPort}${handle.localPath}` } : {}),
     mountedPaths: handle.mountedPaths,
     mergedCount: stdioMerges.length,
     publicOrigin: publicOrigin || null,
