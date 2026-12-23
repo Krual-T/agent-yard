@@ -382,7 +382,35 @@ function codexStatusOf(thread: AppServerThread): 'idle' | 'running' | 'awaiting_
   return 'running';
 }
 
-export function yardMcpCodexConfig(stdioEntryPath: string, socketPath: string) {
+export interface YardMcpCodexConfigOptions {
+  localHttpUrl?: string;
+  configured?: unknown;
+}
+
+export function yardMcpCodexConfig(stdioEntryPath: string, socketPath: string, options?: YardMcpCodexConfigOptions) {
+  const localHttpUrl = options?.localHttpUrl?.trim();
+  const configured = isRecord(options?.configured) ? options.configured : undefined;
+  const configuredHasCommand = typeof configured?.command === 'string' && configured.command.trim().length > 0;
+  const configuredHasUrl = typeof configured?.url === 'string' && configured.url.trim().length > 0;
+  if (localHttpUrl && !configuredHasCommand) {
+    return {
+      'mcp_servers.yard': {
+        url: localHttpUrl,
+        http_headers: { 'X-Yard-Caller-Engine': 'codex' },
+        enabled: true,
+        default_tools_approval_mode: 'approve',
+      },
+    };
+  }
+  if (!localHttpUrl && configuredHasUrl && !configuredHasCommand) {
+    return {
+      'mcp_servers.yard': {
+        http_headers: { 'X-Yard-Caller-Engine': 'codex' },
+        enabled: true,
+        default_tools_approval_mode: 'approve',
+      },
+    };
+  }
   const entry = resolve(stdioEntryPath);
   return {
     'mcp_servers.yard': {
@@ -1200,7 +1228,10 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
   return {
     socketPath,
     stdioEntryPath,
-    codexConfig: yardMcpCodexConfig(stdioEntryPath, socketPath),
+    codexConfig: yardMcpCodexConfig(stdioEntryPath, socketPath, { localHttpUrl: options.localHttpUrl }),
+    codexConfigFor(configured?: unknown) {
+      return yardMcpCodexConfig(stdioEntryPath, socketPath, { localHttpUrl: options.localHttpUrl, configured });
+    },
     acpMcpServers(sessionId?: string): AcpMcpServerSpec[] {
       const localHttpUrl = options.localHttpUrl?.trim();
       if (localHttpUrl) {

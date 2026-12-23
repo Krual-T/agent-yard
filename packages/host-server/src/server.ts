@@ -549,9 +549,11 @@ async function createServices(options: Options, getServer: () => import('node:ht
     const configuredCodexApp = record(effectiveConfig.mcp_servers).codex_app;
     const hasConfiguredCodexApp = isRecord(configuredCodexApp) &&
       (typeof configuredCodexApp.command === 'string' || typeof configuredCodexApp.url === 'string');
+    const configuredYard = record(effectiveConfig.mcp_servers).yard;
+    const yardCodexConfig = yardMcp ? yardMcp.codexConfigFor(configuredYard) : {};
     const mcpBridgeConfig = useCodexAppMcp
-      ? { ...hostTools.config, ...(yardMcp ? yardMcp.codexConfig : {}) }
-      : { ...(hasConfiguredCodexApp ? { 'mcp_servers.codex_app': { enabled: false } } : {}), ...yardMcp.codexConfig };
+      ? { ...hostTools.config, ...yardCodexConfig }
+      : { ...(hasConfiguredCodexApp ? { 'mcp_servers.codex_app': { enabled: false } } : {}), ...yardCodexConfig };
     const disableCodexAppPlugin = !useCodexAppMcp && pluginsEnabled && (
       installed.includes('codex-app-tools@openai-bundled') ||
       isRecord(record(effectiveConfig.plugins)['codex-app-tools@openai-bundled'])

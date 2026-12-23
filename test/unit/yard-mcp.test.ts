@@ -463,6 +463,29 @@ test('yard_list_threads uses cached ACP turnCount without loading and ACP MCP ca
         { name: 'X-Yard-Caller-Thread-Id', value: 'sid' },
       ],
     });
+
+    // Codex config mirrors localHttpUrl and avoids mixing HTTP/stdio fields with existing config.toml layers.
+    assert.equal('command' in stdioHost.codexConfig['mcp_servers.yard'], true);
+    assert.equal('url' in stdioHost.codexConfig['mcp_servers.yard'], false);
+    assert.deepEqual(httpHost.codexConfig['mcp_servers.yard'], {
+      url: 'http://127.0.0.1:18788/yard/mcp',
+      http_headers: { 'X-Yard-Caller-Engine': 'codex' },
+      enabled: true,
+      default_tools_approval_mode: 'approve',
+    });
+    assert.deepEqual(httpHost.codexConfigFor({ url: 'http://127.0.0.1:18788/yard/mcp' })['mcp_servers.yard'], {
+      url: 'http://127.0.0.1:18788/yard/mcp',
+      http_headers: { 'X-Yard-Caller-Engine': 'codex' },
+      enabled: true,
+      default_tools_approval_mode: 'approve',
+    });
+    assert.equal('command' in httpHost.codexConfigFor({ command: '/usr/local/bin/yard-mcp' })['mcp_servers.yard'], true);
+    assert.equal('url' in httpHost.codexConfigFor({ command: '/usr/local/bin/yard-mcp' })['mcp_servers.yard'], false);
+    assert.deepEqual(stdioHost.codexConfigFor({ url: 'http://127.0.0.1:18788/yard/mcp' })['mcp_servers.yard'], {
+      http_headers: { 'X-Yard-Caller-Engine': 'codex' },
+      enabled: true,
+      default_tools_approval_mode: 'approve',
+    });
   } finally {
     await stdioHost.close();
     await httpHost.close();
