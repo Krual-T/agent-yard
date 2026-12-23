@@ -1,3 +1,15 @@
+## v0.45.0
+
+- test(yard-mcp): narrow AcpMcpServerSpec union in root typecheck
+- fix(yard-mcp): align Codex session config with local HTTP URL and guard transport clashes
+- test: close ACP eviction and local MCP gaps
+- fix(host): reconcile browser notification watches
+- fix: evict idle ACP sessions and add local Yard MCP HTTP
+- feat(usage): add harness diagnostics dashboard
+- fix(host): apply direct model catalog to all new sessions
+- fix(mcp): avoid unsupported findLastIndex
+- feat(mcp): upgrade yard control plane observability
+
 ## v0.44.0
 
 - feat(mcp): support host-scoped stdio mounts in yard-mcp-http
