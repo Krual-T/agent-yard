@@ -59,6 +59,7 @@ import { ModelProviders } from './features/providers/model-providers.ts';
 import { ProviderRouting } from './features/providers/provider-routing.ts';
 import { createPlugins } from './features/plugins/plugins.ts';
 import { deepseekCatalog, isDeepseekProvider } from './features/providers/deepseek-models.ts';
+import { CodeModeCatalog, sessionCodeModeCatalogRequest, shouldUseCodeModeCatalog } from './features/providers/code-mode-catalog.ts';
 import { createHttpServer } from './transport/http/routes.ts';
 import { createConnections } from './transport/websocket/connections.ts';
 import { createEndpoints } from './transport/rpc/endpoints.ts';
@@ -182,6 +183,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
   }
   const state = record(current ?? legacy ?? {});
   const globals = record(state.globals), settings = record(state.settings);
+  globals.disableCodeModeOverride ??= false;
   // Full workspace view presents the official chat/content tab strip.
   settings['default-workspace-full-view'] ??= true;
   const catalog = options.hostCatalog ?? await loadHostCatalog(codexHome);
@@ -192,6 +194,8 @@ async function createServices(options: Options, getServer: () => import('node:ht
     for (const host of catalog.hosts) sshHosts.set(host.hostId, host);
   }
   const hostPaths = new Map<string, HostPaths>([['local', { homeDirectory: homedir(), codexHome }]]);
+  const codeModeCatalog = new CodeModeCatalog({ dataDir, localCodexHome: codexHome,
+    remoteCodexHome: hostId => hostPaths.get(hostId)?.codexHome });
   const fileConnections = new Map<string, CodexConnection>();
   const files = createFiles({ dataDir, workspace, hosts: sshHosts, remoteCommand: options.remoteFileCommand,
     async request(hostId, method, params, mutating = false) {
@@ -315,10 +319,15 @@ async function createServices(options: Options, getServer: () => import('node:ht
       const connection = connections.get(hostId); return connection ? [connection] : [];
     })],
     async sessionConfig(hostId, provider, connection, cwd) {
-      const config = await sessionToolsConfig(hostId, cwd || workspace);
+      const config = await sessionToolsConfig(hostId, cwd || workspace, {}, connection, provider);
       const catalog = await modelProviders.catalogPath(hostId, connection, provider);
-      if (catalog) return { ...config, model_catalog_json: catalog };
-      if (!isDeepseekProvider(await modelProviders.definition(hostId, connection, provider))) return config;
+      if (catalog !== undefined) return { ...config, model_catalog_json: catalog };
+      const definition = await modelProviders.definition(hostId, connection, provider);
+      if (shouldUseCodeModeCatalog(globals.disableCodeModeOverride === true, catalog, isDeepseekProvider(definition))) {
+        const derived = await codeModeCatalog.generate(hostId, connection);
+        if (derived) return { ...config, model_catalog_json: derived.path };
+      }
+      if (!isDeepseekProvider(definition)) return config;
       const path = hostId === 'local' ? join(dataDir, 'deepseek-models.json') : join(hostPaths.get(hostId)!.codexHome, 'yard-deepseek-models.json');
       if (!writtenCatalogs.has(hostId)) {
         if (hostId === 'local') await writeFile(path, deepseekCatalog, { mode: 0o600 });
@@ -521,10 +530,18 @@ async function createServices(options: Options, getServer: () => import('node:ht
     },
   });
   const useCodexAppMcp = options.codexAppMcp === true || process.env.AGENTS_ENABLE_CODEX_APP_MCP === '1' || !yardMcp;
-  async function sessionToolsConfig(hostId: string, cwd: string, overrides: Record<string, unknown> = {}) {
-    if (hostId !== 'local') return overrides;
-    const { config } = await control.request('config/read', { includeLayers: false, cwd });
-    const effectiveConfig = record(config);
+  async function sessionToolsConfig(hostId: string, cwd: string, overrides: Record<string, unknown> = {},
+    suppliedConnection?: CodexConnection, providerOverride?: string) {
+    if (hostId !== 'local' && globals.disableCodeModeOverride !== true) return overrides;
+    const connection = suppliedConnection ?? await toolConnection(hostId);
+    const { config } = await connection.request('config/read', { includeLayers: false, cwd });
+    const rawConfig = record(config);
+    const profile = typeof rawConfig.profile === 'string' ? record(record(rawConfig.profiles)[rawConfig.profile]) : {};
+    const effectiveConfig: ObjectValue = { ...rawConfig, ...profile,
+      model_providers: { ...record(rawConfig.model_providers), ...record(profile.model_providers) } };
+    const derivedCatalog = sessionCodeModeCatalogRequest(globals.disableCodeModeOverride === true, rawConfig, overrides, providerOverride)
+      ? await codeModeCatalog.generate(hostId, connection) : null;
+    if (hostId !== 'local') return { ...overrides, ...(derivedCatalog ? { model_catalog_json: derivedCatalog.path } : {}) };
     const pluginsEnabled = record(effectiveConfig.features).plugins !== false;
     const installed = pluginsEnabled ? installedPluginIds(await plugins.installedForSession(hostId, cwd, effectiveConfig)) : [];
     const folded = nodeReplOverrides(effectiveConfig, overrides);
@@ -539,7 +556,8 @@ async function createServices(options: Options, getServer: () => import('node:ht
       isRecord(record(effectiveConfig.plugins)['codex-app-tools@openai-bundled'])
     );
     return { ...mcpBridgeConfig, ...standalonePluginConfig(installed, folded.remaining, { disableCodexAppPlugin }),
-      ...nodeReplConfig(folded.effective, sessionEnvironment, installed) };
+      ...nodeReplConfig(folded.effective, sessionEnvironment, installed),
+      ...(derivedCatalog ? { model_catalog_json: derivedCatalog.path } : {}) };
   }
   const notifications = await createBrowserNotifications({ dataDir, connectionFor: toolConnection,
     hostIds: () => ['local', ...remoteProfiles().filter(host => host.autoConnect).map(host => host.hostId)],
@@ -594,7 +612,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
     defaultAppLocale, workspaceLocale, settings, encodingQuality, send,
     sidebar, validHost, sshHosts, socketPath, hostPaths,
     observeBackend, liveReplies, legacyTitleCalls, callHostTool, providerRouting, plugins,
-    broadcast, developmentPreviews, modelProviders, prewarmedThreads, globals, rateLimitsCache,
+    broadcast, developmentPreviews, modelProviders, codeModeCatalog, prewarmedThreads, globals, rateLimitsCache,
     remoteProfiles, persist, toolConnection, portForwarding, browsers,
     terminals, threadProjects, threadPins, petAssets, getBrowser: () => iab,
     queuedSendLocks, petOverlay, dataDir, projectRoots, sharedObject,
