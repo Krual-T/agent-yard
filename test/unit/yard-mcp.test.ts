@@ -453,7 +453,8 @@ test('yard_list_threads uses cached ACP turnCount without loading and ACP MCP ca
   const stdioHost = await createYardMcpHost(makeOptions(join(localDir, 'stdio.sock')));
   const httpHost = await createYardMcpHost(makeOptions(join(localDir, 'http.sock'), 'http://127.0.0.1:18788/yard/mcp'));
   try {
-    assert.equal(stdioHost.acpMcpServers('sid')[0]?.type, undefined);
+    const stdioSpec = stdioHost.acpMcpServers('sid')[0];
+    assert.ok(stdioSpec && !('type' in stdioSpec));
     assert.deepEqual(httpHost.acpMcpServers('sid')[0], {
       type: 'http',
       name: 'yard',
