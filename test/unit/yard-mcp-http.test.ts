@@ -62,6 +62,15 @@ async function startFakeYardSocket(socketPath: string) {
   };
 }
 
+async function freeTcpPort(): Promise<number> {
+  const server = createNetServer();
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+  const address = server.address();
+  const port = typeof address === 'object' && address ? address.port : 0;
+  await new Promise<void>(resolve => server.close(() => resolve()));
+  return port;
+}
+
 test('yard-mcp-http enforces OAuth 2.0 + PKCE and proxies Streamable HTTP MCP calls', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'yard-mcp-http-'));
   const socketPath = join(dir, 'yard-mcp.sock');
@@ -459,6 +468,73 @@ test('yard-mcp-http merges stdio MCP tools into the primary endpoint and routes 
       body: JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'mneme_search', arguments: { q: 'hello' } } }),
     })).json() as { result: { content: Array<{ text: string }> } };
     assert.equal(callMneme.result.content[0]?.text, 'merged:hello');
+  } finally {
+    await httpServer.close();
+    await fakeSocket.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('yard-mcp-http exposes an OAuth-free loopback MCP endpoint with caller forwarding', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'yard-mcp-http-local-'));
+  const socketPath = join(dir, 'yard-mcp.sock');
+  const statePath = join(dir, 'yard-mcp-oauth.json');
+  const fakeSocket = await startFakeYardSocket(socketPath);
+  const localPort = await freeTcpPort();
+  const httpServer = await createYardMcpHttpServer({
+    host: '127.0.0.1',
+    port: 0,
+    localPort,
+    socketPath,
+    statePath,
+  });
+  try {
+    const localBase = `http://127.0.0.1:${httpServer.localPort}`;
+    const init = await fetch(`${localBase}/yard/mcp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Yard-Caller-Engine': 'acp', 'X-Yard-Caller-Thread-Id': 'sess-1' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-03-26' } }),
+    });
+    assert.equal(init.status, 200);
+    const list = await fetch(`${localBase}/yard/mcp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Yard-Caller-Engine': 'acp', 'X-Yard-Caller-Thread-Id': 'sess-1' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} }),
+    });
+    assert.equal(list.status, 200);
+    const call = await fetch(`${localBase}/yard/mcp`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Yard-Caller-Engine': 'acp',
+        'X-Yard-Caller-Thread-Id': 'sess-1',
+        'X-Yard-Caller-Host-Id': 'local',
+      },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'yard_list_projects', arguments: {} } }),
+    });
+    assert.equal(call.status, 200);
+    const lastCall = fakeSocket.calls.at(-1);
+    assert.equal(lastCall?.method, 'tools/call');
+    assert.deepEqual(lastCall?.params.caller, { engine: 'acp', threadId: 'sess-1', hostId: 'local' });
+
+    const blocked = await fetch(`${localBase}/yard/mcp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '127.0.0.1' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 4, method: 'ping' }),
+    });
+    assert.equal(blocked.status, 403);
+    const publicUnauth = await fetch(`http://127.0.0.1:${httpServer.port}/mcp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 5, method: 'ping' }),
+    });
+    assert.equal(publicUnauth.status, 401);
+    await assert.rejects(() => createYardMcpHttpServer({
+      port: 0,
+      localPort: 0,
+      socketPath,
+      statePath: join(dir, 'other-state.json'),
+    }), /localPort must differ/);
   } finally {
     await httpServer.close();
     await fakeSocket.close();

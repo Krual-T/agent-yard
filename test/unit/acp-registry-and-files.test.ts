@@ -74,7 +74,7 @@ test('loadAcpHarnessConfigs loads built-in default, acp-harnesses.json, and env 
 
     assert.deepEqual(configs.map(c => c.id), [DEFAULT_ACP_HARNESS_ID, 'claude-code', 'gemini-cli']);
     assert.equal(configs[0]!.label, 'Antigravity');
-    assert.deepEqual(configs[0]!.args, ['acp', '--process-per-session']);
+    assert.deepEqual(configs[0]!.args, ['acp']);
     assert.equal(configs[1]!.label, 'Claude Code');
     assert.deepEqual(configs[2]!.args, ['--experimental-acp']);
   } finally {

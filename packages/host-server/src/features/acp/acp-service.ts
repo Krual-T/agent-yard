@@ -100,6 +100,8 @@ interface SessionRecord {
   events: AcpTranscriptEvent[];
   pendingPermissions: Map<string, PendingPermission>;
   turnCache?: SessionTurnCache;
+  lastActivityAt: number;
+  workerLoaded: boolean;
 }
 
 export interface ForkAcpSessionInput {
@@ -315,12 +317,9 @@ function sanitizeAttachments(raw: unknown): AcpPromptAttachment[] {
   return out.slice(0, 12);
 }
 
-export interface AcpMcpServerSpec {
-  name: string;
-  command: string;
-  args: string[];
-  env: Array<{ name: string; value: string }>;
-}
+export type AcpMcpServerSpec =
+  | { name: string; command: string; args: string[]; env: Array<{ name: string; value: string }> }
+  | { type: 'http'; name: string; url: string; headers?: Array<{ name: string; value: string }> };
 
 export interface AcpServiceOptions extends AcpProcessOptions {
   harnessId?: string;
@@ -332,6 +331,10 @@ export interface AcpServiceOptions extends AcpProcessOptions {
   getMcpServers?: (sessionId?: string) => AcpMcpServerSpec[];
   deleteExternalSession?: (sessionId: string) => Promise<void>;
   probeExternalActiveSessions?: () => Promise<ReadonlySet<string>>;
+  idleSessionLimit?: number;
+  idleSessionTtlMs?: number;
+  idleProcessTtlMs?: number;
+  evictionIntervalMs?: number;
 }
 
 export class AcpService {
@@ -357,6 +360,11 @@ export class AcpService {
   private externalActiveIds = new Set<string>();
   private readonly listeners = new Map<string, Set<(payload: AcpStreamPayload) => void>>();
   private readonly changeListeners = new Set<(event: AcpChangeEvent) => void>();
+  private readonly idleSessionLimit: number;
+  private readonly idleSessionTtlMs: number;
+  private readonly idleProcessTtlMs: number;
+  private readonly processEmptySince = new Map<string, number>();
+  private readonly evictionTimer: ReturnType<typeof setInterval>;
   private seq = 0;
 
   constructor(options: AcpServiceOptions = {}) {
@@ -367,9 +375,14 @@ export class AcpService {
     this.getMcpServers = options.getMcpServers ?? (() => []);
     this.deleteExternalSession = options.deleteExternalSession;
     this.probeExternalActiveSessions = options.probeExternalActiveSessions;
+    this.idleSessionLimit = Math.max(0, options.idleSessionLimit ?? 10);
+    this.idleSessionTtlMs = Math.max(0, options.idleSessionTtlMs ?? 3 * 60 * 60 * 1000);
+    this.idleProcessTtlMs = Math.max(0, options.idleProcessTtlMs ?? 15 * 60 * 1000);
     this.store = options.store ?? new AcpStore(options.dataDir);
     this.processOptions = { bin: options.bin, args: options.args, env: options.env };
     this.process = this.createProcess(this.defaultCwd);
+    this.evictionTimer = setInterval(() => { void this.evictIdle(); }, Math.max(1, options.evictionIntervalMs ?? 60_000));
+    this.evictionTimer.unref?.();
   }
 
   private normalizeCwd(cwd: string): string {
@@ -386,6 +399,8 @@ export class AcpService {
       this.authenticatedProcesses.delete(childProcess);
       for (const session of this.sessions.values()) {
         if (session.process !== childProcess) continue;
+        session.workerLoaded = false;
+        this.sessionProcesses.delete(session.sessionId);
         if (session.running) {
           session.activePromptGen++;
           session.running = false;
@@ -410,6 +425,64 @@ export class AcpService {
 
   private processForSession(session: SessionRecord): AcpProcess {
     return session.process;
+  }
+
+  private touch(record: SessionRecord) {
+    record.lastActivityAt = Date.now();
+  }
+
+  private async ensureWritableSession(sessionId: string): Promise<SessionRecord> {
+    const record = this.sessions.get(sessionId);
+    if (!record) throw new Error('ACP session not found.');
+    this.touch(record);
+    if (!record.workerLoaded || !record.process.isRunning) {
+      await this.ensureSessionLoaded(sessionId, record.cwd, { refresh: true });
+    }
+    return record;
+  }
+
+  private async evictIdle() {
+    const now = Date.now();
+    const candidates = [...this.sessions.values()]
+      .filter(record => record.workerLoaded
+        && !record.running
+        && record.queuedPrompts.length === 0
+        && record.pendingPermissions.size === 0
+        && !this.listeners.has(record.sessionId));
+    const victims = new Set<string>();
+    for (const record of candidates) {
+      if (now - record.lastActivityAt >= this.idleSessionTtlMs) victims.add(record.sessionId);
+    }
+    const remaining = candidates.filter(record => !victims.has(record.sessionId))
+      .sort((a, b) => a.lastActivityAt - b.lastActivityAt);
+    for (const record of remaining.slice(0, Math.max(0, remaining.length - this.idleSessionLimit))) {
+      victims.add(record.sessionId);
+    }
+    for (const sessionId of victims) {
+      const record = this.sessions.get(sessionId);
+      if (!record || !record.workerLoaded) continue;
+      void record.process.request('session/close', { sessionId }, 5_000).catch(() => {});
+      record.workerLoaded = false;
+      this.sessionProcesses.delete(sessionId);
+      this.touch(record);
+    }
+
+    for (const [cwd, acpProcess] of this.processPool) {
+      if (cwd === this.defaultCwd) continue;
+      const hasLiveSession = [...this.sessions.values()].some(record =>
+        record.process === acpProcess && (record.workerLoaded || record.running || record.queuedPrompts.length > 0 || record.pendingPermissions.size > 0));
+      if (hasLiveSession) {
+        this.processEmptySince.delete(cwd);
+        continue;
+      }
+      const emptySince = this.processEmptySince.get(cwd) ?? now;
+      this.processEmptySince.set(cwd, emptySince);
+      if (now - emptySince >= this.idleProcessTtlMs) {
+        this.processPool.delete(cwd);
+        this.processEmptySince.delete(cwd);
+        await acpProcess.close().catch(() => {});
+      }
+    }
   }
 
   setMcpServersProvider(provider: (sessionId?: string) => AcpMcpServerSpec[]) {
@@ -880,9 +953,12 @@ export class AcpService {
       usage: early?.usage ?? null,
       events: [],
       pendingPermissions: new Map(),
+      lastActivityAt: Date.now(),
+      workerLoaded: true,
     };
     this.sessions.set(sessionId, record);
     this.sessionProcesses.set(sessionId, acpProcess);
+    this.processEmptySince.delete(cwd);
 
     const hasModelConfig = record.configOptions.some(o => o.id === 'model');
     if (input.modelId) {
@@ -945,6 +1021,7 @@ export class AcpService {
 
   async forkSession(sessionId: string, input: ForkAcpSessionInput = {}): Promise<AcpSessionInfo> {
     const live = this.sessions.get(sessionId);
+    if (live && !live.workerLoaded) await this.ensureWritableSession(sessionId);
     const meta = this.store.get(sessionId);
     const remote = this.remoteCache.get(sessionId);
     const cwd = this.normalizeCwd(input.cwd || live?.cwd || meta?.cwd || remote?.cwd || this.defaultCwd);
@@ -1020,6 +1097,7 @@ export class AcpService {
       if (existing.running) return existing;
       const remote = this.remoteCache.get(sessionId);
       const needsReload = options.refresh === true
+        || !existing.workerLoaded
         || existing.stale === true
         || isNewerTimestamp(remote?.updatedAt, existing.updatedAt);
       if (!needsReload) return existing;
@@ -1029,7 +1107,9 @@ export class AcpService {
       const meta = this.store.get(sessionId);
       const remote = this.remoteCache.get(sessionId);
       const targetCwd = this.normalizeCwd(existing?.cwd || meta?.cwd || remote?.cwd || cwd || this.defaultCwd);
-      const acpProcess = existing?.process ?? this.sessionProcesses.get(sessionId) ?? this.processForCwd(targetCwd);
+      const mappedProcess = this.sessionProcesses.get(sessionId);
+      const acpProcess = (existing?.process?.isRunning ? existing.process : undefined)
+        ?? (mappedProcess?.isRunning ? mappedProcess : this.processForCwd(targetCwd));
       await this.ensureReady(acpProcess);
       const savedPolicy: AcpPermissionPolicy = existing?.permissionPolicy ?? meta?.permissionPolicy ?? 'ask';
       const catalog = this.store.getCatalog(this.harnessId);
@@ -1056,6 +1136,8 @@ export class AcpService {
         usage: null,
         events: [],
         pendingPermissions: new Map(),
+        lastActivityAt: Date.now(),
+        workerLoaded: false,
       };
       if (!isReload) {
         this.sessions.set(sessionId, record);
@@ -1064,11 +1146,16 @@ export class AcpService {
       record.replayBuffer = [];
       record.replaying = true;
       try {
+        record.process = acpProcess;
+        this.sessionProcesses.set(sessionId, acpProcess);
+        this.processEmptySince.delete(targetCwd);
         const result = asRecord(await acpProcess.request('session/load', { sessionId, cwd: targetCwd, mcpServers: this.getMcpServers(sessionId) }, 30_000));
         const replayedEvents = record.replayBuffer ?? [];
         record.replayBuffer = undefined;
         record.replaying = false;
         record.stale = false;
+        record.workerLoaded = true;
+        this.touch(record);
         if (!record.running) {
           record.events = replayedEvents;
           record.turnCache = undefined;
@@ -1293,8 +1380,9 @@ export class AcpService {
       return { accepted: true, delivery: 'queued', queueId: queued.id };
     }
 
-    const wasRunning = record.running;
-    const acpProcess = this.processForSession(record);
+    const writable = await this.ensureWritableSession(sessionId);
+    const wasRunning = writable.running;
+    const acpProcess = this.processForSession(writable);
     await this.ensureReady(acpProcess);
     const meta = this.store.get(sessionId);
     if (record.events.length === 0 && !meta?.customTitle) {
@@ -1428,8 +1516,7 @@ export class AcpService {
   }
 
   async cancelTurn(sessionId: string) {
-    const record = this.sessions.get(sessionId);
-    if (!record) throw new Error('ACP session not found.');
+    const record = await this.ensureWritableSession(sessionId);
     record.cancelling = true;
     if (record.queuedPrompts.length > 0) {
       record.queuePaused = true;
@@ -1485,8 +1572,7 @@ export class AcpService {
   }
 
   async setModel(sessionId: string, modelId: string) {
-    const record = this.sessions.get(sessionId);
-    if (!record) throw new Error('ACP session not found.');
+    const record = await this.ensureWritableSession(sessionId);
     const acpProcess = this.processForSession(record);
     await this.ensureReady(acpProcess);
     await acpProcess.request('session/set_model', { sessionId, modelId }, 15_000);
@@ -1497,8 +1583,7 @@ export class AcpService {
   }
 
   async setMode(sessionId: string, modeId: string) {
-    const record = this.sessions.get(sessionId);
-    if (!record) throw new Error('ACP session not found.');
+    const record = await this.ensureWritableSession(sessionId);
     const acpProcess = this.processForSession(record);
     await this.ensureReady(acpProcess);
     await acpProcess.request('session/set_mode', { sessionId, modeId }, 15_000);
@@ -1512,8 +1597,7 @@ export class AcpService {
   }
 
   async setConfigOption(sessionId: string, configId: string, value: string) {
-    const record = this.sessions.get(sessionId);
-    if (!record) throw new Error('ACP session not found.');
+    const record = await this.ensureWritableSession(sessionId);
     const acpProcess = this.processForSession(record);
     await this.ensureReady(acpProcess);
     const res = asRecord(await acpProcess.request('session/set_config_option', { sessionId, configId, value }, 15_000));
@@ -1534,8 +1618,7 @@ export class AcpService {
   }
 
   async setPermissionPolicy(sessionId: string, policy: AcpPermissionPolicy) {
-    const record = this.sessions.get(sessionId);
-    if (!record) throw new Error('ACP session not found.');
+    const record = await this.ensureWritableSession(sessionId);
     const normalized = normalizePolicy(policy);
     record.permissionPolicy = normalized;
     this.store.upsert(sessionId, { permissionPolicy: normalized });
@@ -1555,8 +1638,7 @@ export class AcpService {
   }
 
   async setPlanMode(sessionId: string, enabled: boolean) {
-    const record = this.sessions.get(sessionId);
-    if (!record) throw new Error('ACP session not found.');
+    const record = await this.ensureWritableSession(sessionId);
     record.planMode = enabled;
     const targetMode = effectiveAcpMode(record.permissionPolicy, enabled);
     if (targetMode !== record.currentModeId && (!record.modes.length || record.modes.some(m => m.id === targetMode))) {
@@ -1606,6 +1688,8 @@ export class AcpService {
       this.listeners.set(sessionId, set);
     }
     set.add(listener);
+    const subscribedRecord = this.sessions.get(sessionId);
+    if (subscribedRecord) this.touch(subscribedRecord);
     if (!options.skipInitialSnapshot) {
       const record = this.sessions.get(sessionId);
       if (record && !record.replaying) listener({ type: 'snapshot', session: this.snapshotOf(record) });
@@ -1613,6 +1697,8 @@ export class AcpService {
     return () => {
       set?.delete(listener);
       if (set && set.size === 0) this.listeners.delete(sessionId);
+      const currentRecord = this.sessions.get(sessionId);
+      if (currentRecord) this.touch(currentRecord);
     };
   }
 
@@ -1652,6 +1738,7 @@ export class AcpService {
       }
       return;
     }
+    this.touch(record);
     if (kind === 'session_info_update') {
       const meta = this.store.get(sessionId);
       const nextTitle = typeof update.title === 'string' && update.title.trim() ? update.title.trim() : undefined;
@@ -1796,6 +1883,7 @@ export class AcpService {
   }
 
   private pushEvent(record: SessionRecord, event: AcpTranscriptEvent) {
+    this.touch(record);
     // Buffer replayed events atomically while `session/load` is in flight so
     // reload failures never wipe existing events and SSE clients are not flooded.
     if (record.replaying && record.replayBuffer) {
@@ -1850,6 +1938,7 @@ export class AcpService {
       return prev;
     }
     const slices = splitAcpEventTurns(record.events);
+    this.store.upsert(record.sessionId, { turnCount: slices.length });
     const sliceById = new Map<string, AcpEventTurnSlice>();
     const summaryById = new Map<string, AcpAdaptedTurn>();
     const fullById = new Map<string, AcpAdaptedTurn>();
@@ -1949,6 +2038,7 @@ export class AcpService {
   }
 
   async close() {
+    clearInterval(this.evictionTimer);
     this.listeners.clear();
     this.changeListeners.clear();
     await this.store.flush();

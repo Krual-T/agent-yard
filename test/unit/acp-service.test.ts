@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -92,6 +92,51 @@ test('AcpService isolates ACP processes by normalized cwd and closes the whole p
     const pool = (service as unknown as { processPool: Map<string, unknown> }).processPool;
     assert.equal(pool.size, 0);
     await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('AcpService evicts idle sessions by LRU and reloads them before the next write', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'yard-acp-eviction-'));
+  const logPath = join(dir, 'rpc.log');
+  const script = `
+    const fs = require('node:fs');
+    const readline = require('node:readline');
+    const rl = readline.createInterface({ input: process.stdin });
+    let next = 0;
+    const log = method => fs.appendFileSync(process.env.ACP_LOG, method + '\\n');
+    const send = msg => process.stdout.write(JSON.stringify(msg) + '\\n');
+    rl.on('line', line => {
+      const msg = JSON.parse(line); log(msg.method);
+      if (msg.method === 'initialize') send({ jsonrpc: '2.0', id: msg.id, result: { protocolVersion: 1, authMethods: [] } });
+      else if (msg.method === 'session/new') send({ jsonrpc: '2.0', id: msg.id, result: { sessionId: 'evict-' + (++next) } });
+      else if (msg.method === 'session/load') send({ jsonrpc: '2.0', id: msg.id, result: {} });
+      else if (msg.method === 'session/prompt') send({ jsonrpc: '2.0', id: msg.id, result: { stopReason: 'end_turn' } });
+      else if (msg.id !== undefined) send({ jsonrpc: '2.0', id: msg.id, result: {} });
+    });
+  `;
+  const service = createAcpService({
+    bin: process.execPath,
+    args: ['-e', script],
+    env: { ...process.env, ACP_LOG: logPath },
+    defaultCwd: dir,
+    idleSessionLimit: 1,
+    idleSessionTtlMs: 60_000,
+    evictionIntervalMs: 60_000,
+  });
+  try {
+    const first = await service.createSession();
+    await new Promise(resolve => setTimeout(resolve, 5));
+    const second = await service.createSession();
+    await (service as unknown as { evictIdle(): Promise<void> }).evictIdle();
+    const log = await readFile(logPath, 'utf8');
+    assert.match(log, /session\/close/);
+    await service.sendPrompt(first.sessionId, 'reload after eviction');
+    const after = await readFile(logPath, 'utf8');
+    assert.match(after, /session\/load/);
+    assert.ok(service.getSession(second.sessionId));
+  } finally {
+    await service.close();
+    await rm(dir, { recursive: true, force: true });
   }
 });
 

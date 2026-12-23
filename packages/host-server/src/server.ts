@@ -504,6 +504,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
     connectionFor: toolConnection,
     projectIdForStart: taskHost.projectIdForStart,
     configFor: sessionToolsConfig,
+    localHttpUrl: process.env.YARD_MCP_LOCAL_URL,
     setMembership: (threadId, hostId, project, cwd, startedThread) =>
       setNativeMembership(threadId, hostId, project ? { ...project, isGitRepository: false } : null, cwd, startedThread),
     setCodexPinned: async (threadId, hostId, pinned) => {

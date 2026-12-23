@@ -94,7 +94,7 @@ export function loadAcpHarnessConfigs(
     id: DEFAULT_ACP_HARNESS_ID,
     label: 'Antigravity',
     bin: env.AGENTS_ACP_BIN?.trim() || 'agy',
-    args: ['acp', '--process-per-session'],
+    args: ['acp'],
     enabled: true,
     builtIn: true,
   });
@@ -170,7 +170,7 @@ export class AcpHarnessRegistry {
         id: DEFAULT_ACP_HARNESS_ID,
         label: 'Antigravity',
         bin: this.env.AGENTS_ACP_BIN?.trim() || 'agy',
-        args: ['acp', '--process-per-session'],
+        args: ['acp'],
         enabled: true,
         builtIn: true,
       });

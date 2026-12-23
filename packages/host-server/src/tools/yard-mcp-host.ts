@@ -45,6 +45,7 @@ export interface YardMcpHostOptions {
   configFor(hostId: string, cwd: string): Promise<Record<string, unknown>> | Record<string, unknown>;
   setMembership(threadId: string, hostId: string, project: YardMcpProject | null, cwd: string, startedThread?: AppServerThread): Promise<void>;
   setCodexPinned?(threadId: string, hostId: string, pinned: boolean): Promise<void>;
+  localHttpUrl?: string;
 }
 
 export interface ResolvedHarness {
@@ -828,9 +829,7 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
             if (specificAcpId && harness !== specificAcpId) return null;
             const service = acpServiceForSession(thread.id, harness);
             let snapshot = service.getSession(thread.id);
-            if (!snapshot) {
-              try { snapshot = await service.loadSession(thread.id); } catch { /* sidebar metadata remains usable */ }
-            }
+            const stored = options.acp.store.get(thread.id);
             const project = projectFor(thread.projectId, thread.cwd, 'local');
             const status: 'running' | 'idle' | 'awaiting_permission' | 'error' = snapshot?.pendingPermissions.length
               ? 'awaiting_permission'
@@ -840,7 +839,7 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
             const validTurns = snapshot
               ? splitAcpItemsIntoTurns(acpEventsToItems(snapshot.events, { cwd: snapshot.cwd }))
                 .map(items => summarizeTurnItems(items, 'completed', false)).filter(isNonEmptyTurn).length
-              : 0;
+              : stored?.turnCount ?? 0;
             const live = status === 'running' || status === 'awaiting_permission'
               ? snapshot && acpLive(snapshot) || {
                 elapsedSec: 0,
@@ -1203,6 +1202,18 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
     stdioEntryPath,
     codexConfig: yardMcpCodexConfig(stdioEntryPath, socketPath),
     acpMcpServers(sessionId?: string): AcpMcpServerSpec[] {
+      const localHttpUrl = options.localHttpUrl?.trim();
+      if (localHttpUrl) {
+        return [{
+          type: 'http',
+          name: 'yard',
+          url: localHttpUrl,
+          headers: [
+            { name: 'X-Yard-Caller-Engine', value: 'acp' },
+            ...(sessionId ? [{ name: 'X-Yard-Caller-Thread-Id', value: sessionId }] : []),
+          ],
+        }];
+      }
       return [{
         name: 'yard',
         command: process.execPath,
