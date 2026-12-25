@@ -4,7 +4,7 @@ import type { FeishuTasks } from '@agent-yard/protocol';
 import { FeishuCalendar } from './feishu-calendar.tsx';
 import { boundFeishu, feishuDocumentsRoute, feishuRoute, feishuSettingsRoute, feishuTasksRoute, FeishuRequestError, readFeishu, useFeishu } from './feishu-connection.tsx';
 import { FeishuDocuments } from './feishu-documents.tsx';
-import { PageError, usePageData } from '../../../app/page-controls.tsx';
+import { PageError, usePageData, type PageProject } from '../../../app/page-controls.tsx';
 
 const calendarDate = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 const calendarTime = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
@@ -77,7 +77,9 @@ function MyTasks({ navigate }: { navigate(route: string): void }) {
   </div>;
 }
 
-export default function FeishuPage({ route, navigate }: { route: string; navigate(route: string): void }) {
+export default function FeishuPage({ route, navigate, projects = [] }: {
+  route: string; navigate(route: string): void; projects?: PageProject[];
+}) {
   const { status, error, reload } = useFeishu();
   const connection = boundFeishu(status);
   const tasks = route === feishuTasksRoute;
@@ -100,7 +102,7 @@ export default function FeishuPage({ route, navigate }: { route: string; navigat
             <button type="button" onClick={() => navigate(feishuSettingsRoute)}><Link size={14} aria-hidden="true" />Feishu settings</button>
           </section> : documents ? <FeishuDocuments key={status.account.name} canPreview={status.account.documentAccess === true}
             canSearch={status.account.documentSearchAccess === true} canSelect={status.account.selectorAccess === true}
-            canShowMember={status.account.memberProfileAccess === true} navigate={navigate} /> : <FeishuCalendar key={status.account.name} />}
+            canShowMember={status.account.memberProfileAccess === true} navigate={navigate} /> : <FeishuCalendar key={status.account.name} projects={projects} navigate={navigate} />}
       </>
       : <section className="yard-page-section yard-integration-content">
         <p>{status.state === 'reconnect' ? 'Feishu authorization has expired.' : status.state === 'unconfigured'

@@ -4,6 +4,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import { feishuDocumentUrl, feishuMemberId, feishuSearchQueryLimit } from '../feishu.ts';
 import type { FeishuAccount, FeishuAuthorization, FeishuAuthorizationResult, FeishuComponentSignature, FeishuDocumentPreview, FeishuDocumentSearch, FeishuEvent, FeishuStatus, FeishuTask, FeishuTasks, FeishuWebComponent, FeishuWebComponentKind } from '../feishu.ts';
+export type { FeishuEvent } from '../feishu.ts';
 import { IntegrationReadCache } from '../../infrastructure/integration-read-cache.ts';
 
 const accounts = 'https://accounts.feishu.cn';
@@ -108,7 +109,17 @@ function eventList(items: unknown): FeishuEvent[] {
     const end = eventTime(event.end_time);
     if (!id || event.status === 'cancelled' || start === undefined || end === undefined || typeof start !== typeof end || end < start) return [];
     const url = trustedHttps(event.app_link, ['applink.feishu.cn', 'applink.larksuite.com']);
-    return [{ id, title: string(event.summary).trim().slice(0, 500) || 'Busy', start, end, ...(url ? { url } : {}) }];
+    const recurringEventId = string(event.recurring_event_id).trim();
+    const organizerName = string(object(event.event_organizer).display_name).trim().slice(0, 120);
+    const meetingUrl = trustedHttps(object(event.vchat).meeting_url,
+      ['vc.feishu.cn', 'vc.larksuite.com', 'feishu.cn', 'larksuite.com']);
+    const rsvp = string(event.self_rsvp_status);
+    const rsvpStatus = ['accept', 'tentative', 'decline', 'needs_action'].includes(rsvp)
+      ? rsvp as FeishuEvent['rsvpStatus'] : undefined;
+    return [{ id, title: string(event.summary).trim().slice(0, 500) || 'Busy', start, end,
+      ...(url ? { url } : {}), ...(recurringEventId ? { recurringEventId } : {}),
+      ...(organizerName ? { organizerName } : {}), ...(meetingUrl ? { meetingUrl } : {}),
+      ...(rsvpStatus ? { rsvpStatus } : {}) }];
   });
 }
 
@@ -213,6 +224,7 @@ export async function createFeishu({ dataDir, configuration, fetch: fetcher = fe
   let attempt: Attempt | undefined;
   let completed: { id: string; expiresAt: number; error?: FeishuError['kind'] } | undefined;
   let closed = false;
+  let tenantAccessToken: { access: string; expiresAt: number } | undefined;
 
   function clearAuthorization() {
     clearTimeout(attempt?.timer);
@@ -450,6 +462,46 @@ export async function createFeishu({ dataDir, configuration, fetch: fetcher = fe
     }
   }
 
+  async function listEvents(startSec: number, endSec: number, fresh = false): Promise<FeishuEvent[]> {
+    const current = now() / 1000;
+    if (!Number.isSafeInteger(startSec) || !Number.isSafeInteger(endSec) || endSec <= startSec ||
+      endSec - startSec > 31 * day || startSec < current - 31 * day || endSec > current + 366 * day) {
+      throw new FeishuError('unavailable');
+    }
+    const cached = { cache: agendaReads, key: startSec + ':' + endSec, fresh };
+    return readAuthorized(snapshot => calendar(snapshot, startSec, endSec), undefined, cached);
+  }
+
+  async function sendBotMessage(text: string, uuid: string): Promise<{ messageId: string }> {
+    if (!configuration || !connection?.account.openId) throw new FeishuError('not-connected');
+    const current = active();
+    let access = tenantAccessToken;
+    if (!access || access.expiresAt <= now() + expiryMargin) {
+      const body = await provider(open + '/open-apis/auth/v3/tenant_access_token/internal', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json; charset=utf-8' },
+        body: JSON.stringify({ app_id: configuration.appId, app_secret: configuration.appSecret }),
+      });
+      const token = string(body.tenant_access_token) || string(object(body.data).tenant_access_token);
+      const expires = Number(body.expire ?? object(body.data).expire);
+      if (!token || !Number.isFinite(expires) || expires <= 0) throw new FeishuError('unavailable');
+      tenantAccessToken = access = { access: token, expiresAt: now() + expires * 1000 };
+    }
+    const result = await provider(open + '/open-apis/im/v1/messages?receive_id_type=open_id', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + access.access, 'Content-Type': 'application/json; charset=utf-8' },
+      body: JSON.stringify({
+        receive_id: current.account.openId,
+        msg_type: 'text',
+        content: JSON.stringify({ text: text.slice(0, 30_000) }),
+        uuid: uuid.slice(0, 50),
+      }),
+    });
+    const messageId = string(object(result.data).message_id);
+    if (!messageId) throw new FeishuError('unavailable');
+    return { messageId };
+  }
+
   function tasks(pageToken: string | null, fresh: boolean) {
     return readAuthorized(async ({ token }) => {
       const query = new URLSearchParams({ type: 'my_tasks', completed: 'false', page_size: String(taskPageSize) });
@@ -585,7 +637,7 @@ export async function createFeishu({ dataDir, configuration, fetch: fetcher = fe
       const name = string(info.name).trim().slice(0, 180);
       if (!name) throw new FeishuError('unavailable', { reason: 'missing-profile-name' });
       const needsId = grants.documents || grants.selector || grants.profile;
-      const id = needsId ? feishuMemberId(info.open_id) : undefined;
+      const id = feishuMemberId(info.open_id);
       if (needsId && !id) throw new FeishuError('unavailable', { reason: 'missing-open-id' });
       stage = 'storage';
       await save({ appId: configuration.appId, account: { name, avatar: avatarUrl(info.avatar_url), openId: id }, token, ...grants });
@@ -708,5 +760,7 @@ export async function createFeishu({ dataDir, configuration, fetch: fetcher = fe
         : kind === 'unavailable' ? 502 : 409, { error: kind });
     }
   }
-  return { handle, close: () => serial(async () => { closed = true; clearAuthorization(); clearReads(); }) };
+  return { handle, listEvents, sendBotMessage, close: () => serial(async () => {
+    closed = true; clearAuthorization(); clearReads(); tenantAccessToken = undefined;
+  }) };
 }

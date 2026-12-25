@@ -107,6 +107,7 @@
 .yard-feishu-week-label { display:block; font-size:12px; margin-bottom:3px; color:var(--color-text-secondary); }
 .yard-feishu-calendar-toolbar h2 { font-size:17px; }
 .yard-feishu-calendar-tools { display:flex; align-items:center; gap:8px; }
+.yard-feishu-calendar-settings-button { display:flex; align-items:center; gap:5px; white-space:nowrap; }
 .yard-feishu-calendar-body { position:relative; flex:1; min-height:380px; max-height:820px; }
 .yard-feishu-week { position:absolute; inset:0; border:1px solid var(--color-border-light); border-radius:8px; overflow:hidden; }
 .yard-feishu-week-grid { height:100%; }
@@ -164,6 +165,17 @@
 .yard-feishu-time small, .yard-feishu-summary small { display:block; color:var(--color-text-secondary); font-size:12px; }
 .yard-feishu-summary { min-width:0; overflow-wrap:anywhere; }
 .yard-feishu-summary small { color:var(--yard-feishu-accent); }
+.yard-feishu-event-automation { display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin-top:5px; }
+.yard-feishu-policy-badge, .yard-feishu-dispatch-state { display:inline-flex; align-items:center; gap:3px; width:max-content; padding:2px 6px;
+  border-radius:999px; font-size:11px; color:var(--color-text-secondary); background:var(--color-background-primary-ghost); }
+.yard-feishu-policy-prep_and_remind { color:var(--yard-feishu-accent); background:color-mix(in srgb,var(--yard-feishu-accent) 12%,transparent); }
+.yard-feishu-policy-skip { color:var(--color-text-secondary); opacity:.75; }
+.yard-feishu-inline-action { min-height:24px; padding:2px 6px; border:0; background:transparent; color:var(--color-text-secondary); font-size:11px; }
+.yard-feishu-inline-action:hover { color:var(--color-text-primary); background:var(--color-background-primary-ghost-hover); }
+.yard-page-dialog.yard-feishu-calendar-settings { width:min(620px,calc(100vw - 24px)); max-height:min(760px,calc(100dvh - 24px)); }
+.yard-feishu-calendar-settings form { max-height:calc(100dvh - 120px); overflow:auto; }
+.yard-feishu-calendar-settings fieldset { display:grid; gap:10px; }
+.yard-feishu-calendar-settings textarea { min-height:110px; resize:vertical; }
 .yard-integration-content :is(.yard-feishu-event,.yard-feishu-task,.yard-codeup-change) > a { display:grid; width:32px; height:32px; place-items:center; color:var(--color-text-secondary); border-radius:6px; }
 .yard-integration-content :is(.yard-feishu-event,.yard-feishu-task,.yard-codeup-change) > a:hover { background:var(--color-background-primary-ghost-hover); }
 .yard-integration-toolbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; margin-bottom:14px; }

@@ -30,7 +30,11 @@ const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
 const dayNumber = new Intl.DateTimeFormat(undefined, { day: 'numeric' });
 const clock = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
-export function mountFeishuWeek(element: HTMLElement, date: string) {
+export interface FeishuWeekOptions {
+  onEventClick?: (eventKey: string) => void;
+}
+
+export function mountFeishuWeek(element: HTMLElement, date: string, options: FeishuWeekOptions = {}) {
   const calendar = new Calendar(element, {
     plugins: [timeGrid],
     initialView: 'timeGridWeek',
@@ -66,6 +70,11 @@ export function mountFeishuWeek(element: HTMLElement, date: string) {
         el.rel = 'noreferrer';
         el.setAttribute('aria-label', 'Open in Feishu: ' + event.title);
       }
+    },
+    eventClick({ event, jsEvent }) {
+      if (!options.onEventClick) return;
+      jsEvent.preventDefault();
+      options.onEventClick(event.id);
     },
   });
   calendar.render();
