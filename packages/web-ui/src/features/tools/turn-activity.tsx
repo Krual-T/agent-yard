@@ -174,6 +174,12 @@ function toolHeading(item: AppServerItem, status = item.status): ActivityHeading
           (typeof action.path === 'string' && action.path ? ' in ' + action.path : ''),
         icon: toolIcon(item, status === 'inProgress'), status };
     }
+    const summary = typeof item.commandSummary === 'string' && item.commandSummary.trim()
+      ? item.commandSummary.trim()
+      : undefined;
+    if (summary) {
+      return { title: summary, openTitle: verb + 'command', icon: toolIcon(item, status === 'inProgress'), status };
+    }
     const canParseSemantics = !Array.isArray(item.commandActions) || item.commandActions.length === 0 ||
       (item.commandActions.length === 1 && record(item.commandActions[0]).type === 'unknown');
     if (canParseSemantics) {
@@ -231,9 +237,17 @@ function ToolContent({ item }: { item: AppServerItem }) {
 
 function SleepActivityItem({ item, live }: { item: AppServerItem; live: boolean }) {
   const running = live && (item.status === 'inProgress' || item.status === 'in_progress' || item.status === 'running');
+  const isScheduled = item.mode === 'scheduled';
+  const scheduleState = typeof item.scheduleState === 'string' ? item.scheduleState : undefined;
+  const fireAtMs = typeof item.fireAtMs === 'number' && Number.isFinite(item.fireAtMs) ? item.fireAtMs : undefined;
   const [now, setNow] = useState(Date.now);
+  const scheduledCancelled = isScheduled && (scheduleState === 'cancelled' || item.status === 'failed');
+  const rawCron = typeof item.cronExpression === 'string' && item.cronExpression.trim() ? item.cronExpression.trim() : undefined;
+  const hasScheduledCountdown = isScheduled && !scheduledCancelled && scheduleState === 'scheduled'
+    && fireAtMs != null && !rawCron;
+  const ticking = isScheduled ? (hasScheduledCountdown && now < fireAtMs!) : running;
   useEffect(() => {
-    if (!running) return;
+    if (!ticking) return;
     let timer: number | undefined;
     const update = () => setNow(Date.now());
     const syncVisibility = () => {
@@ -248,7 +262,7 @@ function SleepActivityItem({ item, live }: { item: AppServerItem; live: boolean 
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', syncVisibility);
     };
-  }, [running]);
+  }, [ticking]);
 
   const durationMs = typeof item.durationMs === 'number' && Number.isFinite(item.durationMs) && item.durationMs > 0
     ? item.durationMs
@@ -269,17 +283,83 @@ function SleepActivityItem({ item, live }: { item: AppServerItem; live: boolean 
     ? Math.max(2, Math.min(100, Math.round((elapsedMs / durationMs) * 100)))
     : undefined;
 
-  const title = cron
-    ? (running ? `Scheduling cron ${cron}` : `Scheduled cron ${cron}`)
-    : running
-      ? (remainingMs != null && durationLabel
-          ? (remainingMs >= 1_000 ? `Waiting ${durationLabel} · ${formatActivityDuration(remainingMs)} left` : `Waiting ${durationLabel} · waking up`)
-          : elapsedMs != null && elapsedMs >= 1_000
-            ? `Waiting · ${formatActivityDuration(elapsedMs)}`
-            : durationLabel ? `Waiting ${durationLabel}` : 'Waiting')
-      : interrupted
-        ? (durationLabel ? `Wait interrupted (${durationLabel})` : 'Wait interrupted')
-        : (durationLabel ? `Waited ${durationLabel}` : 'Waited');
+  const scheduledCountdownActive = hasScheduledCountdown && now < fireAtMs!;
+  const scheduledCronActive = isScheduled && !scheduledCancelled && !!cron && scheduleState !== 'fired';
+  const scheduledBaseTitle = durationLabel ? `Scheduled ${durationLabel} timer` : 'Scheduled timer';
+  const scheduledProgressPct = scheduledCountdownActive && durationMs > 0
+    ? Math.max(2, Math.min(100, Math.round(((durationMs - Math.max(0, fireAtMs! - now)) / durationMs) * 100)))
+    : undefined;
+
+  const title = isScheduled
+    ? (scheduledCancelled
+        ? (durationLabel ? `Schedule cancelled (${durationLabel})` : 'Schedule cancelled')
+        : scheduledCronActive
+          ? `Scheduled cron ${cron}`
+          : scheduledCountdownActive
+            ? `${scheduledBaseTitle} · ${formatActivityDuration(Math.max(0, fireAtMs! - now))} left`
+            : scheduledBaseTitle)
+    : cron
+      ? (running ? `Scheduling cron ${cron}` : `Scheduled cron ${cron}`)
+      : running
+        ? (remainingMs != null && durationLabel
+            ? (remainingMs >= 1_000 ? `Waiting ${durationLabel} · ${formatActivityDuration(remainingMs)} left` : `Waiting ${durationLabel} · waking up`)
+            : elapsedMs != null && elapsedMs >= 1_000
+              ? `Waiting · ${formatActivityDuration(elapsedMs)}`
+              : durationLabel ? `Waiting ${durationLabel}` : 'Waiting')
+        : interrupted
+          ? (durationLabel ? `Wait interrupted (${durationLabel})` : 'Wait interrupted')
+          : (durationLabel ? `Waited ${durationLabel}` : 'Waited');
+
+  if (isScheduled) {
+    if (scheduledCronActive || scheduledCountdownActive) {
+      return (
+        <div className="yard-sleep-live-card" role="status" data-sleep-status="scheduled">
+          <div className="yard-sleep-live-head">
+            <Clock size={14} className="yard-sleep-icon-live" aria-hidden="true" />
+            <ActivityShimmer text={title} active={scheduledCountdownActive} />
+            {condition && condition !== 'never' && (
+              <span className="yard-sleep-badge">until {condition}</span>
+            )}
+          </div>
+          {scheduledProgressPct !== undefined && (
+            <div className="yard-sleep-progress-track" aria-hidden="true">
+              <span className="yard-sleep-progress-fill" style={{ width: `${scheduledProgressPct}%` }} />
+            </div>
+          )}
+          {prompt && <p className="yard-sleep-live-prompt" dir="auto">{prompt}</p>}
+        </div>
+      );
+    }
+    const scheduledStatus = scheduledCancelled ? 'cancelled' : 'completed';
+    const hasScheduledDetail = !!(prompt || cron || condition || output);
+    if (!hasScheduledDetail) {
+      return (
+        <p className="yard-source-waiting-activity" data-sleep-status={scheduledStatus}>
+          <Clock size={14} className="yard-sleep-icon" aria-hidden="true" />
+          {title}
+        </p>
+      );
+    }
+    return (
+      <ActivityDetails
+        icon={<Clock size={14} className="yard-sleep-icon" aria-hidden="true" />}
+        title={title}
+        description={prompt ? <span className="yard-sleep-summary-prompt" title={prompt}>{prompt}</span> : undefined}
+      >
+        {() => (
+          <div className="yard-sleep-detail" data-sleep-status={scheduledStatus}>
+            <div className="yard-sleep-detail-meta">
+              {durationLabel && <span className="yard-sleep-badge">Timer · {durationLabel}</span>}
+              {cron && <span className="yard-sleep-badge">Cron · {cron}</span>}
+              {condition && condition !== 'never' && <span className="yard-sleep-badge">Cancel on · {condition}</span>}
+            </div>
+            {prompt && <p className="yard-sleep-detail-prompt" dir="auto">{prompt}</p>}
+            {output && <OutputText label="Wait output" text={output} />}
+          </div>
+        )}
+      </ActivityDetails>
+    );
+  }
 
   if (running) {
     return (

@@ -6,6 +6,7 @@ import {
   type AcpPermissionPolicy,
   type AcpPromptAttachment,
   type AcpQueuedPrompt,
+  type AcpScheduleInfo,
   type AcpSessionMetaSnapshot,
   type AcpSessionViewSnapshot,
   type AcpTranscriptEvent,
@@ -110,6 +111,7 @@ export interface UseAcpConversationResult {
   handlePermission(requestId: string, optionId: string | null): void;
   latestTurn?: WorkspaceTurn;
   activePlan?: WorkspaceTurn['plan'];
+  activeSchedules: readonly AcpScheduleInfo[];
   harnessLabel: string;
 }
 
@@ -331,6 +333,7 @@ export function useAcpConversation({ sessionId, harnessId, cwd, onSnapshot, onTu
             usage: payload.usage,
             ...(payload.queuedPrompts !== undefined ? { queuedPrompts: payload.queuedPrompts } : {}),
             ...(payload.queuePaused !== undefined ? { queuePaused: payload.queuePaused } : {}),
+            ...(payload.schedules !== undefined ? { schedules: payload.schedules } : {}),
           };
           onSnapshotRef.current?.(updated);
           return updated;
@@ -522,6 +525,14 @@ export function useAcpConversation({ sessionId, harnessId, cwd, onSnapshot, onTu
 
   const latestTurn = allAdaptedTurns.at(-1)?.turn;
   const activePlan = latestTurn?.status === 'inProgress' && latestTurn.plan?.steps.length ? latestTurn.plan : undefined;
+  const activeSchedules = useMemo<AcpScheduleInfo[]>(() => {
+    const byId = new Map<string, AcpScheduleInfo>();
+    for (const schedule of session?.schedules ?? []) byId.set(schedule.id, schedule);
+    for (const adapted of allAdaptedTurns) {
+      for (const schedule of adapted.schedules ?? []) byId.set(schedule.id, schedule);
+    }
+    return [...byId.values()].filter(schedule => schedule.state === 'scheduled');
+  }, [session?.schedules, allAdaptedTurns]);
   const harnessLabel = session?.harnessLabel || formatAcpHarnessLabel(session?.harnessId ?? harnessId);
 
   return {
@@ -530,6 +541,6 @@ export function useAcpConversation({ sessionId, harnessId, cwd, onSnapshot, onTu
     loadAcpTurnActivity, externalRunning, allAdaptedTurns, allWorkspaceTurns, turnWindow, navigation, manualRefreshRef,
     handleSend, handleEditQueued, handleDiscardQueued, handleReorderQueued, handleSendQueued, handleCancel,
     handleSelectModel, handleSelectThoughtLevel, handleSelectPermissionPolicy, handleTogglePlanMode, handlePermission,
-    latestTurn, activePlan, harnessLabel,
+    latestTurn, activePlan, activeSchedules, harnessLabel,
   };
 }

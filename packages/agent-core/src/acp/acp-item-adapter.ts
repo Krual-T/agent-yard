@@ -1,7 +1,7 @@
 import type { AppServerItem } from '@agent-yard/protocol';
 import { displayItemEntries, type DisplayItemEntry } from '../conversation/turn-display-model.ts';
 import type { PlanStepStatus, TurnPlan, WorkspaceTurn } from '../conversation/turn-types.ts';
-import type { AcpPermissionRequestEvent, AcpSessionMetaSnapshot, AcpSubagentInfo, AcpToolCallContent, AcpTranscriptEvent } from './acp-types.ts';
+import type { AcpPermissionRequestEvent, AcpScheduleInfo, AcpSessionMetaSnapshot, AcpSubagentInfo, AcpToolCallContent, AcpToolCallEvent, AcpToolCallUpdateEvent, AcpTranscriptEvent } from './acp-types.ts';
 import { getAcpDialect } from './dialects/index.ts';
 
 export type AcpCommandAction =
@@ -14,6 +14,7 @@ export interface AcpAdaptedTurn {
   turn: WorkspaceTurn;
   errors: Array<{ id: string; message: string }>;
   permissions: AcpPermissionRequestEvent[];
+  schedules?: AcpScheduleInfo[];
 }
 
 export interface AcpEventTurnSlice {
@@ -43,12 +44,15 @@ export interface AcpAdaptOptions {
 interface AcpToolCallState {
   toolCallId: string;
   title: string;
+  toolName?: string;
   toolKind?: string;
   status?: string;
   rawInput?: unknown;
+  rawArgs?: unknown;
   rawOutput?: unknown;
   content?: AcpToolCallContent[];
   locations?: Array<{ path: string; line?: number }>;
+  meta?: Record<string, unknown>;
   startedAtMs?: number;
   completedAtMs?: number;
 }
@@ -521,7 +525,7 @@ function parseExecuteOutput(
   content: AcpToolCallContent[] | undefined,
   rawOutput: unknown,
   status: 'inProgress' | 'completed' | 'failed',
-  stripAntigravityEnvelope = true,
+  normalize?: (rawText: string, exitCode: number | null) => { output: string; exitCode: number | null },
 ): { output: string; exitCode: number | null } {
   let exitCode: number | null = null;
   let text = '';
@@ -558,17 +562,10 @@ function parseExecuteOutput(
   if (!text) text = extractToolText(content, undefined);
 
   const normalized = text.replace(/\r\n/g, '\n');
-  if (stripAntigravityEnvelope) {
-    // Strip Antigravity / runner wrapper header ("Duration: ...\nCommand exited with code N.\n\nCommand output:\n")
-    const envelopeMatch = normalized.match(/^(?:Duration:\s*[^\n]+\n)?Command exited with code (-?\d+)\.\n*(?:Command output:\n)?([\s\S]*)$/);
-    if (envelopeMatch) {
-      if (exitCode === null) exitCode = Number(envelopeMatch[1]);
-      text = envelopeMatch[2] ?? '';
-    } else {
-      const codeMatch = normalized.match(/^Command exited with code (-?\d+)\./m);
-      if (codeMatch && exitCode === null) exitCode = Number(codeMatch[1]);
-      text = normalized;
-    }
+  if (normalize) {
+    const result = normalize(normalized, exitCode);
+    text = result.output;
+    exitCode = result.exitCode;
   } else {
     text = normalized;
   }
@@ -576,77 +573,6 @@ function parseExecuteOutput(
   if (exitCode === null && status === 'completed') exitCode = 0;
   if (exitCode === null && status === 'failed') exitCode = 1;
   return { output: text.trimEnd(), exitCode };
-}
-
-function isUpdateFocusCall(state: AcpToolCallState): string | null {
-  const input = asRecord(state.rawInput);
-  if (/^(?:Run\s+)?update_focus$/i.test(state.title.trim()) || (typeof input.focus === 'string' && Object.keys(input).length === 1)) {
-    return typeof input.focus === 'string' ? input.focus.trim() : '';
-  }
-  return null;
-}
-
-function extractUpdateStepsPlan(state: AcpToolCallState): TurnPlan | null {
-  const input = asRecord(state.rawInput);
-  if (!/^(?:Run\s+)?update_steps$/i.test(state.title.trim()) && !Array.isArray(input.steps)) return null;
-  if (!Array.isArray(input.steps)) return { explanation: null, steps: [] };
-  const steps = input.steps
-    .map(entry => asRecord(entry))
-    .filter(entry => typeof entry.title === 'string' && entry.title.trim())
-    .map(entry => ({
-      step: String(entry.title).trim(),
-      status: mapPlanStepStatus(typeof entry.status === 'string' ? entry.status : undefined),
-    }));
-  return { explanation: null, steps };
-}
-
-function extractWaitSchedule(state: AcpToolCallState): {
-  durationMs: number;
-  prompt?: string;
-  cronExpression?: string;
-  timerCondition?: string;
-  isDaemon?: boolean;
-  maxIterations?: number;
-} | null {
-  const input = asRecord(state.rawInput);
-  const titleMatch = /^(?:Run\s+)?(?:schedule|sleep|wait|delay)$/i.test(state.title.trim());
-  const rawDurSec = typeof input.DurationSeconds === 'number' ? input.DurationSeconds
-    : typeof input.durationSeconds === 'number' ? input.durationSeconds
-    : typeof input.seconds === 'number' ? input.seconds
-    : undefined;
-  const rawDurMs = typeof input.durationMs === 'number' ? input.durationMs
-    : typeof input.duration_ms === 'number' ? input.duration_ms
-    : undefined;
-  const cronExpression = firstString(input, ['CronExpression', 'cronExpression', 'cron']);
-  const timerCondition = firstString(input, ['TimerCondition', 'timerCondition']);
-  const prompt = firstString(input, ['Prompt', 'prompt', 'reason', 'message']);
-
-  const looksLikeSchedule = titleMatch
-    || rawDurSec !== undefined
-    || cronExpression !== undefined
-    || (rawDurMs !== undefined && (prompt !== undefined || timerCondition !== undefined));
-  if (!looksLikeSchedule) return null;
-
-  const durationMs = rawDurMs !== undefined && Number.isFinite(rawDurMs) && rawDurMs >= 0
-    ? Math.round(rawDurMs)
-    : rawDurSec !== undefined && Number.isFinite(rawDurSec) && rawDurSec >= 0
-      ? Math.round(rawDurSec * 1000)
-      : 0;
-  const maxIterations = typeof input.MaxIterations === 'number' && Number.isFinite(input.MaxIterations)
-    ? input.MaxIterations
-    : typeof input.maxIterations === 'number' && Number.isFinite(input.maxIterations)
-      ? input.maxIterations
-      : undefined;
-  const isDaemon = input.IsDaemon === true || input.isDaemon === true;
-
-  return {
-    durationMs,
-    ...(prompt ? { prompt } : {}),
-    ...(cronExpression ? { cronExpression } : {}),
-    ...(timerCondition ? { timerCondition } : {}),
-    ...(isDaemon ? { isDaemon: true } : {}),
-    ...(maxIterations !== undefined ? { maxIterations } : {}),
-  };
 }
 
 function extractReadPath(state: AcpToolCallState): string | null {
@@ -659,12 +585,59 @@ function extractReadPath(state: AcpToolCallState): string | null {
   return stripped || null;
 }
 
-function translateToolCall(state: AcpToolCallState, cwd?: string, harnessId = 'antigravity'): {
+function mergeToolEvent(
+  prev: AcpToolCallState | undefined,
+  event: AcpToolCallEvent | AcpToolCallUpdateEvent,
+): AcpToolCallState {
+  const eventTs = !event.replayed && typeof event.timestampMs === 'number' ? event.timestampMs : undefined;
+  const title = event.title ?? prev?.title ?? 'Tool call';
+  const status = event.status ?? prev?.status;
+  const isTerminal = status === 'completed' || status === 'failed' || status === 'error';
+  return {
+    toolCallId: event.toolCallId,
+    title,
+    toolName: event.toolName ?? prev?.toolName,
+    toolKind: event.toolKind ?? prev?.toolKind,
+    status,
+    rawInput: event.rawInput !== undefined ? event.rawInput : prev?.rawInput,
+    rawArgs: event.rawArgs !== undefined ? event.rawArgs : prev?.rawArgs,
+    rawOutput: event.rawOutput !== undefined ? event.rawOutput : prev?.rawOutput,
+    content: event.content !== undefined ? event.content : prev?.content,
+    locations: event.locations !== undefined ? event.locations : prev?.locations,
+    meta: event.meta !== undefined ? event.meta : prev?.meta,
+    startedAtMs: prev?.startedAtMs ?? eventTs,
+    completedAtMs: prev?.completedAtMs ?? (isTerminal ? eventTs : undefined),
+  };
+}
+
+function buildToolCallActivityIndex(events: readonly AcpTranscriptEvent[]): (toolCallId: string) => boolean {
+  const firstToolCallIndex = new Map<string, number>();
+  const toolCalls: Array<{ index: number; toolCallId: string }> = [];
+  for (let i = 0; i < events.length; i++) {
+    const event = events[i]!;
+    if (event.kind !== 'tool_call') continue;
+    if (!firstToolCallIndex.has(event.toolCallId)) firstToolCallIndex.set(event.toolCallId, i);
+    toolCalls.push({ index: i, toolCallId: event.toolCallId });
+  }
+  return (toolCallId: string) => {
+    const first = firstToolCallIndex.get(toolCallId);
+    if (first === undefined) return false;
+    return toolCalls.some(entry => entry.toolCallId !== toolCallId && entry.index > first);
+  };
+}
+
+function translateToolCall(
+  state: AcpToolCallState,
+  cwd?: string,
+  harnessId?: string,
+  hasSubsequentActivity?: boolean,
+): {
   item: AppServerItem | null;
   plan?: TurnPlan;
 } {
   const dialect = getAcpDialect(harnessId);
-  const dialectTranslation = dialect.translateToolCall({ ...state, cwd });
+  const toolContext = { ...state, cwd, hasSubsequentActivity };
+  const dialectTranslation = dialect.translateToolCall(toolContext);
   if (dialectTranslation.handled) {
     return { item: dialectTranslation.item, ...(dialectTranslation.plan ? { plan: dialectTranslation.plan } : {}) };
   }
@@ -673,8 +646,7 @@ function translateToolCall(state: AcpToolCallState, cwd?: string, harnessId = 'a
   const kind = (state.toolKind ?? 'other').toLowerCase();
   const id = `acp-tool-${state.toolCallId}`;
 
-  // 1. UI heartbeat / progress tools (e.g. Antigravity's update_focus & update_steps)
-  // 2. Standard ACP `read` -> native `imageView` (for completed image reads) or `commandExecution` with `read` action
+  // Standard ACP `read` -> native `imageView` (for completed image reads) or `commandExecution` with `read` action
   if (kind === 'read') {
     const filePath = extractReadPath(state);
     const outputText = extractToolText(state.content, state.rawOutput);
@@ -716,8 +688,9 @@ function translateToolCall(state: AcpToolCallState, cwd?: string, harnessId = 'a
 
   // 3. Standard ACP `execute` -> native `commandExecution` with conservative best-effort `commandActions`
   if (kind === 'execute') {
-    const command = firstString(input, ['CommandLine', 'command', 'cmd', 'script']) ?? state.title;
-    const { output, exitCode } = parseExecuteOutput(state.content, state.rawOutput, status, dialect.id === 'antigravity');
+    const display = dialect.extractCommandDisplay?.(toolContext);
+    const command = display?.command ?? firstString(input, ['CommandLine', 'command', 'cmd', 'script']) ?? state.title;
+    const { output, exitCode } = parseExecuteOutput(state.content, state.rawOutput, status, dialect.normalizeExecuteOutput);
     const effectiveStatus: 'inProgress' | 'completed' | 'failed' =
       status === 'completed' && typeof exitCode === 'number' && exitCode !== 0 ? 'failed' : status;
     return {
@@ -725,6 +698,7 @@ function translateToolCall(state: AcpToolCallState, cwd?: string, harnessId = 'a
         id,
         type: 'commandExecution',
         command,
+        ...(display?.summary ? { commandSummary: display.summary } : {}),
         ...(cwd ? { cwd } : {}),
         status: effectiveStatus,
         exitCode,
@@ -761,15 +735,38 @@ function translateToolCall(state: AcpToolCallState, cwd?: string, harnessId = 'a
       const inputPath = firstString(input, ['Path', 'path', 'file_path', 'filePath']);
       if (!fallbackPaths.length && inputPath) fallbackPaths.push(inputPath);
       if (!fallbackPaths.length) fallbackPaths.push(state.title.replace(/^File\s+/i, '').trim() || 'file');
-      const targetStr = typeof input.Target === 'string' ? input.Target : typeof input.old_string === 'string' ? input.old_string : undefined;
-      const replacementStr = typeof input.Replacement === 'string' ? input.Replacement : typeof input.new_string === 'string' ? input.new_string : typeof input.Content === 'string' ? input.Content : undefined;
-      for (const path of fallbackPaths) {
-        const changeType: 'add' | 'update' | 'delete' =
-          kind === 'delete' ? 'delete' : (targetStr == null && typeof input.Content === 'string') ? 'add' : 'update';
-        const diff = targetStr !== undefined || replacementStr !== undefined
-          ? buildUnifiedDiff(path, targetStr, replacementStr)
-          : '';
-        changes.push({ path, kind: { type: changeType }, diff });
+      const edits = Array.isArray(input.Edits) ? input.Edits : [];
+      if (edits.length > 0) {
+        for (const path of fallbackPaths) {
+          const diffs: string[] = [];
+          for (const rawEdit of edits) {
+            const edit = asRecord(rawEdit);
+            const target = typeof edit.Target === 'string' ? edit.Target
+              : typeof edit.target === 'string' ? edit.target
+              : undefined;
+            const replacement = typeof edit.Replacement === 'string' ? edit.Replacement
+              : typeof edit.replacement === 'string' ? edit.replacement
+              : undefined;
+            if (target === undefined && replacement === undefined) continue;
+            if (target !== undefined && replacement !== undefined && target === replacement) continue;
+            const diff = buildUnifiedDiff(path, target, replacement);
+            if (diff.trim()) diffs.push(diff);
+          }
+          if (diffs.length > 0) {
+            changes.push({ path, kind: { type: 'update' }, diff: diffs.join('\n') });
+          }
+        }
+      } else {
+        const targetStr = typeof input.Target === 'string' ? input.Target : typeof input.old_string === 'string' ? input.old_string : undefined;
+        const replacementStr = typeof input.Replacement === 'string' ? input.Replacement : typeof input.new_string === 'string' ? input.new_string : typeof input.Content === 'string' ? input.Content : undefined;
+        for (const path of fallbackPaths) {
+          const changeType: 'add' | 'update' | 'delete' =
+            kind === 'delete' ? 'delete' : (targetStr == null && typeof input.Content === 'string') ? 'add' : 'update';
+          const diff = targetStr !== undefined || replacementStr !== undefined
+            ? buildUnifiedDiff(path, targetStr, replacementStr)
+            : '';
+          changes.push({ path, kind: { type: changeType }, diff });
+        }
       }
     }
 
@@ -967,6 +964,12 @@ export function adaptAcpTurnFull(
     startedAtMs = firstEvent.timestampMs;
   }
 
+  const dialect = getAcpDialect(options.harnessId);
+  const hasLaterToolCall = buildToolCallActivityIndex(slice.events);
+  const hasSubsequentActivity = (toolCallId: string): boolean =>
+    options.isLast === false || hasLaterToolCall(toolCallId);
+  const schedulesById = new Map<string, AcpScheduleInfo>();
+
   const closeActiveStreams = (ts?: number, replayed?: boolean) => {
     if (activeAgentMsgIndex >= 0) {
       const msg = items[activeAgentMsgIndex];
@@ -1040,24 +1043,17 @@ export function adaptAcpTurnFull(
       case 'tool_call_update': {
         markWorkStart(event.timestampMs, event.replayed);
         const existing = toolStates.get(event.toolCallId);
-        const eventTs = !event.replayed && typeof event.timestampMs === 'number' ? event.timestampMs : undefined;
+        const merged = mergeToolEvent(existing?.state, event);
+        const subsequentActivity = hasSubsequentActivity(event.toolCallId);
+        const schedule = dialect.extractSchedule?.({
+          ...merged,
+          cwd: options.cwd,
+          hasSubsequentActivity: subsequentActivity,
+        });
+        if (schedule) schedulesById.set(schedule.id, schedule);
         if (existing) {
-          const nextStatus = event.status ?? existing.state.status;
-          const isTerminal = nextStatus === 'completed' || nextStatus === 'failed' || nextStatus === 'error';
-          const merged: AcpToolCallState = {
-            toolCallId: event.toolCallId,
-            title: event.title ?? existing.state.title,
-            toolKind: event.toolKind ?? existing.state.toolKind,
-            status: nextStatus,
-            rawInput: event.rawInput !== undefined ? event.rawInput : existing.state.rawInput,
-            rawOutput: event.rawOutput !== undefined ? event.rawOutput : existing.state.rawOutput,
-            content: event.content !== undefined ? event.content : existing.state.content,
-            locations: event.locations !== undefined ? event.locations : existing.state.locations,
-            startedAtMs: existing.state.startedAtMs ?? eventTs,
-            completedAtMs: existing.state.completedAtMs ?? (isTerminal ? eventTs : undefined),
-          };
           existing.state = merged;
-          const translated = translateToolCall(merged, options.cwd, options.harnessId);
+          const translated = translateToolCall(merged, options.cwd, options.harnessId, subsequentActivity);
           if (translated.plan) plan = translated.plan;
           if (translated.item) {
             if (existing.itemIndex >= 0) {
@@ -1070,20 +1066,7 @@ export function adaptAcpTurnFull(
             }
           }
         } else {
-          const isTerminal = event.status === 'completed' || event.status === 'failed' || event.status === 'error';
-          const state: AcpToolCallState = {
-            toolCallId: event.toolCallId,
-            title: event.title ?? 'Tool call',
-            toolKind: event.toolKind,
-            status: event.status,
-            rawInput: event.rawInput,
-            rawOutput: event.rawOutput,
-            content: event.content,
-            locations: event.locations,
-            startedAtMs: eventTs,
-            completedAtMs: isTerminal ? eventTs : undefined,
-          };
-          const translated = translateToolCall(state, options.cwd, options.harnessId);
+          const translated = translateToolCall(merged, options.cwd, options.harnessId, subsequentActivity);
           if (translated.plan) plan = translated.plan;
           let itemIndex = -1;
           if (translated.item) {
@@ -1092,7 +1075,7 @@ export function adaptAcpTurnFull(
             itemIndex = items.length;
             items.push(translated.item);
           }
-          toolStates.set(event.toolCallId, { state, itemIndex });
+          toolStates.set(event.toolCallId, { state: merged, itemIndex });
         }
         break;
       }
@@ -1199,10 +1182,12 @@ export function adaptAcpTurnFull(
     ...(plan ? { plan } : {}),
   };
 
+  const schedules = [...schedulesById.values()];
   return {
     turn: workspaceTurn,
     errors,
     permissions,
+    ...(schedules.length ? { schedules } : {}),
   };
 }
 
@@ -1243,11 +1228,18 @@ export function adaptAcpTurnSummary(
   interface SummaryToolTracker {
     folded: boolean;
     title: string;
+    toolName?: string;
     toolKind?: string;
     status?: string;
     rawInput?: unknown;
+    rawArgs?: unknown;
+    rawOutput?: unknown;
+    content?: AcpToolCallContent[];
     locations?: Array<{ path: string; line?: number }>;
+    meta?: Record<string, unknown>;
+    startedAtMs?: number;
     imageViewIndex: number;
+    itemIndex: number;
   }
   const tools = new Map<string, SummaryToolTracker>();
   // Keep only the small edit/delete payloads needed to render summary turn diffs.
@@ -1258,6 +1250,12 @@ export function adaptAcpTurnSummary(
   if (firstEvent && !firstEvent.replayed && typeof firstEvent.timestampMs === 'number') {
     startedAtMs = firstEvent.timestampMs;
   }
+
+  const dialect = getAcpDialect(options.harnessId);
+  const hasLaterToolCall = buildToolCallActivityIndex(slice.events);
+  const hasSubsequentActivity = (toolCallId: string): boolean =>
+    options.isLast === false || hasLaterToolCall(toolCallId);
+  const schedulesById = new Map<string, AcpScheduleInfo>();
 
   const closeActiveMessage = (ts?: number, replayed?: boolean) => {
     if (!activeMessage) return;
@@ -1332,45 +1330,46 @@ export function adaptAcpTurnSummary(
       case 'tool_call_update': {
         markWorkStart(event.timestampMs, event.replayed);
         const previousDiffState = summaryDiffStates.get(event.toolCallId);
-        const effectiveKind = (event.toolKind ?? previousDiffState?.toolKind ?? '').toLowerCase();
+        const mergedDiff = mergeToolEvent(previousDiffState, event);
+        const effectiveKind = (mergedDiff.toolKind ?? '').toLowerCase();
         const hasDiffContent = event.content?.some(block => block.type === 'diff') === true;
         const shouldTrackDiffState = previousDiffState !== undefined
           || ['edit', 'delete', 'move'].includes(effectiveKind)
           || hasDiffContent;
         if (shouldTrackDiffState) {
-          summaryDiffStates.set(event.toolCallId, {
-            toolCallId: event.toolCallId,
-            title: event.title ?? previousDiffState?.title ?? 'Tool call',
-            toolKind: event.toolKind ?? previousDiffState?.toolKind,
-            status: event.status ?? previousDiffState?.status,
-            rawInput: event.rawInput ?? previousDiffState?.rawInput,
-            content: event.content ?? previousDiffState?.content,
-            locations: event.locations ?? previousDiffState?.locations,
-            startedAtMs: previousDiffState?.startedAtMs,
-            completedAtMs: previousDiffState?.completedAtMs,
-          });
+          summaryDiffStates.set(event.toolCallId, mergedDiff);
         }
         const existing = tools.get(event.toolCallId);
-        if (existing?.folded) {
-          // Already classified as folded work. The lightweight diff state above
-          // still accepts later completion payloads.
-          break;
-        }
         const tracker: SummaryToolTracker = existing ?? {
           folded: false,
           title: event.title ?? 'Tool call',
+          toolName: event.toolName,
           toolKind: event.toolKind,
           status: event.status,
           rawInput: event.rawInput,
+          rawArgs: event.rawArgs,
+          rawOutput: event.rawOutput,
+          content: event.content,
           locations: event.locations,
+          meta: event.meta,
+          startedAtMs: !event.replayed && typeof event.timestampMs === 'number' ? event.timestampMs : undefined,
           imageViewIndex: -1,
+          itemIndex: -1,
         };
         if (existing) {
           if (event.title !== undefined) tracker.title = event.title;
+          if (event.toolName !== undefined) tracker.toolName = event.toolName;
           if (event.toolKind !== undefined) tracker.toolKind = event.toolKind;
           if (event.status !== undefined) tracker.status = event.status;
           if (event.rawInput !== undefined) tracker.rawInput = event.rawInput;
+          if (event.rawArgs !== undefined) tracker.rawArgs = event.rawArgs;
+          if (event.rawOutput !== undefined) tracker.rawOutput = event.rawOutput;
+          if (event.content !== undefined) tracker.content = event.content;
           if (event.locations !== undefined) tracker.locations = event.locations;
+          if (event.meta !== undefined) tracker.meta = event.meta;
+          if (tracker.startedAtMs === undefined && !event.replayed && typeof event.timestampMs === 'number') {
+            tracker.startedAtMs = event.timestampMs;
+          }
         } else {
           tools.set(event.toolCallId, tracker);
         }
@@ -1378,30 +1377,66 @@ export function adaptAcpTurnSummary(
         const state: AcpToolCallState = {
           toolCallId: event.toolCallId,
           title: tracker.title,
+          toolName: tracker.toolName,
           toolKind: tracker.toolKind,
           status: tracker.status,
           rawInput: tracker.rawInput,
+          rawArgs: tracker.rawArgs,
+          rawOutput: tracker.rawOutput,
+          content: tracker.content,
           locations: tracker.locations,
+          meta: tracker.meta,
+          startedAtMs: tracker.startedAtMs,
         };
-
-        // 1. UI heartbeat tools (`update_focus` -> reasoning only; `update_steps` -> turn.plan)
-        if (getAcpDialect(options.harnessId).id === 'antigravity') {
-          const focusText = isUpdateFocusCall(state);
-          if (focusText !== null) {
-            if (focusText) {
+        const subsequentActivity = hasSubsequentActivity(event.toolCallId);
+        const disposition = dialect.classifySummaryTool?.({
+          ...state,
+          cwd: options.cwd,
+          hasSubsequentActivity: subsequentActivity,
+        }) ?? null;
+        if (disposition) {
+          if (disposition.kind === 'reasoning') {
+            if (disposition.hasText) {
               closeActiveMessage(event.timestampMs, event.replayed);
               finalAssistantAtMs = undefined;
             }
             break;
           }
-          const stepPlan = extractUpdateStepsPlan(state);
-          if (stepPlan !== null) {
-            if (stepPlan.steps.length) plan = stepPlan;
+          if (disposition.kind === 'plan') {
+            if (disposition.plan.steps.length) plan = disposition.plan;
+            break;
+          }
+          if (disposition.kind === 'schedule') {
+            schedulesById.set(disposition.schedule.id, disposition.schedule);
+            closeActiveMessage(event.timestampMs, event.replayed);
+            finalAssistantAtMs = undefined;
+            tracker.folded = true;
+            hasFoldedWork = true;
+            break;
+          }
+          if (disposition.kind === 'keep') {
+            const translated = translateToolCall(state, options.cwd, options.harnessId, subsequentActivity);
+            if (translated.plan) plan = translated.plan;
+            if (translated.item) {
+              if (tracker.itemIndex >= 0) {
+                items[tracker.itemIndex] = translated.item;
+              } else {
+                closeActiveMessage(event.timestampMs, event.replayed);
+                finalAssistantAtMs = undefined;
+                tracker.itemIndex = items.length;
+                items.push(translated.item);
+              }
+            }
             break;
           }
         }
+        if (existing?.folded) {
+          // Already classified as folded work. The lightweight diff state above
+          // still accepts later completion payloads.
+          break;
+        }
 
-        // 2. Completed image reads stay visible as `imageView` (`keep` role)
+        // Completed image reads stay visible as `imageView` (`keep` role)
         const kind = (tracker.toolKind ?? 'other').toLowerCase();
         if (kind === 'read') {
           const input = asRecord(tracker.rawInput);
@@ -1433,7 +1468,7 @@ export function adaptAcpTurnSummary(
           }
         }
 
-        // 3. All other tools are folded work items — do not translate inputs/outputs/diffs.
+        // All other tools are folded work items — do not translate inputs/outputs/diffs.
         closeActiveMessage(event.timestampMs, event.replayed);
         finalAssistantAtMs = undefined;
         tracker.folded = true;
@@ -1565,10 +1600,12 @@ export function adaptAcpTurnSummary(
     ...(plan ? { plan } : {}),
   };
 
+  const schedules = [...schedulesById.values()];
   return {
     turn: workspaceTurn,
     errors,
     permissions: unresolvedPermissions,
+    ...(schedules.length ? { schedules } : {}),
   };
 }
 
@@ -1651,7 +1688,7 @@ export function acpDisplayRows(
 const SUBAGENT_UUID_RE = /\b([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\b/i;
 const SUBAGENT_CONVID_RE = /conversationId["']?\s*[:=]\s*["']?([a-z0-9_-]{8,})/i;
 
-/** Extract one Antigravity subagent from a native ACP MCP item. */
+/** Extract one spawned subagent from a native ACP MCP item. */
 export function extractAcpSubagentFromItem(item: AppServerItem): AcpSubagentInfo | null {
   if (item.type !== 'mcpToolCall') return null;
   const raw = item as unknown as Record<string, unknown>;
@@ -1687,8 +1724,8 @@ export function extractAcpSubagentFromItem(item: AppServerItem): AcpSubagentInfo
 }
 
 /**
- * Extract spawned subagent sessions from adapted ACP turns (e.g., Antigravity's
- * `invoke_subagent` calls translated into `mcpToolCall` with `server: 'subagent'`).
+ * Extract spawned subagent sessions from adapted ACP turns whose dialect
+ * translated subagent calls into `mcpToolCall` with `server: 'subagent'`.
  */
 export function extractAcpSubagents(turns: readonly WorkspaceTurn[]): AcpSubagentInfo[] {
   const byId = new Map<string, AcpSubagentInfo>();
@@ -1706,64 +1743,65 @@ export function extractAcpSubagents(turns: readonly WorkspaceTurn[]): AcpSubagen
  * collapsed `itemsView: 'summary'` history turns still surface subagents in
  * the right-side Summary panel without hydrating every turn.
  */
-export function extractAcpSubagentsFromEvents(events: readonly AcpTranscriptEvent[]): AcpSubagentInfo[] {
-  const toolStates = new Map<string, {
-    title: string;
-    status?: string;
-    rawInput?: unknown;
-    rawOutput?: unknown;
-    content?: Extract<AcpTranscriptEvent, { kind: 'tool_call' }>['content'];
-  }>();
+export function extractAcpSubagentsFromEvents(
+  events: readonly AcpTranscriptEvent[],
+  options: { harnessId?: string } = {},
+): AcpSubagentInfo[] {
+  const dialect = getAcpDialect(options.harnessId);
+  const extractSubagent = dialect.extractSubagent;
+  if (!extractSubagent) return [];
   const order: string[] = [];
+  const toolStates = new Map<string, AcpToolCallState>();
   for (const event of events) {
-    if (event.kind !== 'tool_call') continue;
-    const prev = toolStates.get(event.toolCallId);
-    if (!prev) {
-      order.push(event.toolCallId);
-      toolStates.set(event.toolCallId, {
-        title: event.title,
-        status: event.status,
-        rawInput: event.rawInput,
-        rawOutput: event.rawOutput,
-        content: event.content,
-      });
-    } else {
-      toolStates.set(event.toolCallId, {
-        title: event.title || prev.title,
-        status: event.status ?? prev.status,
-        rawInput: event.rawInput ?? prev.rawInput,
-        rawOutput: event.rawOutput ?? prev.rawOutput,
-        content: event.content ?? prev.content,
-      });
-    }
+    if (event.kind !== 'tool_call' && event.kind !== 'tool_call_update') continue;
+    if (!toolStates.has(event.toolCallId)) order.push(event.toolCallId);
+    toolStates.set(event.toolCallId, mergeToolEvent(toolStates.get(event.toolCallId), event));
   }
 
   const byId = new Map<string, AcpSubagentInfo>();
   for (const toolCallId of order) {
     const state = toolStates.get(toolCallId);
     if (!state) continue;
-    const input = asRecord(state.rawInput);
-    const isSubagent = /^(?:Run\s+)?invoke_subagent$/i.test(state.title.trim())
-      || (typeof input.TypeName === 'string' && typeof input.Role === 'string');
-    if (!isSubagent) continue;
-
-    const outputRecord = asRecord(state.rawOutput);
-    const outputText = extractToolText(state.content, state.rawOutput);
-    const id = (typeof outputRecord.conversationId === 'string' && outputRecord.conversationId.trim())
-      || SUBAGENT_CONVID_RE.exec(outputText)?.[1]
-      || SUBAGENT_UUID_RE.exec(outputText)?.[1]
-      || '';
-    if (!id) continue;
-
-    const name = firstString(input, ['Role', 'role', 'TypeName'])
-      || state.title.replace(/^Run\s+/i, '').trim()
-      || 'Subagent';
-    const status: AcpSubagentInfo['status'] =
-      state.status === 'in_progress' || state.status === 'pending' ? 'running'
-      : state.status === 'failed' || state.status === 'error' ? 'errored'
-      : state.status === 'completed' ? 'completed'
-      : undefined;
-    byId.set(id, { id, name, ...(status ? { status } : {}) });
+    const subagent = extractSubagent(state);
+    if (subagent) byId.set(subagent.id, subagent);
   }
   return [...byId.values()];
+}
+
+/**
+ * Extract async schedule timers directly from raw ACP transcript events.
+ * Tool calls and their updates are merged first, then each slice's dialect
+ * classifies the timer and its lifecycle state.
+ */
+export function extractAcpSchedulesFromEvents(
+  events: readonly AcpTranscriptEvent[],
+  options: { harnessId?: string } = {},
+): AcpScheduleInfo[] {
+  const dialect = getAcpDialect(options.harnessId);
+  const extractSchedule = dialect.extractSchedule;
+  if (!extractSchedule) return [];
+  const slices = splitAcpEventTurns(events);
+  const schedulesById = new Map<string, AcpScheduleInfo>();
+  for (let index = 0; index < slices.length; index++) {
+    const slice = slices[index]!;
+    const isLastSlice = index === slices.length - 1;
+    const hasLaterToolCall = buildToolCallActivityIndex(slice.events);
+    const order: string[] = [];
+    const toolStates = new Map<string, AcpToolCallState>();
+    for (const event of slice.events) {
+      if (event.kind !== 'tool_call' && event.kind !== 'tool_call_update') continue;
+      if (!toolStates.has(event.toolCallId)) order.push(event.toolCallId);
+      toolStates.set(event.toolCallId, mergeToolEvent(toolStates.get(event.toolCallId), event));
+    }
+    for (const toolCallId of order) {
+      const state = toolStates.get(toolCallId);
+      if (!state) continue;
+      const info = extractSchedule({
+        ...state,
+        hasSubsequentActivity: !isLastSlice || hasLaterToolCall(toolCallId),
+      });
+      if (info) schedulesById.set(info.id, info);
+    }
+  }
+  return [...schedulesById.values()];
 }

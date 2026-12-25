@@ -624,7 +624,8 @@ function App() {
         harnessId: forked.harnessId,
         ...(forked.cwd ? { cwd: forked.cwd } : {}),
         recencyAt: Math.floor(Date.now() / 1000),
-        title: forked.title || acpSnapshot?.title || selectedAcpRow?.title || 'Antigravity chat',
+        title: forked.title || acpSnapshot?.title || selectedAcpRow?.title
+          || `${formatAcpHarnessLabel(forked.harnessId ?? acpSnapshot?.harnessId ?? selectedAcpRow?.harnessId)} chat`,
       };
       setData(prev => recentThread(prev, item));
       void refreshSidebar('local').catch(console.error);
@@ -847,7 +848,8 @@ function App() {
     : selectedAcpRow;
   const title = route ? names.get(route) ?? (id
     ? (page?.thread?.name?.trim() || selectedThread?.title || (page?.thread ? threadDisplayTitle(page.thread.name, page.thread.preview) : undefined))
-    : (acpSnapshot?.title || selectedAcpRow?.title || 'Antigravity chat')) : undefined;
+    : (acpSnapshot?.title || selectedAcpRow?.title
+      || `${formatAcpHarnessLabel(selectedAcpRow?.harnessId ?? acpSnapshot?.harnessId)} chat`)) : undefined;
   const tabs = useWorkspaceTabs(route, title);
   const openWorkerThread = useCallback((target: import('../features/conversation/conversation-panels.tsx').WorkerThreadTarget) => {
     const targetRoute = workspaceChatRoute(target.hostId, target.id, target.engine);
@@ -1098,6 +1100,7 @@ function App() {
             ref={acpComposer}
             scope={`acp-home:${activeHomeHarnessId}:${projectId ?? 'standalone'}`}
             cwd={acpHomeCwd ?? acpStatus?.defaultCwd ?? acpDefaultCwd}
+            harnessId={activeHomeHarnessId}
             harnessLabel={activeHomeHarness?.label ?? formatAcpHarnessLabel(activeHomeHarnessId)}
             placeholder={acpStatus && !acpStatus.available
               ? (acpStatus.error || `${activeHomeHarness?.label ?? activeHomeHarnessId} CLI unavailable`)

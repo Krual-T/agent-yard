@@ -221,6 +221,8 @@ export function isRunningWorkItem(item: AppServerItem, sourceIndex: number, live
     case 'contextCompaction':
     case 'context-compaction':
       return item.status === 'inProgress' || (item.status == null && !itemCompleted(item, sourceIndex, liveTailIndex, streaming));
+    case 'sleep':
+      return isRunningStatus(item);
     case 'automaticApprovalReview':
     case 'automatic-approval-review':
       return item.status === 'inProgress';

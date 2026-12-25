@@ -1,12 +1,13 @@
-import type {
-  AcpCommandInfo,
-  AcpConfigOption,
-  AcpContextUsage,
-  AcpFileSearchItem,
-  AcpFollowUpMode,
-  AcpModelOption,
-  AcpPermissionPolicy,
-  AcpPromptAttachment,
+import {
+  getAcpDialect,
+  type AcpCommandInfo,
+  type AcpConfigOption,
+  type AcpContextUsage,
+  type AcpFileSearchItem,
+  type AcpFollowUpMode,
+  type AcpModelOption,
+  type AcpPermissionPolicy,
+  type AcpPromptAttachment,
 } from '@agent-yard/agent-core';
 import {
   AtSign,
@@ -85,8 +86,6 @@ const ACP_PERMISSION_CHOICES: readonly PermissionOptionItem[] = [
   },
 ];
 
-const BUILTIN_SLASH_NAMES = new Set(['goal', 'compact', 'schedule', 'browser', 'plan', 'grill-me', 'teamwork', 'learn', 'boost', 'swarm', 'usage']);
-
 interface DraftAttachment extends AcpPromptAttachment {
   id: string;
   previewUrl?: string;
@@ -105,6 +104,7 @@ export interface AcpComposerProps {
   ref?: Ref<AcpComposerHandle>;
   scope: string;
   cwd?: string;
+  harnessId?: string;
   harnessLabel?: string;
   placeholder: string;
   running?: boolean;
@@ -232,7 +232,8 @@ export function AcpComposer({
   ref,
   scope,
   cwd,
-  harnessLabel = 'Antigravity',
+  harnessId,
+  harnessLabel = '',
   placeholder,
   running = false,
   disabled = false,
@@ -432,6 +433,11 @@ export function AcpComposer({
     };
   }, [cwd, mentionQuery]);
 
+  const builtinSlashNames = useMemo(
+    () => new Set(getAcpDialect(harnessId).builtinSlashCommands ?? []),
+    [harnessId],
+  );
+
   const slashItems = useMemo<SlashSuggestionItem[]>(() => {
     if (activeTrigger?.source !== 'slash') return [];
     const query = activeTrigger.query.toLocaleLowerCase();
@@ -446,12 +452,12 @@ export function AcpComposer({
         id: cmd.name,
         title: cmd.name,
         description: cmd.description,
-        group: BUILTIN_SLASH_NAMES.has(cmd.name) ? 'Commands' : 'Skills',
+        group: builtinSlashNames.has(cmd.name) ? 'Commands' : 'Skills',
       });
     }
     list.sort((a, b) => (a.group === b.group ? a.title.localeCompare(b.title) : a.group === 'Commands' ? -1 : 1));
     return list;
-  }, [commands, activeTrigger]);
+  }, [commands, activeTrigger, builtinSlashNames]);
 
   const mentionItems = useMemo<SlashSuggestionItem[]>(() => {
     if (activeTrigger?.source !== 'mention') return [];
@@ -855,7 +861,7 @@ export function AcpComposer({
           >
             {close => (
               <PermissionMenuList
-                intro={<span>How should Antigravity actions be approved?</span>}
+                intro={<span>How should {harnessLabel || 'agent'} actions be approved?</span>}
                 choices={ACP_PERMISSION_CHOICES}
                 selectedId={permissionPolicy}
                 onSelect={id => {

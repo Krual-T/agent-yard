@@ -270,3 +270,79 @@
   color: var(--yard-sidebar-label, var(--color-text-tertiary));
   opacity: 0.82;
 }
+
+.yard-acp-active-schedules {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 8px;
+}
+
+.yard-acp-active-schedules .yard-sleep-live-card {
+  margin-block: 0;
+}
+
+.yard-acp-turn-schedules {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-block-start: 6px;
+}
+
+.yard-acp-turn-schedules-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 3px 9px;
+  border: 1px solid var(--color-border-subtle, rgba(0, 0, 0, 0.1));
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text-secondary, #666);
+  font-size: 12px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.yard-acp-turn-schedules-toggle:hover:not(:disabled) {
+  color: var(--color-text-primary, #111);
+  background: var(--color-background-primary-ghost-hover, rgba(0, 0, 0, 0.04));
+}
+
+.yard-acp-turn-schedules-toggle:disabled {
+  cursor: default;
+}
+
+.yard-acp-turn-schedules-toggle svg {
+  flex: none;
+}
+
+.yard-acp-turn-schedules-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.yard-acp-turn-schedules-list > li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--color-background-secondary-soft-alpha, rgba(127, 127, 127, 0.05));
+}
+
+.yard-acp-turn-schedule-prompt {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--color-text-secondary, #666);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

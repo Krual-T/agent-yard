@@ -7,12 +7,13 @@ import {
   type AcpPermissionRequestEvent,
   type AcpPromptAttachment,
   type AcpQueuedPrompt,
+  type AcpScheduleInfo,
   type AcpSessionMetaSnapshot,
   type WorkspaceTurn,
 } from '@agent-yard/agent-core';
 import type { AppServerItem } from '@agent-yard/protocol';
-import { CircleAlert, CornerDownRight, FileText, ListEnd, Pencil, Play, Send, ShieldAlert, Trash2 } from 'lucide-react';
-import { useImperativeHandle, useRef, type Ref } from 'react';
+import { ChevronDown, CircleAlert, Clock, CornerDownRight, FileText, ListEnd, Pencil, Play, Send, ShieldAlert, Trash2 } from 'lucide-react';
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { ActivityShimmer } from '../../ui/activity-shimmer.tsx';
 import { ToolMenu, ToolMenuItem } from '../../ui/new-tab-tools.tsx';
 import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
@@ -27,6 +28,7 @@ import { messageNavigationId } from '../messages/message-navigation-history.ts';
 import type { OpenSubagent } from '../tools/turn-agents.tsx';
 import { TurnChangeCard, type OpenTurnChanges } from '../tools/turn-changes-view.tsx';
 import { PlanProgress } from '../tools/turn-plan.tsx';
+import { formatActivityDuration } from '../tools/turn-activity-model.ts';
 import { AcpComposer, type AcpComposerHandle } from './acp-composer.tsx';
 import { useAcpConversation } from './use-acp-conversation.ts';
 import './acp-conversation.css';
@@ -200,6 +202,126 @@ function PermissionCard({
   );
 }
 
+function scheduleSummaryLabel(schedule: AcpScheduleInfo): string {
+  const cron = typeof schedule.cronExpression === 'string' ? schedule.cronExpression.trim() : '';
+  if (cron) return `Scheduled cron ${cron}`;
+  const duration = schedule.durationMs > 0 ? formatActivityDuration(schedule.durationMs) : '';
+  return duration ? `Scheduled ${duration} timer` : 'Scheduled timer';
+}
+
+function AcpActiveSchedules({ schedules }: { schedules: readonly AcpScheduleInfo[] }) {
+  const [now, setNow] = useState(Date.now);
+  const hasSchedules = schedules.length > 0;
+  useEffect(() => {
+    if (!hasSchedules) return;
+    let timer: number | undefined;
+    const update = () => setNow(Date.now());
+    const syncVisibility = () => {
+      window.clearInterval(timer);
+      if (document.hidden) return;
+      update();
+      timer = window.setInterval(update, 1_000);
+    };
+    syncVisibility();
+    document.addEventListener('visibilitychange', syncVisibility);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', syncVisibility);
+    };
+  }, [hasSchedules]);
+
+  const visible = schedules.filter(schedule => {
+    const cron = typeof schedule.cronExpression === 'string' && schedule.cronExpression.trim().length > 0;
+    if (cron) return true;
+    const fireAtMs = schedule.fireAtMs;
+    return typeof fireAtMs === 'number' && Number.isFinite(fireAtMs) && fireAtMs + 60_000 > now;
+  });
+  if (!visible.length) return null;
+
+  return (
+    <div className="yard-acp-active-schedules" data-acp-active-schedules="">
+      {visible.map(schedule => {
+        const cron = typeof schedule.cronExpression === 'string' && schedule.cronExpression.trim() ? schedule.cronExpression.trim() : undefined;
+        const condition = typeof schedule.timerCondition === 'string' && schedule.timerCondition.trim() ? schedule.timerCondition.trim() : undefined;
+        const prompt = typeof schedule.prompt === 'string' && schedule.prompt.trim() ? schedule.prompt.trim() : undefined;
+        const fireAtMs = typeof schedule.fireAtMs === 'number' && Number.isFinite(schedule.fireAtMs) ? schedule.fireAtMs : undefined;
+        const durationMs = Number.isFinite(schedule.durationMs) && schedule.durationMs > 0 ? schedule.durationMs : 0;
+        const durationLabel = durationMs > 0 ? formatActivityDuration(durationMs) : undefined;
+        const base = durationLabel ? `Scheduled ${durationLabel} timer` : 'Scheduled timer';
+        const remainingMs = fireAtMs != null ? Math.max(0, fireAtMs - now) : undefined;
+        const countdownActive = !cron && fireAtMs != null && remainingMs! > 0;
+        const wakingUp = !cron && fireAtMs != null && remainingMs === 0;
+        const label = cron
+          ? `Scheduled cron ${cron}`
+          : countdownActive
+            ? `${base} · ${formatActivityDuration(remainingMs!)} left`
+            : wakingUp
+              ? `${base} · Waking up…`
+              : base;
+        const progressPct = countdownActive && durationMs > 0
+          ? Math.max(2, Math.min(100, Math.round(((durationMs - remainingMs!) / durationMs) * 100)))
+          : undefined;
+        return (
+          <div className="yard-sleep-live-card yard-acp-active-schedule" key={schedule.id} role="status" data-schedule-state={schedule.state}>
+            <div className="yard-sleep-live-head">
+              <Clock size={14} className="yard-sleep-icon-live" aria-hidden="true" />
+              <ActivityShimmer text={label} active={countdownActive} />
+              {condition && condition !== 'never' && <span className="yard-sleep-badge">until {condition}</span>}
+            </div>
+            {progressPct !== undefined && (
+              <div className="yard-sleep-progress-track" aria-hidden="true">
+                <span className="yard-sleep-progress-fill" style={{ width: `${progressPct}%` }} />
+              </div>
+            )}
+            {prompt && <p className="yard-sleep-live-prompt" dir="auto">{prompt}</p>}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function TurnScheduleStrip({ schedules }: { schedules?: readonly AcpScheduleInfo[] }) {
+  const [expanded, setExpanded] = useState(false);
+  if (!schedules?.length) return null;
+  const hasDetails = schedules.some(schedule =>
+    !!(schedule.prompt?.trim() || schedule.cronExpression?.trim()
+      || (schedule.timerCondition?.trim() && schedule.timerCondition.trim() !== 'never')));
+  return (
+    <div className="yard-acp-turn-schedules" data-acp-turn-schedules="">
+      <button
+        type="button"
+        className="yard-acp-turn-schedules-toggle"
+        aria-expanded={expanded}
+        disabled={!hasDetails}
+        onClick={() => setExpanded(value => !value)}
+      >
+        <Clock size={13} aria-hidden="true" />
+        <span>{schedules.length === 1 ? scheduleSummaryLabel(schedules[0]!) : `${schedules.length} scheduled timers`}</span>
+        {hasDetails && <ChevronDown size={12} aria-hidden="true" />}
+      </button>
+      {expanded && (
+        <ul className="yard-acp-turn-schedules-list">
+          {schedules.map(schedule => {
+            const cron = typeof schedule.cronExpression === 'string' && schedule.cronExpression.trim() ? schedule.cronExpression.trim() : undefined;
+            const condition = typeof schedule.timerCondition === 'string' && schedule.timerCondition.trim() ? schedule.timerCondition.trim() : undefined;
+            const prompt = typeof schedule.prompt === 'string' && schedule.prompt.trim() ? schedule.prompt.trim() : undefined;
+            return (
+              <li key={schedule.id}>
+                <span className="yard-sleep-badge">{scheduleSummaryLabel(schedule)}</span>
+                {schedule.state !== 'scheduled' && <span className="yard-sleep-badge">{schedule.state}</span>}
+                {condition && condition !== 'never' && <span className="yard-sleep-badge">until {condition}</span>}
+                {cron && <span className="yard-sleep-badge">Cron · {cron}</span>}
+                {prompt && <p className="yard-acp-turn-schedule-prompt" dir="auto">{prompt}</p>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export interface AcpConversationProps {
   sessionId: string;
   harnessId?: string;
@@ -227,7 +349,7 @@ export function AcpConversation({
 }: AcpConversationProps) {
   const {
     session, restoredTurns, setRestoredTurns, loading, syncing, localError, workOpen, setWorkOpen, followUpMode, setFollowUpMode,
-    latestTurn, activePlan,
+    latestTurn, activePlan, activeSchedules,
     queuePending, localComposerRef, scroller, content, follow, localStream, loadAcpTurnActivity,
     externalRunning, allAdaptedTurns, turnWindow, navigation, manualRefreshRef,
     handleSend, handleEditQueued, handleDiscardQueued, handleReorderQueued, handleSendQueued,
@@ -338,6 +460,7 @@ export function AcpConversation({
             : undefined;
           const hasPendingPermission = permissions.some(p => !p.resolvedOptionId);
           const nonTerminalErrors = turn.status === 'failed' ? errors.slice(0, -1) : errors;
+          const turnSchedules = turn.itemsView !== 'full' && !active ? adapted.schedules : undefined;
 
           return (
             <div
@@ -421,6 +544,7 @@ export function AcpConversation({
                   );
                 }}
               />
+              <TurnScheduleStrip schedules={turnSchedules} />
               {permissions.map(permission => (
                 <PermissionCard
                   key={permission.requestId}
@@ -457,6 +581,7 @@ export function AcpConversation({
 
       <div className="yard-source-composer">
         {activePlan && <PlanProgress key={latestTurn!.id} plan={activePlan} />}
+        <AcpActiveSchedules schedules={activeSchedules} />
         <AcpQueuedMessages
           items={session?.queuedPrompts ?? []}
           mode={followUpMode}
@@ -473,6 +598,7 @@ export function AcpConversation({
           ref={localComposerRef}
           scope={`acp:${sessionId}`}
           cwd={session?.cwd ?? cwd}
+          harnessId={session?.harnessId ?? harnessId}
           harnessLabel={harnessLabel}
           placeholder={session?.running
             ? (followUpMode === 'queue' ? 'Queue a follow-up message…' : `Steer ${harnessLabel}…`)
