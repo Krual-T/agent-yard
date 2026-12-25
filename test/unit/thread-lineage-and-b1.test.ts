@@ -35,8 +35,18 @@ function thread(
 
 async function spawnStdioClient(socketPath: string, extraEnv: Record<string, string>) {
   const entry = join(process.cwd(), 'packages/host-server/src/tools/yard-mcp-stdio.ts');
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  for (const key of [
+    'YARD_CALLER_THREAD_ID',
+    'YARD_CALLER_ENGINE',
+    'YARD_CALLER_HOST_ID',
+    'ANTIGRAVITY_CONVERSATION_ID',
+    'CODEX_THREAD_ID',
+  ] as const) {
+    delete env[key];
+  }
   const child = spawn(process.execPath, [entry, '--socket', socketPath], {
-    env: { ...process.env, ...extraEnv },
+    env: { ...env, ...extraEnv },
     stdio: ['pipe', 'pipe', 'pipe'],
   });
   const rl = createInterface({ input: child.stdout });
@@ -139,6 +149,14 @@ test('resolveStdioCaller applies explicit caller first, then Antigravity, Codex,
       CODEX_THREAD_ID: 'codex-thread',
     }),
     { engine: 'acp', threadId: 'agy-thread', hostId: 'local' },
+  );
+  assert.deepEqual(
+    resolveStdioCaller({
+      YARD_CALLER_ENGINE: 'codex',
+      ANTIGRAVITY_CONVERSATION_ID: 'outer-agy',
+      CODEX_THREAD_ID: 'inner-codex',
+    }),
+    { engine: 'codex', threadId: 'inner-codex', hostId: 'local' },
   );
   assert.deepEqual(
     resolveStdioCaller({ CODEX_THREAD_ID: ' codex-thread ' }),
@@ -375,4 +393,8 @@ test('matchesProviderFilter matches ACP qualified and bare harness providers alo
   assert.equal(matchesProviderFilter({ [route]: ['codex'] }, codex), true);
   assert.equal(matchesProviderFilter({ [route]: ['codex'] }, acp), false);
   assert.equal(matchesProviderFilter({ [route]: ['acp:other'] }, acp), false);
+
+  const unknown = { hostId: 'local', projectId: 'project-1' };
+  assert.equal(matchesProviderFilter({ [route]: ['DashScope'] }, unknown), true);
+  assert.equal(matchesProviderFilter({ [route]: ['acp:antigravity'] }, unknown), false);
 });
