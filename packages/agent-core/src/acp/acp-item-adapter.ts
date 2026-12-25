@@ -575,10 +575,14 @@ function parseExecuteOutput(
   return { output: text.trimEnd(), exitCode };
 }
 
+function resolveToolInput(state: AcpToolCallState): Record<string, unknown> {
+  return asRecord(state.rawInput !== undefined ? state.rawInput : state.rawArgs);
+}
+
 function extractReadPath(state: AcpToolCallState): string | null {
   const loc = state.locations?.[0]?.path;
   if (typeof loc === 'string' && loc.trim()) return loc.trim();
-  const input = asRecord(state.rawInput);
+  const input = resolveToolInput(state);
   const fromInput = firstString(input, ['Path', 'path', 'file_path', 'filePath', 'filename', 'target']);
   if (fromInput) return fromInput;
   const stripped = state.title.replace(/^(?:File|Read)\s+/i, '').trim();
@@ -642,7 +646,7 @@ function translateToolCall(
     return { item: dialectTranslation.item, ...(dialectTranslation.plan ? { plan: dialectTranslation.plan } : {}) };
   }
   const status = mapToolStatus(state.status);
-  const input = asRecord(state.rawInput);
+  const input = resolveToolInput(state);
   const kind = (state.toolKind ?? 'other').toLowerCase();
   const id = `acp-tool-${state.toolCallId}`;
 
@@ -738,7 +742,7 @@ function translateToolCall(
       const edits = Array.isArray(input.Edits) ? input.Edits : [];
       if (edits.length > 0) {
         for (const path of fallbackPaths) {
-          const diffs: string[] = [];
+          const mergedLines: string[] = [];
           for (const rawEdit of edits) {
             const edit = asRecord(rawEdit);
             const target = typeof edit.Target === 'string' ? edit.Target
@@ -750,10 +754,13 @@ function translateToolCall(
             if (target === undefined && replacement === undefined) continue;
             if (target !== undefined && replacement !== undefined && target === replacement) continue;
             const diff = buildUnifiedDiff(path, target, replacement);
-            if (diff.trim()) diffs.push(diff);
+            if (!diff.trim()) continue;
+            const lines = diff.split('\n');
+            // Keep the file header once; subsequent edits only contribute their `@@` hunks.
+            mergedLines.push(...(mergedLines.length ? lines.slice(2) : lines));
           }
-          if (diffs.length > 0) {
-            changes.push({ path, kind: { type: 'update' }, diff: diffs.join('\n') });
+          if (mergedLines.length > 0) {
+            changes.push({ path, kind: { type: 'update' }, diff: mergedLines.join('\n') });
           }
         }
       } else {
@@ -828,28 +835,16 @@ function translateToolCall(
     };
   }
 
-  // 7. Subagent / MCP / generic tools -> clean `mcpToolCall`
+  // 7. Generic MCP tools -> clean `mcpToolCall` (no harness-specific tool rules here)
   const outputText = extractToolText(state.content, state.rawOutput);
   let server = 'acp';
   let tool = state.title.replace(/^Run\s+/i, '').trim() || 'Tool call';
-  let args: unknown = state.rawInput ?? {};
+  const args: unknown = state.rawInput ?? state.rawArgs ?? {};
 
-  if (/^(?:Run\s+)?invoke_subagent$/i.test(state.title.trim()) || (typeof input.TypeName === 'string' && typeof input.Role === 'string')) {
-    server = 'subagent';
-    const role = firstString(input, ['Role', 'TypeName']) ?? 'subagent';
-    tool = typeof input.TypeName === 'string' && typeof input.Role === 'string'
-      ? `${input.TypeName}: ${input.Role}`
-      : role;
-  } else if (typeof input.ServerName === 'string' && typeof input.ToolName === 'string') {
-    server = input.ServerName;
-    tool = input.ToolName;
-    args = input.Arguments ?? {};
-  } else {
-    const mcpMatch = tool.match(/^(?:mcp__)?([a-z0-9_-]+)__([a-z0-9_.-]+)$/i);
-    if (mcpMatch) {
-      server = mcpMatch[1]!;
-      tool = mcpMatch[2]!;
-    }
+  const mcpMatch = tool.match(/^(?:mcp__)?([a-z0-9_-]+)__([a-z0-9_.-]+)$/i);
+  if (mcpMatch) {
+    server = mcpMatch[1]!;
+    tool = mcpMatch[2]!;
   }
 
   const structuredContent = state.rawOutput && typeof state.rawOutput === 'object' && !Array.isArray(state.rawOutput)
@@ -1439,7 +1434,7 @@ export function adaptAcpTurnSummary(
         // Completed image reads stay visible as `imageView` (`keep` role)
         const kind = (tracker.toolKind ?? 'other').toLowerCase();
         if (kind === 'read') {
-          const input = asRecord(tracker.rawInput);
+          const input = resolveToolInput(state);
           const filePath = extractReadPath(state);
           const isImage = !!filePath && (
             IMAGE_FILE_RE.test(filePath) ||

@@ -1,3 +1,4 @@
+import { homedir } from 'node:os';
 import type { AcpPermissionPolicy } from '@agent-yard/agent-core';
 import { getAcpHostAdapter } from './adapters/index.ts';
 import type { HarnessPermissionPolicyOptions } from './adapters/types.ts';
@@ -12,5 +13,7 @@ export function resolveHarnessDefaultPermissionPolicy(
     harnessId: harnessId ?? '',
     bin: '',
     ...options,
+    env: options.env ?? process.env,
+    homeDir: options.homeDir ?? homedir(),
   }) ?? 'ask';
 }

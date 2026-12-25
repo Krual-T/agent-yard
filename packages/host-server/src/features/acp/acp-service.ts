@@ -2080,14 +2080,19 @@ export class AcpService {
     const summaryById = new Map<string, AcpAdaptedTurn>();
     const fullById = new Map<string, AcpAdaptedTurn>();
     const prevLastId = prev?.slices.at(-1)?.id;
+    const nextLastId = slices.at(-1)?.id;
 
     for (const slice of slices) {
       sliceById.set(slice.id, slice);
       const prevSlice = prev?.sliceById.get(slice.id);
+      const demotedFromLast = slice.id === prevLastId && slice.id !== nextLastId;
+      const lastSliceRunningFlipped = prev?.running !== record.running && slice.id === nextLastId;
       const unchanged = !!prevSlice
         && prevSlice.startIndex === slice.startIndex
         && prevSlice.endIndex === slice.endIndex
-        && !(prev?.running && slice.id === prevLastId);
+        && !(prev?.running && slice.id === prevLastId)
+        && !demotedFromLast
+        && !lastSliceRunningFlipped;
       if (unchanged) {
         const cachedSummary = prev?.summaryById.get(slice.id);
         if (cachedSummary) summaryById.set(slice.id, cachedSummary);
@@ -2147,11 +2152,12 @@ export class AcpService {
     const cache = this.ensureTurnCache(record);
     const hasLiveTail = record.running && cache.slices.length > 0;
     const completedSlices = hasLiveTail ? cache.slices.slice(0, -1) : cache.slices;
-    const turns = completedSlices.map(slice => {
+    const turns = completedSlices.map((slice, index) => {
       const cached = cache.summaryById.get(slice.id);
       if (cached) return cached;
+      const isLast = !hasLiveTail && index === completedSlices.length - 1;
       const summarized = adaptAcpTurnSummary(slice, {
-        isLast: false,
+        isLast,
         running: false,
         cwd: record.cwd,
         harnessId: this.harnessId,
