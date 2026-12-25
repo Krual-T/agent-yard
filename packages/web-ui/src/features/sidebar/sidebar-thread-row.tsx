@@ -22,6 +22,8 @@ export function SidebarThreadRow({ thread, hostId, hostLabel, projectLabel, sele
   const anchor = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
   const title = useRef<HTMLSpanElement>(null);
+  const badgeSlot = useRef<HTMLSpanElement>(null);
+  const hasLineage = Boolean(lineage && toggleLineage && lineage.stats.total > 0);
   const cardId = useId();
   const clear = () => clearTimeout(timer.current);
   const dismiss = () => { clear(); setCard(false); };
@@ -48,8 +50,14 @@ export function SidebarThreadRow({ thread, hostId, hostLabel, projectLabel, sele
   }, [card]);
   useLayoutEffect(() => {
     const span = title.current;
+    const group = anchor.current;
+    const badge = badgeSlot.current;
     if (!span) return;
     const measure = () => {
+      if (group) {
+        if (badge) group.style.setProperty('--yard-lineage-width', Math.ceil(badge.getBoundingClientRect().width) + 'px');
+        else group.style.removeProperty('--yard-lineage-width');
+      }
       const distance = Math.max(0, span.scrollWidth - span.clientWidth);
       span.style.setProperty('--yard-title-overflow', '-' + distance + 'px');
       setOverflow(distance > 0);
@@ -58,10 +66,12 @@ export function SidebarThreadRow({ thread, hostId, hostLabel, projectLabel, sele
     const observer = new ResizeObserver(measure);
     observer.observe(span);
     if (span.firstElementChild instanceof HTMLElement) observer.observe(span.firstElementChild);
+    if (badge) observer.observe(badge);
     return () => observer.disconnect();
-  }, [thread.title, editing]);
+  }, [thread.title, editing, hasLineage, lineage?.stats.total, lineage?.stats.running, lineage?.stats.approval, lineage?.stats.error]);
   const status = needsApproval ? 'Awaiting approval' : needsInput ? 'Needs input' : thread.error ? 'Error' : running ? 'Working' : thread.unread ? 'Unread' : 'Idle';
   return <div ref={anchor} className={`yard-source-thread-group${lineageChild ? ' is-lineage-child' : ''}`} data-in-project={inProject || undefined}
+    data-has-lineage={hasLineage || undefined}
     draggable={false} onPointerEnter={event => {
       if (event.pointerType === 'touch' || menuOpen || editing) return;
       clear();
@@ -89,7 +99,6 @@ export function SidebarThreadRow({ thread, hostId, hostLabel, projectLabel, sele
         })()}
         <span ref={title} dir="auto" className="yard-sidebar-thread-title" data-overflow={overflow ? 'true' : undefined}><span>{thread.title}</span></span>
         <span className="yard-sidebar-status-rail">
-          {lineage && toggleLineage && <SidebarLineageBadge stats={lineage.stats} open={lineageOpen === true} toggle={toggleLineage} />}
           {needsApproval ? <span className="yard-source-approval-badge">Awaiting approval</span>
             : needsInput ? <span className="yard-source-approval-badge" data-needs-input="">Needs input</span>
             : thread.error ? <span className="yard-sidebar-thread-error" role="status" aria-label="Chat error" title={thread.error}><AlertCircle size={15} /></span>
@@ -103,10 +112,15 @@ export function SidebarThreadRow({ thread, hostId, hostLabel, projectLabel, sele
         </span>
       </button>
       <div className="yard-source-thread-quick" data-menu-open={menuOpen || undefined}>
-        <button type="button" title={pinned ? 'Unpin chat' : 'Pin chat'} aria-label={pinned ? 'Unpin chat' : 'Pin chat'}
-          disabled={pending} onClick={event => { dismiss(); pin(event.currentTarget); }}><WorkspaceIcon name={pinned ? 'unpin' : 'pin'} /></button>
-        <button type="button" title="Archive chat" aria-label="Archive chat" disabled={pending}
-          onClick={event => { dismiss(); archive(event.currentTarget); }}><WorkspaceIcon name="archive" /></button>
+        <span className="yard-source-thread-quick-actions">
+          <button type="button" title={pinned ? 'Unpin chat' : 'Pin chat'} aria-label={pinned ? 'Unpin chat' : 'Pin chat'}
+            disabled={pending} onClick={event => { dismiss(); pin(event.currentTarget); }}><WorkspaceIcon name={pinned ? 'unpin' : 'pin'} /></button>
+          <button type="button" title="Archive chat" aria-label="Archive chat" disabled={pending}
+            onClick={event => { dismiss(); archive(event.currentTarget); }}><WorkspaceIcon name="archive" /></button>
+        </span>
+        {hasLineage && <span ref={badgeSlot} className="yard-sidebar-lineage-slot">
+          <SidebarLineageBadge stats={lineage!.stats} open={lineageOpen === true} toggle={() => { dismiss(); toggleLineage!(); }} />
+        </span>}
       </div>
     </>}
     {card && !menuOpen && !editing && <section ref={panel} id={cardId} popover="manual" role="tooltip"

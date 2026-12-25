@@ -15,11 +15,41 @@
 .yard-sidebar-pinned-leading { display: flex; flex: none; align-items: center; justify-content: center; width: 24px; height: 24px; margin-inline-start: -2px; color: var(--yard-sidebar-label); }
 .yard-source-thread .yard-sidebar-status-rail { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex: 0 0 auto; margin-inline-start: auto; overflow: visible; }
 .yard-sidebar-lineage-children { margin-inline-start: 18px; padding-inline-start: 10px; border-inline-start: 1.5px solid color-mix(in srgb, var(--color-border-overlay, currentColor) 70%, transparent); }
-.yard-sidebar-lineage-badge { display: inline-flex; align-items: center; gap: 3px; min-width: 0; height: 18px; padding: 0 5px; border: 0; border-radius: 999px; background: var(--color-background-primary-ghost-hover); color: var(--color-text-tertiary); font: 11px/1 var(--font-ui-family, var(--font-sans-default)); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.yard-sidebar-lineage-badge:is(:hover, :focus-visible) { color: var(--color-text-primary); background: var(--color-background-primary-ghost-active, var(--color-background-primary-ghost-hover)); }
-.yard-sidebar-lineage-badge.is-running { color: var(--color-text-accent, #3882e8); }
-.yard-sidebar-lineage-badge.is-attention { color: var(--color-text-warning, #b7791f); background: color-mix(in srgb, #d99a25 16%, transparent); }
-.yard-sidebar-lineage-badge.is-error { color: var(--color-text-danger, #e5484d); background: color-mix(in srgb, #e5484d 13%, transparent); }
+.yard-source-thread-quick-actions { display: inline-flex; align-items: center; gap: 6px; }
+.yard-sidebar-lineage-slot { display: inline-flex; align-items: center; flex: none; }
+.yard-sidebar-lineage-badge,
+.yard-source-thread-quick button.yard-sidebar-lineage-badge {
+  display: inline-flex; align-items: center; gap: 3px; width: auto; min-width: 0; height: 19px; padding: 0 6px;
+  border: 0; border-radius: 999px; background: var(--color-background-primary-ghost-hover); color: var(--color-text-tertiary);
+  font: 11px/1 var(--font-ui-family, var(--font-sans-default)); font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: auto;
+}
+.yard-sidebar-lineage-badge.is-running,
+.yard-source-thread-quick button.yard-sidebar-lineage-badge.is-running { color: var(--color-text-accent, #3882e8); }
+.yard-sidebar-lineage-badge.is-attention,
+.yard-source-thread-quick button.yard-sidebar-lineage-badge.is-attention { color: var(--color-text-warning, #b7791f); background: color-mix(in srgb, #d99a25 16%, transparent); }
+.yard-sidebar-lineage-badge.is-error,
+.yard-source-thread-quick button.yard-sidebar-lineage-badge.is-error { color: var(--color-text-danger, #e5484d); background: color-mix(in srgb, #e5484d 13%, transparent); }
+.yard-source-thread-quick button.yard-sidebar-lineage-badge[data-open] {
+  color: var(--color-text-secondary, var(--color-text-primary));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 22%, transparent);
+}
+.yard-source-thread-group:is(:hover, :has(:focus-visible), :has(.yard-source-thread-quick[data-menu-open]))
+  .yard-source-thread-quick button.yard-sidebar-lineage-badge {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 20%, transparent);
+}
+.yard-sidebar-lineage-badge:is(:hover, :focus-visible),
+.yard-source-thread-quick button.yard-sidebar-lineage-badge:not(:disabled):is(:hover, :focus-visible) {
+  color: var(--color-text-primary);
+  background: color-mix(in srgb, currentColor 14%, var(--color-surface, transparent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 28%, transparent);
+}
+.yard-source-thread-group[data-has-lineage] > .yard-source-thread {
+  padding-inline-end: calc(14px + var(--yard-lineage-width, 36px));
+}
+.yard-source-thread-group[data-has-lineage]:has(.yard-source-thread-quick):is(:hover, :has(:focus-visible)) > .yard-source-thread,
+.yard-source-thread-group[data-has-lineage]:has(.yard-source-thread-quick[data-menu-open]) > .yard-source-thread {
+  padding-inline-end: calc(64px + var(--yard-lineage-width, 36px));
+}
 .yard-sidebar-lineage-ring { flex: none; transform-origin: center; }
 @media (prefers-reduced-motion: no-preference) {
   .yard-sidebar-lineage-badge.is-running .yard-sidebar-lineage-ring { animation: yard-sidebar-lineage-pulse 1.2s linear infinite; }
@@ -29,8 +59,26 @@
 .yard-sidebar-status-rail:empty { display: none; }
 .yard-sidebar-thread-error, .yard-source-thread-menu .yard-sidebar-danger { color: var(--color-text-danger, #e5484d); }
 @media (hover: hover) {
+  .yard-source-thread-group:hover > .yard-source-thread:not([aria-current]) {
+    background: var(--color-background-primary-ghost-hover);
+  }
+  .yard-source-thread-group[data-has-lineage] > .yard-source-thread-quick {
+    opacity: 1; pointer-events: none; gap: 6px;
+  }
+  .yard-source-thread-group[data-has-lineage] .yard-source-thread-quick-actions {
+    opacity: 0; pointer-events: none;
+  }
+  .yard-source-thread-group[data-has-lineage]:is(:hover, :has(:focus-visible)) .yard-source-thread-quick-actions,
+  .yard-source-thread-group[data-has-lineage] .yard-source-thread-quick[data-menu-open] .yard-source-thread-quick-actions {
+    opacity: 1; pointer-events: auto;
+  }
   .yard-source-thread-group:is(:hover, :has(:focus-visible), :has(.yard-source-thread-quick[data-menu-open]))
     .yard-sidebar-status-rail:not(:has(.yard-source-pinned-spinner)) { visibility: hidden; }
+}
+@media (hover: none) {
+  .yard-source-thread-group[data-has-lineage]:has(.yard-source-thread-quick) > .yard-source-thread {
+    padding-inline-end: calc(64px + var(--yard-lineage-width, 36px));
+  }
 }
 .yard-sidebar-thread-card { position: fixed; inset: auto; margin: 0; z-index: 50; width: min(360px, calc(100vw - 24px)); padding: 14px; border: 1px solid var(--color-border-overlay); border-radius: 14px; box-shadow: var(--shadow-dropdown-overlay); font: 13px/1.5 var(--font-ui-family, var(--font-sans-default)); color: var(--color-text-primary); overflow-wrap: anywhere; user-select: text; }
 .yard-sidebar-thread-card strong { display: block; font-size: 14px; font-weight: 550; max-height: 12em; overflow: auto; white-space: pre-wrap; }

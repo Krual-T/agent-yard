@@ -213,3 +213,43 @@ test('lineage grouping keeps mixed Codex/ACP descendants under the highest visib
   assert.deepEqual(groups[0]?.children.map(row => row.id), ['C2', 'C1']);
   assert.equal(groups[0]?.stats.total, 2);
 });
+
+test('SidebarThreadRow renders idle B1 badge without leading zero and outside the main thread button so hover quick actions do not cover it', async () => {
+  const { SidebarThreadRow } = await import('../../packages/web-ui/src/features/sidebar/sidebar-thread-row.tsx');
+  const parent = thread('P', { title: 'Embedding Antigravity Hub In Yard', engine: 'acp', harnessId: 'antigravity', recencyAt: 10 });
+  const child = thread('C1', { title: 'Worker 1', engine: 'codex', recencyAt: 20, parentThread: ref('acp', 'P', 'local') });
+  const [group] = groupSidebarLineage([parent, child]);
+
+  const html = renderToStaticMarkup(React.createElement(SidebarThreadRow, {
+    thread: parent,
+    hostId: 'local',
+    hostLabel: 'Local',
+    selected: false,
+    inProject: true,
+    pinned: false,
+    editing: false,
+    pending: false,
+    menuOpen: false,
+    needsApproval: false,
+    needsInput: false,
+    running: false,
+    select: () => {},
+    rename: async () => {},
+    finishEdit: () => {},
+    menu: () => {},
+    pin: () => {},
+    archive: () => {},
+    lineage: group,
+    lineageOpen: false,
+    toggleLineage: () => {},
+  }));
+
+  assert.match(html, /data-has-lineage="true"/);
+  assert.match(html, /class="yard-sidebar-lineage-badge"[^>]*><span>⑂ 1<\/span><\/button>/);
+  assert.doesNotMatch(html, /0\s*⑂/);
+  // Badge button must live inside the trailing quick-actions sibling, never nested inside <button class="yard-source-thread">.
+  const threadBtnEnd = html.indexOf('</button>');
+  const badgeIndex = html.indexOf('yard-sidebar-lineage-badge');
+  assert.ok(badgeIndex > threadBtnEnd, 'expected lineage badge button outside main thread button');
+  assert.ok(html.indexOf('yard-source-thread-quick-actions') < badgeIndex, 'expected Pin/Archive actions to render to the left of the anchored lineage badge');
+});
