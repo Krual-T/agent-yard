@@ -1,3 +1,7 @@
+## v0.48.0
+
+- feat(sidebar): backfill transcript lineage and add mark-all-read across sidebar
+
 ## v0.47.0
 
 - fix(sidebar): restore lineage filtering and ACP startup UX
