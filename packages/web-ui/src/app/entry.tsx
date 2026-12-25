@@ -975,7 +975,7 @@ function App() {
           const props = { route: pageRoute, navigate, hosts: [{ hostId: 'local', label: 'Local' }, ...hosts.map(host => ({ hostId: host.hostId, label: host.displayName }))],
             projects: [{ hostId: 'local', data }, ...remotes].flatMap(source =>
             (source.data?.projects ?? []).map(project => ({ id: project.id, label: project.label, hostId: source.hostId }))) };
-          return pageRoute.startsWith('/feishu') ? <FeishuPage route={pageRoute} navigate={navigate} /> :
+          return pageRoute.startsWith('/feishu') ? <FeishuPage route={pageRoute} navigate={navigate} projects={props.projects} /> :
             pageRoute.startsWith('/codeup') ? <CodeupPage navigate={navigate} /> :
             pageRoute.startsWith('/settings') ? <SettingsPage {...props} /> : pageRoute.startsWith('/automations') ? <ScheduledPage {...props} /> :
             pageRoute.startsWith('/usage') ? <UsagePage {...props} /> : <PluginsPage {...props} />;

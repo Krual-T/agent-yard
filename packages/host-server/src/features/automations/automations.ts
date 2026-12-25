@@ -13,16 +13,18 @@ import type { Recurrence } from './automation-recurrence.ts';
 import { archivedAutomationThreads, automationThreadMissing, automationTurnIsRead, automationTurnResult, readAutomationThread } from './automation-projection.ts';
 import type { AutomationThread } from './automation-projection.ts';
 import { record } from '@agent-yard/protocol';
-import { modelSelection } from '@agent-yard/agent-core';
+import { acpEventsToItems, modelSelection } from '@agent-yard/agent-core';
 import type { ProviderRouting } from '../providers/provider-routing.ts';
 import type { ObjectValue } from '@agent-yard/protocol';
+import { AcpHarnessRegistry } from '../acp/acp-registry.ts';
+import type { AcpService } from '../acp/acp-service.ts';
 
 export interface Automation extends Recurrence {
   id: string; kind: 'cron'; name: string; prompt: string; status: 'ACTIVE' | 'PAUSED' | 'DELETED';
   target: { type: 'project'; projectId: string } | { type: 'projectless' };
   hostId: string; cwds: string[]; executionEnvironment: 'local'; localEnvironmentConfigPath: null;
   pluginTemplateId: string | null; autoArchive: false; notificationPolicy: 'failed_runs_only' | null;
-  model: string | null; reasoningEffort: string | null;
+  model: string | null; reasoningEffort: string | null; harness?: string | null; mode?: string | null;
   createdAt: number; updatedAt: number; nextRunAt: number | null; lastRunAt: number | null;
 }
 export interface AutomationRun {
@@ -31,6 +33,7 @@ export interface AutomationRun {
   threadId: string | null; turnId: string | null; sourceCwd: string | null;
   createdAt: number; updatedAt: number; readAt: number | null; archived: boolean;
   error: string | null; summary: string | null;
+  engine?: 'codex' | 'acp'; harness?: string | null;
 }
 type RunHistory = Pick<AutomationRun, 'status' | 'error' | 'summary' | 'readAt' | 'archived'>;
 interface StoredRun extends Omit<AutomationRun, keyof RunHistory> {
@@ -52,6 +55,7 @@ interface Options extends Pick<NativeAppToolsOptions, 'connectionFor' | 'listPro
   runChanged?(run: AutomationRun): void;
   resolveProjectId?(hostId: string, projectId: string): Promise<string | undefined>;
   request?: ProviderRouting['request'];
+  acp?: AcpHarnessRegistry | AcpService;
   now?: () => number;
   intervalMs?: number;
 }
@@ -87,6 +91,7 @@ export function createAutomations(options: Options) {
   const dispatching = new Map<string, Promise<void>>();
   const requests = new Set<Promise<unknown>>();
   const preparing = new Set<string>();
+  const acpSubscriptions = new Map<string, () => void>();
   const projections = new Map<string, AutomationRun>();
   const archiveCache = new Map<string, { ids: Set<string>; cwds: string[]; expires: number }>();
   const archiveEvents = new Map<string, { sequence: number; archived: boolean }>();
@@ -134,7 +139,8 @@ export function createAutomations(options: Options) {
         : run.phase === 'failed' ? 'failed' : last?.status ?? history?.status ?? 'running',
       error: run.failure ?? (last ? last.error : history?.error ?? null), summary: last ? last.summary : history?.summary ?? null,
       readAt: run.localInbox ? run.localInbox.readAt : last ? last.readAt : history?.readAt ?? null,
-      archived: run.localInbox ? run.localInbox.archived : last?.archived ?? history?.archived ?? false };
+      archived: run.localInbox ? run.localInbox.archived : last?.archived ?? history?.archived ?? false,
+      engine: run.engine ?? 'codex', harness: run.harness ?? null };
   }
   // Upgrade the old display fields once. Only affirmative read/archive marks are
   // imported; an untouched old inbox cannot undo a receipt written by another client.
@@ -178,8 +184,19 @@ export function createAutomations(options: Options) {
     }
     const project = projectId == null ? null : (await options.listProjects()).find(p => p.projectId === projectId);
     if (projectId != null && !project) throw new Error('项目不存在，请重新选择项目。');
-    const effort = optionalText(p.reasoningEffort, '推理强度');
+    const rawHarness = optionalText(p.harness, '引擎');
+    const harness = rawHarness && rawHarness.toLowerCase() !== 'codex' ? rawHarness.toLowerCase() : null;
+    if (harness) {
+      if (!options.acp) throw new Error('未知的 ACP 引擎：' + harness);
+      const known = options.acp instanceof AcpHarnessRegistry
+        ? options.acp.listHarnesses().some(entry => entry.id === harness)
+        : options.acp.harnessId === harness;
+      if (!known) throw new Error('未知的 ACP 引擎：' + harness);
+      if (project && project.hostId !== 'local') throw new Error('ACP 定时任务仅支持本机项目。');
+    }
+    const effort = harness ? null : optionalText(p.reasoningEffort, '推理强度');
     if (effort && !['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'ultra', 'persistent'].includes(effort)) throw new Error('无效的推理强度。');
+    const mode = optionalText(p.mode, '模式');
     const rrule = text(p.rrule, '定时规则', 4096);
     const timeZone = p.timeZone == null ? old?.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone : text(p.timeZone, '时区', 128);
     new Intl.DateTimeFormat('en', { timeZone }).format();
@@ -196,7 +213,7 @@ export function createAutomations(options: Options) {
       hostId: project?.hostId ?? 'local', cwds: project ? [project.path] : [], executionEnvironment: 'local',
       localEnvironmentConfigPath: null, pluginTemplateId: optionalText(p.pluginTemplateId, '模板 ID'), autoArchive: false,
       notificationPolicy: p.notificationPolicy === 'failed_runs_only' ? p.notificationPolicy : null,
-      model: optionalText(p.model, '模型'), reasoningEffort: effort,
+      model: optionalText(p.model, '模型'), reasoningEffort: effort, harness, mode,
       createdAt: old?.createdAt ?? at, updatedAt: Math.max(at, (old?.updatedAt ?? 0) + 1), nextRunAt: status === 'PAUSED' ? null : next,
       lastRunAt: old?.lastRunAt ?? null,
     };
@@ -222,14 +239,97 @@ export function createAutomations(options: Options) {
     const error = validateModel(item.model, item.reasoningEffort ?? undefined, all);
     if (error) throw new Error(error);
   }
-  async function dispatch(item: Automation, run: StoredRun, connection: CodexConnection, project: NativeProject | null) {
+  function acpService(harness?: string): AcpService {
+    if (!options.acp) throw new Error('未知的 ACP 引擎：' + (harness ?? ''));
+    return options.acp instanceof AcpHarnessRegistry ? options.acp.get(harness) : options.acp;
+  }
+  function acpSummary(snapshot: Awaited<ReturnType<AcpService['getSession']>>): string | null {
+    if (!snapshot) return null;
+    const items = acpEventsToItems(Array.isArray(snapshot.events) ? snapshot.events : [], { cwd: snapshot.cwd });
+    for (let index = items.length - 1; index >= 0; index--) {
+      const item = items[index];
+      if (item?.type === 'agentMessage' && typeof item.text === 'string' && item.text.trim()) {
+        return item.text.trim().slice(0, 240);
+      }
+    }
+    return null;
+  }
+  function applyAcpSnapshot(run: StoredRun, snapshot: Awaited<ReturnType<AcpService['getSession']>>) {
+    if (!snapshot) {
+      changeRun(run, { phase: 'uncertain', failure: 'ACP 会话无法读取，请打开会话核查；Yard 不会重复发送。' });
+      return;
+    }
+    const current = stored(run.id);
+    if (current.deleted) return;
+    const harness = current.harness ?? snapshot.harnessId ?? null;
+    if ((snapshot.pendingPermissions?.length ?? 0) > 0) {
+      const view = { ...fallback(current), engine: 'acp' as const, harness, status: 'waiting' as const, error: null };
+      projections.set(current.id, view);
+      changeRun(current, { engine: 'acp', harness, phase: 'tracking', failure: null });
+      projections.set(current.id, view);
+      return;
+    }
+    if (snapshot.running) {
+      const view = { ...fallback(current), engine: 'acp' as const, harness, status: 'running' as const, error: null };
+      projections.set(current.id, view);
+      changeRun(current, { engine: 'acp', harness, phase: 'tracking', failure: null });
+      projections.set(current.id, view);
+      return;
+    }
+    const last = snapshot.events?.at(-1);
+    if (last?.kind === 'error') {
+      const failure = typeof last.message === 'string' ? last.message.slice(0, 2000) : 'ACP 会话执行失败。';
+      const view = { ...fallback(current), engine: 'acp' as const, harness, status: 'failed' as const, error: failure, summary: null };
+      changeRun(current, { engine: 'acp', harness, phase: 'failed', failure,
+        history: { status: 'failed', summary: null, error: failure, readAt: current.localInbox?.readAt ?? null,
+          archived: current.localInbox?.archived ?? false } });
+      projections.set(current.id, view);
+      return;
+    }
+    const summary = acpSummary(snapshot);
+    const view = { ...fallback(current), engine: 'acp' as const, harness, status: 'completed' as const,
+      error: null, summary };
+    changeRun(current, { engine: 'acp', harness, phase: 'settled', failure: null,
+      history: { status: 'completed', summary, error: null, readAt: current.localInbox?.readAt ?? null,
+        archived: current.localInbox?.archived ?? false } });
+    projections.set(current.id, view);
+    acpSubscriptions.get(current.id)?.();
+    acpSubscriptions.delete(current.id);
+  }
+  function subscribeAcp(run: StoredRun, service: AcpService) {
+    acpSubscriptions.get(run.id)?.();
+    const unsubscribe = service.subscribe(run.threadId!, payload => {
+      try {
+        const snapshot = payload.type === 'snapshot' ? payload.session : service.getSession(run.threadId!);
+        if (snapshot) applyAcpSnapshot(stored(run.id), snapshot);
+      }
+      catch (error) { diagnostic = errorMessage(error); }
+    });
+    acpSubscriptions.set(run.id, unsubscribe);
+  }
+  async function dispatch(item: Automation, run: StoredRun, connection: CodexConnection | null, project: NativeProject | null) {
     try {
-      await checkModel(connection, item);
       const projectId = project ? options.projectIdForStart ? await options.projectIdForStart(project, item.hostId) : project.projectId : null;
       if (project && projectId) project = { ...project, projectId };
       let cwd = project?.path;
       if (!cwd) { await mkdir(options.projectlessRoot, { recursive: true }); cwd = await mkdtemp(join(options.projectlessRoot, 'scheduled-')); }
       changeRun(run, { sourceCwd: cwd });
+      if (item.harness) {
+        const service = acpService(item.harness);
+        const session = await service.createSession({
+          cwd, modelId: item.model ?? undefined, modeId: item.mode ?? undefined, prompt: item.prompt,
+          title: item.name, projectId: project?.projectId ?? null,
+        });
+        changeRun(run, { engine: 'acp', harness: session.harnessId ?? service.harnessId, threadId: session.sessionId, turnId: 'acp-1' });
+        subscribeAcp(stored(run.id), service);
+        const snapshot = service.getSession(session.sessionId) ?? (
+          Array.isArray((session as { events?: unknown[] }).events) ? session : null
+        );
+        if (snapshot) applyAcpSnapshot(stored(run.id), snapshot);
+        return;
+      }
+      if (!connection) throw new Error('Codex 连接不可用。');
+      await checkModel(connection, item);
       const { thread } = await modelRequest<ThreadResponse>(connection, item, 'thread/start', { cwd, historyMode: 'paginated',
         ...(projectId ? { projectId } : {}),
         config: { ...await options.configFor(item.hostId, cwd), ...(item.reasoningEffort ? { model_reasoning_effort: item.reasoningEffort } : {}) },
@@ -265,8 +365,8 @@ export function createAutomations(options: Options) {
       if (item.status === 'DELETED' || !manual && item.status !== 'ACTIVE') return null;
       if (runs().some(run => run.automationId === id)) throw new Error('该任务还有运行中或结果待核实的记录，请先查看已有会话。');
       if (runs().length >= 3) throw new Error('已有三个定时任务在执行，请稍后重试。');
-      const connection = await options.connectionFor(item.hostId);
       const project = item.target.type === 'project' ? (await options.listProjects()).find(p => item.target.type === 'project' && p.projectId === item.target.projectId && p.hostId === item.hostId) : null;
+      const connection = item.harness ? null : await options.connectionFor(item.hostId);
       const next = manual ? item.nextRunAt : await nextOccurrence(item, now());
       assertOpen();
       // Editing/pausing while the remote connection or rule calculation is pending wins.
@@ -275,6 +375,7 @@ export function createAutomations(options: Options) {
       if (runs().length >= 3) throw new Error('已有三个定时任务在执行，请稍后重试。');
       const run: StoredRun = { id: randomUUID(), automationId: id, automationName: item.name, hostId: item.hostId,
         scheduledAt: manual ? null : item.nextRunAt, phase: 'starting', threadId: null, turnId: null, sourceCwd: project?.path ?? null,
+        engine: item.harness ? 'acp' : 'codex', harness: item.harness ?? null,
         createdAt: now(), updatedAt: now() };
       db.exec('BEGIN IMMEDIATE');
       try {
@@ -294,6 +395,12 @@ export function createAutomations(options: Options) {
     if (run.deleted) return;
     if (!run.threadId) {
       if (run.phase !== 'uncertain') changeRun(run, { phase: 'uncertain', failure: '启动时服务中断，无法确认是否已创建会话；请核查后解除。' });
+      return;
+    }
+    if (run.engine === 'acp' || run.harness) {
+      const service = acpService(run.harness ?? undefined);
+      const snapshot = service.getSession(run.threadId) ?? await service.loadSession(run.threadId, run.sourceCwd ?? undefined);
+      applyAcpSnapshot(run, snapshot);
       return;
     }
     const connection = await options.connectionFor(run.hostId);
@@ -350,7 +457,9 @@ export function createAutomations(options: Options) {
   }
   async function archives(records: StoredRun[]) {
     const hosts = new Map<string, StoredRun[]>();
-    for (const run of records) if (run.threadId && !run.deleted) hosts.set(run.hostId, [...hosts.get(run.hostId) ?? [], run]);
+    for (const run of records) if (run.threadId && !run.deleted && run.engine !== 'acp' && !run.harness) {
+      hosts.set(run.hostId, [...hosts.get(run.hostId) ?? [], run]);
+    }
     const result = new Map<string, Set<string>>();
     for (const [hostId, runs] of hosts) {
       const cwds = runs.every(run => run.sourceCwd) ? [...new Set(runs.map(run => run.sourceCwd!))] : [];
@@ -405,6 +514,16 @@ export function createAutomations(options: Options) {
   async function project(run: StoredRun, archived?: boolean, strict = false): Promise<AutomationRun> {
     if (!run.threadId || run.deleted || dispatching.has(run.automationId)) return fallback(run);
     try {
+      if (run.engine === 'acp' || run.harness) {
+        const service = acpService(run.harness ?? undefined);
+        const snapshot = service.getSession(run.threadId) ?? await service.loadSession(run.threadId, run.sourceCwd ?? undefined);
+        applyAcpSnapshot(run, snapshot);
+        const current = stored(run.id);
+        const view = { ...fallback(current), engine: 'acp' as const, harness: current.harness ?? snapshot.harnessId ?? null,
+          ...(archived === undefined ? {} : { archived }) };
+        remember(current, view);
+        return view;
+      }
       const connection = await options.connectionFor(run.hostId);
       const key = run.hostId + '\0' + run.threadId, epoch = receiptEpoch.get(key);
       const value = await readAutomationThread(connection, { ...run, threadId: run.threadId });
@@ -490,6 +609,15 @@ export function createAutomations(options: Options) {
             : { readAt: p.isRead === false ? null : now(), archived: view.archived };
           putRun(current); continue;
         }
+        if (run.engine === 'acp' || run.harness) {
+          const current = stored(run.id), view = fallback(current);
+          current.localInbox = endpoint === 'automation-run-archive'
+            ? { readAt: view.readAt, archived: p.archived !== false }
+            : { readAt: p.isRead === false ? null : now(), archived: view.archived };
+          putRun(current);
+          projections.set(current.id, { ...fallback(current), engine: 'acp', harness: current.harness ?? null });
+          continue;
+        }
         const key = run.hostId + '\0' + run.threadId;
         if (handled.has(key)) continue;
         handled.add(key);
@@ -548,7 +676,11 @@ export function createAutomations(options: Options) {
         if (!row) throw new Error('运行记录不存在。');
         const run = decode<StoredRun>(row);
         if (run.phase !== 'uncertain' || p.confirmed !== true) throw new Error('请先核查结果待确认的会话。');
-        if (run.threadId && !run.deleted) {
+        if (run.threadId && !run.deleted && (run.engine === 'acp' || run.harness)) {
+          const snapshot = acpService(run.harness ?? undefined).getSession(run.threadId) ??
+            await acpService(run.harness ?? undefined).loadSession(run.threadId, run.sourceCwd ?? undefined);
+          if (snapshot.running || snapshot.pendingPermissions.length) throw new Error('会话仍在执行，请先在会话中处理。');
+        } else if (run.threadId && !run.deleted) {
           const connection = await options.connectionFor(run.hostId);
           try {
             const { thread } = await connection.request('thread/read', { threadId: run.threadId, includeTurns: false });
@@ -616,6 +748,8 @@ export function createAutomations(options: Options) {
     async close() {
       if (closing) return; closing = true; clearInterval(timer);
       await checking; await Promise.allSettled([...dispatching.values(), ...requests]);
+      for (const unsubscribe of acpSubscriptions.values()) unsubscribe();
+      acpSubscriptions.clear();
       db.close(); owner.close();
     },
   };
