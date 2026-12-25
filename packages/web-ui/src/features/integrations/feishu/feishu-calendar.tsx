@@ -206,31 +206,41 @@ function CalendarSettingsDialog({ settings, projects, close, save }: {
   }
   return <PageDialog title="日程自动化" close={close} className="yard-feishu-calendar-settings">
     <form onSubmit={event => void submit(event)}><fieldset disabled={busy}>
-      <label><input type="checkbox" checked={value.enabled} onChange={event => setValue({ ...value, enabled: event.currentTarget.checked })} />启用日程自动化</label>
-      <label><input type="checkbox" checked={value.eveningPreviewEnabled} onChange={event => setValue({ ...value, eveningPreviewEnabled: event.currentTarget.checked })} />前晚发送次日预告</label>
-      <label>前晚预告时间<input type="time" value={value.eveningPreviewTime} onChange={event => setValue({ ...value, eveningPreviewTime: event.currentTarget.value })} /></label>
-      <label>会前提醒提前分钟<input type="number" min={1} max={240} value={value.reminderLeadMinutes}
-        onChange={event => setValue({ ...value, reminderLeadMinutes: Number(event.currentTarget.value) })} /></label>
-      <label><input type="checkbox" checked={value.skipStatutoryHolidaysForRecurring}
-        onChange={event => setValue({ ...value, skipStatutoryHolidaysForRecurring: event.currentTarget.checked })} />法定节假日自动跳过循环日程</label>
-      <label>默认策略<select value={value.defaultDecision} onChange={event => setValue({ ...value, defaultDecision: event.currentTarget.value as CalendarPrepDecision })}>
-        {Object.entries(decisionLabel).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
-      <label>准备项目<select value={value.prepTarget.projectId ?? ''} onChange={event => updateTarget({ projectId: event.currentTarget.value || null })}>
-        <option value="">独立工作区</option>{projects.filter(project => value.prepTarget.harness === 'codex' || project.hostId === 'local').map(project => <option key={project.hostId + project.id} value={project.id}>{project.label}</option>)}</select></label>
-      <label>Harness<select value={value.prepTarget.harness} onChange={event => updateTarget({ harness: event.currentTarget.value, model: null, mode: null })}>
-        <option value="codex">Codex</option>{harnesses.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
-      {value.prepTarget.harness !== 'codex' && <label>ACP 模型<select value={value.prepTarget.model ?? ''} onChange={event => updateTarget({ model: event.currentTarget.value || null })}>
-        <option value="">Harness 默认</option>
-        {value.prepTarget.model && !harness?.models.some(item => item.modelId === value.prepTarget.model) && <option value={value.prepTarget.model}>{value.prepTarget.model}</option>}
-        {harness?.models.map(item => <option key={item.modelId} value={item.modelId}>{item.name}</option>)}
-      </select></label>}
-      {value.prepTarget.harness !== 'codex' && <label>ACP 模式<select value={value.prepTarget.mode ?? ''} onChange={event => updateTarget({ mode: event.currentTarget.value || null })}>
-        <option value="">Harness 默认</option>{harness?.modes.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-      </select></label>}
-      <label><input type="checkbox" checked={value.prepTarget.prepAtEveningBefore}
-        onChange={event => updateTarget({ prepAtEveningBefore: event.currentTarget.checked })} />前晚预先创建准备会话</label>
-      <label>当天准备提前分钟<input type="number" min={1} max={1440} value={value.prepTarget.prepLeadMinutes}
-        onChange={event => updateTarget({ prepLeadMinutes: Number(event.currentTarget.value) })} /></label>
+      <div className="yard-page-inline">
+        <label><input type="checkbox" checked={value.enabled} onChange={event => setValue({ ...value, enabled: event.currentTarget.checked })} />启用日程自动化</label>
+        <label><input type="checkbox" checked={value.eveningPreviewEnabled} onChange={event => setValue({ ...value, eveningPreviewEnabled: event.currentTarget.checked })} />前晚发送次日预告</label>
+        <label><input type="checkbox" checked={value.skipStatutoryHolidaysForRecurring}
+          onChange={event => setValue({ ...value, skipStatutoryHolidaysForRecurring: event.currentTarget.checked })} />法定节假日自动跳过循环日程</label>
+      </div>
+      <div className="yard-schedule-fields">
+        <label>前晚预告时间<input type="time" value={value.eveningPreviewTime} onChange={event => setValue({ ...value, eveningPreviewTime: event.currentTarget.value })} /></label>
+        <label>会前提醒提前分钟<input type="number" min={1} max={240} value={value.reminderLeadMinutes}
+          onChange={event => setValue({ ...value, reminderLeadMinutes: Number(event.currentTarget.value) })} /></label>
+      </div>
+      <div className="yard-schedule-fields">
+        <label>默认策略<select value={value.defaultDecision} onChange={event => setValue({ ...value, defaultDecision: event.currentTarget.value as CalendarPrepDecision })}>
+          {Object.entries(decisionLabel).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
+        <label>准备项目<select value={value.prepTarget.projectId ?? ''} onChange={event => updateTarget({ projectId: event.currentTarget.value || null })}>
+          <option value="">独立工作区</option>{projects.filter(project => value.prepTarget.harness === 'codex' || project.hostId === 'local').map(project => <option key={project.hostId + project.id} value={project.id}>{project.label}</option>)}</select></label>
+      </div>
+      <div className="yard-schedule-fields">
+        <label>Harness<select value={value.prepTarget.harness} onChange={event => updateTarget({ harness: event.currentTarget.value, model: null, mode: null })}>
+          <option value="codex">Codex</option>{harnesses.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
+        {value.prepTarget.harness !== 'codex' && <label>ACP 模型<select value={value.prepTarget.model ?? ''} onChange={event => updateTarget({ model: event.currentTarget.value || null })}>
+          <option value="">Harness 默认</option>
+          {value.prepTarget.model && !harness?.models.some(item => item.modelId === value.prepTarget.model) && <option value={value.prepTarget.model}>{value.prepTarget.model}</option>}
+          {harness?.models.map(item => <option key={item.modelId} value={item.modelId}>{item.name}</option>)}
+        </select></label>}
+        {value.prepTarget.harness !== 'codex' && <label>ACP 模式<select value={value.prepTarget.mode ?? ''} onChange={event => updateTarget({ mode: event.currentTarget.value || null })}>
+          <option value="">Harness 默认</option>{harness?.modes.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+        </select></label>}
+      </div>
+      <div className="yard-schedule-fields">
+        <label><input type="checkbox" checked={value.prepTarget.prepAtEveningBefore}
+          onChange={event => updateTarget({ prepAtEveningBefore: event.currentTarget.checked })} />前晚预先创建准备会话</label>
+        <label>当天准备提前分钟<input type="number" min={1} max={1440} value={value.prepTarget.prepLeadMinutes}
+          onChange={event => updateTarget({ prepLeadMinutes: Number(event.currentTarget.value) })} /></label>
+      </div>
       {value.seriesRules.length > 0 && <fieldset className="yard-schedule-fields"><legend>系列规则</legend>
         {value.seriesRules.map(rule => <div key={rule.id} className="yard-feishu-event-automation">
           <strong>{rule.label || rule.pattern}</strong>
