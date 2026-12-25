@@ -1,3 +1,7 @@
+## v0.48.1
+
+- fix(sidebar): keep B1 lineage pill clickable on hover alongside quick actions
+
 ## v0.48.0
 
 - feat(sidebar): backfill transcript lineage and add mark-all-read across sidebar
