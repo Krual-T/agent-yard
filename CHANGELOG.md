@@ -1,3 +1,11 @@
+## v0.49.0
+
+- test(acp): add blind contract and integration tests for ACP decoupling and P0 tool UX
+- fix(acp): clean residual AGY rules, honor rawArgs fallback and fix isLast schedule state
+- docs(readme): refine v2 with Codex+ACP engine, yard-mcp OAuth & thread lineage
+- feat(acp): decouple dialect and host adapter layers with P0 tool UX fixes
+- docs(readme): redesign landing-page README with visual assets and ecosystem links
+
 ## v0.48.1
 
 - fix(sidebar): keep B1 lineage pill clickable on hover alongside quick actions
