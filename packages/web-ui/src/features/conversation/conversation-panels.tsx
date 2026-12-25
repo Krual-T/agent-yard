@@ -151,6 +151,7 @@ function AcpDraftSidechat({
         ref={composer}
         scope={scope}
         cwd={acpSnapshot?.cwd ?? cwd}
+        harnessId={acpSnapshot?.harnessId ?? harnessId}
         harnessLabel={harnessLabel}
         placeholder={`Side chat with ${harnessLabel}`}
         configOptions={acpSnapshot?.configOptions ?? []}

@@ -92,6 +92,23 @@ export interface AcpSubagentInfo {
   status?: 'running' | 'completed' | 'errored';
 }
 
+export type AcpScheduleMode = 'blocking' | 'scheduled';
+export type AcpScheduleState = 'scheduled' | 'fired' | 'cancelled';
+
+export interface AcpScheduleInfo {
+  id: string;
+  mode: AcpScheduleMode;
+  state: AcpScheduleState;
+  durationMs: number;
+  startedAtMs?: number;
+  fireAtMs?: number;
+  prompt?: string;
+  cronExpression?: string;
+  timerCondition?: string;
+  isDaemon?: boolean;
+  maxIterations?: number;
+}
+
 export interface AcpModelOption {
   modelId: string;
   name: string;
@@ -180,6 +197,7 @@ export interface AcpSessionStateSnapshot {
   queuedPrompts?: AcpQueuedPrompt[];
   queuePaused?: boolean;
   subagents?: AcpSubagentInfo[];
+  schedules?: AcpScheduleInfo[];
 }
 
 export interface AcpUserMessageEvent {
@@ -209,6 +227,9 @@ export interface AcpToolCallEvent {
   kind: 'tool_call';
   toolCallId: string;
   title: string;
+  toolName?: string;
+  rawArgs?: unknown;
+  meta?: Record<string, unknown>;
   toolKind?: string;
   status?: 'pending' | 'in_progress' | 'completed' | 'failed' | string;
   rawInput?: unknown;
@@ -223,6 +244,9 @@ export interface AcpToolCallUpdateEvent {
   kind: 'tool_call_update';
   toolCallId: string;
   title?: string;
+  toolName?: string;
+  rawArgs?: unknown;
+  meta?: Record<string, unknown>;
   toolKind?: string;
   status?: 'pending' | 'in_progress' | 'completed' | 'failed' | string;
   rawInput?: unknown;
@@ -308,36 +332,36 @@ export function parseAcpSessionUpdate(
     if (!text) return null;
     return { kind: 'user_message', id: `acp-user-replay-${++acpFallbackSeq}`, text, ...meta };
   }
-  if (kind === 'tool_call') {
-    const toolCallId = typeof update.toolCallId === 'string' ? update.toolCallId : `tool-${++acpFallbackSeq}`;
-    return {
-      kind: 'tool_call',
-      toolCallId,
-      title: typeof update.title === 'string' && update.title.trim() ? update.title : (typeof update.kind === 'string' ? update.kind : 'Tool call'),
-      toolKind: typeof update.kind === 'string' ? update.kind : undefined,
-      status: typeof update.status === 'string' ? update.status : 'in_progress',
-      rawInput: update.rawInput,
-      rawOutput: update.rawOutput,
-      content: Array.isArray(update.content) ? update.content as AcpToolCallContent[] : undefined,
-      locations: Array.isArray(update.locations) ? update.locations as Array<{ path: string; line?: number }> : undefined,
-      ...meta,
-    };
-  }
-  if (kind === 'tool_call_update') {
-    const toolCallId = typeof update.toolCallId === 'string' ? update.toolCallId : '';
+  if (kind === 'tool_call' || kind === 'tool_call_update') {
+    const isToolCall = kind === 'tool_call';
+    const toolCallId = typeof update.toolCallId === 'string' ? update.toolCallId : (isToolCall ? `tool-${++acpFallbackSeq}` : '');
     if (!toolCallId) return null;
-    return {
-      kind: 'tool_call_update',
+    const toolName = typeof update.name === 'string' && update.name.trim() ? update.name.trim() : undefined;
+    const title = typeof update.title === 'string' && update.title.trim()
+      ? update.title
+      : toolName ?? (typeof update.kind === 'string' && update.kind.trim() ? update.kind : (isToolCall ? 'Tool call' : undefined));
+    const metaValue = update._meta && typeof update._meta === 'object' && !Array.isArray(update._meta)
+      ? update._meta as Record<string, unknown>
+      : undefined;
+    const shared = {
       toolCallId,
-      title: typeof update.title === 'string' ? update.title : undefined,
+      ...(toolName !== undefined ? { toolName } : {}),
+      ...(update.args !== undefined ? { rawArgs: update.args } : {}),
+      ...(metaValue !== undefined ? { meta: metaValue } : {}),
       toolKind: typeof update.kind === 'string' ? update.kind : undefined,
-      status: typeof update.status === 'string' ? update.status : undefined,
+      status: isToolCall
+        ? (typeof update.status === 'string' ? update.status : 'in_progress')
+        : (typeof update.status === 'string' ? update.status : undefined),
       rawInput: update.rawInput,
       rawOutput: update.rawOutput,
       content: Array.isArray(update.content) ? update.content as AcpToolCallContent[] : undefined,
       locations: Array.isArray(update.locations) ? update.locations as Array<{ path: string; line?: number }> : undefined,
       ...meta,
     };
+    if (isToolCall) {
+      return { kind: 'tool_call', title: title ?? 'Tool call', ...shared };
+    }
+    return { kind: 'tool_call_update', title, ...shared };
   }
   if (kind === 'plan' && Array.isArray(update.entries)) {
     const entries = (update.entries as Array<Record<string, unknown>>)

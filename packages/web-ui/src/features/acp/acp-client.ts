@@ -10,6 +10,7 @@ import type {
   AcpPermissionPolicy,
   AcpPromptAttachment,
   AcpQueuedPrompt,
+  AcpScheduleInfo,
   AcpSessionInfo,
   AcpSessionMetaSnapshot,
   AcpSessionStateSnapshot,
@@ -78,6 +79,7 @@ export type AcpStreamPayload =
     usage: AcpContextUsage | null;
     queuedPrompts?: AcpQueuedPrompt[];
     queuePaused?: boolean;
+    schedules?: AcpScheduleInfo[];
   };
 
 export function formatAcpHarnessLabel(harnessId?: string | null): string {

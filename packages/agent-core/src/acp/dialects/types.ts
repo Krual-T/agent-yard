@@ -1,19 +1,24 @@
 import type { AppServerItem } from '@agent-yard/protocol';
 import type { PlanStepStatus, TurnPlan } from '../../conversation/turn-types.ts';
-import type { AcpToolCallContent } from '../acp-types.ts';
+import type { AcpScheduleInfo, AcpSubagentInfo, AcpToolCallContent } from '../acp-types.ts';
 
 export interface AcpDialectToolContext {
   toolCallId: string;
+  toolName?: string;
   title: string;
   toolKind?: string;
   status?: string;
   rawInput?: unknown;
+  rawArgs?: unknown;
   rawOutput?: unknown;
   content?: AcpToolCallContent[];
   locations?: Array<{ path: string; line?: number }>;
+  meta?: Record<string, unknown>;
   startedAtMs?: number;
   completedAtMs?: number;
   cwd?: string;
+  /** True when another tool call or later turn occurred after this tool call. */
+  hasSubsequentActivity?: boolean;
 }
 
 export interface AcpDialectTranslation {
@@ -22,8 +27,27 @@ export interface AcpDialectTranslation {
   plan?: TurnPlan;
 }
 
+export type AcpSummaryToolDisposition =
+  | { kind: 'fold' }
+  | { kind: 'reasoning'; hasText: boolean }
+  | { kind: 'plan'; plan: TurnPlan }
+  | { kind: 'schedule'; schedule: AcpScheduleInfo }
+  | { kind: 'keep' };
+
+export interface AcpDialectCommandDisplay {
+  command: string;
+  summary?: string;
+}
+
 export interface AcpDialect {
   id: string;
+  aliases?: readonly string[];
+  builtinSlashCommands?: readonly string[];
   translateToolCall(context: AcpDialectToolContext): AcpDialectTranslation;
+  classifySummaryTool?(context: AcpDialectToolContext): AcpSummaryToolDisposition | null;
+  normalizeExecuteOutput?(rawText: string, exitCode: number | null): { output: string; exitCode: number | null };
+  extractCommandDisplay?(context: AcpDialectToolContext): AcpDialectCommandDisplay | null;
+  extractSubagent?(context: AcpDialectToolContext): AcpSubagentInfo | null;
+  extractSchedule?(context: AcpDialectToolContext): AcpScheduleInfo | null;
   mapPlanStepStatus?(status?: string): PlanStepStatus;
 }

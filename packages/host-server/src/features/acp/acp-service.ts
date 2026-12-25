@@ -1,10 +1,9 @@
-import { execFile } from 'node:child_process';
-import { basename, resolve as resolvePath } from 'node:path';
-import { promisify } from 'node:util';
+import { resolve as resolvePath } from 'node:path';
 import {
   adaptAcpTurnFull,
   adaptAcpTurnSummary,
   DEFAULT_ACP_HARNESS_ID,
+  extractAcpSchedulesFromEvents,
   extractAcpSubagentsFromEvents,
   parseAcpSessionUpdate,
   splitAcpEventTurns,
@@ -21,6 +20,7 @@ import {
   type AcpPermissionRequestEvent,
   type AcpPromptAttachment,
   type AcpQueuedPrompt,
+  type AcpScheduleInfo,
   type AcpSessionInfo,
   type AcpSessionMetaSnapshot,
   type AcpSessionStateSnapshot,
@@ -30,10 +30,15 @@ import {
 import type { StartupThread } from '@agent-yard/protocol';
 import { AcpProcess, type AcpProcessOptions, type JsonRpcNotification, type JsonRpcRequest } from './acp-process.ts';
 import { AcpStore, matchProjectForCwd, type LocalProjectRoot } from './acp-store.ts';
-import { resolveHarnessDefaultPermissionPolicy } from './acp-host-dialects.ts';
+import { getAcpHostAdapter } from './adapters/index.ts';
+import type { AcpHostAdapter, AcpHostAdapterContext } from './adapters/types.ts';
 import type { ThreadLineageStore } from '../sidebar/thread-lineage-store.ts';
 
-const execFileAsync = promisify(execFile);
+export {
+  parseAgyActiveConversationIds,
+  isAntigravityTransientModelError as isTransientModelResolutionError,
+  formatAntigravityPromptError as formatAcpPromptError,
+} from './adapters/antigravity.ts';
 
 export type AcpStreamPayload =
   | { type: 'snapshot'; session: AcpSessionStateSnapshot }
@@ -54,6 +59,7 @@ export type AcpStreamPayload =
     usage: AcpContextUsage | null;
     queuedPrompts: AcpQueuedPrompt[];
     queuePaused: boolean;
+    schedules?: AcpScheduleInfo[];
   };
 
 export type AcpChangeEvent =
@@ -111,18 +117,6 @@ export interface ForkAcpSessionInput {
   title?: string;
   projectId?: string | null;
   sidechat?: boolean;
-}
-
-const AGY_ACTIVE_CONVERSATION_RE = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\s+.*?\s+(active|running)(?:\s+|$)/i;
-
-/** Parse `agy conversations list` tabular stdout and return session IDs currently marked `active`. */
-export function parseAgyActiveConversationIds(stdout: string): Set<string> {
-  const active = new Set<string>();
-  for (const rawLine of stdout.split(/\r?\n/)) {
-    const match = AGY_ACTIVE_CONVERSATION_RE.exec(rawLine.trim());
-    if (match?.[1]) active.add(match[1]);
-  }
-  return active;
 }
 
 export interface LoadAcpSessionOptions {
@@ -284,17 +278,6 @@ export function mergeAcpConfigOptions(
   return result;
 }
 
-const TRANSIENT_MODEL_KEY_RE = /unknown model key MODEL_PLACEHOLDER_\w+|failed to construct executor:\s*unknown model key/i;
-
-export function isTransientModelResolutionError(message: string): boolean {
-  return TRANSIENT_MODEL_KEY_RE.test(message);
-}
-
-export function formatAcpPromptError(message: string): string {
-  if (!isTransientModelResolutionError(message)) return message;
-  return `${message}（Antigravity 暂未能拉取可用模型列表，通常是代理连接抖动导致 loadCodeAssist EOF；请确认代理正常后重试）`;
-}
-
 function extractCommands(rawList: unknown): AcpCommandInfo[] {
   if (!Array.isArray(rawList)) return [];
   return rawList.flatMap(entry => {
@@ -333,6 +316,7 @@ export interface AcpServiceOptions extends AcpProcessOptions {
   getMcpServers?: (sessionId?: string) => AcpMcpServerSpec[];
   deleteExternalSession?: (sessionId: string) => Promise<void>;
   probeExternalActiveSessions?: () => Promise<ReadonlySet<string>>;
+  hostAdapter?: AcpHostAdapter;
   idleSessionLimit?: number;
   idleSessionTtlMs?: number;
   idleProcessTtlMs?: number;
@@ -351,6 +335,7 @@ export class AcpService {
   private getMcpServers: (sessionId?: string) => AcpMcpServerSpec[];
   private readonly deleteExternalSession?: (sessionId: string) => Promise<void>;
   private readonly probeExternalActiveSessions?: () => Promise<ReadonlySet<string>>;
+  private readonly hostAdapter: AcpHostAdapter;
   private readonly lineageStore?: ThreadLineageStore;
   private readonly geminiDir?: string;
   private readonly processPool = new Map<string, AcpProcess>();
@@ -375,12 +360,13 @@ export class AcpService {
 
   constructor(options: AcpServiceOptions = {}) {
     this.harnessId = options.harnessId?.trim() || DEFAULT_ACP_HARNESS_ID;
-    this.harnessLabel = options.harnessLabel?.trim() || (this.harnessId === DEFAULT_ACP_HARNESS_ID ? 'Antigravity' : this.harnessId);
+    this.harnessLabel = options.harnessLabel?.trim() || this.harnessId;
     this.defaultCwd = this.normalizeCwd(options.defaultCwd || process.cwd());
     this.getProjectRoots = options.getProjectRoots ?? (() => []);
     this.getMcpServers = options.getMcpServers ?? (() => []);
     this.deleteExternalSession = options.deleteExternalSession;
     this.probeExternalActiveSessions = options.probeExternalActiveSessions;
+    this.hostAdapter = options.hostAdapter ?? getAcpHostAdapter(this.harnessId);
     this.lineageStore = options.lineageStore;
     this.geminiDir = options.geminiDir?.trim() || options.env?.GEMINI_DIR?.trim() || undefined;
     this.idleSessionLimit = Math.max(0, options.idleSessionLimit ?? 10);
@@ -393,9 +379,19 @@ export class AcpService {
     this.evictionTimer.unref?.();
   }
 
+  private hostContext(acpProcess: AcpProcess = this.process): AcpHostAdapterContext {
+    return {
+      harnessId: this.harnessId,
+      bin: acpProcess.bin,
+      args: acpProcess.args,
+      env: acpProcess.env,
+      ...(this.geminiDir ? { geminiDir: this.geminiDir } : {}),
+    };
+  }
+
   private defaultPermissionPolicy(): AcpPermissionPolicy {
-    if (!this.geminiDir) return 'ask';
-    return resolveHarnessDefaultPermissionPolicy(this.harnessId, { geminiDir: this.geminiDir });
+    const context = this.hostContext();
+    return this.hostAdapter.resolveDefaultPermissionPolicy?.(context) ?? 'ask';
   }
 
   private normalizeCwd(cwd: string): string {
@@ -630,14 +626,7 @@ export class AcpService {
       if (this.probeExternalActiveSessions) {
         return await this.probeExternalActiveSessions();
       }
-      if (basename(acpProcess.bin) === 'agy') {
-        const { stdout } = await execFileAsync(acpProcess.bin, ['conversations', 'list', '--limit', '0', '--sort', 'age'], {
-          env: acpProcess.env ?? process.env,
-          timeout: 5_000,
-          maxBuffer: 2 * 1024 * 1024,
-        });
-        return parseAgyActiveConversationIds(stdout);
-      }
+      return await this.hostAdapter.probeExternalActiveSessions?.(this.hostContext(acpProcess)) ?? null;
     } catch {
       // External status probing is best-effort and must never fail session listing.
     }
@@ -1291,8 +1280,16 @@ export class AcpService {
         record.stale = false;
         record.workerLoaded = true;
         this.touch(record);
+        let finalEvents = replayedEvents;
+        if (this.hostAdapter.enrichReplayedEvents) {
+          try {
+            finalEvents = await this.hostAdapter.enrichReplayedEvents(sessionId, replayedEvents, this.hostContext(acpProcess));
+          } catch {
+            finalEvents = replayedEvents;
+          }
+        }
         if (!record.running) {
-          record.events = replayedEvents;
+          record.events = finalEvents;
           record.turnCache = undefined;
         }
         const { models, currentModelId } = extractModels(result);
@@ -1468,20 +1465,8 @@ export class AcpService {
     }
     if (this.deleteExternalSession) {
       await this.deleteExternalSession(sessionId);
-    } else if (basename((sessionProcess ?? this.process).bin) === 'agy') {
-      try {
-        const cleanupProcess = sessionProcess ?? this.process;
-        await execFileAsync(cleanupProcess.bin, ['conversations', 'clean', '--yes', sessionId], {
-          env: cleanupProcess.env ?? process.env,
-          timeout: 15_000,
-        });
-      } catch (error) {
-        const err = error as { stderr?: string; stdout?: string; message?: string };
-        const combined = `${err.stderr ?? ''}\n${err.stdout ?? ''}\n${err.message ?? ''}`;
-        if (!/no (?:saved )?conversations? (?:matched|found)|not found/i.test(combined)) {
-          throw new Error(`Failed to permanently delete Antigravity conversation: ${combined.trim()}`);
-        }
-      }
+    } else {
+      await this.hostAdapter.deleteExternalSession?.(sessionId, this.hostContext(sessionProcess ?? this.process));
     }
     this.sessions.delete(sessionId);
     this.sessionProcesses.delete(sessionId);
@@ -1583,7 +1568,8 @@ export class AcpService {
   }
 
   private finishPromptError(record: SessionRecord, error: unknown) {
-    const message = formatAcpPromptError(error instanceof Error ? error.message : String(error));
+    const rawMessage = error instanceof Error ? error.message : String(error);
+    const message = this.hostAdapter.formatPromptError?.(rawMessage) ?? rawMessage;
     record.running = false;
     record.cancelling = false;
     record.pendingPermissions.clear();
@@ -1646,7 +1632,8 @@ export class AcpService {
     }).catch(error => {
       if (record.activePromptGen !== myGen) return;
       const rawMessage = error instanceof Error ? error.message : String(error);
-      if (!retried && !record.cancelling && isTransientModelResolutionError(rawMessage)) {
+      const transient = this.hostAdapter.isTransientModelResolutionError?.(rawMessage) === true;
+      if (!retried && !record.cancelling && transient) {
         setTimeout(() => {
           if (record.activePromptGen !== myGen || record.cancelling) return;
           this.dispatchPromptRpc(record, promptBlocks, myGen, true);
@@ -2077,6 +2064,7 @@ export class AcpService {
       usage: record.usage,
       queuedPrompts: [...record.queuedPrompts],
       queuePaused: record.queuePaused,
+      schedules: extractAcpSchedulesFromEvents(record.events, { harnessId: this.harnessId }),
     };
     for (const fn of set) fn(payload);
   }
@@ -2092,14 +2080,19 @@ export class AcpService {
     const summaryById = new Map<string, AcpAdaptedTurn>();
     const fullById = new Map<string, AcpAdaptedTurn>();
     const prevLastId = prev?.slices.at(-1)?.id;
+    const nextLastId = slices.at(-1)?.id;
 
     for (const slice of slices) {
       sliceById.set(slice.id, slice);
       const prevSlice = prev?.sliceById.get(slice.id);
+      const demotedFromLast = slice.id === prevLastId && slice.id !== nextLastId;
+      const lastSliceRunningFlipped = prev?.running !== record.running && slice.id === nextLastId;
       const unchanged = !!prevSlice
         && prevSlice.startIndex === slice.startIndex
         && prevSlice.endIndex === slice.endIndex
-        && !(prev?.running && slice.id === prevLastId);
+        && !(prev?.running && slice.id === prevLastId)
+        && !demotedFromLast
+        && !lastSliceRunningFlipped;
       if (unchanged) {
         const cachedSummary = prev?.summaryById.get(slice.id);
         if (cachedSummary) summaryById.set(slice.id, cachedSummary);
@@ -2150,7 +2143,8 @@ export class AcpService {
       pendingPermissions: [...record.pendingPermissions.values()].map(p => p.event),
       queuedPrompts: [...record.queuedPrompts],
       queuePaused: record.queuePaused,
-      subagents: extractAcpSubagentsFromEvents(record.events),
+      subagents: extractAcpSubagentsFromEvents(record.events, { harnessId: this.harnessId }),
+      schedules: extractAcpSchedulesFromEvents(record.events, { harnessId: this.harnessId }),
     };
   }
 
@@ -2158,11 +2152,12 @@ export class AcpService {
     const cache = this.ensureTurnCache(record);
     const hasLiveTail = record.running && cache.slices.length > 0;
     const completedSlices = hasLiveTail ? cache.slices.slice(0, -1) : cache.slices;
-    const turns = completedSlices.map(slice => {
+    const turns = completedSlices.map((slice, index) => {
       const cached = cache.summaryById.get(slice.id);
       if (cached) return cached;
+      const isLast = !hasLiveTail && index === completedSlices.length - 1;
       const summarized = adaptAcpTurnSummary(slice, {
-        isLast: false,
+        isLast,
         running: false,
         cwd: record.cwd,
         harnessId: this.harnessId,
