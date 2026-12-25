@@ -1,3 +1,10 @@
+## v0.46.0
+
+- style(feishu-calendar): align dialog checkboxes horizontally and use compact two-column rows
+- fix(web-ui): wire automation recovery handler and expose holiday/series rules in calendar settings
+- feat: add Feishu calendar triggers and ACP automations
+- test(automations): add independent tests for ACP scheduled tasks and Feishu calendar triggers
+
 ## v0.45.0
 
 - test(yard-mcp): narrow AcpMcpServerSpec union in root typecheck
