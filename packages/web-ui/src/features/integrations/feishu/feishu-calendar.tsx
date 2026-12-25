@@ -211,14 +211,18 @@ function CalendarSettingsDialog({ settings, projects, close, save }: {
       <label>前晚预告时间<input type="time" value={value.eveningPreviewTime} onChange={event => setValue({ ...value, eveningPreviewTime: event.currentTarget.value })} /></label>
       <label>会前提醒提前分钟<input type="number" min={1} max={240} value={value.reminderLeadMinutes}
         onChange={event => setValue({ ...value, reminderLeadMinutes: Number(event.currentTarget.value) })} /></label>
+      <label><input type="checkbox" checked={value.skipStatutoryHolidaysForRecurring}
+        onChange={event => setValue({ ...value, skipStatutoryHolidaysForRecurring: event.currentTarget.checked })} />法定节假日自动跳过循环日程</label>
       <label>默认策略<select value={value.defaultDecision} onChange={event => setValue({ ...value, defaultDecision: event.currentTarget.value as CalendarPrepDecision })}>
         {Object.entries(decisionLabel).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
       <label>准备项目<select value={value.prepTarget.projectId ?? ''} onChange={event => updateTarget({ projectId: event.currentTarget.value || null })}>
-        <option value="">独立工作区</option>{projects.map(project => <option key={project.hostId + project.id} value={project.id}>{project.label}</option>)}</select></label>
+        <option value="">独立工作区</option>{projects.filter(project => value.prepTarget.harness === 'codex' || project.hostId === 'local').map(project => <option key={project.hostId + project.id} value={project.id}>{project.label}</option>)}</select></label>
       <label>Harness<select value={value.prepTarget.harness} onChange={event => updateTarget({ harness: event.currentTarget.value, model: null, mode: null })}>
         <option value="codex">Codex</option>{harnesses.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
       {value.prepTarget.harness !== 'codex' && <label>ACP 模型<select value={value.prepTarget.model ?? ''} onChange={event => updateTarget({ model: event.currentTarget.value || null })}>
-        <option value="">Harness 默认</option>{harness?.models.map(item => <option key={item.modelId} value={item.modelId}>{item.name}</option>)}
+        <option value="">Harness 默认</option>
+        {value.prepTarget.model && !harness?.models.some(item => item.modelId === value.prepTarget.model) && <option value={value.prepTarget.model}>{value.prepTarget.model}</option>}
+        {harness?.models.map(item => <option key={item.modelId} value={item.modelId}>{item.name}</option>)}
       </select></label>}
       {value.prepTarget.harness !== 'codex' && <label>ACP 模式<select value={value.prepTarget.mode ?? ''} onChange={event => updateTarget({ mode: event.currentTarget.value || null })}>
         <option value="">Harness 默认</option>{harness?.modes.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
@@ -227,6 +231,22 @@ function CalendarSettingsDialog({ settings, projects, close, save }: {
         onChange={event => updateTarget({ prepAtEveningBefore: event.currentTarget.checked })} />前晚预先创建准备会话</label>
       <label>当天准备提前分钟<input type="number" min={1} max={1440} value={value.prepTarget.prepLeadMinutes}
         onChange={event => updateTarget({ prepLeadMinutes: Number(event.currentTarget.value) })} /></label>
+      {value.seriesRules.length > 0 && <fieldset className="yard-schedule-fields"><legend>系列规则</legend>
+        {value.seriesRules.map(rule => <div key={rule.id} className="yard-feishu-event-automation">
+          <strong>{rule.label || rule.pattern}</strong>
+          <small>({rule.matchType === 'recurring_id' ? '循环系列' : '标题包含'})</small>
+          <select value={rule.decision} onChange={event => setValue({
+            ...value,
+            seriesRules: value.seriesRules.map(item => item.id === rule.id ? { ...item, decision: event.currentTarget.value as CalendarPrepDecision } : item),
+          })}>
+            {Object.entries(decisionLabel).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+          </select>
+          <button type="button" className="yard-feishu-inline-action" onClick={() => setValue({
+            ...value,
+            seriesRules: value.seriesRules.filter(item => item.id !== rule.id),
+          })}>删除</button>
+        </div>)}
+      </fieldset>}
       <label>准备提示词模板<textarea rows={6} value={value.prepTarget.promptTemplate}
         onChange={event => updateTarget({ promptTemplate: event.currentTarget.value })} /></label>
       <PageError error={error} /><footer><button type="button" onClick={close}>取消</button>

@@ -12,6 +12,7 @@ import { failureText, fetchHost, PageDialog, PageError, usePageData, type PagePr
 
 installAutomationRecovery(React);
 const recovery = window as AutomationWindow;
+recovery.workbenchResolveAutomation ??= id => fetchHost('automation-run-resolve', { id, confirmed: true });
 const date = (at: number | null, timeZone?: string) => at === null ? '—' : new Intl.DateTimeFormat(undefined, {
   dateStyle: 'medium', timeStyle: 'short', timeZone,
 }).format(at);
@@ -87,7 +88,7 @@ function TaskEditor({ task, projects, close, saved }: { task?: Automation; proje
       <label>Prompt<textarea required rows={5} value={value.prompt} onChange={event => change({ prompt: event.currentTarget.value })} /></label>
       <label>Project<select value={value.projectId} onChange={event => change({ projectId: event.currentTarget.value, model: '', reasoningEffort: '' })}>
         <option value="">Standalone chat</option>{value.projectId && !projects.some(project => project.id === value.projectId) && <option value={value.projectId}>{task?.cwds[0] ?? value.projectId}</option>}
-        {projects.map(project => <option key={project.hostId + project.id} value={project.id}>{project.label}</option>)}</select></label>
+        {projects.filter(project => !value.harness || project.hostId === 'local').map(project => <option key={project.hostId + project.id} value={project.id}>{project.label}</option>)}</select></label>
       <ScheduleFields value={value.rrule} change={rrule => change({ rrule })} />
       <label>Time zone<input required value={value.timeZone} onChange={event => change({ timeZone: event.currentTarget.value })} /></label>
       <label>Harness<select value={value.harness} onChange={event => change({ harness: event.currentTarget.value, model: '', mode: '', reasoningEffort: '' })}>
