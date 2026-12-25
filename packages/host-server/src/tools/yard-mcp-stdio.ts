@@ -125,7 +125,9 @@ export function resolveStdioCaller(env: NodeJS.ProcessEnv = process.env): YardMc
   const explicitEngine = env.YARD_CALLER_ENGINE?.trim().toLowerCase();
   const antigravityThread = env.ANTIGRAVITY_CONVERSATION_ID?.trim();
   const codexThread = env.CODEX_THREAD_ID?.trim();
-  const threadId = env.YARD_CALLER_THREAD_ID?.trim() || antigravityThread || codexThread || undefined;
+  const threadId = env.YARD_CALLER_THREAD_ID?.trim()
+    || (explicitEngine === 'codex' ? codexThread || antigravityThread : antigravityThread || codexThread)
+    || undefined;
   const engine = explicitEngine === 'codex' || explicitEngine === 'acp'
     ? explicitEngine
     : antigravityThread

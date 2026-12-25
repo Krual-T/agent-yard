@@ -38,15 +38,20 @@ export function matchesProviderFilter(filters: Record<string, unknown>, thread: 
   if (!thread.projectId) return true;
   const selected = selectedProviders(filters[workspaceThreadRoute(thread.hostId, thread.projectId)]);
   if (!selected.length) return true;
-  const providers = new Set<string>();
-  if (thread.modelProvider) providers.add(thread.modelProvider.toLowerCase());
-  if (thread.engine === 'codex') providers.add('codex');
-  if (thread.engine === 'acp' && thread.harnessId) {
+  const selectedLower = selected.map(value => value.toLowerCase());
+  if (thread.engine === 'acp') {
+    if (!thread.harnessId) return false;
     const harness = thread.harnessId.toLowerCase();
-    providers.add(harness);
-    providers.add(`acp:${harness}`);
+    return selectedLower.includes(harness) || selectedLower.includes(`acp:${harness}`);
   }
-  return selected.some(value => providers.has(value.toLowerCase()));
+  if (!thread.modelProvider) {
+    if (selectedLower.includes('codex')) return true;
+    const onlyAcpFilters = selectedLower.every(value => value.startsWith('acp:') || value === 'antigravity');
+    return !onlyAcpFilters;
+  }
+  const providers = new Set([thread.modelProvider.toLowerCase()]);
+  if (thread.engine === 'codex') providers.add('codex');
+  return selectedLower.some(value => providers.has(value));
 }
 
 export type SidebarOrganization = 'project' | 'connection' | 'list';

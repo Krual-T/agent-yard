@@ -3,7 +3,7 @@ import { Check, ChevronDown, LoaderCircle, Monitor } from 'lucide-react';
 import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { workspaceAcpRoute, workspaceChatRoute, workspaceThreadRoute } from '../../platform/history-startup.ts';
 import { deleteAcpSession, forkAcpSession, formatAcpHarnessLabel, setAcpSessionArchived, setAcpSessionProject, setAcpSessionReadState } from '../acp/acp-client.ts';
-import { groupSidebarLineage, modelProviderOptions, sidebarActivity, visibleSidebarThreads, type ModelProviderOption, type SidebarLineageGroup, type StartupHost, type StartupProject, type StartupSidebar, type StartupThread } from '@agent-yard/agent-core';
+import { groupSidebarLineage, modelProviderOptions, sidebarActivity, type ModelProviderOption, type SidebarLineageGroup, type StartupHost, type StartupProject, type StartupSidebar, type StartupThread } from '@agent-yard/agent-core';
 import { activeTurnBeforeArchive, archiveProjectTargets, archiveThread, browserAtoms, composerModels, forkConversation, onSidebarChanged, projectSections, request, updateSidebarProject, writeAtom } from '../../platform/host.ts';
 import { DeleteChatConfirmation, SidebarThreadMenu, type ThreadAction } from './sidebar-thread-menu.tsx';
 import { isBlockingRequest, isInputRequest, useTurnRequests } from '../tools/turn-requests.tsx';
@@ -159,10 +159,25 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
       threadsByKey.set(key, { ...decorateThread(thread, source.hostId), hostId: source.hostId });
     }
   }
-  const pinned = sources.flatMap(source => source.data.pinnedIds.flatMap(id =>
+  const pinnedRoots = sources.flatMap(source => source.data.pinnedIds.flatMap(id =>
     threadsByKey.get(workspaceThreadRoute(source.hostId, id))
     ?? (source.hostId === 'local' ? threadsByKey.get(workspaceAcpRoute(id)) : undefined)
     ?? []));
+  const pinnedRootKeys = new Set(pinnedRoots.map(sidebarIdentity));
+  function hasPinnedAncestor(thread: HostedThread) {
+    const seen = new Set<string>();
+    let parent = thread.parentThread;
+    while (parent) {
+      const parentKey = sidebarIdentity(parent);
+      if (pinnedRootKeys.has(parentKey)) return true;
+      if (seen.has(parentKey)) return false;
+      seen.add(parentKey);
+      parent = threadsByKey.get(parentKey)?.parentThread;
+    }
+    return false;
+  }
+  const pinnedChildren = allThreads.filter(thread => !pinnedRootKeys.has(sidebarIdentity(thread)) && hasPinnedAncestor(thread));
+  const pinned = [...pinnedRoots, ...pinnedChildren];
   const pinnedKeys = new Set(pinned.map(sidebarIdentity));
   const sectionByThread = new Map(customSections.flatMap(section => (section.threads ?? []).map(thread => [sidebarIdentity(thread), section.id] as const)));
   const sectionByProject = new Map(customSections.flatMap(section => section.projectIds.map(id => [id, section.id] as const)));
@@ -170,7 +185,10 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
   const unfiled = unpinned.filter(thread => !sectionByThread.has(sidebarIdentity(thread)));
   const recents = unfiled.filter(thread => !thread.projectId ||
     !sectionByProject.has(thread.projectId) && visibility.inRecents(thread));
-  const pendingIds = new Set(turnRequests.map(request => workspaceThreadRoute(request.hostId, request.threadId)));
+  const pendingIds = new Set(turnRequests.flatMap(request => [
+    workspaceThreadRoute(request.hostId, request.threadId),
+    workspaceAcpRoute(request.threadId),
+  ]));
   const showError = (error: unknown) => setActionError(error instanceof Error ? error.message : String(error));
   function changePreference(key: string, value: unknown) {
     setAtoms(previous => ({ ...previous, [key]: value }));
@@ -494,8 +512,24 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
     finally { setPending(undefined); }
   }
   const activity = (threads: readonly HostedThread[]) => sidebarActivity(threads, pendingIds, sidebarIdentity);
-  function preview(threads: readonly HostedThread[], limit: number) {
-    return visibleSidebarThreads(threads, limit, active, pendingIds, sidebarIdentity);
+  function lineagePreview(threads: readonly HostedThread[], limit: number) {
+    const groups = groupSidebarLineage(threads);
+    let visibleGroups = 0;
+    let hidden = 0;
+    const selected = (thread: HostedThread) => {
+      const id = sidebarIdentity(thread);
+      return thread.active || thread.unread || thread.attention || thread.error || id === active || pendingIds.has(id);
+    };
+    const visible = groups.filter(group => {
+      const important = [group.root, ...group.children].some(selected);
+      if (visibleGroups < limit || important) {
+        visibleGroups++;
+        return true;
+      }
+      hidden++;
+      return false;
+    });
+    return { groups: visible, hidden };
   }
   function connectionControl(remote: Pick<StartupHost, 'hostId' | 'displayName' | 'color'> & RemoteSidebar, compact = false) {
     if (remote.data && !remote.error) return null;
@@ -522,7 +556,7 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
     const projectRows = (project: HostedProject) => projectThreads.get(sidebarIdentity(project)) ?? [];
     const projectView = (project: HostedProject) => {
       const rows = projectRows(project);
-      return preview(rows, projectLimits.get(sidebarIdentity(project)) ?? projectPreviewRows);
+      return lineagePreview(rows, projectLimits.get(sidebarIdentity(project)) ?? projectPreviewRows);
     };
     const catalog = [...allProjects, ...remotes.flatMap(remote => remote.data ? [] :
       remote.projects.map(project => ({ ...project, hostId: remote.hostId })))];
@@ -593,7 +627,7 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
           }}
           reorder={direction => void reorderProject(project.id, direction)} />
         <SidebarFold open={open} limit={projectLimits.get(key)}>{() => <>
-          {rows(view.rows, 'project')}
+          {rows(view.groups.flatMap(group => [group.root, ...group.children]), 'project')}
           {view.hidden > 0 && <button type="button" className="yard-source-project-more"
             onClick={() => setProjectLimits(previous => new Map(previous).set(key, (previous.get(key) ?? projectPreviewRows) + 10))}>
             Show more
@@ -603,10 +637,10 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
     }
     function recentRows(threads: HostedThread[], group: string, displayedSources: typeof sources) {
       const limit = recentLimits.get(group) ?? recentPageRows;
-      const view = preview(threads, limit);
+      const view = lineagePreview(threads, limit);
       const pageSources = displayedSources.filter(source => source.data.nextCursor != null);
       return <>
-        {rows(view.rows, 'recent')}
+        {rows(view.groups.flatMap(group => [group.root, ...group.children]), 'recent')}
         {!threads.length && !pageSources.length && <p className="yard-source-sidebar-empty">No chats</p>}
         {(view.hidden > 0 ? [undefined] : pageSources).map((source, index) => {
             const error = source ? pageErrors.get(source.hostId) : undefined;
@@ -650,7 +684,7 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
           return owner != null ? owner === section.id : !byProject && !pinnedProjects.some(p => p.hostId === thread.hostId && p.id === thread.projectId) && thread.projectId != null && sectionByProject.get(thread.projectId) === section.id;
         });
         const limit = projectLimits.get(id) ?? projectPreviewRows;
-        const view = preview(members, limit);
+        const view = lineagePreview(members, limit);
         const visibleProjects = new Map(projects.map(project => [project.id, project]));
         const content = byProject ? section.items?.map(item => {
           if (item.type === 'project') {
@@ -673,7 +707,7 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
             reorder={direction => void reorderSection(section.id, direction)} />
           <SidebarFold id={id} open={open} limit={limit}>{() => <>
             {content}
-            {rows(view.rows, `custom:${section.id}`)}
+            {rows(view.groups.flatMap(group => [group.root, ...group.children]), `custom:${section.id}`)}
             {byProject && [...visibleProjects.values()].map(projectNode)}
             {view.hidden > 0 && <button type="button" className="yard-source-project-more"
               onClick={() => setProjectLimits(previous => new Map(previous).set(id, limit + 10))}>Show more ({view.hidden})</button>}
