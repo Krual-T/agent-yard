@@ -4,7 +4,7 @@ export interface Automation extends Recurrence {
   target: { type: 'project'; projectId: string } | { type: 'projectless' };
   hostId: string; cwds: string[]; executionEnvironment: 'local'; localEnvironmentConfigPath: null;
   pluginTemplateId: string | null; autoArchive: false; notificationPolicy: 'failed_runs_only' | null;
-  model: string | null; reasoningEffort: string | null;
+  model: string | null; reasoningEffort: string | null; harness?: string | null; mode?: string | null;
   createdAt: number; updatedAt: number; nextRunAt: number | null; lastRunAt: number | null;
 }
 export interface AutomationRun {
@@ -13,4 +13,5 @@ export interface AutomationRun {
   threadId: string | null; turnId: string | null; sourceCwd: string | null;
   createdAt: number; updatedAt: number; readAt: number | null; archived: boolean;
   error: string | null; summary: string | null;
+  engine?: 'codex' | 'acp'; harness?: string | null;
 }

@@ -29,6 +29,10 @@ export interface FeishuEvent {
   start: number | string;
   end: number | string;
   url?: string;
+  recurringEventId?: string;
+  organizerName?: string;
+  meetingUrl?: string;
+  rsvpStatus?: 'accept' | 'tentative' | 'decline' | 'needs_action';
 }
 
 export interface FeishuTask {

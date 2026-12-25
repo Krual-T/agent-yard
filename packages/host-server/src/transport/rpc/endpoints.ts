@@ -14,6 +14,7 @@ import type { TerminalOperation } from '@agent-yard/protocol';
 import type { ConnectionRequest } from '@agent-yard/protocol';
 import type { ChromeRequest } from '@agent-yard/protocol';
 import { automationEndpoints } from '../../features/automations/automations.ts';
+import { calendarTriggerEndpoints } from '../../features/automations/feishu-calendar-triggers.ts';
 import { usageEndpoints } from '../../features/usage/usage.ts';
 import { compareStartupThreads, sidebarProjectRoots, sidebarThreadProject, startupProjectSelection, startupSidebar, startupSidebarProjects } from '@agent-yard/agent-core';
 import type { SidebarProjectDetails } from '@agent-yard/agent-core';
@@ -25,7 +26,7 @@ import type { HostServices } from '../../server.ts';
 import type { ThreadLineageStore } from '../../features/sidebar/thread-lineage-store.ts';
 
 type Dependencies = Pick<HostServices,
-  'validHost' | 'sidebar' | 'files' | 'automations' | 'usage' | 'plugins' | 'acp' |
+  'validHost' | 'sidebar' | 'files' | 'automations' | 'calendarTriggers' | 'usage' | 'plugins' | 'acp' |
   'broadcast' | 'hostPaths' | 'developmentPreviews' | 'workspace' | 'modelProviders' |
   'control' | 'prewarmedThreads' | 'workspaceLocale' | 'settings' | 'globals' |
   'remoteProfiles' | 'persist' | 'toolConnection' | 'portForwarding' | 'notifications' |
@@ -40,7 +41,7 @@ type Dependencies = Pick<HostServices,
 };
 
 export function createEndpoints({
-  validHost, sidebar, files, automations, usage, plugins, acp,
+  validHost, sidebar, files, automations, calendarTriggers, usage, plugins, acp,
   broadcast, connectedFor, hostPaths, developmentPreviews, workspace,
   modelProviders, control, prewarmedThreads, workspaceLocale, settings,
   globals, remoteProfiles, persist, toolConnection, connectionFor,
@@ -57,6 +58,10 @@ export function createEndpoints({
       .filter(id => sidebar.supportsHost(id));
     if (fileEndpoints.has(endpoint)) return files.fetch(endpoint, params);
     if (automationEndpoints.has(endpoint)) return automations.fetch(endpoint, params);
+    if (calendarTriggerEndpoints.has(endpoint)) {
+      if (hostId !== 'local') throw new Error('飞书日历触发器仅支持本机。');
+      return calendarTriggers.fetch(endpoint, params);
+    }
     if (usageEndpoints.has(endpoint)) {
       if (hostId !== 'local') throw new Error('Usage 分析仅支持本机会话。');
       return usage.fetch(endpoint, params);

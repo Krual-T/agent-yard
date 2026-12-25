@@ -5,12 +5,14 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Automation, AutomationRun } from '../../platform/automations-types.ts';
 import { installAutomationRecovery, type AutomationWindow } from '../../platform/browser-automation-recovery.ts';
 import { modelSelection } from '@agent-yard/agent-core';
-import { workspaceThreadRoute } from '../../platform/history-startup.ts';
+import { workspaceChatRoute } from '../../platform/history-startup.ts';
+import { fetchAcpHarnesses } from '../acp/acp-client.ts';
 import { composerModels } from '../../platform/host.ts';
 import { failureText, fetchHost, PageDialog, PageError, usePageData, type PageProject, type WorkspacePageProps } from '../../app/page-controls.tsx';
 
 installAutomationRecovery(React);
 const recovery = window as AutomationWindow;
+recovery.workbenchResolveAutomation ??= id => fetchHost('automation-run-resolve', { id, confirmed: true });
 const date = (at: number | null, timeZone?: string) => at === null ? '—' : new Intl.DateTimeFormat(undefined, {
   dateStyle: 'medium', timeStyle: 'short', timeZone,
 }).format(at);
@@ -56,19 +58,27 @@ function ScheduleFields({ value, change }: { value: string; change(value: string
 function TaskEditor({ task, projects, close, saved }: { task?: Automation; projects: PageProject[]; close(): void; saved(): void }) {
   const [value, setValue] = useState(() => ({ name: task?.name ?? '', prompt: task?.prompt ?? '',
     projectId: task?.target.type === 'project' ? task.target.projectId : '', rrule: task?.rrule ?? 'FREQ=DAILY;BYHOUR=9;BYMINUTE=0;BYSECOND=0',
-    timeZone: task?.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone, model: task?.model ?? '', reasoningEffort: task?.reasoningEffort ?? '' }));
+    timeZone: task?.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone, model: task?.model ?? '',
+    reasoningEffort: task?.reasoningEffort ?? '', harness: task?.harness ?? '', mode: task?.mode ?? '' }));
   const hostId = projects.find(project => project.id === value.projectId)?.hostId ?? task?.hostId ?? 'local';
   const readModels = useCallback(() => composerModels(hostId), [hostId]);
   const catalog = usePageData(readModels);
+  const readHarnesses = useCallback(() => fetchAcpHarnesses(), []);
+  const acpCatalog = usePageData(readHarnesses);
   const [busy, setBusy] = useState(false), [error, setError] = useState('');
   const models = catalog.value?.models ?? [];
   const model = models.find(model => (model.model ?? model.id) === value.model);
+  const harnesses = acpCatalog.value?.harnesses ?? [];
+  const harness = harnesses.find(item => item.id === value.harness);
+  const acpModels = harness?.models ?? [];
+  const acpModes = harness?.modes ?? [];
   const change = (patch: Partial<typeof value>) => setValue(previous => ({ ...previous, ...patch }));
   async function save(event: React.FormEvent) {
     event.preventDefault(); if (busy) return; setBusy(true); setError('');
     try {
       await fetchHost(task ? 'automation-update' : 'automation-create', { ...task, ...value,
-        projectId: value.projectId || null, model: value.model || null, reasoningEffort: value.reasoningEffort || null });
+        projectId: value.projectId || null, model: value.model || null, reasoningEffort: value.harness ? null : value.reasoningEffort || null,
+        harness: value.harness || null, mode: value.mode || null });
       saved();
     } catch (error) { setError(failureText(error)); } finally { setBusy(false); }
   }
@@ -78,16 +88,26 @@ function TaskEditor({ task, projects, close, saved }: { task?: Automation; proje
       <label>Prompt<textarea required rows={5} value={value.prompt} onChange={event => change({ prompt: event.currentTarget.value })} /></label>
       <label>Project<select value={value.projectId} onChange={event => change({ projectId: event.currentTarget.value, model: '', reasoningEffort: '' })}>
         <option value="">Standalone chat</option>{value.projectId && !projects.some(project => project.id === value.projectId) && <option value={value.projectId}>{task?.cwds[0] ?? value.projectId}</option>}
-        {projects.map(project => <option key={project.hostId + project.id} value={project.id}>{project.label}</option>)}</select></label>
+        {projects.filter(project => !value.harness || project.hostId === 'local').map(project => <option key={project.hostId + project.id} value={project.id}>{project.label}</option>)}</select></label>
       <ScheduleFields value={value.rrule} change={rrule => change({ rrule })} />
       <label>Time zone<input required value={value.timeZone} onChange={event => change({ timeZone: event.currentTarget.value })} /></label>
-      <label>Model<select value={value.model} onChange={event => change({ model: event.currentTarget.value, reasoningEffort: '' })}>
-        <option value="">Default</option>{value.model && !model && <option value={value.model}>{modelSelection(value.model)?.model ?? value.model}</option>}
-        {models.map(model => <option key={model.id} value={model.model ?? model.id}>{model.displayName ?? model.id}</option>)}</select></label>
-      <label>Reasoning effort<select value={value.reasoningEffort} onChange={event => change({ reasoningEffort: event.currentTarget.value })}>
-        <option value="">Default</option>{[...new Set([...(model?.supportedReasoningEfforts?.map(option => option.reasoningEffort) ?? ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'ultra']),
-          ...(value.reasoningEffort ? [value.reasoningEffort] : [])])].map(effort => <option key={effort}>{effort}</option>)}</select></label>
-      <PageError error={error || catalog.error} /><footer><button type="button" onClick={close}>Cancel</button>
+      <label>Harness<select value={value.harness} onChange={event => change({ harness: event.currentTarget.value, model: '', mode: '', reasoningEffort: '' })}>
+        <option value="">Codex</option>{harnesses.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
+      {value.harness ? <>
+        <label>ACP model<select value={value.model} onChange={event => change({ model: event.currentTarget.value })}>
+          <option value="">Harness default</option>{value.model && !acpModels.some(item => item.modelId === value.model) && <option value={value.model}>{value.model}</option>}
+          {acpModels.map(item => <option key={item.modelId} value={item.modelId}>{item.name}</option>)}</select></label>
+        <label>ACP mode<select value={value.mode} onChange={event => change({ mode: event.currentTarget.value })}>
+          <option value="">Harness default</option>{acpModes.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+      </> : <>
+        <label>Model<select value={value.model} onChange={event => change({ model: event.currentTarget.value, reasoningEffort: '' })}>
+          <option value="">Default</option>{value.model && !model && <option value={value.model}>{modelSelection(value.model)?.model ?? value.model}</option>}
+          {models.map(model => <option key={model.id} value={model.model ?? model.id}>{model.displayName ?? model.id}</option>)}</select></label>
+        <label>Reasoning effort<select value={value.reasoningEffort} onChange={event => change({ reasoningEffort: event.currentTarget.value })}>
+          <option value="">Default</option>{[...new Set([...(model?.supportedReasoningEfforts?.map(option => option.reasoningEffort) ?? ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'ultra']),
+            ...(value.reasoningEffort ? [value.reasoningEffort] : [])])].map(effort => <option key={effort}>{effort}</option>)}</select></label>
+      </>}
+      <PageError error={error || catalog.error || acpCatalog.error} /><footer><button type="button" onClick={close}>Cancel</button>
         <button type="submit" className="yard-page-primary">{busy ? 'Saving…' : task ? 'Save' : 'Create'}</button></footer>
     </fieldset></form>
   </PageDialog>;
@@ -141,8 +161,10 @@ export default function ScheduledPage({ projects, navigate }: WorkspacePageProps
     </section>
     <section className="yard-page-section" aria-label="Run history"><h2>Recent runs</h2><ul className="yard-scheduled-runs">
       {data.value?.runs.map(run => <li key={run.id}><div className="yard-scheduled-run-heading">
-        <button type="button" disabled={!run.threadId} onClick={() => { if (run.threadId) navigate(workspaceThreadRoute(run.hostId, run.threadId)); }}>
-          {run.automationName} <small>{statusLabel[run.status]} · {date(run.createdAt)}</small></button>
+        <button type="button" disabled={!run.threadId} onClick={() => {
+          if (run.threadId) navigate(workspaceChatRoute(run.hostId, run.threadId, run.engine));
+        }}>
+          {run.automationName} <small>{statusLabel[run.status]}{run.engine === 'acp' ? ` · ACP${run.harness ? `/${run.harness}` : ''}` : ''} · {date(run.createdAt)}</small></button>
         <button type="button" disabled={busy} onClick={() => void act('automation-run-archive', { id: run.id, archived: !run.archived })}>
           {run.archived ? 'Unarchive' : 'Archive'}</button></div>
         {run.summary && <p>{run.summary}</p>}

@@ -48,6 +48,7 @@ import { ChromePanelRouter } from './tools/browser/panel-router.ts';
 import { ClientChromeBroker } from './tools/browser/client-broker.ts';
 import type { ChromeConnection } from './tools/browser/chrome-mcp.ts';
 import { createAutomations } from './features/automations/automations.ts';
+import { createFeishuCalendarTriggers } from './features/automations/feishu-calendar-triggers.ts';
 import { createUsage } from './features/usage/usage.ts';
 import { PortForwarding } from './hosts/port-forwarding.ts';
 import { DevelopmentPreviews } from './features/previews/development-previews.ts';
@@ -466,6 +467,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
     setMembership: setNativeMembership };
   // Acquire scheduler ownership before opening the shared tools socket.
   const automations = createAutomations({ ...taskHost, dataDir, changed: () => broadcast({ type: 'automation-runs-updated' }),
+    acp,
     request: providerRouting.request.bind(providerRouting),
     async resolveProjectId(hostId, projectId) {
       await sidebar.ensureHost(hostId);
@@ -477,6 +479,12 @@ async function createServices(options: Options, getServer: () => import('node:ht
         title: 'Yard · 定时任务启动失败', body: run.automationName.slice(0, 160),
         url: run.threadId ? notificationRoute(run.hostId, run.threadId) : '/?initialRoute=%2Fautomations' }).catch(() => {});
     },
+  });
+  const calendarTriggers = createFeishuCalendarTriggers({
+    dataDir, feishu, acp, connectionFor: taskHost.connectionFor, listProjects: taskHost.listProjects,
+    projectIdForStart: taskHost.projectIdForStart, configFor: taskHost.configFor,
+    setMembership: taskHost.setMembership, projectlessRoot: taskHost.projectlessRoot,
+    changed: () => broadcast({ type: 'feishu-calendar-triggers-updated' }),
   });
   const usage = createUsage({
     codexHome,
@@ -498,7 +506,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
   const nativeTools = createNativeAppToolHost({ ...taskHost, hostIds: () => ['local', ...sshHosts.keys()], globals, pins: sidebar.pins });
   const hostTools = await createAppTools({ adapterPath: options.adapterPath, socketPath: join(dataDir, 'app-tools.sock'),
     tools: nativeTools.tools, callTool: nativeTools.callTool,
-  }).catch(async error => { await automations.close(); throw error; });
+  }).catch(async error => { await calendarTriggers.close(); await automations.close(); throw error; });
   const builtYardMcp = join(projectRoot, '.local', 'yard-mcp.mjs');
   const yardMcpEntryPath = existsSync(builtYardMcp) ? builtYardMcp : join(projectRoot, 'packages/host-server/src/tools/yard-mcp-stdio.ts');
   const yardMcp = options.yardMcp === false ? null : await createYardMcpHost({
@@ -520,7 +528,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
     },
     lineageStore,
     onLineageChanged: () => broadcast({ type: 'yard-sidebar-updated' }),
-  }).catch(async error => { await hostTools.close(); await nativeTools.close(); await automations.close(); throw error; });
+  }).catch(async error => { await hostTools.close(); await nativeTools.close(); await calendarTriggers.close(); await automations.close(); throw error; });
   if (yardMcp) {
     acp.setMcpServersProvider(sessionId => yardMcp.acpMcpServers(sessionId));
   }
@@ -575,7 +583,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
   const notifications = await createBrowserNotifications({ dataDir, connectionFor: toolConnection,
     hostIds: () => ['local', ...remoteProfiles().filter(host => host.autoConnect).map(host => host.hostId)],
     fetch: options.notificationFetch ?? network.route('push'), intervalMs: options.notificationIntervalMs, subject: process.env.YARD_WEB_PUSH_SUBJECT })
-    .catch(async error => { await automations.close(); await yardMcp?.close(); await hostTools.close(); await nativeTools.close(); throw error; });
+    .catch(async error => { await calendarTriggers.close(); await automations.close(); await yardMcp?.close(); await hostTools.close(); await nativeTools.close(); throw error; });
   acp.onChange(event => {
     if (event.kind === 'sidebar') {
       broadcast({ type: 'yard-acp-sidebar-updated', sessionId: event.sessionId, harnessId: event.harnessId });
@@ -623,7 +631,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
     sourceHtml, browserEntry, compressedBrowserEntry, sourceChunkPath, markdownAssetPath,
     compress, notificationWorker, bootstrapPlaceholder, encodeBootstrap, currentSidebarBootstrap,
     defaultAppLocale, workspaceLocale, settings, encodingQuality, send,
-    sidebar, validHost, sshHosts, socketPath, hostPaths,
+    sidebar, validHost, sshHosts, socketPath, hostPaths, calendarTriggers,
     observeBackend, liveReplies, legacyTitleCalls, callHostTool, providerRouting, plugins,
     broadcast, developmentPreviews, modelProviders, codeModeCatalog, prewarmedThreads, globals, rateLimitsCache,
     remoteProfiles, persist, toolConnection, portForwarding, browsers,
@@ -640,6 +648,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
       await sidebar.ensureHost('local');
       await new Promise<void>((resolve, reject) => { server.once('error', reject); server.listen(port, '127.0.0.1', resolve); });
       automations.start();
+      calendarTriggers.start();
       notifications.start();
       if (options.acpAutoSync) {
         const intervalMs = Math.max(5_000, options.acpSyncIntervalMs ?? 15_000);
@@ -649,7 +658,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
         }, intervalMs);
         acpSyncTimer.unref();
       }
-    } catch (error) { if (acpSyncTimer) clearInterval(acpSyncTimer); prewarmedThreads.close(); clearInterval(reconnectControl); await iab?.close(); await windowsChrome?.close(); await developmentPreviews.close(); await notifications.close(); await automations.close(); control.close(); await yardMcp?.close(); await hostTools.close(); throw error; }
+    } catch (error) { if (acpSyncTimer) clearInterval(acpSyncTimer); prewarmedThreads.close(); clearInterval(reconnectControl); await iab?.close(); await windowsChrome?.close(); await developmentPreviews.close(); await notifications.close(); await calendarTriggers.close(); await automations.close(); control.close(); await yardMcp?.close(); await hostTools.close(); throw error; }
   }
   return { services, start, control, automations, notifications,
     async close() {
@@ -657,7 +666,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
       prewarmedThreads.close();
       await plugins.close();
       clearInterval(reconnectControl);
-      await Promise.all([portForwarding.close(), developmentPreviews.close(), feishu.close(), acp.close()]);
+      await Promise.all([portForwarding.close(), developmentPreviews.close(), feishu.close(), acp.close(), calendarTriggers.close()]);
       await automations.close();
       await notifications.close();
       await network.close();
