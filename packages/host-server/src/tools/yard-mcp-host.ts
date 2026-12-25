@@ -49,6 +49,8 @@ export interface YardMcpHostOptions {
   localHttpUrl?: string;
   lineageStore?: ThreadLineageStore;
   onLineageChanged?: () => void | Promise<void>;
+  isKnownAcpThread?: (threadId: string) => boolean;
+  onUnattributedCreate?: (child: ThreadLineageRef) => void;
 }
 
 export interface ResolvedHarness {
@@ -111,7 +113,10 @@ export const YARD_MCP_TOOLS: readonly YardMcpToolDefinition[] = [
         model: { type: 'string' },
         mode: { type: 'string' },
         thinking: { type: 'string' },
-        parentThreadId: { type: 'string' },
+        parentThreadId: {
+          type: 'string',
+          description: 'Optional parent conversation/session ID that spawned this worker (for example Antigravity Conversation ID), used to group worker threads under the parent in Agent Yard.',
+        },
         parentHarness: { type: 'string' },
         parentHostId: { type: 'string' },
         wait: { type: 'boolean' },
@@ -451,7 +456,15 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
   function explicitParent(args: Record<string, unknown>, caller: YardMcpCaller | undefined): ThreadLineageRef | undefined {
     const explicitId = typeof args.parentThreadId === 'string' ? args.parentThreadId.trim() : '';
     if (explicitId) {
-      const resolved = normalizeHarnessInput(args.parentHarness, defaultAcpHarnessId()) ?? { engine: 'codex' as const, harness: 'codex' };
+      const explicitHarness = typeof args.parentHarness === 'string' && args.parentHarness.trim()
+        ? normalizeHarnessInput(args.parentHarness, defaultAcpHarnessId())
+        : undefined;
+      const inferredAcp = findAcpHarnessForSession(explicitId) !== null
+        || options.isKnownAcpThread?.(explicitId) === true
+        || caller?.engine === 'acp';
+      const resolved = explicitHarness ?? (inferredAcp
+        ? { engine: 'acp' as const, harness: defaultAcpHarnessId(), harnessId: defaultAcpHarnessId() }
+        : { engine: 'codex' as const, harness: 'codex' });
       return {
         id: explicitId,
         engine: resolved.engine,
@@ -986,12 +999,15 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
             projectId: project?.projectId ?? null,
           });
           const actualHarness = session.harnessId ?? service.harnessId;
-          await recordLineage(parent, 'acp', 'local', session.sessionId);
+          const childRef: ThreadLineageRef = { engine: 'acp', hostId: 'local', id: session.sessionId };
+          if (parent) await recordLineage(parent, childRef.engine, childRef.hostId, childRef.id);
+          else options.onUnattributedCreate?.(childRef);
           const route = threadRoute('acp', 'local', session.sessionId);
           if (!shouldWait) {
             return { harness: actualHarness, hostId: 'local', threadId: session.sessionId, title: session.title, cwd: session.cwd, route, status: 'running' };
           }
           const waited = await waitTargets([{ engine: 'acp', harness: actualHarness, harnessId: actualHarness, hostId: 'local', threadId: session.sessionId }], timeoutMs, signal);
+          if (!parent) options.onUnattributedCreate?.(childRef);
           return dispatchWaitResult({ harness: actualHarness, hostId: 'local', threadId: session.sessionId, title: session.title, cwd: session.cwd, route }, waited.results[0]!);
         }
 
@@ -1017,12 +1033,15 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
           ...(model ? { model } : {}),
           ...(thinking ? { effort: thinking } : {}),
         }, { mutating: true });
-        await recordLineage(parent, 'codex', hostId, thread.id);
+        const childRef: ThreadLineageRef = { engine: 'codex', hostId, id: thread.id };
+        if (parent) await recordLineage(parent, childRef.engine, childRef.hostId, childRef.id);
+        else options.onUnattributedCreate?.(childRef);
         const route = threadRoute('codex', hostId, thread.id);
         if (!shouldWait) {
           return { harness: 'codex', hostId, threadId: thread.id, title: title ?? thread.name ?? thread.id, cwd, route, status: 'running' };
         }
         const waited = await waitTargets([{ engine: 'codex', harness: 'codex', hostId, threadId: thread.id }], timeoutMs, signal);
+        if (!parent) options.onUnattributedCreate?.(childRef);
         return dispatchWaitResult({ harness: 'codex', hostId, threadId: thread.id, title: title ?? thread.name ?? thread.id, cwd, route }, waited.results[0]!);
       }
 

@@ -1,4 +1,4 @@
-import { Archive, ArrowDown, ArrowUp, Check, Filter, Folder, Globe, LoaderCircle, List, MessageCircle, Pin, PinOff } from 'lucide-react';
+import { Archive, ArrowDown, ArrowUp, Check, Filter, Folder, Globe, LoaderCircle, List, MailOpen, MessageCircle, Pin, PinOff } from 'lucide-react';
 import { type DragEvent, lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { ProjectSection, ProjectSectionDestination } from '../../platform/browser-sidebar-sections.ts';
 import type { ModelProviderOption, ProjectColor, SidebarProjectDetails, StartupProject } from '@agent-yard/agent-core';
@@ -14,7 +14,7 @@ const ProjectSettings = lazy(() => import('../settings/project-settings.tsx'));
 const ProjectMenuDialog = lazy(() => import('./project-menu-dialog.tsx'));
 type ProjectDialog = 'edit' | 'remove' | 'section' | 'files' | 'archive' | 'connection';
 
-export function SidebarProjectRow({ project, hostId, connectionColor, connection, expanded, selected, activity, toggle, start, update, sections, setSections, onArchived, providerFilter, providers, setProviderFilter, reorder, drag }: {
+export function SidebarProjectRow({ project, hostId, connectionColor, connection, expanded, selected, activity, toggle, start, update, sections, setSections, onArchived, providerFilter, providers, setProviderFilter, reorder, drag, markRead, hasUnread }: {
   drag?(event: DragEvent): void;
   project: StartupProject; hostId: string; connectionColor?: ProjectColor; expanded: boolean; selected: boolean;
   providerFilter?: readonly string[]; providers?: readonly ModelProviderOption[]; setProviderFilter?(providers: string[]): void;
@@ -24,6 +24,7 @@ export function SidebarProjectRow({ project, hostId, connectionColor, connection
   sections: ProjectSection[]; setSections(next: ProjectSection[]): void;
   onArchived(ids: string[], failed: number): void;
   reorder?(direction: -1 | 1): void;
+  markRead?(): void; hasUnread?: boolean;
 }) {
   const [card, setCard] = useState<'pointer' | 'keyboard'>();
   const [editing, setEditing] = useState<ProjectDialog>();
@@ -194,6 +195,7 @@ export function SidebarProjectRow({ project, hostId, connectionColor, connection
           </ToolSubmenu>}
           {hostId === 'local' && <ToolMenuItem onSelect={() => openSettings('files')}><WorkspaceIcon name="projectOpen" />Open in File Manager</ToolMenuItem>}
           <div role="separator" />
+          {markRead && <ToolMenuItem disabled={!hasUnread} onSelect={markRead}><MailOpen size={15} aria-hidden="true" />Mark all as read</ToolMenuItem>}
           <ToolMenuItem onSelect={() => openSettings('archive')}><Archive size={15} aria-hidden="true" />Archive chats</ToolMenuItem>
           <div role="separator" />
           <ToolMenuItem onSelect={() => openSettings('remove')}><WorkspaceIcon name="close" />Remove project</ToolMenuItem>

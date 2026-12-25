@@ -2,7 +2,7 @@ import { hostClient as events } from '../../platform/host-transport-browser.ts';
 import { Check, ChevronDown, LoaderCircle, Monitor } from 'lucide-react';
 import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { workspaceAcpRoute, workspaceChatRoute, workspaceThreadRoute } from '../../platform/history-startup.ts';
-import { deleteAcpSession, forkAcpSession, formatAcpHarnessLabel, setAcpSessionArchived, setAcpSessionProject, setAcpSessionReadState } from '../acp/acp-client.ts';
+import { deleteAcpSession, forkAcpSession, formatAcpHarnessLabel, markAllAcpSessionsRead, setAcpSessionArchived, setAcpSessionProject, setAcpSessionReadState } from '../acp/acp-client.ts';
 import { groupSidebarLineage, modelProviderOptions, sidebarActivity, type ModelProviderOption, type SidebarLineageGroup, type StartupHost, type StartupProject, type StartupSidebar, type StartupThread } from '@agent-yard/agent-core';
 import { activeTurnBeforeArchive, archiveProjectTargets, archiveThread, browserAtoms, composerModels, forkConversation, onSidebarChanged, projectSections, request, updateSidebarProject, writeAtom } from '../../platform/host.ts';
 import { DeleteChatConfirmation, SidebarThreadMenu, type ThreadAction } from './sidebar-thread-menu.tsx';
@@ -149,14 +149,32 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
   const allProjects = sources.flatMap(source => source.data.projects.map(project => ({ ...project, hostId: source.hostId })))
     .sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned));
   const visibility = projectVisibility(atoms, allProjects);
-  const loadedThreads = sortSidebarThreads(sources.flatMap(source => source.data.threads.map(thread => ({ ...thread, hostId: source.hostId }))).filter(t => visibility.visible(t.hostId, t.projectId)));
+  const rawThreads = sources.flatMap(source => source.data.threads.map(thread => ({ ...thread, hostId: source.hostId })));
+  const rawThreadsByKey = new Map(rawThreads.map(thread => [sidebarIdentity(thread), thread]));
+  function isVisibleWithLineage(thread: HostedThread) {
+    if (visibility.visible(thread.hostId, thread.projectId)) return true;
+    const seen = new Set<string>();
+    let parent = thread.parentThread;
+    while (parent) {
+      const key = sidebarIdentity(parent);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      const ancestor = rawThreadsByKey.get(key);
+      if (!ancestor) return false;
+      if (visibility.visible(ancestor.hostId, ancestor.projectId)) return true;
+      parent = ancestor.parentThread;
+    }
+    return false;
+  }
+  const loadedThreads = sortSidebarThreads(rawThreads.filter(isVisibleWithLineage));
   const providerFilters = record(atoms[providerFilterKey]);
   const allThreads = loadedThreads.filter(thread => matchesProviderFilter(providerFilters, thread));
   const threadsByKey = new Map(loadedThreads.map(thread => [sidebarIdentity(thread), thread]));
   for (const source of sources) for (const thread of source.data.pinnedThreads ?? []) {
     const key = workspaceChatRoute(source.hostId, thread.id, thread.engine);
-    if (visibility.visible(source.hostId, thread.projectId) && !threadsByKey.has(key) && source.data.pinnedIds.includes(thread.id)) {
-      threadsByKey.set(key, { ...decorateThread(thread, source.hostId), hostId: source.hostId });
+    const hosted = { ...decorateThread(thread, source.hostId), hostId: source.hostId };
+    if (isVisibleWithLineage(hosted) && !threadsByKey.has(key) && source.data.pinnedIds.includes(thread.id)) {
+      threadsByKey.set(key, hosted);
     }
   }
   const pinnedRoots = sources.flatMap(source => source.data.pinnedIds.flatMap(id =>
@@ -183,8 +201,26 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
   const sectionByProject = new Map(customSections.flatMap(section => section.projectIds.map(id => [id, section.id] as const)));
   const unpinned = allThreads.filter(thread => !pinnedKeys.has(sidebarIdentity(thread)));
   const unfiled = unpinned.filter(thread => !sectionByThread.has(sidebarIdentity(thread)));
-  const recents = unfiled.filter(thread => !thread.projectId ||
-    !sectionByProject.has(thread.projectId) && visibility.inRecents(thread));
+  const unfiledByKey = new Map(unfiled.map(thread => [sidebarIdentity(thread), thread]));
+  function unfiledOwner(thread: HostedThread): HostedThread {
+    let owner = thread;
+    let cursor = thread;
+    const seen = new Set<string>();
+    while (cursor.parentThread) {
+      const parentKey = sidebarIdentity(cursor.parentThread);
+      if (seen.has(parentKey)) break;
+      seen.add(parentKey);
+      const parent = unfiledByKey.get(parentKey);
+      if (!parent) break;
+      owner = parent;
+      cursor = parent;
+    }
+    return owner;
+  }
+  const recents = unfiled.filter(thread => {
+    const owner = unfiledOwner(thread);
+    return !owner.projectId || !sectionByProject.has(owner.projectId) && visibility.inRecents(owner);
+  });
   const pendingIds = new Set(turnRequests.flatMap(request => [
     workspaceThreadRoute(request.hostId, request.threadId),
     workspaceAcpRoute(request.threadId),
@@ -193,6 +229,101 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
   function changePreference(key: string, value: unknown) {
     setAtoms(previous => ({ ...previous, [key]: value }));
     void writeAtom(key, value).catch(showError);
+  }
+  function loadedThreadsForProject(project: HostedProject): HostedThread[] {
+    const result = new Map<string, HostedThread>();
+    for (const thread of unfiled) {
+      const owner = unfiledOwner(thread);
+      if (owner.hostId === project.hostId && owner.projectId === project.id) result.set(sidebarIdentity(thread), thread);
+    }
+    for (const source of sources) {
+      for (const thread of [...source.data.threads, ...(source.data.pinnedThreads ?? [])]) {
+        if (source.hostId !== project.hostId || thread.projectId !== project.id) continue;
+        const hosted = { ...thread, hostId: source.hostId };
+        result.set(sidebarIdentity(hosted), hosted);
+      }
+    }
+    return [...result.values()];
+  }
+  function projectHasUnread(project: HostedProject): boolean {
+    return loadedThreadsForProject(project).some(thread => thread.unread);
+  }
+  const hasAnyUnread = sources.some(source =>
+    [...source.data.threads, ...(source.data.pinnedThreads ?? [])].some(thread => thread.unread));
+  function loadedThread(hostId: string, id: string): HostedThread | undefined {
+    return threadsByKey.get(workspaceThreadRoute(hostId, id))
+      ?? (hostId === 'local' ? threadsByKey.get(workspaceAcpRoute(id)) : undefined);
+  }
+  async function markAllRead() {
+    if (pending) return;
+    setPending('mark-all-read');
+    setActionError(undefined);
+    const failed: string[] = [];
+    try {
+      const codex = new Map<string, { id: string; hostId: string }>();
+      for (const source of sources) {
+        for (const thread of [...source.data.threads, ...(source.data.pinnedThreads ?? [])]) {
+          if (!thread.unread || thread.engine === 'acp') continue;
+          codex.set(source.hostId + ':' + thread.id, { id: thread.id, hostId: source.hostId });
+        }
+      }
+      const tasks: Promise<void>[] = [
+        markAllAcpSessionsRead().then(() => {}, () => { failed.push('ACP'); }),
+        ...[...codex.values()].map(async target => {
+          try { await markSidebarThread(target.id, target.hostId, false); }
+          catch { failed.push(target.id); }
+        }),
+      ];
+      await Promise.all(tasks);
+      await Promise.all([...new Set(['local', ...[...codex.values()].map(target => target.hostId)])].map(refresh));
+      if (failed.length) showError(`${failed.length} chats could not be marked as read. Refresh and try again.`);
+    } catch (error) {
+      showError(error);
+    } finally {
+      setPending(undefined);
+    }
+  }
+  async function markProjectRead(project: HostedProject) {
+    if (pending) return;
+    setPending('project-read:' + sidebarIdentity(project));
+    setActionError(undefined);
+    const failed: string[] = [];
+    try {
+      const acpIds = new Set<string>();
+      const codexIds = new Set<string>();
+      for (const thread of loadedThreadsForProject(project)) {
+        if (!thread.unread) continue;
+        if (thread.engine === 'acp') acpIds.add(thread.id);
+        else codexIds.add(thread.id);
+      }
+      try {
+        const archivedTargets = await archiveProjectTargets(project.hostId, project.id);
+        for (const id of archivedTargets) {
+          const loaded = threadsByKey.get(workspaceThreadRoute(project.hostId, id));
+          if (!loaded) codexIds.add(id);
+          else if (loaded.engine !== 'acp' && loaded.unread) codexIds.add(id);
+        }
+      } catch {
+        failed.push('project-targets');
+      }
+      const tasks: Promise<void>[] = [];
+      if (acpIds.size) {
+        tasks.push(markAllAcpSessionsRead({ sessionIds: [...acpIds] }).then(() => {}, () => { failed.push('ACP'); }));
+      }
+      tasks.push(...[...codexIds].map(async id => {
+        try { await markSidebarThread(id, project.hostId, false); }
+        catch { failed.push(id); }
+      }));
+      await Promise.all(tasks);
+      const refreshHosts = new Set([project.hostId]);
+      if (acpIds.size && project.hostId !== 'local') refreshHosts.add('local');
+      await Promise.all([...refreshHosts].map(refresh));
+      if (failed.length) showError(`${failed.length} chats could not be marked as read. Refresh and try again.`);
+    } catch (error) {
+      showError(error);
+    } finally {
+      setPending(undefined);
+    }
   }
   useEffect(() => {
     const receive = (hostEvent: import('@agent-yard/protocol').HostMessage) => {
@@ -350,12 +481,42 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
     setPending('section:' + section.id); setActionError(undefined);
     try {
       const members = await sectionMembers(section);
-      const failed: string[] = [];
+      const targets = new Map<string, { id: string; hostId: string; engine: 'codex' | 'acp'; unread: boolean }>();
       for (const member of members) {
-        try { await markSidebarThread(member.id, member.hostId, false); } catch { failed.push(member.id); }
+        const loaded = loadedThread(member.hostId, member.id);
+        const engine = loaded?.engine === 'acp' ? 'acp' : 'codex';
+        const target: { id: string; hostId: string; engine: 'codex' | 'acp'; unread: boolean } = {
+          id: member.id,
+          hostId: member.hostId,
+          engine,
+          unread: loaded?.unread === true,
+        };
+        targets.set(sidebarIdentity({ ...target, engine }), target);
       }
-      await Promise.all([...new Set(members.map(member => member.hostId))].map(refresh));
-      if (failed.length) throw new Error(`${failed.length} chats could not be marked as read. Refresh and try again.`);
+      for (const thread of loadedThreads) {
+        if (thread.engine !== 'acp' || !thread.projectId || !section.projectIds.includes(thread.projectId)) continue;
+        targets.set(sidebarIdentity(thread), {
+          id: thread.id,
+          hostId: thread.hostId,
+          engine: 'acp',
+          unread: thread.unread === true,
+        });
+      }
+      const acpIds = [...targets.values()].filter(target => target.engine === 'acp' && target.unread).map(target => target.id);
+      const codex = [...targets.values()].filter(target => target.engine === 'codex' && (!loadedThread(target.hostId, target.id) || target.unread));
+      const failed: string[] = [];
+      const tasks: Promise<void>[] = [];
+      if (acpIds.length) {
+        tasks.push(markAllAcpSessionsRead({ sessionIds: [...new Set(acpIds)] }).then(() => {}, () => { failed.push('ACP'); }));
+      }
+      tasks.push(...codex.map(async member => {
+        try { await markSidebarThread(member.id, member.hostId, false); } catch { failed.push(member.id); }
+      }));
+      await Promise.all(tasks);
+      const refreshHosts = new Set<string>([...targets.values()].map(member => member.hostId));
+      if (acpIds.length) refreshHosts.add('local');
+      await Promise.all([...refreshHosts].map(refresh));
+      if (failed.length) showError(`${failed.length} chats could not be marked as read. Refresh and try again.`);
     } catch (error) { showError(error); }
     finally { setPending(undefined); }
   }
@@ -547,8 +708,10 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
   function navigationSections() {
     if (!sources.length && !remotes.length) return null;
     const projectThreads = new Map<string, HostedThread[]>();
-    for (const thread of unfiled) if (thread.projectId) {
-      const key = workspaceThreadRoute(thread.hostId, thread.projectId);
+    for (const thread of unfiled) {
+      const owner = unfiledOwner(thread);
+      if (!owner.projectId) continue;
+      const key = workspaceThreadRoute(owner.hostId, owner.projectId);
       const rows = projectThreads.get(key);
       if (rows) rows.push(thread);
       else projectThreads.set(key, [thread]);
@@ -619,6 +782,7 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
           toggle={() => changePreference(projectExpandedKey(project.id), !open)}
           start={canManage ? () => newChat(project) : undefined} update={action => updateProject(hostId, project.id, action)}
           sections={customSections} setSections={setCustomSections} onArchived={(ids, failed) => projectArchived(hostId, ids, failed)}
+          markRead={() => void markProjectRead(project)} hasUnread={projectHasUnread(project)}
           providerFilter={providerFilter} providers={providers}
           setProviderFilter={next => {
             const updated = { ...record(atoms[providerFilterKey]) };
@@ -681,7 +845,9 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
         const projects = listedProjects.filter(project => sectionByProject.get(project.id) === section.id);
         const members = unpinned.filter(thread => {
           const owner = sectionByThread.get(sidebarIdentity(thread));
-          return owner != null ? owner === section.id : !byProject && !pinnedProjects.some(p => p.hostId === thread.hostId && p.id === thread.projectId) && thread.projectId != null && sectionByProject.get(thread.projectId) === section.id;
+          const projectOwner = unfiledOwner(thread);
+          return owner != null ? owner === section.id : !byProject && !pinnedProjects.some(p => p.hostId === projectOwner.hostId && p.id === projectOwner.projectId)
+            && projectOwner.projectId != null && sectionByProject.get(projectOwner.projectId) === section.id;
         });
         const limit = projectLimits.get(id) ?? projectPreviewRows;
         const view = lineagePreview(members, limit);
@@ -726,7 +892,8 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
           {choosing ? <button type="button" className="yard-sidebar-heading-action yard-choice-action"
             aria-label="Finish project selection" title="Finish project selection" onClick={finishChoosing}><Check size={17} /></button> : <>
             <SidebarOptions kind="project" preferences={preferences} change={changePreference}
-              chooseProjects={() => setBeforeEdit(visibility.hidden)} />
+              chooseProjects={() => setBeforeEdit(visibility.hidden)}
+              markAllRead={() => void markAllRead()} hasUnread={hasAnyUnread} />
             {addProject}
           </>}
         </GroupHeading>
@@ -753,7 +920,8 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
       {byConnection ? <section data-app-action-sidebar-section-heading="Connections">
         <GroupHeading label="Connections" id="yard-sidebar-connections" open={connectionsOpen} activity={connectionsActivity}
           toggle={() => toggleGroup('connections')}>
-          <SidebarOptions kind="connection" preferences={preferences} change={changePreference} create={createSection} />
+          <SidebarOptions kind="connection" preferences={preferences} change={changePreference} create={createSection}
+            markAllRead={() => void markAllRead()} hasUnread={hasAnyUnread} />
           {addProject}
         </GroupHeading>
         <SidebarFold id="yard-sidebar-connections" open={connectionsOpen}>{() =>
@@ -780,7 +948,8 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
         {(sources.length > 0 || !byProject) && <section data-app-action-sidebar-section-heading="Recents">
           <GroupHeading label="Recents" id="yard-sidebar-recents" open={recentsOpen} activity={recentsActivity}
             toggle={() => toggleGroup('threads')}>
-            <SidebarOptions kind="chat" preferences={preferences} change={changePreference} create={createSection} />
+            <SidebarOptions kind="chat" preferences={preferences} change={changePreference} create={createSection}
+              markAllRead={() => void markAllRead()} hasUnread={hasAnyUnread} />
           </GroupHeading>
           <SidebarFold id="yard-sidebar-recents" open={recentsOpen} limit={recentLimits.get('recents')}>
             {() => recentRows(recents, 'recents', sources)}
@@ -812,7 +981,12 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
       choose={action => void act(action, menu, menu.trigger)} close={closeMenu} />}
     {searchOpen && <WorkspaceSearch sources={[{ hostId: 'local', data }, ...remotes.flatMap(remote =>
       remote.data ? [{ hostId: remote.hostId, data: remote.data, label: remote.displayName }] : [])]}
-      commands={commands()} select={select} close={() => setSearchOpen(false)} />}
+      commands={[...commands(), ...(hasAnyUnread ? [{
+        key: 'sidebar-mark-all-read',
+        group: 'Actions',
+        label: 'Mark all as read',
+        run: () => void markAllRead(),
+      }] : [])]} select={select} close={() => setSearchOpen(false)} />}
     {deleting && <DeleteChatConfirmation title={deleting.title} pending={!!pending} error={deleting.error}
       cancel={() => { deleting.trigger.focus({ preventScroll: true }); setDeleting(undefined); }} accept={() => void deleteChat()} />}
     {sectionDialog && <SidebarSectionDialog mode={sectionDialog.mode} name={sectionDialog.section?.name} busy={!!pending} error={sectionDialog.error}

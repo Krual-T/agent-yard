@@ -298,6 +298,36 @@ export class AcpHarnessRegistry {
     return () => { this.changeListeners.delete(listener); };
   }
 
+  markSessionsRead(options: { sessionIds?: readonly string[]; harnessId?: string } = {}): {
+    updated: number;
+    sessionIds: string[];
+  } {
+    if (Array.isArray(options.sessionIds) && options.sessionIds.length === 0) {
+      return { updated: 0, sessionIds: [] };
+    }
+
+    if (options.harnessId) {
+      const sessionIds = this.get(options.harnessId).markSessionsRead(options.sessionIds);
+      return { updated: sessionIds.length, sessionIds };
+    }
+
+    if (options.sessionIds !== undefined) {
+      const groups = new Map<AcpService, string[]>();
+      for (const id of options.sessionIds) {
+        if (typeof id !== 'string' || !id.trim()) continue;
+        const service = this.serviceForSession(id.trim());
+        const group = groups.get(service);
+        if (group) group.push(id.trim());
+        else groups.set(service, [id.trim()]);
+      }
+      const sessionIds = [...groups.entries()].flatMap(([service, ids]) => service.markSessionsRead(ids));
+      return { updated: sessionIds.length, sessionIds };
+    }
+
+    const sessionIds = [...this.entries.values()].flatMap(({ service }) => service.markSessionsRead());
+    return { updated: sessionIds.length, sessionIds };
+  }
+
   listSidebarThreads(projects: readonly LocalProjectRoot[], searchTerm = ''): { threads: StartupThread[]; pinnedIds: string[] } {
     const threads: StartupThread[] = [];
     const seen = new Set<string>();

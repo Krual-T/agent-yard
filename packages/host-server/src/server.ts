@@ -57,6 +57,7 @@ import { createFeishu, feishuFromEnvironment, type FeishuConfiguration } from '.
 import { createCodeup } from './integrations/codeup/codeup.ts';
 import { createAcpHarnessRegistry } from './features/acp/acp-registry.ts';
 import { ThreadLineageStore } from './features/sidebar/thread-lineage-store.ts';
+import { TranscriptLineageReconciler } from './features/sidebar/transcript-lineage-reconciler.ts';
 import { ModelProviders } from './features/providers/model-providers.ts';
 import { ProviderRouting } from './features/providers/provider-routing.ts';
 import { createPlugins } from './features/plugins/plugins.ts';
@@ -69,7 +70,7 @@ import { createDispatch } from './transport/rpc/dispatch.ts';
 import { RateLimitsCache } from './codex/rate-limits-cache.ts';
 import { registerSessions } from './transport/websocket/sessions.ts';
 
-interface Options { renderer?: string; sourceWorkspace?: boolean; port?: number; socketPath?: string; codexHome?: string; dataDir?: string; workspace?: string; adapterPath?: string; publicOrigin?: string; embeddingOrigins?: string[]; httpFetch?: typeof fetch; notificationFetch?: typeof fetch; notificationIntervalMs?: number; socketHeartbeatIntervalMs?: number; hostCatalog?: HostCatalog; sshConfigPath?: string; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand; chromeConnection?: ChromeConnection; feishu?: FeishuConfiguration | false; feishuFetch?: typeof fetch; codeupFetch?: typeof fetch; yardMcp?: boolean; codexAppMcp?: boolean; acpAutoSync?: boolean; acpSyncIntervalMs?: number }
+interface Options { renderer?: string; sourceWorkspace?: boolean; port?: number; socketPath?: string; codexHome?: string; dataDir?: string; geminiDir?: string; workspace?: string; adapterPath?: string; publicOrigin?: string; embeddingOrigins?: string[]; httpFetch?: typeof fetch; notificationFetch?: typeof fetch; notificationIntervalMs?: number; socketHeartbeatIntervalMs?: number; hostCatalog?: HostCatalog; sshConfigPath?: string; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand; chromeConnection?: ChromeConnection; feishu?: FeishuConfiguration | false; feishuFetch?: typeof fetch; codeupFetch?: typeof fetch; yardMcp?: boolean; codexAppMcp?: boolean; acpAutoSync?: boolean; acpSyncIntervalMs?: number }
 const mime: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript',
   '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg',
@@ -156,6 +157,8 @@ async function createServices(options: Options, getServer: () => import('node:ht
   await mkdir(dataDir, { recursive: true, mode: 0o700 });
   await chmod(dataDir, 0o700);
   const lineageStore = new ThreadLineageStore(dataDir);
+  const explicitGeminiDir = options.geminiDir?.trim() || process.env.GEMINI_DIR?.trim() || undefined;
+  const geminiDir = explicitGeminiDir || join(homedir(), '.gemini');
   const network = createNetwork(dataDir);
   const feishuConfiguration = options.feishu === false ? undefined : options.feishu ?? feishuFromEnvironment();
   const feishu = await createFeishu({ dataDir, configuration: feishuConfiguration,
@@ -166,7 +169,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
     dataDir,
     getProjectRoots: () => projectRoots('local'),
     lineageStore,
-    geminiDir: process.env.GEMINI_DIR?.trim() || join(homedir(), '.gemini'),
+    geminiDir,
   });
   // Browser processes belong to Yard, independently of a page or REPL kernel.
   // Opening Chromium remains lazy and requires an explicit independent binary.
@@ -301,6 +304,15 @@ async function createServices(options: Options, getServer: () => import('node:ht
     if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify(message));
   }
   function broadcast(message: unknown) { for (const client of clients.keys()) send(client, message); }
+  const enableTranscriptLineage = Boolean(options.acpAutoSync || explicitGeminiDir);
+  const lineageReconciler = new TranscriptLineageReconciler({
+    geminiDir: enableTranscriptLineage ? geminiDir : join(dataDir, 'disabled-gemini-brain'),
+    lineageStore,
+    onChanged: () => broadcast({ type: 'yard-sidebar-updated' }),
+  });
+  if (enableTranscriptLineage) {
+    await lineageReconciler.reconcile().catch(() => {});
+  }
   function observeBackend(hostId: string, message: Pick<AppServerRpcMessage, 'method' | 'params' | 'id'>, forward?: () => void) {
     const params = record(message.params);
     if (message.method === 'account/rateLimits/updated') rateLimitsCache.apply(hostId, params.rateLimits);
@@ -528,6 +540,8 @@ async function createServices(options: Options, getServer: () => import('node:ht
     },
     lineageStore,
     onLineageChanged: () => broadcast({ type: 'yard-sidebar-updated' }),
+    isKnownAcpThread: id => lineageReconciler.hasBrainConversation(id),
+    onUnattributedCreate: () => lineageReconciler.scheduleRecentProbe(),
   }).catch(async error => { await hostTools.close(); await nativeTools.close(); await calendarTriggers.close(); await automations.close(); throw error; });
   if (yardMcp) {
     acp.setMcpServersProvider(sessionId => yardMcp.acpMcpServers(sessionId));
@@ -626,7 +640,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
     mime, sandboxHtml, notifications, documentOrigin, feishu,
     network, codeup, acp, lineageStore, files, httpRequests, options, snapshotBody,
     snapshotTag, acceptsGzip, compressedSnapshot, control, workspace,
-    clients, serverVersion, automations, catalog, chromeClients,
+    clients, serverVersion, automations, catalog, chromeClients, lineageReconciler,
     fileConnections, configurationSnapshot, unsupported, sourceStyle, compressedSourceStyle,
     sourceHtml, browserEntry, compressedBrowserEntry, sourceChunkPath, markdownAssetPath,
     compress, notificationWorker, bootstrapPlaceholder, encodeBootstrap, currentSidebarBootstrap,
@@ -666,6 +680,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
       prewarmedThreads.close();
       await plugins.close();
       clearInterval(reconnectControl);
+      lineageReconciler.close();
       await Promise.all([portForwarding.close(), developmentPreviews.close(), feishu.close(), acp.close(), calendarTriggers.close()]);
       await automations.close();
       await notifications.close();

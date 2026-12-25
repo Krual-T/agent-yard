@@ -269,7 +269,10 @@ test('yard_create_thread records caller and explicit parent lineage, persists it
     const listed = await acpClient.rpc('tools/list');
     const tools = (listed.result as { tools: Array<{ name: string; inputSchema: { properties?: Record<string, unknown> } }> }).tools;
     const createSchema = tools.find(tool => tool.name === 'yard_create_thread')?.inputSchema.properties;
-    assert.deepEqual(createSchema?.parentThreadId, { type: 'string' });
+    assert.deepEqual(createSchema?.parentThreadId, {
+      type: 'string',
+      description: 'Optional parent conversation/session ID that spawned this worker (for example Antigravity Conversation ID), used to group worker threads under the parent in Agent Yard.',
+    });
     assert.deepEqual(createSchema?.parentHarness, { type: 'string' });
     assert.deepEqual(createSchema?.parentHostId, { type: 'string' });
 

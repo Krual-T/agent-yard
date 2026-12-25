@@ -6,9 +6,10 @@ import type { sidebarPreferences } from './sidebar-preferences.ts';
 import { ToolMenu, ToolMenuItem, ToolSubmenu } from '../../ui/new-tab-tools.tsx';
 import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
 
-export function SidebarOptions({ kind, preferences, change, chooseProjects, create }: {
+export function SidebarOptions({ kind, preferences, change, chooseProjects, create, markAllRead, hasUnread }: {
   chooseProjects?(): void; kind: 'project' | 'connection' | 'chat';
   preferences: ReturnType<typeof sidebarPreferences>; change(key: string, value: unknown): void; create?(): void;
+  markAllRead?(): void; hasUnread?: boolean;
 }) {
   const label = (kind === 'project' ? 'Project' : kind === 'connection' ? 'Connection' : 'Chat') + ' sidebar options';
   return <ToolMenu label={label} align="end" deferContent className="yard-source-project-actions"
@@ -25,6 +26,9 @@ export function SidebarOptions({ kind, preferences, change, chooseProjects, crea
       </ToolMenuItem>
       {create && <><div role="separator" />
         <ToolMenuItem onSelect={create}><Plus size={15} />New section…</ToolMenuItem></>}</>}
+      {markAllRead && <><div role="separator" />
+        <ToolMenuItem disabled={!hasUnread} onSelect={markAllRead}><MailOpen size={15} aria-hidden="true" />Mark all as read</ToolMenuItem>
+      </>}
     </ToolMenu>;
 }
 

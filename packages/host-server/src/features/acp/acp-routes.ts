@@ -92,6 +92,26 @@ export async function handleAcpHttp(
       return;
     }
 
+    if (path === '/api/acp/sessions/read-all' && method === 'POST') {
+      const body = await readJsonBody(request);
+      const sessionIds = body.sessionIds === undefined
+        ? undefined
+        : Array.isArray(body.sessionIds)
+          ? body.sessionIds.filter((id): id is string => typeof id === 'string')
+          : undefined;
+      const harnessId = typeof body.harnessId === 'string' && body.harnessId.trim()
+        ? body.harnessId.trim()
+        : url.searchParams.get('harnessId')?.trim() || undefined;
+      const result = target instanceof AcpHarnessRegistry
+        ? target.markSessionsRead({ sessionIds, harnessId })
+        : (() => {
+          const updatedSessionIds = target.markSessionsRead(sessionIds);
+          return { updated: updatedSessionIds.length, sessionIds: updatedSessionIds };
+        })();
+      sendJson(response, 200, result);
+      return;
+    }
+
     if (path === '/api/acp/status' && method === 'GET') {
       const harnessId = url.searchParams.get('harnessId')?.trim() || undefined;
       const service = resolveService(target, harnessId);

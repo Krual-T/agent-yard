@@ -24,6 +24,7 @@ import { modelSelection } from '@agent-yard/agent-core';
 import type { createConnections } from '../websocket/connections.ts';
 import type { HostServices } from '../../server.ts';
 import type { ThreadLineageStore } from '../../features/sidebar/thread-lineage-store.ts';
+import type { TranscriptLineageReconciler } from '../../features/sidebar/transcript-lineage-reconciler.ts';
 
 type Dependencies = Pick<HostServices,
   'validHost' | 'sidebar' | 'files' | 'automations' | 'calendarTriggers' | 'usage' | 'plugins' | 'acp' |
@@ -38,6 +39,7 @@ type Dependencies = Pick<HostServices,
   connectionFor: ReturnType<typeof createConnections>['connectionFor'];
   notifyConnection: ReturnType<typeof createConnections>['notifyConnection'];
   lineageStore: ThreadLineageStore;
+  lineageReconciler: TranscriptLineageReconciler;
 };
 
 export function createEndpoints({
@@ -49,7 +51,7 @@ export function createEndpoints({
   sshHosts, catalog, clients, terminals, send,
   fileConnections, notifyConnection, threadProjects, threadPins, petAssets,
   getBrowser, queuedSendLocks, petOverlay, defaultAppLocale, dataDir, codeModeCatalog,
-  projectRoots, unsupported, lineageStore
+  projectRoots, unsupported, lineageStore, lineageReconciler
 }: Dependencies) {
   async function fetchHost(endpoint: string, params: ObjectValue, client: WebSocket, connections: Map<string, CodexConnection>): Promise<unknown> {
     const hostId = typeof params.hostId === 'string' ? params.hostId : 'local';
@@ -147,6 +149,7 @@ export function createEndpoints({
           if (!searchTerm && options.acpAutoSync) {
             void acp.syncAvailableInBackground(8_000);
           }
+          void lineageReconciler.reconcile({ recentWindowMs: 300_000 }).catch(() => {});
           const localProjects = sidebar.supportsHost('local')
             ? sidebar.projects('local').map(project => ({ id: project.id, roots: project.roots.map(root => root.path) }))
             : sidebarProjectRoots(globals, 'local').map(project => ({ id: project.id, roots: project.paths }));

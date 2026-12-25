@@ -231,6 +231,19 @@ export async function setAcpSessionReadState(sessionId: string, unread: boolean,
   return session;
 }
 
+export function markAllAcpSessionsRead(options?: { sessionIds?: readonly string[]; harnessId?: string }) {
+  return requestJson<{ updated: number; sessionIds: string[] }>(
+    '/api/acp/sessions/read-all',
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        ...(options?.sessionIds !== undefined ? { sessionIds: [...options.sessionIds] } : {}),
+        ...(options?.harnessId ? { harnessId: options.harnessId } : {}),
+      }),
+    },
+  );
+}
+
 export function deleteAcpSession(sessionId: string, harnessId?: string) {
   const query = harnessId ? `?harnessId=${encodeURIComponent(harnessId)}` : '';
   return requestJson<{ deleted: true; sessionId: string }>(

@@ -655,6 +655,46 @@ export class AcpService {
     return isNewerTimestamp(updatedAt, meta.lastReadAt);
   }
 
+  markSessionsRead(sessionIds?: readonly string[]): string[] {
+    if (Array.isArray(sessionIds) && sessionIds.length === 0) return [];
+
+    const candidates = new Set<string>();
+    if (sessionIds !== undefined) {
+      for (const id of sessionIds) {
+        if (typeof id !== 'string' || !id.trim()) continue;
+        const sessionId = id.trim();
+        const meta = this.store.get(sessionId);
+        if (this.sessions.has(sessionId) || this.remoteCache.has(sessionId)
+          || (meta && (meta.harnessId ?? DEFAULT_ACP_HARNESS_ID) === this.harnessId)) {
+          candidates.add(sessionId);
+        }
+      }
+    } else {
+      for (const id of this.sessions.keys()) candidates.add(id);
+      for (const id of this.remoteCache.keys()) candidates.add(id);
+      for (const meta of this.store.listByHarness(this.harnessId)) candidates.add(meta.sessionId);
+    }
+
+    const updatedIds: string[] = [];
+    for (const id of candidates) {
+      const meta = this.store.get(id);
+      if (meta?.archived || meta?.sidechat) continue;
+      if (!this.isSessionUnread(id) && meta?.manualUnread !== true) continue;
+      const live = this.sessions.get(id);
+      const remote = this.remoteCache.get(id);
+      const effectiveUpdatedAt = latestIsoTimestamp(live?.updatedAt, meta?.updatedAt, remote?.updatedAt)
+        ?? new Date().toISOString();
+      this.store.upsert(id, {
+        harnessId: meta?.harnessId ?? this.harnessId,
+        manualUnread: false,
+        lastReadAt: effectiveUpdatedAt,
+      });
+      updatedIds.push(id);
+    }
+    if (updatedIds.length > 0) this.emitChange({ kind: 'sidebar' });
+    return updatedIds;
+  }
+
   isSessionStale(sessionId: string): boolean {
     const live = this.sessions.get(sessionId);
     if (!live || live.running) return false;
