@@ -1,3 +1,10 @@
+## v0.47.0
+
+- fix(sidebar): restore lineage filtering and ACP startup UX
+- test: isolate lineage stdio env and cover filter edges
+- feat(lineage): add thread lineage and ACP UX
+- test: cover lineage B1 and ACP dialect contracts
+
 ## v0.46.0
 
 - style(feishu-calendar): align dialog checkboxes horizontally and use compact two-column rows
