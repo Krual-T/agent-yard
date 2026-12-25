@@ -19,6 +19,7 @@ import {
   cancelAcpTurn,
   deleteAcpQueuedPrompt,
   fetchAcpSessions,
+  fetchAcpSessionMeta,
   fetchAcpTurnItems,
   formatAcpHarnessLabel,
   loadAcpSessionView,
@@ -36,6 +37,22 @@ import {
 import type { AcpComposerHandle } from './acp-composer.tsx';
 
 const ACP_FOLLOW_UP_MODE_KEY = 'yard:acp-followup-mode';
+const SESSION_VIEW_CACHE_LIMIT = 20;
+export const sessionViewCache = new Map<string, AcpSessionViewSnapshot>();
+
+function sessionCacheKey(sessionId: string, harnessId?: string): string {
+  return `${harnessId?.trim() || 'antigravity'}:${sessionId}`;
+}
+
+function rememberSessionView(key: string, view: AcpSessionViewSnapshot) {
+  sessionViewCache.delete(key);
+  sessionViewCache.set(key, view);
+  while (sessionViewCache.size > SESSION_VIEW_CACHE_LIMIT) {
+    const oldest = sessionViewCache.keys().next().value;
+    if (oldest === undefined) break;
+    sessionViewCache.delete(oldest);
+  }
+}
 
 function readAcpFollowUpMode(): AcpFollowUpMode {
   try {
@@ -151,8 +168,11 @@ export function useAcpConversation({ sessionId, harnessId, cwd, onSnapshot, onTu
     let initialized = false;
     let appliedSeq = 0;
     let lastFocusRefreshAt = 0;
+    let lastMeta: Pick<AcpSessionMetaSnapshot, 'updatedAt' | 'running' | 'externalRunning'> | undefined;
     let buffered: Array<{ seq?: number; event: AcpTranscriptEvent }> = [];
-    setLoading(true);
+    const cacheKey = sessionCacheKey(sessionId, harnessIdRef.current);
+    const cached = sessionViewCache.get(cacheKey);
+    setLoading(!cached);
     setLocalError(undefined);
     onErrorRef.current?.(undefined);
 
@@ -193,6 +213,17 @@ export function useAcpConversation({ sessionId, harnessId, cwd, onSnapshot, onTu
       setSession(nextMeta);
       setHistoryTurns(turns);
       setLiveEvents(trailing.length ? [...initialLive, ...trailing] : initialLive);
+      lastMeta = {
+        updatedAt: nextMeta.updatedAt,
+        running: nextMeta.running,
+        externalRunning: nextMeta.externalRunning,
+      };
+      rememberSessionView(cacheKey, {
+        ...loaded,
+        ...nextMeta,
+        liveEvents: trailing.length ? [...initialLive, ...trailing] : initialLive,
+        eventSeq: nextSeq,
+      });
       if (forceReplace) setRestoredTurns(new Map());
       onSnapshotRef.current?.(nextMeta);
       setLoading(false);
@@ -256,6 +287,7 @@ export function useAcpConversation({ sessionId, harnessId, cwd, onSnapshot, onTu
         setSession(meta);
         setHistoryTurns([]);
         setLiveEvents(events);
+        lastMeta = { updatedAt: meta.updatedAt, running: meta.running, externalRunning: meta.externalRunning };
         onSnapshotRef.current?.(meta);
         setLoading(false);
         if (!meta.running) markVisibleRead();
@@ -312,17 +344,29 @@ export function useAcpConversation({ sessionId, harnessId, cwd, onSnapshot, onTu
     const onForeground = () => {
       if (!active || document.visibilityState !== 'visible') return;
       markVisibleRead();
-      if (sessionRunningRef.current) return;
       const now = Date.now();
       if (now - lastFocusRefreshAt < 4_000) return;
       lastFocusRefreshAt = now;
-      void fetchView({ isReconnect: true, refresh: true, forceReplace: true });
+      void fetchAcpSessionMeta(sessionId, harnessIdRef.current).then(meta => {
+        if (!active) return;
+        const changed = !lastMeta
+          || meta.updatedAt !== lastMeta.updatedAt
+          || meta.running !== lastMeta.running
+          || meta.externalRunning !== lastMeta.externalRunning;
+        if (!changed) return;
+        lastFocusRefreshAt = now;
+        void fetchView({ isReconnect: true, refresh: true });
+      }).catch(() => {});
     };
     window.addEventListener('focus', onForeground);
     document.addEventListener('visibilitychange', onForeground);
 
-    // Always request a fresh reload when opening an idle session so external CLI/App updates appear immediately.
-    void fetchView({ refresh: true, forceReplace: true });
+    if (cached) {
+      applyView(cached);
+      void fetchView({ refresh: false });
+    } else {
+      void fetchView({ refresh: false });
+    }
 
     return () => {
       active = false;
@@ -347,9 +391,9 @@ export function useAcpConversation({ sessionId, harnessId, cwd, onSnapshot, onTu
   const sessionCwd = session?.cwd;
   const liveAdaptedTurns = useMemo(
     () => (liveEvents.length
-      ? acpEventsToTurns(liveEvents, { running: sessionRunning, cwd: sessionCwd, idPrefix: 'acp-live' })
+      ? acpEventsToTurns(liveEvents, { running: sessionRunning, cwd: sessionCwd, idPrefix: 'acp-live', harnessId })
       : []),
-    [liveEvents, sessionRunning, sessionCwd],
+    [liveEvents, sessionRunning, sessionCwd, harnessId],
   );
   const allAdaptedTurns = useMemo(
     () => (liveAdaptedTurns.length ? [...historyTurns, ...liveAdaptedTurns] : historyTurns),

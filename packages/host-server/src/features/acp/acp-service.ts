@@ -30,6 +30,8 @@ import {
 import type { StartupThread } from '@agent-yard/protocol';
 import { AcpProcess, type AcpProcessOptions, type JsonRpcNotification, type JsonRpcRequest } from './acp-process.ts';
 import { AcpStore, matchProjectForCwd, type LocalProjectRoot } from './acp-store.ts';
+import { resolveHarnessDefaultPermissionPolicy } from './acp-host-dialects.ts';
+import type { ThreadLineageStore } from '../sidebar/thread-lineage-store.ts';
 
 const execFileAsync = promisify(execFile);
 
@@ -335,6 +337,8 @@ export interface AcpServiceOptions extends AcpProcessOptions {
   idleSessionTtlMs?: number;
   idleProcessTtlMs?: number;
   evictionIntervalMs?: number;
+  lineageStore?: ThreadLineageStore;
+  geminiDir?: string;
 }
 
 export class AcpService {
@@ -347,6 +351,8 @@ export class AcpService {
   private getMcpServers: (sessionId?: string) => AcpMcpServerSpec[];
   private readonly deleteExternalSession?: (sessionId: string) => Promise<void>;
   private readonly probeExternalActiveSessions?: () => Promise<ReadonlySet<string>>;
+  private readonly lineageStore?: ThreadLineageStore;
+  private readonly geminiDir?: string;
   private readonly processPool = new Map<string, AcpProcess>();
   private readonly authenticatedProcesses = new WeakSet<AcpProcess>();
   private readonly processOptions: AcpProcessOptions;
@@ -375,6 +381,8 @@ export class AcpService {
     this.getMcpServers = options.getMcpServers ?? (() => []);
     this.deleteExternalSession = options.deleteExternalSession;
     this.probeExternalActiveSessions = options.probeExternalActiveSessions;
+    this.lineageStore = options.lineageStore;
+    this.geminiDir = options.geminiDir?.trim() || options.env?.GEMINI_DIR?.trim() || undefined;
     this.idleSessionLimit = Math.max(0, options.idleSessionLimit ?? 10);
     this.idleSessionTtlMs = Math.max(0, options.idleSessionTtlMs ?? 3 * 60 * 60 * 1000);
     this.idleProcessTtlMs = Math.max(0, options.idleProcessTtlMs ?? 15 * 60 * 1000);
@@ -383,6 +391,11 @@ export class AcpService {
     this.process = this.createProcess(this.defaultCwd);
     this.evictionTimer = setInterval(() => { void this.evictIdle(); }, Math.max(1, options.evictionIntervalMs ?? 60_000));
     this.evictionTimer.unref?.();
+  }
+
+  private defaultPermissionPolicy(): AcpPermissionPolicy {
+    if (!this.geminiDir) return 'ask';
+    return resolveHarnessDefaultPermissionPolicy(this.harnessId, { geminiDir: this.geminiDir });
   }
 
   private normalizeCwd(cwd: string): string {
@@ -582,6 +595,7 @@ export class AcpService {
         defaultModeId: catalog?.defaultModeId ?? latestSession?.currentModeId ?? null,
         configOptions,
         commands,
+        defaultPermissionPolicy: this.defaultPermissionPolicy(),
       };
     } catch (error) {
       return {
@@ -600,6 +614,7 @@ export class AcpService {
         defaultModeId: catalog?.defaultModeId ?? null,
         configOptions,
         commands,
+        defaultPermissionPolicy: this.defaultPermissionPolicy(),
         error: error instanceof Error ? error.message : String(error),
       };
     }
@@ -913,7 +928,9 @@ export class AcpService {
 
     const permissionPolicy: AcpPermissionPolicy = input.permissionPolicy
       ? normalizePolicy(input.permissionPolicy)
-      : input.modeId === 'accept-edits' ? 'accept-edits' : 'ask';
+      : input.modeId === 'accept-edits'
+        ? 'accept-edits'
+        : this.defaultPermissionPolicy();
     const planMode = input.planMode === true || input.modeId === 'plan';
 
     const now = new Date().toISOString();
@@ -960,62 +977,138 @@ export class AcpService {
     this.sessionProcesses.set(sessionId, acpProcess);
     this.processEmptySince.delete(cwd);
 
-    const hasModelConfig = record.configOptions.some(o => o.id === 'model');
-    if (input.modelId) {
-      if (hasModelConfig && record.configOptions.find(o => o.id === 'model')?.options.some(o => o.value === input.modelId)) {
-        const res = asRecord(await acpProcess.request('session/set_config_option', { sessionId, configId: 'model', value: input.modelId }, 15_000));
-        const nextConfigs = extractConfigOptions(res.configOptions);
-        if (nextConfigs.length) record.configOptions = mergeAcpConfigOptions(record.configOptions, nextConfigs);
-      } else if (input.modelId !== record.currentModelId) {
-        await acpProcess.request('session/set_model', { sessionId, modelId: input.modelId }, 15_000);
-        record.currentModelId = input.modelId;
-      }
-    }
-    if (input.thoughtLevel) {
-      const thoughtOpt = record.configOptions.find(o => o.id === 'thought_level');
-      const offered = thoughtOpt?.options.some(o => o.value === input.thoughtLevel) ?? false;
-      if (thoughtOpt && offered && input.thoughtLevel !== thoughtOpt.currentValue) {
-        const res = asRecord(await acpProcess.request('session/set_config_option', { sessionId, configId: 'thought_level', value: input.thoughtLevel }, 15_000));
-        const nextConfigs = extractConfigOptions(res.configOptions);
-        if (nextConfigs.length) record.configOptions = mergeAcpConfigOptions(record.configOptions, nextConfigs);
-      }
-    }
-
     const desiredMode = input.modeId && !input.permissionPolicy && input.planMode === undefined
       ? input.modeId
       : effectiveAcpMode(permissionPolicy, planMode);
-    if (desiredMode && desiredMode !== record.currentModeId && (!record.modes.length || record.modes.some(m => m.id === desiredMode))) {
-      await acpProcess.request('session/set_mode', { sessionId, modeId: desiredMode }, 15_000);
-      record.currentModeId = desiredMode;
-      const modeOpt = record.configOptions.find(o => o.id === 'mode');
-      if (modeOpt) modeOpt.currentValue = desiredMode;
+    const initialCurrentModelId = record.currentModelId;
+    const initialThoughtLevel = record.configOptions.find(option => option.id === 'thought_level')?.currentValue;
+    const initialModeId = record.currentModeId;
+    const persistSession = () => {
+      this.updateCatalog({
+        models,
+        defaultModelId: record.currentModelId,
+        modes,
+        defaultModeId: record.currentModeId,
+        configOptions: record.configOptions,
+      });
+      this.store.upsert(sessionId, {
+        harnessId: this.harnessId,
+        cwd,
+        title: record.title,
+        ...(input.title?.trim() ? { customTitle: input.title.trim() } : {}),
+        ...(input.projectId !== undefined ? { projectId: input.projectId } : {}),
+        permissionPolicy,
+        archived: false,
+        updatedAt: record.updatedAt,
+        lastReadAt: record.updatedAt,
+        manualUnread: false,
+      });
+      this.emitChange({ kind: 'sidebar', sessionId });
+    };
+    const applySessionOptions = async () => {
+      const modelOpt = record.configOptions.find(option => option.id === 'model');
+      if (input.modelId) {
+        if (modelOpt?.options.some(option => option.value === input.modelId)) {
+          const res = asRecord(await acpProcess.request('session/set_config_option', { sessionId, configId: 'model', value: input.modelId }, 15_000));
+          const nextConfigs = extractConfigOptions(res.configOptions);
+          if (nextConfigs.length) record.configOptions = mergeAcpConfigOptions(record.configOptions, nextConfigs);
+        } else if (input.modelId !== initialCurrentModelId) {
+          await acpProcess.request('session/set_model', { sessionId, modelId: input.modelId }, 15_000);
+          record.currentModelId = input.modelId;
+        }
+      }
+      if (input.thoughtLevel) {
+        const thoughtOpt = record.configOptions.find(option => option.id === 'thought_level');
+        const offered = thoughtOpt?.options.some(option => option.value === input.thoughtLevel) ?? false;
+        if (thoughtOpt && offered && input.thoughtLevel !== initialThoughtLevel) {
+          const res = asRecord(await acpProcess.request('session/set_config_option', { sessionId, configId: 'thought_level', value: input.thoughtLevel }, 15_000));
+          const nextConfigs = extractConfigOptions(res.configOptions);
+          if (nextConfigs.length) record.configOptions = mergeAcpConfigOptions(record.configOptions, nextConfigs);
+        }
+      }
+      if (desiredMode && desiredMode !== initialModeId && (!record.modes.length || record.modes.some(mode => mode.id === desiredMode))) {
+        await acpProcess.request('session/set_mode', { sessionId, modeId: desiredMode }, 15_000);
+        record.currentModeId = desiredMode;
+        const modeOpt = record.configOptions.find(option => option.id === 'mode');
+        if (modeOpt) modeOpt.currentValue = desiredMode;
+      }
+    };
+    const initialText = input.prompt?.trim() ?? '';
+    const initialAttachments = sanitizeAttachments(input.attachments);
+    const hasInitialPrompt = !!initialText || !!input.attachments?.length;
+    if (hasInitialPrompt) {
+      if (input.modelId && (!record.configOptions.some(option => option.id === 'model')
+        || record.configOptions.find(option => option.id === 'model')?.options.some(option => option.value === input.modelId))) {
+        record.currentModelId = input.modelId;
+        record.configOptions = record.configOptions.map(option => option.id === 'model'
+          ? { ...option, currentValue: input.modelId! } : option);
+      }
+      if (input.thoughtLevel) {
+        const thoughtOpt = record.configOptions.find(option => option.id === 'thought_level');
+        if (thoughtOpt?.options.some(option => option.value === input.thoughtLevel)) {
+          record.configOptions = record.configOptions.map(option => option.id === 'thought_level'
+            ? { ...option, currentValue: input.thoughtLevel! } : option);
+        }
+      }
+      if (desiredMode && desiredMode !== initialModeId && (!record.modes.length || record.modes.some(mode => mode.id === desiredMode))) {
+        record.currentModeId = desiredMode;
+        const modeOpt = record.configOptions.find(option => option.id === 'mode');
+        if (modeOpt) modeOpt.currentValue = desiredMode;
+      }
+
+      const eventAttachments = initialAttachments.map(att => ({
+        kind: att.kind,
+        name: att.name,
+        mimeType: att.mimeType,
+        ...(att.kind === 'image' ? { dataUrl: `data:${att.mimeType};base64,${att.data}` } : {}),
+      }));
+      const promptBlocks: Array<Record<string, unknown>> = [];
+      for (const att of initialAttachments) {
+        if (att.kind === 'image') {
+          promptBlocks.push({ type: 'image', data: att.data, mimeType: att.mimeType });
+        } else {
+          promptBlocks.push({
+            type: 'resource',
+            resource: {
+              uri: `file:///${encodeURIComponent(att.name)}`,
+              mimeType: att.mimeType || 'text/plain',
+              text: att.data,
+            },
+          });
+        }
+      }
+      if (initialText) promptBlocks.push({ type: 'text', text: initialText });
+      const myGen = ++record.activePromptGen;
+      record.running = true;
+      record.cancelling = false;
+      record.queuePaused = false;
+      record.updatedAt = new Date().toISOString();
+      this.pushEvent(record, {
+        kind: 'user_message',
+        id: `acp-user-${++this.seq}`,
+        text: initialText,
+        ...(eventAttachments.length ? { attachments: eventAttachments } : {}),
+        timestampMs: Date.now(),
+      });
+      persistSession();
+      this.broadcastMeta(record);
+      void (async () => {
+        try {
+          if (!initialText && initialAttachments.length === 0) {
+            throw new Error('Prompt text or attachments cannot be empty.');
+          }
+          await applySessionOptions();
+          persistSession();
+          this.dispatchPromptRpc(record, promptBlocks, myGen, false);
+        } catch (error) {
+          this.finishPromptError(record, error);
+        }
+      })();
+      return this.snapshotOf(record);
     }
 
-    this.updateCatalog({
-      models,
-      defaultModelId: record.currentModelId,
-      modes,
-      defaultModeId: record.currentModeId,
-      configOptions: record.configOptions,
-    });
-
-    this.store.upsert(sessionId, {
-      harnessId: this.harnessId,
-      cwd,
-      title: initialTitle,
-      ...(input.title?.trim() ? { customTitle: input.title.trim() } : {}),
-      ...(input.projectId !== undefined ? { projectId: input.projectId } : {}),
-      permissionPolicy,
-      archived: false,
-      updatedAt: now,
-      lastReadAt: now,
-      manualUnread: false,
-    });
-    this.emitChange({ kind: 'sidebar', sessionId });
-
-    if (input.prompt?.trim() || input.attachments?.length) {
-      await this.sendPrompt(sessionId, input.prompt ?? '', input.attachments);
-    }
+    await applySessionOptions();
+    persistSession();
     return this.snapshotOf(record);
   }
 
@@ -1111,7 +1204,9 @@ export class AcpService {
       const acpProcess = (existing?.process?.isRunning ? existing.process : undefined)
         ?? (mappedProcess?.isRunning ? mappedProcess : this.processForCwd(targetCwd));
       await this.ensureReady(acpProcess);
-      const savedPolicy: AcpPermissionPolicy = existing?.permissionPolicy ?? meta?.permissionPolicy ?? 'ask';
+      const savedPolicy: AcpPermissionPolicy = existing?.permissionPolicy
+        ?? meta?.permissionPolicy
+        ?? this.defaultPermissionPolicy();
       const catalog = this.store.getCatalog(this.harnessId);
       const isReload = Boolean(existing);
       const record: SessionRecord = existing ?? {
@@ -1185,7 +1280,7 @@ export class AcpService {
         }
         this.updateCatalog({
           models,
-          defaultModelId: currentModelId,
+          ...(this.store.getCatalog(this.harnessId)?.defaultModelId ? {} : { defaultModelId: currentModelId }),
           modes,
           defaultModeId: currentModeId,
           configOptions,
@@ -1259,6 +1354,7 @@ export class AcpService {
       isLast,
       running: record.running,
       cwd: record.cwd,
+      harnessId: this.harnessId,
     });
     if (!isLiveTurn) cache.fullById.set(turnId, adapted);
     return adapted;
@@ -1352,6 +1448,8 @@ export class AcpService {
     this.remoteCache.delete(sessionId);
     this.earlyUpdates.delete(sessionId);
     this.store.remove(sessionId);
+    this.lineageStore?.unlink({ engine: 'acp', hostId: 'local', id: sessionId });
+    await this.lineageStore?.flush();
     this.emitChange({ kind: 'sidebar', sessionId });
     return { deleted: true, sessionId };
   }
@@ -1444,6 +1542,25 @@ export class AcpService {
     return { accepted: true, delivery: wasRunning ? 'steered' : 'sent' };
   }
 
+  private finishPromptError(record: SessionRecord, error: unknown) {
+    const message = formatAcpPromptError(error instanceof Error ? error.message : String(error));
+    record.running = false;
+    record.cancelling = false;
+    record.pendingPermissions.clear();
+    if (record.queuedPrompts.length > 0) record.queuePaused = true;
+    record.updatedAt = new Date().toISOString();
+    this.store.upsert(record.sessionId, { updatedAt: record.updatedAt });
+    this.pushEvent(record, {
+      kind: 'error',
+      id: `acp-err-${++this.seq}`,
+      message,
+      timestampMs: Date.now(),
+    });
+    this.broadcastMeta(record);
+    this.emitChange({ kind: 'turn_error', sessionId: record.sessionId, title: record.title, message });
+    this.emitChange({ kind: 'sidebar', sessionId: record.sessionId });
+  }
+
   private dispatchPromptRpc(
     record: SessionRecord,
     promptBlocks: Array<Record<string, unknown>>,
@@ -1496,22 +1613,7 @@ export class AcpService {
         }, 900);
         return;
       }
-      const message = formatAcpPromptError(rawMessage);
-      record.running = false;
-      record.cancelling = false;
-      record.pendingPermissions.clear();
-      if (record.queuedPrompts.length > 0) record.queuePaused = true;
-      record.updatedAt = new Date().toISOString();
-      this.store.upsert(sessionId, { updatedAt: record.updatedAt });
-      this.pushEvent(record, {
-        kind: 'error',
-        id: `acp-err-${++this.seq}`,
-        message,
-        timestampMs: Date.now(),
-      });
-      this.broadcastMeta(record);
-      this.emitChange({ kind: 'turn_error', sessionId, title: record.title, message });
-      this.emitChange({ kind: 'sidebar', sessionId });
+      this.finishPromptError(record, rawMessage);
     });
   }
 
@@ -1984,6 +2086,7 @@ export class AcpService {
       sessionId: record.sessionId,
       harnessId: this.harnessId,
       harnessLabel: this.harnessLabel,
+      updatedAt: latestIsoTimestamp(record.updatedAt) ?? null,
       cwd: record.cwd,
       title: meta?.customTitle || record.title,
       running: record.running,
@@ -2022,6 +2125,7 @@ export class AcpService {
         isLast: false,
         running: false,
         cwd: record.cwd,
+        harnessId: this.harnessId,
       });
       cache.summaryById.set(slice.id, summarized);
       return summarized;

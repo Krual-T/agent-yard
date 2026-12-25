@@ -23,6 +23,7 @@ import type { ThreadListResponse } from '@agent-yard/protocol';
 import { modelSelection } from '@agent-yard/agent-core';
 import type { createConnections } from '../websocket/connections.ts';
 import type { HostServices } from '../../server.ts';
+import type { ThreadLineageStore } from '../../features/sidebar/thread-lineage-store.ts';
 
 type Dependencies = Pick<HostServices,
   'validHost' | 'sidebar' | 'files' | 'automations' | 'calendarTriggers' | 'usage' | 'plugins' | 'acp' |
@@ -36,6 +37,7 @@ type Dependencies = Pick<HostServices,
   connectedFor: ReturnType<typeof createConnections>['connectedFor'];
   connectionFor: ReturnType<typeof createConnections>['connectionFor'];
   notifyConnection: ReturnType<typeof createConnections>['notifyConnection'];
+  lineageStore: ThreadLineageStore;
 };
 
 export function createEndpoints({
@@ -47,7 +49,7 @@ export function createEndpoints({
   sshHosts, catalog, clients, terminals, send,
   fileConnections, notifyConnection, threadProjects, threadPins, petAssets,
   getBrowser, queuedSendLocks, petOverlay, defaultAppLocale, dataDir, codeModeCatalog,
-  projectRoots, unsupported
+  projectRoots, unsupported, lineageStore
 }: Dependencies) {
   async function fetchHost(endpoint: string, params: ObjectValue, client: WebSocket, connections: Map<string, CodexConnection>): Promise<unknown> {
     const hostId = typeof params.hostId === 'string' ? params.hostId : 'local';
@@ -162,6 +164,16 @@ export function createEndpoints({
           snapshot.nextCursor = result.nextCursor;
           if (hostId === 'local' && cursor === undefined) snapshot.selectedProject = startupProjectSelection(globals['selected-project']);
         }
+        const attachLineage = (thread: typeof snapshot.threads[number]) => {
+          const parent = lineageStore.parentOf({
+            engine: thread.engine ?? 'codex',
+            hostId: thread.engine === 'acp' ? 'local' : hostId,
+            id: thread.id,
+          });
+          return parent ? { ...thread, parentThread: parent } : thread;
+        };
+        snapshot.threads = snapshot.threads.map(attachLineage);
+        if (snapshot.pinnedThreads) snapshot.pinnedThreads = snapshot.pinnedThreads.map(attachLineage);
         return snapshot;
       }
       case 'source-workspace-hosts': {

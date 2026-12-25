@@ -12,6 +12,7 @@ import {
   type AcpMcpServerSpec,
 } from './acp-service.ts';
 import { AcpStore, type LocalProjectRoot } from './acp-store.ts';
+import type { ThreadLineageStore } from '../sidebar/thread-lineage-store.ts';
 
 const HARNESS_ID_RE = /^[a-z0-9][a-z0-9_-]{0,31}$/;
 const RESERVED_HARNESS_IDS = new Set(['codex', 'all']);
@@ -145,6 +146,8 @@ export interface AcpHarnessRegistryOptions {
   harnesses?: readonly AcpHarnessConfig[];
   getProjectRoots?: () => string[];
   getMcpServers?: (sessionId?: string, harnessId?: string) => AcpMcpServerSpec[];
+  lineageStore?: ThreadLineageStore;
+  geminiDir?: string;
 }
 
 /**
@@ -193,6 +196,8 @@ export class AcpHarnessRegistry {
         getMcpServers: options.getMcpServers
           ? sessionId => options.getMcpServers!(sessionId, config.id)
           : undefined,
+        lineageStore: options.lineageStore,
+        geminiDir: options.geminiDir,
       });
       service.onChange(event => {
         for (const listener of this.changeListeners) {

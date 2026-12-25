@@ -28,12 +28,30 @@ export function providerFilterFor(atoms: Record<string, unknown>, hostId: string
   return selectedProviders(record(atoms[providerFilterKey])[workspaceThreadRoute(hostId, projectId)]);
 }
 
-export function matchesProviderFilter(filters: Record<string, unknown>, thread: { hostId: string; projectId: string | null; modelProvider?: string }) {
-  if (!thread.projectId || !thread.modelProvider) return true;
+export function matchesProviderFilter(filters: Record<string, unknown>, thread: {
+  hostId: string;
+  projectId: string | null;
+  modelProvider?: string;
+  engine?: 'codex' | 'acp';
+  harnessId?: string;
+}) {
+  if (!thread.projectId) return true;
   const selected = selectedProviders(filters[workspaceThreadRoute(thread.hostId, thread.projectId)]);
   if (!selected.length) return true;
-  const provider = thread.modelProvider.toLowerCase();
-  return selected.some(value => value.toLowerCase() === provider);
+  const selectedLower = selected.map(value => value.toLowerCase());
+  if (thread.engine === 'acp') {
+    if (!thread.harnessId) return false;
+    const harness = thread.harnessId.toLowerCase();
+    return selectedLower.includes(harness) || selectedLower.includes(`acp:${harness}`);
+  }
+  if (!thread.modelProvider) {
+    if (selectedLower.includes('codex')) return true;
+    const onlyAcpFilters = selectedLower.every(value => value.startsWith('acp:') || value === 'antigravity');
+    return !onlyAcpFilters;
+  }
+  const providers = new Set([thread.modelProvider.toLowerCase()]);
+  if (thread.engine === 'codex') providers.add('codex');
+  return selectedLower.some(value => providers.has(value));
 }
 
 export type SidebarOrganization = 'project' | 'connection' | 'list';

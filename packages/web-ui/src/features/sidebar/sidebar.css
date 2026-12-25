@@ -14,6 +14,17 @@
 }
 .yard-sidebar-pinned-leading { display: flex; flex: none; align-items: center; justify-content: center; width: 24px; height: 24px; margin-inline-start: -2px; color: var(--yard-sidebar-label); }
 .yard-source-thread .yard-sidebar-status-rail { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex: 0 0 auto; margin-inline-start: auto; overflow: visible; }
+.yard-sidebar-lineage-children { margin-inline-start: 18px; padding-inline-start: 10px; border-inline-start: 1.5px solid color-mix(in srgb, var(--color-border-overlay, currentColor) 70%, transparent); }
+.yard-sidebar-lineage-badge { display: inline-flex; align-items: center; gap: 3px; min-width: 0; height: 18px; padding: 0 5px; border: 0; border-radius: 999px; background: var(--color-background-primary-ghost-hover); color: var(--color-text-tertiary); font: 11px/1 var(--font-ui-family, var(--font-sans-default)); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.yard-sidebar-lineage-badge:is(:hover, :focus-visible) { color: var(--color-text-primary); background: var(--color-background-primary-ghost-active, var(--color-background-primary-ghost-hover)); }
+.yard-sidebar-lineage-badge.is-running { color: var(--color-text-accent, #3882e8); }
+.yard-sidebar-lineage-badge.is-attention { color: var(--color-text-warning, #b7791f); background: color-mix(in srgb, #d99a25 16%, transparent); }
+.yard-sidebar-lineage-badge.is-error { color: var(--color-text-danger, #e5484d); background: color-mix(in srgb, #e5484d 13%, transparent); }
+.yard-sidebar-lineage-ring { flex: none; transform-origin: center; }
+@media (prefers-reduced-motion: no-preference) {
+  .yard-sidebar-lineage-badge.is-running .yard-sidebar-lineage-ring { animation: yard-sidebar-lineage-pulse 1.2s linear infinite; }
+}
+@keyframes yard-sidebar-lineage-pulse { to { transform: rotate(360deg); } }
 .yard-sidebar-status-rail .yard-source-pinned-spinner { margin-inline-start: 0; }
 .yard-sidebar-status-rail:empty { display: none; }
 .yard-sidebar-thread-error, .yard-source-thread-menu .yard-sidebar-danger { color: var(--color-text-danger, #e5484d); }

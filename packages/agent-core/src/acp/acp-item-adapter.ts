@@ -2,6 +2,7 @@ import type { AppServerItem } from '@agent-yard/protocol';
 import { displayItemEntries, type DisplayItemEntry } from '../conversation/turn-display-model.ts';
 import type { PlanStepStatus, TurnPlan, WorkspaceTurn } from '../conversation/turn-types.ts';
 import type { AcpPermissionRequestEvent, AcpSessionMetaSnapshot, AcpSubagentInfo, AcpToolCallContent, AcpTranscriptEvent } from './acp-types.ts';
+import { getAcpDialect } from './dialects/index.ts';
 
 export type AcpCommandAction =
   | { type: 'read'; command: string; name: string; path: string }
@@ -34,6 +35,7 @@ export interface AcpSessionViewSnapshot extends AcpSessionMetaSnapshot {
 export interface AcpAdaptOptions {
   running?: boolean;
   cwd?: string;
+  harnessId?: string;
   /** Prefix used for synthetic fallback turn IDs when adapting an incremental live slice. */
   idPrefix?: string;
 }
@@ -519,6 +521,7 @@ function parseExecuteOutput(
   content: AcpToolCallContent[] | undefined,
   rawOutput: unknown,
   status: 'inProgress' | 'completed' | 'failed',
+  stripAntigravityEnvelope = true,
 ): { output: string; exitCode: number | null } {
   let exitCode: number | null = null;
   let text = '';
@@ -554,15 +557,19 @@ function parseExecuteOutput(
 
   if (!text) text = extractToolText(content, undefined);
 
-  // Strip Antigravity / runner wrapper header ("Duration: ...\nCommand exited with code N.\n\nCommand output:\n")
   const normalized = text.replace(/\r\n/g, '\n');
-  const envelopeMatch = normalized.match(/^(?:Duration:\s*[^\n]+\n)?Command exited with code (-?\d+)\.\n*(?:Command output:\n)?([\s\S]*)$/);
-  if (envelopeMatch) {
-    if (exitCode === null) exitCode = Number(envelopeMatch[1]);
-    text = envelopeMatch[2] ?? '';
+  if (stripAntigravityEnvelope) {
+    // Strip Antigravity / runner wrapper header ("Duration: ...\nCommand exited with code N.\n\nCommand output:\n")
+    const envelopeMatch = normalized.match(/^(?:Duration:\s*[^\n]+\n)?Command exited with code (-?\d+)\.\n*(?:Command output:\n)?([\s\S]*)$/);
+    if (envelopeMatch) {
+      if (exitCode === null) exitCode = Number(envelopeMatch[1]);
+      text = envelopeMatch[2] ?? '';
+    } else {
+      const codeMatch = normalized.match(/^Command exited with code (-?\d+)\./m);
+      if (codeMatch && exitCode === null) exitCode = Number(codeMatch[1]);
+      text = normalized;
+    }
   } else {
-    const codeMatch = normalized.match(/^Command exited with code (-?\d+)\./m);
-    if (codeMatch && exitCode === null) exitCode = Number(codeMatch[1]);
     text = normalized;
   }
 
@@ -652,57 +659,21 @@ function extractReadPath(state: AcpToolCallState): string | null {
   return stripped || null;
 }
 
-function translateToolCall(state: AcpToolCallState, cwd?: string): {
+function translateToolCall(state: AcpToolCallState, cwd?: string, harnessId = 'antigravity'): {
   item: AppServerItem | null;
   plan?: TurnPlan;
 } {
+  const dialect = getAcpDialect(harnessId);
+  const dialectTranslation = dialect.translateToolCall({ ...state, cwd });
+  if (dialectTranslation.handled) {
+    return { item: dialectTranslation.item, ...(dialectTranslation.plan ? { plan: dialectTranslation.plan } : {}) };
+  }
   const status = mapToolStatus(state.status);
   const input = asRecord(state.rawInput);
   const kind = (state.toolKind ?? 'other').toLowerCase();
   const id = `acp-tool-${state.toolCallId}`;
 
   // 1. UI heartbeat / progress tools (e.g. Antigravity's update_focus & update_steps)
-  const focusText = isUpdateFocusCall(state);
-  if (focusText !== null) {
-    if (!focusText) return { item: null };
-    return {
-      item: {
-        id,
-        type: 'reasoning',
-        summary: [focusText],
-        content: [focusText],
-      } as AppServerItem,
-    };
-  }
-
-  const stepPlan = extractUpdateStepsPlan(state);
-  if (stepPlan !== null) {
-    return { item: null, ...(stepPlan.steps.length ? { plan: stepPlan } : {}) };
-  }
-
-  // 1b. Waiting / timer tools (e.g. Antigravity's `schedule` timer/cron or `sleep`)
-  const waitSchedule = extractWaitSchedule(state);
-  if (waitSchedule !== null) {
-    const outputText = extractToolText(state.content, state.rawOutput);
-    return {
-      item: {
-        id,
-        type: 'sleep',
-        durationMs: waitSchedule.durationMs,
-        status,
-        ...(waitSchedule.prompt ? { prompt: waitSchedule.prompt } : {}),
-        ...(waitSchedule.cronExpression ? { cronExpression: waitSchedule.cronExpression } : {}),
-        ...(waitSchedule.timerCondition ? { timerCondition: waitSchedule.timerCondition } : {}),
-        ...(waitSchedule.isDaemon ? { isDaemon: true } : {}),
-        ...(waitSchedule.maxIterations !== undefined ? { maxIterations: waitSchedule.maxIterations } : {}),
-        ...(state.startedAtMs !== undefined ? { startedAtMs: state.startedAtMs } : {}),
-        ...(state.completedAtMs !== undefined ? { completedAtMs: state.completedAtMs } : {}),
-        ...(outputText ? { output: outputText } : {}),
-        ...(state.rawInput !== undefined ? { arguments: state.rawInput } : {}),
-      } as unknown as AppServerItem,
-    };
-  }
-
   // 2. Standard ACP `read` -> native `imageView` (for completed image reads) or `commandExecution` with `read` action
   if (kind === 'read') {
     const filePath = extractReadPath(state);
@@ -746,7 +717,7 @@ function translateToolCall(state: AcpToolCallState, cwd?: string): {
   // 3. Standard ACP `execute` -> native `commandExecution` with conservative best-effort `commandActions`
   if (kind === 'execute') {
     const command = firstString(input, ['CommandLine', 'command', 'cmd', 'script']) ?? state.title;
-    const { output, exitCode } = parseExecuteOutput(state.content, state.rawOutput, status);
+    const { output, exitCode } = parseExecuteOutput(state.content, state.rawOutput, status, dialect.id === 'antigravity');
     const effectiveStatus: 'inProgress' | 'completed' | 'failed' =
       status === 'completed' && typeof exitCode === 'number' && exitCode !== 0 ? 'failed' : status;
     return {
@@ -972,7 +943,7 @@ export function splitAcpEventTurns(
  */
 export function adaptAcpTurnFull(
   slice: AcpEventTurnSlice,
-  options: { isLast?: boolean; running?: boolean; cwd?: string } = {},
+  options: { isLast?: boolean; running?: boolean; cwd?: string; harnessId?: string } = {},
 ): AcpAdaptedTurn {
   const turnId = slice.id;
   const items: AppServerItem[] = [];
@@ -1086,7 +1057,7 @@ export function adaptAcpTurnFull(
             completedAtMs: existing.state.completedAtMs ?? (isTerminal ? eventTs : undefined),
           };
           existing.state = merged;
-          const translated = translateToolCall(merged, options.cwd);
+          const translated = translateToolCall(merged, options.cwd, options.harnessId);
           if (translated.plan) plan = translated.plan;
           if (translated.item) {
             if (existing.itemIndex >= 0) {
@@ -1112,7 +1083,7 @@ export function adaptAcpTurnFull(
             startedAtMs: eventTs,
             completedAtMs: isTerminal ? eventTs : undefined,
           };
-          const translated = translateToolCall(state, options.cwd);
+          const translated = translateToolCall(state, options.cwd, options.harnessId);
           if (translated.plan) plan = translated.plan;
           let itemIndex = -1;
           if (translated.item) {
@@ -1243,7 +1214,7 @@ export function adaptAcpTurnFull(
  */
 export function adaptAcpTurnSummary(
   slice: AcpEventTurnSlice,
-  options: { isLast?: boolean; running?: boolean; cwd?: string } = {},
+  options: { isLast?: boolean; running?: boolean; cwd?: string; harnessId?: string } = {},
 ): AcpAdaptedTurn {
   if (options.isLast === true && options.running === true) {
     return adaptAcpTurnFull(slice, options);
@@ -1414,18 +1385,20 @@ export function adaptAcpTurnSummary(
         };
 
         // 1. UI heartbeat tools (`update_focus` -> reasoning only; `update_steps` -> turn.plan)
-        const focusText = isUpdateFocusCall(state);
-        if (focusText !== null) {
-          if (focusText) {
-            closeActiveMessage(event.timestampMs, event.replayed);
-            finalAssistantAtMs = undefined;
+        if (getAcpDialect(options.harnessId).id === 'antigravity') {
+          const focusText = isUpdateFocusCall(state);
+          if (focusText !== null) {
+            if (focusText) {
+              closeActiveMessage(event.timestampMs, event.replayed);
+              finalAssistantAtMs = undefined;
+            }
+            break;
           }
-          break;
-        }
-        const stepPlan = extractUpdateStepsPlan(state);
-        if (stepPlan !== null) {
-          if (stepPlan.steps.length) plan = stepPlan;
-          break;
+          const stepPlan = extractUpdateStepsPlan(state);
+          if (stepPlan !== null) {
+            if (stepPlan.steps.length) plan = stepPlan;
+            break;
+          }
         }
 
         // 2. Completed image reads stay visible as `imageView` (`keep` role)
@@ -1566,7 +1539,7 @@ export function adaptAcpTurnSummary(
   const summaryDiff = [...summaryDiffStates.values()]
     .filter(state => mapToolStatus(state.status) === 'completed' && ['edit', 'delete', 'move'].includes((state.toolKind ?? '').toLowerCase()))
     .flatMap(state => {
-      const translated = translateToolCall(state, options.cwd).item;
+      const translated = translateToolCall(state, options.cwd, options.harnessId).item;
       if (!translated || translated.type !== 'fileChange' || !Array.isArray(translated.changes)) return [];
       return translated.changes
         .map(change => {
@@ -1615,6 +1588,7 @@ export function acpEventsToTurns(
     isLast: index === slices.length - 1,
     running: options.running,
     cwd: options.cwd,
+    harnessId: options.harnessId,
   }));
 }
 
@@ -1626,9 +1600,9 @@ export function acpEventsToTurns(
  */
 export function acpEventsToItems(
   events: readonly AcpTranscriptEvent[],
-  options: Pick<AcpAdaptOptions, 'cwd'> = {},
+  options: Pick<AcpAdaptOptions, 'cwd' | 'harnessId'> = {},
 ): AppServerItem[] {
-  return acpEventsToTurns(events, { cwd: options.cwd }).flatMap(adapted => adapted.turn.items);
+  return acpEventsToTurns(events, { cwd: options.cwd, harnessId: options.harnessId }).flatMap(adapted => adapted.turn.items);
 }
 
 export interface AcpDisplayRow {

@@ -1,17 +1,20 @@
 import { AlertCircle, Bot } from 'lucide-react';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import type { ProjectColor, StartupThread } from '@agent-yard/agent-core';
+import type { ProjectColor, SidebarLineageGroup, StartupThread } from '@agent-yard/agent-core';
 import { ThreadNameEditor } from './thread-title.tsx';
 import { formatAcpHarnessLabel } from '../acp/acp-client.ts';
 import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
+import { SidebarLineageBadge } from './sidebar-lineage-badge.tsx';
 
 export function SidebarThreadRow({ thread, hostId, hostLabel, projectLabel, selected, inProject, pinned, pinnedSection, connectionColor,
-  editing, pending, menuOpen, needsApproval, needsInput, running, select, rename, finishEdit, menu, pin, archive }: {
+  editing, pending, menuOpen, needsApproval, needsInput, running, select, rename, finishEdit, menu, pin, archive,
+  lineage, lineageOpen, toggleLineage, lineageChild }: {
   thread: StartupThread; hostId: string; hostLabel: string; projectLabel?: string; selected: boolean; inProject: boolean;
   pinned: boolean; pinnedSection?: boolean; connectionColor?: ProjectColor;
   editing: boolean; pending: boolean; menuOpen: boolean; needsApproval: boolean; needsInput: boolean; running: boolean;
-  select(): void; rename(name: string): Promise<void>; finishEdit(): void;
+  select(event?: React.MouseEvent): void; rename(name: string): Promise<void>; finishEdit(): void;
   menu(trigger: HTMLElement, x: number, y: number): void; pin(trigger: HTMLElement): void; archive(trigger: HTMLElement): void;
+  lineage?: SidebarLineageGroup; lineageOpen?: boolean; toggleLineage?(): void; lineageChild?: boolean;
 }) {
   const [card, setCard] = useState(false);
   const [overflow, setOverflow] = useState(false);
@@ -58,7 +61,7 @@ export function SidebarThreadRow({ thread, hostId, hostLabel, projectLabel, sele
     return () => observer.disconnect();
   }, [thread.title, editing]);
   const status = needsApproval ? 'Awaiting approval' : needsInput ? 'Needs input' : thread.error ? 'Error' : running ? 'Working' : thread.unread ? 'Unread' : 'Idle';
-  return <div ref={anchor} className="yard-source-thread-group" data-in-project={inProject || undefined}
+  return <div ref={anchor} className={`yard-source-thread-group${lineageChild ? ' is-lineage-child' : ''}`} data-in-project={inProject || undefined}
     draggable={false} onPointerEnter={event => {
       if (event.pointerType === 'touch' || menuOpen || editing) return;
       clear();
@@ -69,7 +72,7 @@ export function SidebarThreadRow({ thread, hostId, hostLabel, projectLabel, sele
         data-app-action-sidebar-thread-row="" data-app-action-sidebar-thread-host-id={hostId}
         data-app-action-sidebar-thread-id={hostId + ':' + thread.id} data-app-action-sidebar-thread-selected={selected}
         data-app-action-sidebar-thread-title={thread.title} aria-label={thread.title} aria-current={selected ? 'page' : undefined}
-        aria-describedby={card ? cardId : undefined} onClick={() => { dismiss(); select(); }}
+        aria-describedby={card ? cardId : undefined} onClick={event => { dismiss(); select(event); }}
         onContextMenu={event => { event.preventDefault(); dismiss(); if (!pending) menu(event.currentTarget, event.clientX, event.clientY); }}
         onKeyDown={event => {
           if (event.key === 'Escape' && card) { event.preventDefault(); dismiss(); }
@@ -86,6 +89,7 @@ export function SidebarThreadRow({ thread, hostId, hostLabel, projectLabel, sele
         })()}
         <span ref={title} dir="auto" className="yard-sidebar-thread-title" data-overflow={overflow ? 'true' : undefined}><span>{thread.title}</span></span>
         <span className="yard-sidebar-status-rail">
+          {lineage && toggleLineage && <SidebarLineageBadge stats={lineage.stats} open={lineageOpen === true} toggle={toggleLineage} />}
           {needsApproval ? <span className="yard-source-approval-badge">Awaiting approval</span>
             : needsInput ? <span className="yard-source-approval-badge" data-needs-input="">Needs input</span>
             : thread.error ? <span className="yard-sidebar-thread-error" role="status" aria-label="Chat error" title={thread.error}><AlertCircle size={15} /></span>

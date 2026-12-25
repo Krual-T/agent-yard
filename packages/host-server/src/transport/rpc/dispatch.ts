@@ -10,6 +10,7 @@ import { modelSelection } from '@agent-yard/agent-core';
 import type { createConnections } from '../websocket/connections.ts';
 import type { createEndpoints } from '../rpc/endpoints.ts';
 import type { HostServices } from '../../server.ts';
+import type { ThreadLineageStore } from '../../features/sidebar/thread-lineage-store.ts';
 
 type Dependencies = Pick<HostServices,
   'petOverlay' | 'send' | 'validHost' | 'automations' | 'sharedObject' |
@@ -20,13 +21,14 @@ type Dependencies = Pick<HostServices,
   connectedFor: ReturnType<typeof createConnections>['connectedFor'];
   notifyConnection: ReturnType<typeof createConnections>['notifyConnection'];
   fetchHost: ReturnType<typeof createEndpoints>['fetchHost'];
+  lineageStore: ThreadLineageStore;
 };
 
 export function createDispatch({
   petOverlay, send, validHost, automations, sharedObject,
   connectedFor, notifyConnection, files, hostPaths, unsupported,
   serverVersion, guardPrewarmDelete, workspace, sessionToolsConfig, prewarmedThreads,
-  plugins, providerRouting, sidebar, liveReplies, notifications, fetchHost, rateLimitsCache
+  plugins, providerRouting, sidebar, liveReplies, notifications, fetchHost, rateLimitsCache, lineageStore
 }: Dependencies) {
   async function handle(message: HostMessage, client: WebSocket, connections: Map<string, CodexConnection>) {
     if (await petOverlay.handle(message, value => send(client, value))) return;
@@ -173,7 +175,14 @@ export function createDispatch({
         void notifications.trackThread(hostId, String(params.threadId)).catch(() => {});
       }
       if (method === 'thread/archive' || method === 'thread/unarchive') automations.threadArchived(hostId, String(params.threadId), method === 'thread/archive');
-      if (method === 'thread/delete') prewarmedThreads.forget(hostId, String(params.threadId));
+      if (method === 'thread/delete') {
+        const threadId = String(params.threadId);
+        prewarmedThreads.forget(hostId, threadId);
+        if (isPermanentDelete) {
+          lineageStore.unlink({ engine: 'codex', hostId, id: threadId });
+          await lineageStore.flush();
+        }
+      }
       // The renderer's browser.in-app capability reads experimentalFeature/list.
       // Manual Chrome transport includes pairing an access computer, even when
       // the optional service-machine Chrome is not configured.

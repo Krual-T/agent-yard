@@ -97,7 +97,8 @@ function ImageEditorTab({ tool, visible, select, openImage }: {
 
 const fallbackTitle = (index: number) => index === 1 ? 'Side chat' : 'Side chat ' + index;
 type Tool = { kind: 'new'; placeholder?: boolean; working?: boolean; error?: string } | { kind: 'draft-chat' } | { kind: 'chat'; view: ConversationView; error?: string } |
-  { kind: 'acp-chat'; sessionId: string; title?: string } | { kind: 'acp-agent'; sessionId: string; title: string } |
+  { kind: 'acp-chat'; sessionId: string; title?: string; hostId?: string; harnessId?: string; cwd?: string } |
+  { kind: 'acp-agent'; sessionId: string; title: string; hostId?: string; harnessId?: string; cwd?: string } |
   { kind: 'agent'; view: ConversationView; title: string } |
   { kind: 'output'; file: OutputFile; reveal?: number } | { kind: 'terminal'; session: WorkspaceTerminalSession; number: number } |
   { kind: 'files'; cwd: string; query?: string; file?: OutputFile } | { kind: 'browser'; view: WorkspaceBrowserView } | { kind: 'iab' } |
@@ -196,6 +197,7 @@ function AcpDraftSidechat({
 
 function AcpSidechat({
   sessionId,
+  hostId = 'local',
   harnessId,
   cwd,
   openOutput,
@@ -205,6 +207,7 @@ function AcpSidechat({
   openImagePreview,
 }: {
   sessionId: string;
+  hostId?: string;
   harnessId?: string;
   cwd?: string;
   openOutput(file: OutputFile): void;
@@ -217,8 +220,8 @@ function AcpSidechat({
   const [snapshot, setSnapshot] = useState<AcpSessionMetaSnapshot | null>(null);
   const effectiveCwd = snapshot?.cwd ?? cwd ?? '';
   return <ScopedComposerContext
-    scope={conversationScope(sessionId, 'local')}
-    hostId="local"
+    scope={conversationScope(sessionId, hostId)}
+    hostId={hostId}
     threadId={sessionId}
     insertReference={reference => composer.current?.appendPrompt(
       reference.kind === 'file' || reference.kind === 'directory'
@@ -229,7 +232,7 @@ function AcpSidechat({
   >
     <WorkspaceOutputLinks value={{
       cwd: effectiveCwd,
-      hostId: 'local',
+      hostId,
       threadId: sessionId,
       open: openOutput,
       reveal: revealOutput,
@@ -237,7 +240,7 @@ function AcpSidechat({
       appendPrompt: text => composer.current?.appendPrompt(text),
       openImages: (images, selectedId) => {
         const selected = images.find(image => image.id === selectedId) ?? images[0];
-        if (selected) openImagePreview(selected, 'local');
+        if (selected) openImagePreview(selected, hostId);
       },
     }}>
       <AcpConversation
@@ -379,6 +382,7 @@ export type ConversationPanelsHandle = {
   revealOutput(file: OutputFile): void;
   openPage(url: string): void;
   openSubagent: OpenSubagent;
+  openWorkerThread(target: WorkerThreadTarget): void;
   openChanges: OpenTurnChanges;
   openMcpApp(app: McpAppTab): void;
   closeMcpApp(id: string): void;
@@ -386,6 +390,14 @@ export type ConversationPanelsHandle = {
   openImages(images: readonly EditableImage[], selectedId: string, target: ImageEditorTarget): void;
   openImagePreview(image: EditableImage, ownerHostId: string): void;
 };
+export interface WorkerThreadTarget {
+  id: string;
+  hostId: string;
+  engine: 'codex' | 'acp';
+  harnessId?: string;
+  cwd?: string;
+  title: string;
+}
 export function ConversationPanels({
   openDocument,
   ref,
@@ -790,6 +802,28 @@ export function ConversationPanels({
     setToolsExpanded(true);
   }
 
+  function openWorkerThread(target: WorkerThreadTarget) {
+    if (target.engine === 'acp') {
+      const existing = tabs.find(row => (row.tool.kind === 'acp-agent' || row.tool.kind === 'acp-chat')
+        && row.tool.sessionId === target.id
+        && (row.tool.hostId ?? 'local') === target.hostId);
+      showTab({
+        kind: 'acp-agent',
+        sessionId: target.id,
+        title: target.title,
+        hostId: target.hostId,
+        harnessId: target.harnessId,
+        cwd: target.cwd,
+      }, existing);
+    } else {
+      const existing = tabs.find(row => row.tool.kind === 'agent'
+        && row.tool.view.stream.threadId === target.id
+        && row.tool.view.stream.hostId === target.hostId);
+      showTab({ kind: 'agent', view: { stream: conversationStream(target.id, target.hostId) }, title: target.title }, existing);
+    }
+    setToolsExpanded(true);
+  }
+
   function openGoal(threadId: string, goalHost: string) {
     showTab({ kind: 'goal', threadId, hostId: goalHost },
       tabs.find(row => row.tool.kind === 'goal' && row.tool.threadId === threadId && row.tool.hostId === goalHost));
@@ -915,6 +949,7 @@ export function ConversationPanels({
     revealOutput,
     openPage,
     openSubagent,
+    openWorkerThread,
     openGoal,
     openImages,
     openImagePreview,
@@ -1110,8 +1145,9 @@ export function ConversationPanels({
             ) : tool.kind === 'acp-chat' || tool.kind === 'acp-agent' ?
             <AcpSidechat
               sessionId={tool.sessionId}
-              harnessId={harnessId}
-              cwd={cwd}
+              hostId={tool.hostId ?? hostId}
+              harnessId={tool.harnessId ?? harnessId}
+              cwd={tool.cwd ?? cwd}
               openOutput={openOutput}
               revealOutput={revealOutput}
               openPage={openPage}
