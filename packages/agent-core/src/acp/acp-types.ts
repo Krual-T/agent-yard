@@ -154,6 +154,7 @@ export interface AcpSessionStateSnapshot {
   sessionId: string;
   harnessId?: string;
   harnessLabel?: string;
+  updatedAt?: string | null;
   cwd: string;
   title: string;
   running: boolean;

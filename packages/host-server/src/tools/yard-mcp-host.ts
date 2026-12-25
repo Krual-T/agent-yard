@@ -2,12 +2,13 @@ import { chmod, rm } from 'node:fs/promises';
 import { createServer, type Socket } from 'node:net';
 import { resolve } from 'node:path';
 import { acpEventsToItems, displayItemEntries, isDisplayReadableReply } from '@agent-yard/agent-core';
-import { errorMessage, isRecord, type AppServerItem, type AppServerRpcMessage, type AppServerThread, type AppServerTurn, type RpcId } from '@agent-yard/protocol';
+import { errorMessage, isRecord, type AppServerItem, type AppServerRpcMessage, type AppServerThread, type AppServerTurn, type RpcId, type ThreadLineageRef } from '@agent-yard/protocol';
 import type { CodexConnection } from '../codex/codex.ts';
 import { preparePrivateSocket } from '../codex/private-socket.ts';
 import { AcpHarnessRegistry } from '../features/acp/acp-registry.ts';
 import type { AcpMcpServerSpec, AcpService } from '../features/acp/acp-service.ts';
 import { matchProjectForCwd, type LocalProjectRoot } from '../features/acp/acp-store.ts';
+import { ThreadLineageStore } from '../features/sidebar/thread-lineage-store.ts';
 
 const MAX_LINE_BYTES = 8 * 1024 * 1024;
 const DEFAULT_WAIT_TIMEOUT_MS = 120_000;
@@ -46,6 +47,8 @@ export interface YardMcpHostOptions {
   setMembership(threadId: string, hostId: string, project: YardMcpProject | null, cwd: string, startedThread?: AppServerThread): Promise<void>;
   setCodexPinned?(threadId: string, hostId: string, pinned: boolean): Promise<void>;
   localHttpUrl?: string;
+  lineageStore?: ThreadLineageStore;
+  onLineageChanged?: () => void | Promise<void>;
 }
 
 export interface ResolvedHarness {
@@ -108,6 +111,9 @@ export const YARD_MCP_TOOLS: readonly YardMcpToolDefinition[] = [
         model: { type: 'string' },
         mode: { type: 'string' },
         thinking: { type: 'string' },
+        parentThreadId: { type: 'string' },
+        parentHarness: { type: 'string' },
+        parentHostId: { type: 'string' },
         wait: { type: 'boolean' },
         timeoutMs: { type: 'integer', minimum: 1000, maximum: MAX_WAIT_TIMEOUT_MS },
       },
@@ -428,39 +434,45 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
   const stdioEntryPath = resolve(options.stdioEntryPath);
   await preparePrivateSocket(socketPath, 'Yard MCP');
 
-  const parents = new Map<string, string>();
+  const lineageStore = options.lineageStore ?? new ThreadLineageStore();
   const clients = new Set<Socket>();
   let closing = false;
 
-  function callerKeyOf(caller: YardMcpCaller | undefined): string | null {
-    if (!caller?.threadId || (caller.engine !== 'codex' && caller.engine !== 'acp')) return null;
-    return lineageKey(caller.engine, caller.hostId || 'local', caller.threadId);
-  }
-
   function assertNotCycle(caller: YardMcpCaller | undefined, targetEngine: YardEngine, targetHostId: string, targetThreadId: string) {
-    const sourceKey = callerKeyOf(caller);
-    if (!sourceKey) return;
-    const targetKey = lineageKey(targetEngine, targetHostId, targetThreadId);
-    if (sourceKey === targetKey) {
+    if (!caller?.threadId || (caller.engine !== 'codex' && caller.engine !== 'acp')) return;
+    const source: ThreadLineageRef = { engine: caller.engine, hostId: caller.hostId || 'local', id: caller.threadId };
+    const target: ThreadLineageRef = { engine: targetEngine, hostId: targetHostId, id: targetThreadId };
+    if (lineageStore.lineageNodeKey(source) === lineageStore.lineageNodeKey(target)) {
       throw new Error('Cannot target the calling thread (self-call guard).');
     }
-    const visited = new Set<string>([sourceKey]);
-    let cursor: string | undefined = parents.get(sourceKey);
-    while (cursor) {
-      if (cursor === targetKey) {
-        throw new Error('Cannot target an ancestor thread (cycle guard).');
-      }
-      if (visited.has(cursor)) break;
-      visited.add(cursor);
-      cursor = parents.get(cursor);
-    }
+    if (lineageStore.hasAncestor(source, target)) throw new Error('Cannot target an ancestor thread (cycle guard).');
   }
 
-  function recordLineage(caller: YardMcpCaller | undefined, childEngine: YardEngine, childHostId: string, childThreadId: string) {
-    const parentKey = callerKeyOf(caller);
-    if (!parentKey) return;
-    const childKey = lineageKey(childEngine, childHostId, childThreadId);
-    if (childKey !== parentKey) parents.set(childKey, parentKey);
+  function explicitParent(args: Record<string, unknown>, caller: YardMcpCaller | undefined): ThreadLineageRef | undefined {
+    const explicitId = typeof args.parentThreadId === 'string' ? args.parentThreadId.trim() : '';
+    if (explicitId) {
+      const resolved = normalizeHarnessInput(args.parentHarness, defaultAcpHarnessId()) ?? { engine: 'codex' as const, harness: 'codex' };
+      return {
+        id: explicitId,
+        engine: resolved.engine,
+        hostId: resolved.engine === 'acp'
+          ? 'local'
+          : (typeof args.parentHostId === 'string' && args.parentHostId.trim() ? args.parentHostId.trim() : 'local'),
+      };
+    }
+    if (!caller?.threadId || (caller.engine !== 'codex' && caller.engine !== 'acp')) return undefined;
+    return { id: caller.threadId, engine: caller.engine, hostId: caller.hostId || 'local' };
+  }
+
+  async function recordLineage(parent: ThreadLineageRef | undefined, childEngine: YardEngine, childHostId: string, childThreadId: string) {
+    if (!parent) return;
+    const child: ThreadLineageRef = { engine: childEngine, hostId: childHostId, id: childThreadId };
+    if (lineageStore.lineageNodeKey(child) === lineageStore.lineageNodeKey(parent)) {
+      throw new Error('Lineage cycle detected');
+    }
+    lineageStore.link(child, parent);
+    await lineageStore.flush();
+    await options.onLineageChanged?.();
   }
 
   function defaultAcpHarnessId(): string {
@@ -536,7 +548,7 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
     if (!snapshot || service.isSessionStale(sessionId)) {
       snapshot = await service.loadSession(sessionId, undefined, { refresh: Boolean(snapshot) });
     }
-    const items = acpEventsToItems(snapshot.events, { cwd: snapshot.cwd });
+    const items = acpEventsToItems(snapshot.events, { cwd: snapshot.cwd, harnessId: snapshot.harnessId ?? service.harnessId });
     const summaries = splitAcpItemsIntoTurns(items)
       .map((turnItems, index, turns) => summarizeTurnItems(turnItems, snapshot.running && index === turns.length - 1 ? 'inProgress' : 'completed', includeToolTrace))
       .filter(isNonEmptyTurn);
@@ -620,7 +632,7 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
     if (snapshot.running) {
       return { harness, hostId: 'local', threadId: target.threadId, route, status: 'running' };
     }
-    const items = acpEventsToItems(snapshot.events, { cwd: snapshot.cwd });
+    const items = acpEventsToItems(snapshot.events, { cwd: snapshot.cwd, harnessId: snapshot.harnessId ?? service.harnessId });
     const lastTurn = splitAcpItemsIntoTurns(items).at(-1) ?? [];
     const summary = summarizeTurnItems(lastTurn, 'completed', false);
     const lastEvent = snapshot.events.at(-1);
@@ -865,7 +877,10 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
                 : snapshot?.running || thread.active ? 'running'
                   : thread.error ? 'error' : 'idle';
             const validTurns = snapshot
-              ? splitAcpItemsIntoTurns(acpEventsToItems(snapshot.events, { cwd: snapshot.cwd }))
+              ? splitAcpItemsIntoTurns(acpEventsToItems(snapshot.events, {
+                cwd: snapshot.cwd,
+                harnessId: snapshot.harnessId ?? service.harnessId,
+              }))
                 .map(items => summarizeTurnItems(items, 'completed', false)).filter(isNonEmptyTurn).length
               : stored?.turnCount ?? 0;
             const live = status === 'running' || status === 'awaiting_permission'
@@ -934,6 +949,7 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
         const model = typeof args.model === 'string' && args.model.trim() ? args.model.trim() : undefined;
         const mode = typeof args.mode === 'string' && args.mode.trim() ? args.mode.trim() : undefined;
         const thinking = typeof args.thinking === 'string' && args.thinking.trim() ? args.thinking.trim() : undefined;
+        const parent = explicitParent(args, caller);
         const shouldWait = args.wait === true;
         const timeoutMs = clampInt(args.timeoutMs, DEFAULT_WAIT_TIMEOUT_MS, 1000, MAX_WAIT_TIMEOUT_MS);
 
@@ -970,7 +986,7 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
             projectId: project?.projectId ?? null,
           });
           const actualHarness = session.harnessId ?? service.harnessId;
-          recordLineage(caller, 'acp', 'local', session.sessionId);
+          await recordLineage(parent, 'acp', 'local', session.sessionId);
           const route = threadRoute('acp', 'local', session.sessionId);
           if (!shouldWait) {
             return { harness: actualHarness, hostId: 'local', threadId: session.sessionId, title: session.title, cwd: session.cwd, route, status: 'running' };
@@ -1001,7 +1017,7 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
           ...(model ? { model } : {}),
           ...(thinking ? { effort: thinking } : {}),
         }, { mutating: true });
-        recordLineage(caller, 'codex', hostId, thread.id);
+        await recordLineage(parent, 'codex', hostId, thread.id);
         const route = threadRoute('codex', hostId, thread.id);
         if (!shouldWait) {
           return { harness: 'codex', hostId, threadId: thread.id, title: title ?? thread.name ?? thread.id, cwd, route, status: 'running' };

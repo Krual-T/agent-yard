@@ -1,9 +1,9 @@
 import { hostClient as events } from '../../platform/host-transport-browser.ts';
 import { Check, ChevronDown, LoaderCircle, Monitor } from 'lucide-react';
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { workspaceAcpRoute, workspaceChatRoute, workspaceThreadRoute } from '../../platform/history-startup.ts';
-import { deleteAcpSession, forkAcpSession, setAcpSessionArchived, setAcpSessionProject, setAcpSessionReadState } from '../acp/acp-client.ts';
-import { modelProviderOptions, sidebarActivity, visibleSidebarThreads, type ModelProviderOption, type StartupHost, type StartupProject, type StartupSidebar, type StartupThread } from '@agent-yard/agent-core';
+import { deleteAcpSession, forkAcpSession, formatAcpHarnessLabel, setAcpSessionArchived, setAcpSessionProject, setAcpSessionReadState } from '../acp/acp-client.ts';
+import { groupSidebarLineage, modelProviderOptions, sidebarActivity, visibleSidebarThreads, type ModelProviderOption, type SidebarLineageGroup, type StartupHost, type StartupProject, type StartupSidebar, type StartupThread } from '@agent-yard/agent-core';
 import { activeTurnBeforeArchive, archiveProjectTargets, archiveThread, browserAtoms, composerModels, forkConversation, onSidebarChanged, projectSections, request, updateSidebarProject, writeAtom } from '../../platform/host.ts';
 import { DeleteChatConfirmation, SidebarThreadMenu, type ThreadAction } from './sidebar-thread-menu.tsx';
 import { isBlockingRequest, isInputRequest, useTurnRequests } from '../tools/turn-requests.tsx';
@@ -12,6 +12,7 @@ import { SidebarProjectRow } from './sidebar-project.tsx';
 import { WorkspaceSearch, type WorkspaceCommand } from '../search/workspace-search.tsx';
 import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
 import { SidebarThreadRow } from './sidebar-thread-row.tsx';
+import type { WorkerThreadTarget } from '../conversation/conversation-panels.tsx';
 import { AddProjectButton, SidebarOptions, SidebarSectionDialog, SidebarSectionHeading } from './sidebar-controls.tsx';
 import { ProjectMarker } from './project-marker.tsx';
 import { hiddenProjectsKey, matchesProviderFilter, projectVisibility, projectExpandedKey, providerFilterFor, providerFilterKey, reorderSidebarItems, sidebarPreferences, sortSidebarThreads } from './sidebar-preferences.ts';
@@ -52,7 +53,7 @@ function GroupHeading({ label, count, editCount, id, open, toggle, activity, chi
   </h2>;
 }
 
-export function Sidebar({ data, remotes, active, currentThread, selectedHomeProject, syncError, select, newChat, updateProject, connect, rename, pin, archive, projectArchived, loadOlder, commands, refresh, deleted }: {
+export function Sidebar({ data, remotes, active, currentThread, selectedHomeProject, syncError, select, newChat, updateProject, connect, rename, pin, archive, projectArchived, loadOlder, commands, refresh, deleted, openWorkerThread }: {
   data: StartupSidebar | undefined;
   remotes: Array<StartupHost & RemoteSidebar>;
   active?: string;
@@ -71,6 +72,7 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
   commands(): WorkspaceCommand[];
   refresh(hostId: string): Promise<void>;
   deleted(hostId: string, ids: string[]): void;
+  openWorkerThread?(target: WorkerThreadTarget): void;
 }) {
   const [atoms, setAtoms] = useState(browserAtoms);
   const [modelProviders, setModelProviders] = useState<Record<string, ModelProviderOption[]>>({});
@@ -395,8 +397,13 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
   function toggleGroup(key: string) {
     changePreference('sidebar-collapsed-sections-v1', { ...preferences.collapsed, [key]: preferences.collapsed[key] !== true });
   }
+  function toggleLineage(thread: HostedThread) {
+    const key = sidebarIdentity(thread);
+    const current = record(atoms['sidebar-lineage-open-v1']);
+    changePreference('sidebar-lineage-open-v1', { ...current, [key]: current[key] !== true });
+  }
   type RowSection = 'pinned' | 'project' | 'recent' | `custom:${string}`;
-  function row(thread: StartupThread, hostId: string, section: RowSection, selectedSection: string) {
+  function row(thread: HostedThread, hostId: string, section: RowSection, selectedSection: string, lineage?: SidebarLineageGroup, lineageChild = false) {
     const route = workspaceChatRoute(hostId, thread.id, thread.engine);
     const selected = route === active && section === selectedSection;
     const key = section + ':' + route;
@@ -412,8 +419,24 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
       connectionColor={hostId === 'local' ? undefined : source?.color}
       editing={editing === key} pending={!!pending}
       menuOpen={menu?.key === key} needsApproval={needsApproval} needsInput={needsInput} running={isRunning}
-      select={() => { closeMenu(); select(route); }} rename={name => rename(thread.id, name, hostId, thread.engine)} finishEdit={() => setEditing(undefined)}
+      select={event => {
+        closeMenu();
+        const modified = !!event && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
+        const isCurrentThread = currentThread?.id === thread.id && currentThread.hostId === hostId;
+        if (lineageChild && currentThread && active && !isCurrentThread && !modified && openWorkerThread) {
+          openWorkerThread?.({
+            id: thread.id,
+            hostId,
+            engine: thread.engine ?? 'codex',
+            harnessId: thread.harnessId,
+            cwd: thread.cwd,
+            title: thread.title,
+          });
+        } else select(route);
+      }} rename={name => rename(thread.id, name, hostId, thread.engine)} finishEdit={() => setEditing(undefined)}
       menu={(trigger, x, y) => setMenu({ ...target, x, y, trigger })} pin={trigger => void act('pin', target, trigger)} archive={trigger => void act('archive', target, trigger)}
+      lineage={lineage} lineageOpen={lineage ? record(atoms['sidebar-lineage-open-v1'])[sidebarIdentity(thread)] === true : undefined}
+      toggleLineage={lineage ? () => toggleLineage(thread) : undefined} lineageChild={lineageChild}
       />;
   }
   async function reorderSection(id: string, direction: -1 | 1) {
@@ -518,12 +541,31 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
         (selectedProjectSection ? !customSections.find(section => section.id === selectedProjectSection)?.collapsed : preferences.projectsExpanded)
         ? 'project' : 'recent';
     const rows = (threads: readonly HostedThread[], section: RowSection) =>
-      threads.map(thread => row(thread, thread.hostId, section, selectedSection));
+      groupSidebarLineage(threads).map(group => {
+        const key = sidebarIdentity(group.root);
+        const open = record(atoms['sidebar-lineage-open-v1'])[key] === true;
+        const children = (open ? group.children : group.breakoutChildren).map(child =>
+          row(child, child.hostId, section, selectedSection, undefined, true));
+        return <Fragment key={section + ':' + key}>
+          {row(group.root, group.root.hostId, section, selectedSection, group)}
+          {open
+            ? <SidebarFold open className="yard-sidebar-lineage-children">{() => children}</SidebarFold>
+            : children.length ? <div className="yard-sidebar-lineage-children">{children}</div> : null}
+        </Fragment>;
+      });
     function projectNode(project: HostedProject) {
       const key = sidebarIdentity(project), hostId = project.hostId;
       const providerFilter = providerFilterFor(atoms, hostId, project.id);
       const catalogProviders = modelProviders[hostId] ?? [];
-      const providers = [...catalogProviders, ...providerFilter
+      const lineageProviders = [...new Map(projectRows(project).flatMap(thread => {
+        if (thread.engine === 'codex') return [['codex', { id: 'codex', name: 'Codex' }] as const];
+        if (thread.engine === 'acp' && thread.harnessId) {
+          const id = `acp:${thread.harnessId}`;
+          return [[id, { id, name: formatAcpHarnessLabel(thread.harnessId) }] as const];
+        }
+        return [];
+      })).values()];
+      const providers = [...catalogProviders, ...lineageProviders, ...providerFilter
         .filter(id => !catalogProviders.some(provider => provider.id.toLowerCase() === id.toLowerCase()))
         .map(id => ({ id, name: id }))];
       const open = atoms[projectExpandedKey(project.id)] !== false;

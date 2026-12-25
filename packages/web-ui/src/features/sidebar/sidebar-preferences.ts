@@ -28,12 +28,25 @@ export function providerFilterFor(atoms: Record<string, unknown>, hostId: string
   return selectedProviders(record(atoms[providerFilterKey])[workspaceThreadRoute(hostId, projectId)]);
 }
 
-export function matchesProviderFilter(filters: Record<string, unknown>, thread: { hostId: string; projectId: string | null; modelProvider?: string }) {
-  if (!thread.projectId || !thread.modelProvider) return true;
+export function matchesProviderFilter(filters: Record<string, unknown>, thread: {
+  hostId: string;
+  projectId: string | null;
+  modelProvider?: string;
+  engine?: 'codex' | 'acp';
+  harnessId?: string;
+}) {
+  if (!thread.projectId) return true;
   const selected = selectedProviders(filters[workspaceThreadRoute(thread.hostId, thread.projectId)]);
   if (!selected.length) return true;
-  const provider = thread.modelProvider.toLowerCase();
-  return selected.some(value => value.toLowerCase() === provider);
+  const providers = new Set<string>();
+  if (thread.modelProvider) providers.add(thread.modelProvider.toLowerCase());
+  if (thread.engine === 'codex') providers.add('codex');
+  if (thread.engine === 'acp' && thread.harnessId) {
+    const harness = thread.harnessId.toLowerCase();
+    providers.add(harness);
+    providers.add(`acp:${harness}`);
+  }
+  return selected.some(value => providers.has(value.toLowerCase()));
 }
 
 export type SidebarOrganization = 'project' | 'connection' | 'list';

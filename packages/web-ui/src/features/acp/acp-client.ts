@@ -41,6 +41,7 @@ export interface AcpStatusResponse {
   defaultModeId?: string | null;
   configOptions?: AcpConfigOption[];
   commands?: AcpCommandInfo[];
+  defaultPermissionPolicy?: AcpPermissionPolicy;
   error?: string;
 }
 
@@ -180,6 +181,15 @@ export async function loadAcpSessionView(
     },
   );
   return session;
+}
+
+export async function fetchAcpSessionMeta(sessionId: string, harnessId?: string) {
+  const params = new URLSearchParams({ view: 'meta' });
+  if (harnessId) params.set('harnessId', harnessId);
+  const { meta } = await requestJson<{ meta: AcpSessionMetaSnapshot }>(
+    `/api/acp/sessions/${encodeURIComponent(sessionId)}?${params.toString()}`,
+  );
+  return meta;
 }
 
 export async function forkAcpSession(

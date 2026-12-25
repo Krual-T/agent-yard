@@ -719,6 +719,13 @@ function App() {
     try {
       const status = await fetchAcpStatus(harnessId);
       setAcpStatusByHarness(prev => ({ ...prev, [harnessId]: status }));
+      try {
+        const saved = localStorage.getItem('yard:acp-permission-policy');
+        if (!saved && status.defaultPermissionPolicy) {
+          setAcpHomePermissionPolicyState(status.defaultPermissionPolicy);
+          localStorage.setItem('yard:acp-permission-policy', status.defaultPermissionPolicy);
+        }
+      } catch { /* ignore storage restrictions */ }
       if (status.harnesses?.length) setAcpHarnesses(status.harnesses);
       const modelOpt = status.configOptions?.find(o => o.id === 'model' || o.category === 'model');
       const thoughtOpt = status.configOptions?.find(o => o.id === 'thought_level' || o.category === 'thought_level');
@@ -842,6 +849,20 @@ function App() {
     ? (page?.thread?.name?.trim() || selectedThread?.title || (page?.thread ? threadDisplayTitle(page.thread.name, page.thread.preview) : undefined))
     : (acpSnapshot?.title || selectedAcpRow?.title || 'Antigravity chat')) : undefined;
   const tabs = useWorkspaceTabs(route, title);
+  const openWorkerThread = useCallback((target: import('../features/conversation/conversation-panels.tsx').WorkerThreadTarget) => {
+    const targetRoute = workspaceChatRoute(target.hostId, target.id, target.engine);
+    const narrow = matchMedia('(max-width: 767px)').matches;
+    if (!activeChatId || narrow) {
+      tabs.select(undefined);
+      navigate(targetRoute);
+      return;
+    }
+    if (!panels.current) {
+      navigate(targetRoute);
+      return;
+    }
+    panels.current.openWorkerThread(target);
+  }, [activeChatId, navigate, tabs]);
   const threadProject = id
     ? threadSidebar?.projects.find(project => project.id === (page?.thread?.projectId ?? selectedThread?.projectId))
     : data?.projects.find(project => project.id === (acpSnapshot?.projectId ?? selectedAcpRow?.projectId));
@@ -964,7 +985,7 @@ function App() {
             await refreshSidebar(owner);
           }}
           pin={pin} archive={requestArchive} projectArchived={archiveRows} connect={connect} select={to => { tabs.select(undefined); navigate(to); }} loadOlder={loadOlder} commands={commands}
-          refresh={refreshSidebar} deleted={(owner, ids) => {
+          refresh={refreshSidebar} openWorkerThread={openWorkerThread} deleted={(owner, ids) => {
             archiveRows(owner, ids, 0);
             if ((owner === hostId && id && ids.includes(id)) || (owner === 'local' && acpSessionId && ids.includes(acpSessionId))) navigate('/');
           }} />

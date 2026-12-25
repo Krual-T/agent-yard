@@ -30,6 +30,8 @@ import {
 import type { StartupThread } from '@agent-yard/protocol';
 import { AcpProcess, type AcpProcessOptions, type JsonRpcNotification, type JsonRpcRequest } from './acp-process.ts';
 import { AcpStore, matchProjectForCwd, type LocalProjectRoot } from './acp-store.ts';
+import { resolveHarnessDefaultPermissionPolicy } from './acp-host-dialects.ts';
+import type { ThreadLineageStore } from '../sidebar/thread-lineage-store.ts';
 
 const execFileAsync = promisify(execFile);
 
@@ -335,6 +337,8 @@ export interface AcpServiceOptions extends AcpProcessOptions {
   idleSessionTtlMs?: number;
   idleProcessTtlMs?: number;
   evictionIntervalMs?: number;
+  lineageStore?: ThreadLineageStore;
+  geminiDir?: string;
 }
 
 export class AcpService {
@@ -347,6 +351,8 @@ export class AcpService {
   private getMcpServers: (sessionId?: string) => AcpMcpServerSpec[];
   private readonly deleteExternalSession?: (sessionId: string) => Promise<void>;
   private readonly probeExternalActiveSessions?: () => Promise<ReadonlySet<string>>;
+  private readonly lineageStore?: ThreadLineageStore;
+  private readonly geminiDir?: string;
   private readonly processPool = new Map<string, AcpProcess>();
   private readonly authenticatedProcesses = new WeakSet<AcpProcess>();
   private readonly processOptions: AcpProcessOptions;
@@ -375,6 +381,8 @@ export class AcpService {
     this.getMcpServers = options.getMcpServers ?? (() => []);
     this.deleteExternalSession = options.deleteExternalSession;
     this.probeExternalActiveSessions = options.probeExternalActiveSessions;
+    this.lineageStore = options.lineageStore;
+    this.geminiDir = options.geminiDir?.trim() || options.env?.GEMINI_DIR?.trim() || undefined;
     this.idleSessionLimit = Math.max(0, options.idleSessionLimit ?? 10);
     this.idleSessionTtlMs = Math.max(0, options.idleSessionTtlMs ?? 3 * 60 * 60 * 1000);
     this.idleProcessTtlMs = Math.max(0, options.idleProcessTtlMs ?? 15 * 60 * 1000);
@@ -383,6 +391,11 @@ export class AcpService {
     this.process = this.createProcess(this.defaultCwd);
     this.evictionTimer = setInterval(() => { void this.evictIdle(); }, Math.max(1, options.evictionIntervalMs ?? 60_000));
     this.evictionTimer.unref?.();
+  }
+
+  private defaultPermissionPolicy(): AcpPermissionPolicy {
+    if (!this.geminiDir) return 'ask';
+    return resolveHarnessDefaultPermissionPolicy(this.harnessId, { geminiDir: this.geminiDir });
   }
 
   private normalizeCwd(cwd: string): string {
@@ -582,6 +595,7 @@ export class AcpService {
         defaultModeId: catalog?.defaultModeId ?? latestSession?.currentModeId ?? null,
         configOptions,
         commands,
+        defaultPermissionPolicy: this.defaultPermissionPolicy(),
       };
     } catch (error) {
       return {
@@ -600,6 +614,7 @@ export class AcpService {
         defaultModeId: catalog?.defaultModeId ?? null,
         configOptions,
         commands,
+        defaultPermissionPolicy: this.defaultPermissionPolicy(),
         error: error instanceof Error ? error.message : String(error),
       };
     }
@@ -913,7 +928,9 @@ export class AcpService {
 
     const permissionPolicy: AcpPermissionPolicy = input.permissionPolicy
       ? normalizePolicy(input.permissionPolicy)
-      : input.modeId === 'accept-edits' ? 'accept-edits' : 'ask';
+      : input.modeId === 'accept-edits'
+        ? 'accept-edits'
+        : this.defaultPermissionPolicy();
     const planMode = input.planMode === true || input.modeId === 'plan';
 
     const now = new Date().toISOString();
@@ -1111,7 +1128,9 @@ export class AcpService {
       const acpProcess = (existing?.process?.isRunning ? existing.process : undefined)
         ?? (mappedProcess?.isRunning ? mappedProcess : this.processForCwd(targetCwd));
       await this.ensureReady(acpProcess);
-      const savedPolicy: AcpPermissionPolicy = existing?.permissionPolicy ?? meta?.permissionPolicy ?? 'ask';
+      const savedPolicy: AcpPermissionPolicy = existing?.permissionPolicy
+        ?? meta?.permissionPolicy
+        ?? this.defaultPermissionPolicy();
       const catalog = this.store.getCatalog(this.harnessId);
       const isReload = Boolean(existing);
       const record: SessionRecord = existing ?? {
@@ -1185,7 +1204,7 @@ export class AcpService {
         }
         this.updateCatalog({
           models,
-          defaultModelId: currentModelId,
+          ...(this.store.getCatalog(this.harnessId)?.defaultModelId ? {} : { defaultModelId: currentModelId }),
           modes,
           defaultModeId: currentModeId,
           configOptions,
@@ -1259,6 +1278,7 @@ export class AcpService {
       isLast,
       running: record.running,
       cwd: record.cwd,
+      harnessId: this.harnessId,
     });
     if (!isLiveTurn) cache.fullById.set(turnId, adapted);
     return adapted;
@@ -1352,6 +1372,8 @@ export class AcpService {
     this.remoteCache.delete(sessionId);
     this.earlyUpdates.delete(sessionId);
     this.store.remove(sessionId);
+    this.lineageStore?.unlink({ engine: 'acp', hostId: 'local', id: sessionId });
+    await this.lineageStore?.flush();
     this.emitChange({ kind: 'sidebar', sessionId });
     return { deleted: true, sessionId };
   }
@@ -1984,6 +2006,7 @@ export class AcpService {
       sessionId: record.sessionId,
       harnessId: this.harnessId,
       harnessLabel: this.harnessLabel,
+      updatedAt: latestIsoTimestamp(record.updatedAt) ?? null,
       cwd: record.cwd,
       title: meta?.customTitle || record.title,
       running: record.running,
@@ -2022,6 +2045,7 @@ export class AcpService {
         isLast: false,
         running: false,
         cwd: record.cwd,
+        harnessId: this.harnessId,
       });
       cache.summaryById.set(slice.id, summarized);
       return summarized;

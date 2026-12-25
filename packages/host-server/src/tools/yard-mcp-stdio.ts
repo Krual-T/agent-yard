@@ -4,6 +4,7 @@ import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
+import type { YardMcpCaller } from './yard-mcp-host.ts';
 
 const PROTOCOL_VERSION = '2025-03-26';
 const SERVER_INFO = { name: 'agent-yard', version: '1.0.0' };
@@ -120,17 +121,32 @@ export function sendSocketRpc(socketPath: string, method: string, params: Record
   });
 }
 
+export function resolveStdioCaller(env: NodeJS.ProcessEnv = process.env): YardMcpCaller {
+  const explicitEngine = env.YARD_CALLER_ENGINE?.trim().toLowerCase();
+  const antigravityThread = env.ANTIGRAVITY_CONVERSATION_ID?.trim();
+  const codexThread = env.CODEX_THREAD_ID?.trim();
+  const threadId = env.YARD_CALLER_THREAD_ID?.trim() || antigravityThread || codexThread || undefined;
+  const engine = explicitEngine === 'codex' || explicitEngine === 'acp'
+    ? explicitEngine
+    : antigravityThread
+      ? 'acp'
+      : codexThread
+        ? 'codex'
+        : 'external';
+  return {
+    engine,
+    ...(threadId ? { threadId } : {}),
+    hostId: env.YARD_CALLER_HOST_ID?.trim() || 'local',
+  };
+}
+
 function writeOut(message: unknown) {
   process.stdout.write(JSON.stringify(message) + '\n');
 }
 
 function runStdioBridge() {
   const socketPath = resolveYardMcpSocket();
-  const caller = {
-    ...(process.env.YARD_CALLER_ENGINE ? { engine: process.env.YARD_CALLER_ENGINE } : { engine: 'external' }),
-    ...(process.env.YARD_CALLER_THREAD_ID ? { threadId: process.env.YARD_CALLER_THREAD_ID } : {}),
-    ...(process.env.YARD_CALLER_HOST_ID ? { hostId: process.env.YARD_CALLER_HOST_ID } : {}),
-  };
+  const caller = resolveStdioCaller();
 
   const rl = createInterface({ input: process.stdin, crlfDelay: Infinity });
   rl.on('line', line => {
@@ -185,10 +201,16 @@ function runStdioBridge() {
         arguments: params.arguments ?? {},
         caller,
       }).then(
-        result => writeOut({ jsonrpc: '2.0', id: msg.id, result }),
+        result => writeOut({
+          jsonrpc: '2.0',
+          id: msg.id,
+          ...(isRecordResult(result) ? result : {}),
+          result,
+        }),
         err => writeOut({
           jsonrpc: '2.0',
           id: msg.id,
+          ...(isRecordResult(err) ? err : {}),
           result: {
             content: [{ type: 'text', text: err instanceof Error ? err.message : String(err) }],
             isError: true,
@@ -200,6 +222,10 @@ function runStdioBridge() {
 
     writeOut({ jsonrpc: '2.0', id: msg.id, error: { code: -32601, message: `Method not found: ${method}` } });
   });
+}
+
+function isRecordResult(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
 function isDirectEntrypoint() {

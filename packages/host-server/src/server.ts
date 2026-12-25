@@ -55,6 +55,7 @@ import { createBrowserNotifications, notificationRoute } from './features/notifi
 import { createFeishu, feishuFromEnvironment, type FeishuConfiguration } from './integrations/feishu/feishu.ts';
 import { createCodeup } from './integrations/codeup/codeup.ts';
 import { createAcpHarnessRegistry } from './features/acp/acp-registry.ts';
+import { ThreadLineageStore } from './features/sidebar/thread-lineage-store.ts';
 import { ModelProviders } from './features/providers/model-providers.ts';
 import { ProviderRouting } from './features/providers/provider-routing.ts';
 import { createPlugins } from './features/plugins/plugins.ts';
@@ -153,12 +154,19 @@ async function createServices(options: Options, getServer: () => import('node:ht
   let sourceHtml: string;
   await mkdir(dataDir, { recursive: true, mode: 0o700 });
   await chmod(dataDir, 0o700);
+  const lineageStore = new ThreadLineageStore(dataDir);
   const network = createNetwork(dataDir);
   const feishuConfiguration = options.feishu === false ? undefined : options.feishu ?? feishuFromEnvironment();
   const feishu = await createFeishu({ dataDir, configuration: feishuConfiguration,
     fetch: options.feishuFetch ?? network.route('feishu') });
   const codeup = await createCodeup({ dataDir, fetch: options.codeupFetch ?? network.route('codeup') });
-  const acp = createAcpHarnessRegistry({ defaultCwd: workspace, dataDir, getProjectRoots: () => projectRoots('local') });
+  const acp = createAcpHarnessRegistry({
+    defaultCwd: workspace,
+    dataDir,
+    getProjectRoots: () => projectRoots('local'),
+    lineageStore,
+    geminiDir: process.env.GEMINI_DIR?.trim() || join(homedir(), '.gemini'),
+  });
   // Browser processes belong to Yard, independently of a page or REPL kernel.
   // Opening Chromium remains lazy and requires an explicit independent binary.
   const iabOptions = process.env.YARD_BROWSER_EXECUTABLE ? {
@@ -510,6 +518,8 @@ async function createServices(options: Options, getServer: () => import('node:ht
     setCodexPinned: async (threadId, hostId, pinned) => {
       await sidebar.pins.set({ threadId, hostId, pinned });
     },
+    lineageStore,
+    onLineageChanged: () => broadcast({ type: 'yard-sidebar-updated' }),
   }).catch(async error => { await hostTools.close(); await nativeTools.close(); await automations.close(); throw error; });
   if (yardMcp) {
     acp.setMcpServersProvider(sessionId => yardMcp.acpMcpServers(sessionId));
@@ -606,7 +616,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
     usage,
     publicOrigin, embeddingOrigins, port, documentHost, feishuConfiguration,
     mime, sandboxHtml, notifications, documentOrigin, feishu,
-    network, codeup, acp, files, httpRequests, options, snapshotBody,
+    network, codeup, acp, lineageStore, files, httpRequests, options, snapshotBody,
     snapshotTag, acceptsGzip, compressedSnapshot, control, workspace,
     clients, serverVersion, automations, catalog, chromeClients,
     fileConnections, configurationSnapshot, unsupported, sourceStyle, compressedSourceStyle,
