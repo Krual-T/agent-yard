@@ -1,4 +1,4 @@
-import type { AcpPermissionPolicy, AcpTranscriptEvent } from '@agent-yard/agent-core';
+import type { AcpContextUsage, AcpPermissionPolicy, AcpTranscriptEvent } from '@agent-yard/agent-core';
 
 export interface HarnessPermissionPolicyOptions {
   geminiDir?: string;
@@ -28,4 +28,8 @@ export interface AcpHostAdapter {
     events: AcpTranscriptEvent[],
     ctx: AcpHostAdapterContext,
   ): Promise<AcpTranscriptEvent[]>;
+  readReplayedUsage?(
+    sessionId: string,
+    ctx: AcpHostAdapterContext,
+  ): Promise<AcpContextUsage | null>;
 }

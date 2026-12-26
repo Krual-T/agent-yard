@@ -7,6 +7,7 @@ import { fetchHost, failureText, PageDialog, PageError, usePageData, type PagePr
 import { fetchAcpHarnesses } from '../../acp/acp-client.ts';
 import { workspaceChatRoute } from '../../../platform/history-startup.ts';
 import { hostClient as hostEvents } from '../../../platform/host-transport-browser.ts';
+import { DEFAULT_ACP_HARNESS_ID } from '@agent-yard/agent-core';
 
 declare const __yardFeishuWeekUrl: string;
 
@@ -58,7 +59,7 @@ const cnStatutoryHolidays = new Set([
 const fallbackSettings = (): CalendarTriggerSettings => ({
   enabled: false, timeZone: 'Asia/Shanghai', eveningPreviewEnabled: true, eveningPreviewTime: '21:00',
   reminderLeadMinutes: 20, skipStatutoryHolidaysForRecurring: true, holidayDates: [], defaultDecision: 'remind_only',
-  prepTarget: { projectId: null, harness: 'antigravity', model: null, mode: null, prepAtEveningBefore: true, prepLeadMinutes: 120, promptTemplate: defaultPrompt },
+  prepTarget: { projectId: null, harness: DEFAULT_ACP_HARNESS_ID, model: null, mode: null, prepAtEveningBefore: true, prepLeadMinutes: 120, promptTemplate: defaultPrompt },
   seriesRules: [], eventOverrides: {},
 });
 const eventKey = (event: FeishuEvent) => `${event.id}:${event.start}`;

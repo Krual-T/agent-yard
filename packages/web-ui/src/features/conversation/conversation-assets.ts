@@ -18,7 +18,8 @@ type Reader = {
   outputs(turns: readonly AppServerTurn[], cwd: string): Promise<OutputFile[]>;
   exists(file: OutputFile): Promise<boolean>;
 };
-const relevant = (item: AppServerItem) => isSourceItem(item) || item.type === 'agentMessage' || item.type === 'imageGeneration';
+const relevant = (item: AppServerItem) => isSourceItem(item) || item.type === 'agentMessage' || item.type === 'imageGeneration'
+  || item.type === 'fileChange' && Boolean(item.artifact);
 
 /** A disposable client projection, rebuilt from the daemon after a page reload.
  * Transcript windows never own this collection or its activity hydration. */

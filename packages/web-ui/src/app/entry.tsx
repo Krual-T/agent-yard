@@ -5,7 +5,7 @@ import { Archive, ArrowLeft, ArrowRight, AtSign, Bot, CalendarClock, ChevronDown
 import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { isWorkspacePageRoute, parseWorkspaceAcpRoute, parseWorkspaceThreadRoute, sourceWorkspaceRoute, workspaceAcpRoute, workspaceChatRoute, workspaceThreadRoute } from './routing.ts';
-import { compareStartupThreads, DEFAULT_ACP_HARNESS_ID, extractAcpSubagents, reconcileSidebarThread, sidebarActivity, visibleSidebarThreads, type AcpHarnessSummary, type AcpPermissionPolicy, type AcpPromptAttachment, type AcpSessionMetaSnapshot, type WorkspaceTurn } from '@agent-yard/agent-core';
+import { compareStartupThreads, DEFAULT_ACP_BIN, DEFAULT_ACP_HARNESS_ID, extractAcpSubagents, reconcileSidebarThread, sidebarActivity, visibleSidebarThreads, type AcpHarnessSummary, type AcpPermissionPolicy, type AcpPromptAttachment, type AcpSessionMetaSnapshot, type WorkspaceTurn } from '@agent-yard/agent-core';
 import type { AppServerTurn, StartupHost, StartupProject, StartupProjectSelection, StartupSidebar, StartupThread } from '@agent-yard/protocol';
 import { installMobileInput } from '../platform/mobile-input.ts';
 import { activeTurnBeforeArchive, archiveThread, browserAtoms, forkConversation, initialHistory, interruptTurn, olderSidebar, onHostListChanged, onSidebarChanged, onThreadName, readProjectFolders, readSidebarThread, remoteHosts, renameThread, selectLocalProject, sendExistingThread, sendHostMessage, sendNewThread, setThreadPinned, sidebar, sidechats, updateSidebarProject, WorkspaceRequestError, type SidebarChange } from '../platform/host.ts';
@@ -38,7 +38,6 @@ import { CodeupConnectionProvider } from '../features/integrations/codeup/codeup
 import { startWorkspacePreferences } from '../platform/preferences.ts';
 import { type WorkspaceCommand } from '../features/search/workspace-search.tsx';
 import { WorkspaceIcon } from '../ui/workspace-icon.tsx';
-import { WorkspaceOutputLinks } from '../features/markdown/message-markdown.tsx';
 import { FileContextMenuProvider } from '../features/files/file-context-menu.tsx';
 import { ScopedComposerContext } from '../features/composer/composer-context.tsx';
 import { WorkspaceMessageActions } from '../features/messages/message-native-content.tsx';
@@ -46,7 +45,6 @@ import { SidebarSplitter } from '../features/sidebar/sidebar-splitter.tsx';
 import { useDesktopSidebar } from '../features/sidebar/sidebar-motion.ts';
 import { useSidebarGesture } from '../features/sidebar/sidebar-gesture.ts';
 import './workspace.css';
-import { useWorkspaceTabs } from './workspace-tabs.tsx';
 import { ActivityRail } from '../features/sidebar/sidebar-product.tsx';
 import './navigation.css';
 import '../ui/activity-style.css';
@@ -656,7 +654,7 @@ function App() {
     return [{
       id: defaultAcpHarnessId,
       label: formatAcpHarnessLabel(defaultAcpHarnessId),
-      bin: 'agy',
+      bin: DEFAULT_ACP_BIN,
       args: ['acp'],
       available: true,
       running: false,
@@ -798,7 +796,6 @@ function App() {
   function archiveRows(hostId: string, ids: string[], failed: number) {
     if (failed) setFault(`${failed} ${failed === 1 ? 'chat was' : 'chats were'} not archived. Reopen the project menu to review the remaining chats.`);
     if (!ids.length) return;
-    tabs.forget(ids.flatMap(id => [workspaceThreadRoute(hostId, id), ...(hostId === 'local' ? [workspaceAcpRoute(id)] : [])]));
     const archived = new Set(ids);
     const removeThread = (previous?: StartupSidebar) => previous && { ...previous, threads: previous.threads.filter(thread => !archived.has(thread.id)),
       pinnedThreads: previous.pinnedThreads?.filter(thread => !archived.has(thread.id)),
@@ -850,12 +847,10 @@ function App() {
     ? (page?.thread?.name?.trim() || selectedThread?.title || (page?.thread ? threadDisplayTitle(page.thread.name, page.thread.preview) : undefined))
     : (acpSnapshot?.title || selectedAcpRow?.title
       || `${formatAcpHarnessLabel(selectedAcpRow?.harnessId ?? acpSnapshot?.harnessId)} chat`)) : undefined;
-  const tabs = useWorkspaceTabs(route, title);
   const openWorkerThread = useCallback((target: import('../features/conversation/conversation-panels.tsx').WorkerThreadTarget) => {
     const targetRoute = workspaceChatRoute(target.hostId, target.id, target.engine);
     const narrow = matchMedia('(max-width: 767px)').matches;
     if (!activeChatId || narrow) {
-      tabs.select(undefined);
       navigate(targetRoute);
       return;
     }
@@ -864,7 +859,7 @@ function App() {
       return;
     }
     panels.current.openWorkerThread(target);
-  }, [activeChatId, navigate, tabs]);
+  }, [activeChatId, navigate]);
   const threadProject = id
     ? threadSidebar?.projects.find(project => project.id === (page?.thread?.projectId ?? selectedThread?.projectId))
     : data?.projects.find(project => project.id === (acpSnapshot?.projectId ?? selectedAcpRow?.projectId));
@@ -951,7 +946,7 @@ function App() {
       { key: 'settings', label: 'Open settings', group: 'Navigation', run: () => navigate('/settings/general-settings') },
     ];
   }
-  return <div ref={frame} className="yard-source-frame relative flex flex-col _Layout_etoz9_2" data-app-shell-frame="true" data-module={toolPage} data-document={!!tabs.active && !toolPage}
+  return <div ref={frame} className="yard-source-frame relative flex flex-col _Layout_etoz9_2" data-app-shell-frame="true" data-module={toolPage}
     data-app-shell-sidebar-open={sidebarOpen} data-app-shell-responsive-sidebar="true">
     <header className="yard-source-titlebar" data-app-shell-titlebar="true" data-source-chat={!toolPage && activeChatId ? '' : undefined}>
       <button type="button" title={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'} aria-label={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
@@ -962,11 +957,8 @@ function App() {
         onClick={() => window.history.back()}><WorkspaceIcon name="back" /></button>
       <button type="button" title="Forward" aria-label="Forward" disabled={!forwardEnabled}
         onClick={() => window.history.forward()}><WorkspaceIcon name="back" className="rotate-180" /></button>
-      {!toolPage && tabs.bar(activeChatId && title && <ThreadTitle key={route} ref={titleControl} actions={button => chatActions.current?.show(button)} name={title} project={threadProject?.label}
-        rename={name => rename(activeChatId, name, isAcpChat ? 'local' : hostId, activeEngine)} />, (owner, threadId) => {
-          const source = owner === 'local' ? data : snapshots.get(owner)?.data;
-          return source?.threads.find(row => row.id === threadId) ?? source?.pinnedThreads?.find(row => row.id === threadId);
-        }, navigate, names)}
+      {!toolPage && activeChatId && title && <ThreadTitle key={route} ref={titleControl} actions={button => chatActions.current?.show(button)} name={title} project={threadProject?.label}
+        rename={name => rename(activeChatId, name, isAcpChat ? 'local' : hostId, activeEngine)} />}
     </header>
     <div className="yard-source-body" data-app-shell-workspace-row="true">
       <aside inert={!sidebarOpen && !desktop.peek} aria-hidden={!sidebarOpen && !desktop.peek} className="yard-source-sidebar" aria-label="Sidebar"
@@ -986,7 +978,7 @@ function App() {
               current?.type === 'local' && current.projectId === projectId ? null : current);
             await refreshSidebar(owner);
           }}
-          pin={pin} archive={requestArchive} projectArchived={archiveRows} connect={connect} select={to => { tabs.select(undefined); navigate(to); }} loadOlder={loadOlder} commands={commands}
+          pin={pin} archive={requestArchive} projectArchived={archiveRows} connect={connect} select={to => navigate(to)} loadOlder={loadOlder} commands={commands}
           refresh={refreshSidebar} openWorkerThread={openWorkerThread} deleted={(owner, ids) => {
             archiveRows(owner, ids, 0);
             if ((owner === hostId && id && ids.includes(id)) || (owner === 'local' && acpSessionId && ids.includes(acpSessionId))) navigate('/');
@@ -1027,7 +1019,10 @@ function App() {
             : 'Choose a project for this chat.'}
         </p>}
         {stream ? <ConversationSurface target={activeTarget!} capabilities={activeCapabilities!} links={
-          { cwd: page?.thread?.cwd ?? '', hostId, threadId: stream.threadId, open: file => tabs.open(route!, hostId, page?.thread?.cwd, file), openPage: url => panels.current?.openPage(url),
+          { cwd: page?.thread?.cwd ?? '', hostId, threadId: stream.threadId, engine: 'codex',
+            open: file => panels.current?.openOutput(file),
+            openSession: (target, options) => panels.current?.openSession(target, options),
+            openPage: url => panels.current?.openPage(url),
             reveal: file => panels.current?.revealOutput(file),
             appendPrompt: text => composer.current?.appendPrompt(text),
             openImages: (images, selectedId) => panels.current?.openImages(images, selectedId, { composer: () => composer.current, stream,
@@ -1043,7 +1038,10 @@ function App() {
           cwd: acpCwd ?? '',
           hostId: 'local',
           threadId: acpSessionId,
-          open: file => tabs.open(route!, 'local', acpCwd, file),
+          engine: 'acp',
+          harnessId: selectedAcpRow?.harnessId ?? acpSnapshot?.harnessId,
+          open: file => panels.current?.openOutput(file),
+          openSession: (target, options) => panels.current?.openSession(target, options),
           openPage: url => panels.current?.openPage(url),
           reveal: file => panels.current?.revealOutput(file),
           appendPrompt: text => acpComposer.current?.appendPrompt(text),
@@ -1201,14 +1199,12 @@ function App() {
         turns={isAcpChat ? (acpTurns as unknown as AppServerTurn[]) : page?.turns}
         stream={isAcpChat ? undefined : stream}
         subagents={subagents}
-        openDocument={file => tabs.open(route!, isAcpChat ? 'local' : hostId, isAcpChat ? acpCwd : page?.thread?.cwd, file)}
         attachSource={() => isAcpChat ? acpComposer.current?.openAttachmentPicker() : composer.current?.openAttachmentPicker()}
         appendPrompt={appendActivePrompt}
         insertReference={insertActiveReference}
         insertPlugin={isAcpChat ? undefined : plugin => composer.current?.insertPlugin(plugin)}
         openBottomTerminal={() => { if (!terminalSessions.has(terminalKey)) toggleTerminal(); }}
         createOutput={type => isAcpChat ? acpComposer.current?.appendPrompt(`Create a ${type.kind}`) : composer.current?.appendOutput(type)} />}
-      {tabs.panes(url => panels.current?.openPage(url), appendActivePrompt)}
       </McpAppTabs>
       </WorkspaceMessageActions>
       </ScopedComposerContext>

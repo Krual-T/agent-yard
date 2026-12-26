@@ -19,10 +19,12 @@ import type { DisplayItemEntry, TurnStream, WorkspaceTurn } from '@agent-yard/ag
 import { ActivityShimmer } from '../../ui/activity-shimmer.tsx';
 import { ActivityGlyph } from '../../ui/activity-glyph.tsx';
 import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
+import { FileTypeIcon } from '../../ui/file-type-icon.tsx';
 import { loadMessageReader } from '../conversation/load-message-reader.ts';
 import { ConversationImages } from '../conversation/conversation-images.tsx';
 import { activityRange } from '@agent-yard/agent-core';
 import { ApprovalReviewActivity } from './turn-state-notices.tsx';
+import { fileFromLink } from '../outputs/output-types.ts';
 import {
   activityLabel, formatActivityDuration, groupImageViews, imageViewCount, imageViewPaths, isImageView, isPythonExecution,
   pythonExecutionLabel, pythonExecutionOutput, userInputQuestions, workingActivityLabel,
@@ -208,16 +210,37 @@ function toolHeading(item: AppServerItem, status = item.status): ActivityHeading
         (running ? 'Searching the web' : 'Searched the web') + (query ? ' for ' + query : '');
     return { title, icon: toolIcon(item, status === 'inProgress'), status };
   }
+  if (item.type === 'mcpToolCall' && item.server === 'background-task') {
+    const label = typeof item.activityLabel === 'string' && item.activityLabel.trim()
+      ? item.activityLabel.trim()
+      : sentence(humanize(item.tool));
+    const prefix = status === 'inProgress' ? 'Running ' : status === 'failed' ? 'Failed ' : status === 'interrupted' ? 'Stopped ' : '';
+    return { title: prefix + label, icon: toolIcon(item, status === 'inProgress'), status };
+  }
   return { title: sentence(humanize(item.tool)), icon: item.type === 'mcpToolCall' ? toolIcon(item, status === 'inProgress') : undefined, status };
 }
 
 function ToolContent({ item }: { item: AppServerItem }) {
+  const workspace = useContext(WorkspaceOutputLinks);
   if (item.type === 'commandExecution' && typeof item.command === 'string') {
     return <ShellOutput item={item} command={displayedCommand(item.command)} />;
   }
   if (item.type === 'fileChange') {
     const changes = Array.isArray(item.changes) ? item.changes : [];
+    const artifact = record(item.artifact);
+    const artifactPath = typeof artifact.path === 'string' ? artifact.path : undefined;
+    const artifactFile = workspace && artifact.userFacing === true && artifactPath
+      ? fileFromLink(artifactPath, workspace.cwd)
+      : undefined;
+    const artifactName = typeof artifact.name === 'string' ? artifact.name : undefined;
+    const artifactSummary = typeof artifact.summary === 'string' ? artifact.summary : undefined;
     return <>
+        {artifactFile && workspace && <button type="button" className="yard-source-activity-file-link yard-source-artifact-card"
+          onClick={() => workspace.open(artifactFile)} title={artifactSummary || artifactFile.path}>
+          <FileTypeIcon name={artifactFile.name} size={16} />
+          <span><strong>{artifactName || artifactFile.name}</strong>{artifactSummary && <small>{artifactSummary}</small>}
+            {artifact.requestFeedback === true && <small>Review requested</small>}</span>
+        </button>}
         <ul>{changes.map((value, index) => {
           const change = record(value), kind = record(change.kind);
           if (typeof change.path !== 'string') return null;

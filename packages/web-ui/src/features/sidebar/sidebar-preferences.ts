@@ -1,5 +1,5 @@
 import { record } from '@agent-yard/protocol';
-import { compareStartupThreads, type StartupThread } from '@agent-yard/agent-core';
+import { compareStartupThreads, DEFAULT_ACP_HARNESS_ID, type StartupThread } from '@agent-yard/agent-core';
 
 import { workspaceThreadRoute } from '../../platform/history-startup.ts';
 
@@ -46,7 +46,7 @@ export function matchesProviderFilter(filters: Record<string, unknown>, thread: 
   }
   if (!thread.modelProvider) {
     if (selectedLower.includes('codex')) return true;
-    const onlyAcpFilters = selectedLower.every(value => value.startsWith('acp:') || value === 'antigravity');
+    const onlyAcpFilters = selectedLower.every(value => value.startsWith('acp:') || value === DEFAULT_ACP_HARNESS_ID);
     return !onlyAcpFilters;
   }
   const providers = new Set([thread.modelProvider.toLowerCase()]);

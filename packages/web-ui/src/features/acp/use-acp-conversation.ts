@@ -1,5 +1,6 @@
 import {
   acpEventsToTurns,
+  DEFAULT_ACP_HARNESS_ID,
   TurnStream,
   type AcpAdaptedTurn,
   type AcpFollowUpMode,
@@ -42,7 +43,7 @@ const SESSION_VIEW_CACHE_LIMIT = 20;
 export const sessionViewCache = new Map<string, AcpSessionViewSnapshot>();
 
 function sessionCacheKey(sessionId: string, harnessId?: string): string {
-  return `${harnessId?.trim() || 'antigravity'}:${sessionId}`;
+  return `${harnessId?.trim() || DEFAULT_ACP_HARNESS_ID}:${sessionId}`;
 }
 
 function rememberSessionView(key: string, view: AcpSessionViewSnapshot) {

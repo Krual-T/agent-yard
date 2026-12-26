@@ -5,23 +5,20 @@ import { createContext, createElement, Fragment, memo, useContext, useEffect, us
 import { createPortal } from 'react-dom';
 import type { highlightCode } from './code-highlighter.ts';
 import { MessageCopy } from '../messages/message-copy.tsx';
-import { fileFromLink, validPluginId, type OutputFile } from '../outputs/output-types.ts';
+import { fileFromLink, validPluginId } from '../outputs/output-types.ts';
 import type { MessageDirective } from '../messages/message-directives.ts';
 import { messageLinkTarget } from '../composer/composer-references.ts';
 import { NativeMessageDirective, NativeOutputCards, SpecialMessageLink } from '../messages/message-native-content.tsx';
 import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
 import './code-highlighting.css';
 import '../messages/message-links.css';
-import type { EditableImage } from '../images/image-edit-model.ts';
 import { HtmlCodePreview, MathFormula, MermaidDiagram } from './markdown-rich-content.tsx';
 import { Visualization } from '../conversation/visualization.tsx';
 import { ImagePreview } from '../conversation/conversation-images.tsx';
 import { useFileContextMenu } from '../files/file-context-menu.tsx';
+import type { ConversationSurfaceLinks } from '../conversation/conversation-surface.tsx';
 
-export const WorkspaceOutputLinks = createContext<{ cwd: string; hostId?: string; threadId?: string; open(file: OutputFile): void; openPage?(url: string): void;
-  reveal?(file: OutputFile): void;
-  appendPrompt?(text: string): void;
-  openImages?(images: readonly EditableImage[], selectedId: string): void } | null>(null);
+export const WorkspaceOutputLinks = createContext<ConversationSurfaceLinks | null>(null);
 const StreamingMarkdown = createContext(false);
 const InlineFollowup = createContext<((text: string) => void) | undefined>(undefined);
 const MarkdownLinkContent = createContext(false);
@@ -160,7 +157,9 @@ function MessageLink({ token }: { token: Tokens.Link }) {
     {mention()}
   </a>;
   if (file && workspace) {
-    const open = () => workspace.open(file);
+    const open = (event?: { metaKey?: boolean; ctrlKey?: boolean }) => workspace.open(file, {
+      mode: event?.metaKey || event?.ctrlKey ? 'pinned' : 'preview',
+    });
     const actions = { file, hostId: workspace.hostId ?? 'local', open,
       reveal: workspace.reveal ? () => workspace.reveal!(file) : undefined };
     return <span role="button" tabIndex={0} aria-haspopup="menu"
@@ -170,7 +169,15 @@ function MessageLink({ token }: { token: Tokens.Link }) {
     onKeyDown={event => {
       if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open(); }
       else fileMenu(event, actions);
-    }} onClick={open}>{mention(file.preview === 'image')}</span>;
+    }} onClick={event => {
+      if (event.button !== 0 || event.defaultPrevented) return;
+      event.preventDefault();
+      open(event);
+    }} onAuxClick={event => {
+      if (event.button !== 1) return;
+      event.preventDefault();
+      workspace.open(file, { mode: 'pinned' });
+    }}>{mention(file.preview === 'image')}</span>;
   }
   return <span>{text}</span>;
 }

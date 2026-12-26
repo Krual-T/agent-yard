@@ -492,7 +492,7 @@ export function Transcript({ positions, page, stream, more, branch, openChanges,
     if (acknowledged.current === key) return;
     const acknowledge = () => {
       const node = scroller.current;
-      if (document.hidden || !document.hasFocus() || !node?.getClientRects().length || node.closest('[data-document="true"]') ||
+      if (document.hidden || !document.hasFocus() || !node?.getClientRects().length ||
           node.scrollHeight - node.scrollTop - node.clientHeight > 12 || acknowledged.current === key) return;
       acknowledged.current = key;
       // Reaching the latest page also reads earlier unread turns outside it.

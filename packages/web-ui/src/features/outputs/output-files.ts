@@ -1,7 +1,7 @@
 import { decodeHTML } from 'entities';
 import { Lexer, Marked, walkTokens, type Token, type TokenizerExtension, type Tokens, type TokensList } from 'marked';
 import type { AppServerTurn } from '@agent-yard/protocol';
-import { outputFromLink, type OutputFile } from './output-types.ts';
+import { fileFromLink, outputFromLink, type OutputFile } from './output-types.ts';
 import { citationFile, legacyCitationExtension, messageDirectiveExtensions, type MessageDirective } from '../messages/message-directives.ts';
 import { messageLinkTarget } from '../composer/composer-references.ts';
 import { extractGeneratedImages } from '../images/image-edit-model.ts';
@@ -126,6 +126,14 @@ export function linkedWorkspaceOutputs(turns: readonly AppServerTurn[], cwd: str
         } else if (generated?.url) {
           const path = 'generated-image:' + turn.id + ':' + item.id;
           found.set(path, { path, name: generated.name, preview: 'image', url: generated.url });
+        }
+        continue;
+      }
+      if (item.type === 'fileChange') {
+        const artifact = item.artifact && typeof item.artifact === 'object' ? item.artifact as Record<string, unknown> : undefined;
+        if (artifact?.userFacing === true && typeof artifact.path === 'string') {
+          const file = fileFromLink(artifact.path, cwd);
+          if (file && !found.has(file.path)) found.set(file.path, file);
         }
         continue;
       }

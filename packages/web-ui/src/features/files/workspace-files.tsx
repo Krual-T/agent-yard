@@ -46,9 +46,10 @@ function FileTreeSplitter({ width, maximum, resize }: { width: number; maximum: 
     }} />;
 }
 
-export function WorkspaceFiles({ root, explorerOnly, previewOnly = false, initialQuery = '', hostId, file: controlledFile, reveal, onSelectFile, openLinkedFile, openPage, appendPrompt, registerLeave, onDirty }: {
-  root: string; explorerOnly?: boolean; previewOnly?: boolean; initialQuery?: string; hostId: string; file?: OutputFile; onSelectFile?(file: OutputFile): void;
-  reveal?: number;
+export function WorkspaceFiles({ root, previewOnly = false, initialQuery = '', hostId, file: controlledFile, reveal, locateNonce, showTree, onSelectFile, onTreeVisibility, openLinkedFile, openPage, appendPrompt, registerLeave, onDirty }: {
+  root: string; previewOnly?: boolean; initialQuery?: string; hostId: string; file?: OutputFile; onSelectFile?(file: OutputFile): void;
+  reveal?: number; locateNonce?: number; showTree?: boolean;
+  onTreeVisibility?(visible: boolean): void;
   openLinkedFile?(file: OutputFile): void; openPage?(url: string): void; appendPrompt?(text: string): void;
   onDirty?(): void;
   registerLeave?(guard: () => boolean | Promise<boolean>): () => void;
@@ -78,7 +79,7 @@ export function WorkspaceFiles({ root, explorerOnly, previewOnly = false, initia
     return typeof saved === 'number' && Number.isFinite(saved) ? Math.max(200, saved) : 240;
   });
   const narrow = useSyncExternalStore(subscribeViewport, isNarrowViewport);
-  const treeVisible = treeVisibility ?? (!file || (!narrow && !previewOnly));
+  const treeVisible = treeVisibility ?? (showTree ?? (!file || (!narrow && !previewOnly)));
   const maximum = Math.max(200, available * .6), width = Math.min(treeWidth, maximum);
   useLayoutEffect(() => {
     const element = container.current!;
@@ -107,27 +108,27 @@ export function WorkspaceFiles({ root, explorerOnly, previewOnly = false, initia
   }
   const toggleTree = <button type="button" aria-label="Toggle file tree" title="Toggle file tree" aria-pressed={treeVisible}
     className={'_button_1465y_2 _controlSurface_1465y_2' + (treeVisible ? ' _selected_1465y_2' : '')}
-    onClick={() => setTreeVisibility(!treeVisible)}><WorkspaceIcon name="fileTree" /></button>;
+    onClick={() => { const next = !treeVisible; setTreeVisibility(next); onTreeVisibility?.(next); }}><WorkspaceIcon name="fileTree" /></button>;
   const actions = <>{file && composer?.hostId === hostId && composer.insertReference &&
     <button type="button" aria-label="Add file to chat" title="Add to chat"
       onClick={() => composer.insertReference!({ kind: 'file', label: file.name, path: file.path, hostId })}><MessageSquarePlus size={16} aria-hidden="true" /></button>}
-    {!explorerOnly && toggleTree}<button type="button" aria-label="文档网络" title="文档网络" onClick={openNetwork}><Network size={16} aria-hidden="true" /></button></>;
+    {toggleTree}<button type="button" aria-label="文档网络" title="文档网络" onClick={openNetwork}><Network size={16} aria-hidden="true" /></button></>;
   const editable = file && workspaceRelativePath(root, file.path) && canEditWorkspaceFile(file);
-  return <div ref={container} className="yard-file-browser" data-narrow={narrow || explorerOnly} data-open-file={!!file}
+  return <div ref={container} className="yard-file-browser" data-narrow={narrow} data-open-file={!!file}
     style={{ '--yard-file-tree-width': width + 'px' } as CSSProperties}>
     <div className="yard-file-browser-view" hidden={network} inert={network}>
     <div className="yard-file-browser-panes">
       {!file && <header className="yard-file-toolbar"><span title={root}>{root.split('/').filter(Boolean).at(-1) || '/'}</span>{actions}</header>}
       <div className="yard-file-browser-document">
-        {file ? <OutputPreview file={file} hostId={hostId} openFile={openLinkedFile ?? openFile} openPage={openPage} appendPrompt={appendPrompt}
+        {file ? <OutputPreview file={file} hostId={hostId} locateNonce={locateNonce} openFile={openLinkedFile ?? openFile} openPage={openPage} appendPrompt={appendPrompt}
           edit={editable ? { root, request: editRequest, onStatus: reportStatus } : undefined}
           actions={actions}
           navigation={<FilePathBreadcrumb root={root} file={file} hostId={hostId} openFile={openFile} />} /> :
           <div className="yard-file-empty"><Files size={24} aria-hidden="true" /><p>Select a file to open it</p></div>}
       </div>
-      {narrow && file && treeVisible && <button type="button" className="yard-file-tree-backdrop" aria-label="Close file tree" onClick={() => setTreeVisibility(false)} />}
+      {narrow && file && treeVisible && <button type="button" className="yard-file-tree-backdrop" aria-label="Close file tree" onClick={() => { setTreeVisibility(false); onTreeVisibility?.(false); }} />}
       <aside className="yard-file-tree-pane" aria-label="Workspace files" hidden={!treeVisible} inert={!treeVisible}>
-        {!narrow && !explorerOnly && <FileTreeSplitter width={width} maximum={maximum} resize={(value, commit) => {
+        {!narrow && <FileTreeSplitter width={width} maximum={maximum} resize={(value, commit) => {
           const next = Math.min(maximum, Math.max(200, value)); setTreeWidth(next);
           if (commit) void writeAtom(widthAtom, next).catch(console.error);
         }} />}

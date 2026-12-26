@@ -726,7 +726,7 @@ export function AcpComposer({
           <textarea
             ref={textareaRef}
             className="yard-acp-composer-input text-size-chat"
-            data-codex-composer=""
+            data-codex-composer="true"
             rows={1}
             placeholder={placeholder}
             value={draft}

@@ -778,6 +778,10 @@ function translateToolCall(
     }
 
     const outputText = extractToolText(state.content, state.rawOutput);
+    const artifact = dialect.extractArtifact?.({
+      ...state,
+      cwd,
+    });
     return {
       item: {
         id,
@@ -785,6 +789,7 @@ function translateToolCall(
         status,
         changes,
         ...(outputText && outputText !== '{}' ? { activityOutput: outputText } : {}),
+        ...(artifact?.userFacing === true ? { artifact } : {}),
       } as unknown as AppServerItem,
     };
   }
@@ -1389,6 +1394,39 @@ export function adaptAcpTurnSummary(
           cwd: options.cwd,
           hasSubsequentActivity: subsequentActivity,
         }) ?? null;
+        const artifact = dialect.extractArtifact?.({
+          ...state,
+          cwd: options.cwd,
+          hasSubsequentActivity: subsequentActivity,
+        });
+        if (artifact?.userFacing === true) {
+          const translated = translateToolCall(state, options.cwd, options.harnessId, subsequentActivity).item;
+          const changes = translated?.type === 'fileChange' && Array.isArray(translated.changes)
+            ? translated.changes.map(change => {
+              const value = asRecord(change);
+              return {
+                path: typeof value.path === 'string' ? value.path : artifact.path,
+                kind: asRecord(value.kind),
+              };
+            })
+            : [{ path: artifact.path, kind: { type: 'update' } }];
+          const artifactItem = {
+            id: `acp-tool-${event.toolCallId}`,
+            type: 'fileChange',
+            status: mapToolStatus(state.status),
+            changes,
+            artifact,
+          } as unknown as AppServerItem;
+          closeActiveMessage(event.timestampMs, event.replayed);
+          finalAssistantAtMs = undefined;
+          if (tracker.itemIndex >= 0) items[tracker.itemIndex] = artifactItem;
+          else {
+            tracker.itemIndex = items.length;
+            items.push(artifactItem);
+          }
+          tracker.folded = true;
+          hasFoldedWork = true;
+        }
         if (disposition) {
           if (disposition.kind === 'reasoning') {
             if (disposition.hasText) {
