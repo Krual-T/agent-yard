@@ -276,7 +276,7 @@ export function useAcpConversation({ sessionId, harnessId, cwd, onSnapshot, onTu
             return updated;
           });
         }
-        if (!sessionRunningRef.current) {
+        if (!sessionRunningRef.current && payload.externalRunning !== true) {
           void fetchView({ isReconnect: true, refresh: true, forceReplace: true });
         }
         return;

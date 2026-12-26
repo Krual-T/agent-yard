@@ -953,3 +953,216 @@ rl.on('line', line => {
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('AcpService keeps long-running session/prompt alive past 30 minutes without timing out', async t => {
+  const script = `
+const readline = require('node:readline');
+const rl = readline.createInterface({ input: process.stdin });
+function send(msg) { process.stdout.write(JSON.stringify(msg) + '\\n'); }
+let pendingPrompt = null;
+rl.on('line', line => {
+  if (!line.trim()) return;
+  const msg = JSON.parse(line);
+  if (msg.method === 'initialize') {
+    send({ jsonrpc: '2.0', id: msg.id, result: { protocolVersion: 1, agentInfo: { name: 'Mock Agy', version: '1.6.4' }, agentCapabilities: {}, authMethods: [] } });
+  } else if (msg.method === 'session/new') {
+    send({ jsonrpc: '2.0', id: msg.id, result: {
+      sessionId: 'long-1',
+      models: { currentModelId: 'm1', availableModels: [{ modelId: 'm1', name: 'M1' }] },
+      modes: { currentModeId: 'default', availableModes: [{ id: 'default', name: 'Default' }] },
+    } });
+  } else if (msg.method === 'session/prompt') {
+    pendingPrompt = msg.id;
+    send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: 'long-1', update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'Waiting on scheduled timer...' } } } });
+  } else if (msg.method === 'session/list') {
+    send({ jsonrpc: '2.0', id: msg.id, result: { sessions: [{ sessionId: 'long-1', cwd: '/workspace/proj', title: 'Long Session', updatedAt: '2026-12-26T02:45:00.000Z' }] } });
+    if (pendingPrompt !== null) {
+      send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: 'long-1', update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: ' Finished after 35m.' } } } });
+      send({ jsonrpc: '2.0', id: pendingPrompt, result: { stopReason: 'end_turn' } });
+      pendingPrompt = null;
+    }
+  }
+});
+`;
+  const dir = await mkdtemp(join(tmpdir(), 'yard-acp-long-prompt-'));
+  const service = createAcpService({
+    bin: process.execPath,
+    args: ['-e', script],
+    defaultCwd: '/workspace/proj',
+    dataDir: dir,
+  });
+  try {
+    const created = await service.createSession({ cwd: '/workspace/proj' });
+    const events: AcpStreamPayload[] = [];
+    let resolveFirstChunk!: () => void;
+    const firstChunkSeen = new Promise<void>(resolve => { resolveFirstChunk = resolve; });
+    let resolveComplete!: () => void;
+    const completed = new Promise<void>(resolve => { resolveComplete = resolve; });
+
+    const unsub = service.subscribe(created.sessionId, payload => {
+      events.push(payload);
+      if (payload.type === 'event' && payload.event.kind === 'agent_message_chunk') resolveFirstChunk();
+      if (payload.type === 'event' && payload.event.kind === 'turn_complete') resolveComplete();
+    }, { skipInitialSnapshot: true });
+
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    await service.sendPrompt(created.sessionId, 'Start scheduled task');
+    await firstChunkSeen;
+
+    // Advance past the old hardcoded 30-minute RPC timeout.
+    t.mock.timers.tick(35 * 60_000);
+    await new Promise<void>(resolve => setImmediate(resolve));
+
+    const midSnapshot = service.getSession(created.sessionId);
+    assert.equal(midSnapshot?.running, true, 'session must remain running past 30 minutes');
+    assert.equal(
+      events.some(e => e.type === 'event' && e.event.kind === 'error'),
+      false,
+      'must not emit ACP request timed out: session/prompt error',
+    );
+
+    // Trigger completion via the mock child and confirm clean turn_complete.
+    await service.listSessions();
+    await completed;
+
+    const finalSnapshot = service.getSession(created.sessionId);
+    assert.equal(finalSnapshot?.running, false);
+    assert.equal(
+      events.some(e => e.type === 'event' && e.event.kind === 'error'),
+      false,
+    );
+    unsub();
+  } finally {
+    t.mock.timers.reset();
+    await service.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('AcpService skips destructive session/load and session/close while a loaded session is externally active', async () => {
+  const script = `
+const readline = require('node:readline');
+const rl = readline.createInterface({ input: process.stdin });
+function send(msg) { process.stdout.write(JSON.stringify(msg) + '\\n'); }
+let listCount = 0;
+let loadCount = 0;
+let closeCount = 0;
+rl.on('line', line => {
+  if (!line.trim()) return;
+  const msg = JSON.parse(line);
+  if (msg.method === 'initialize') {
+    send({ jsonrpc: '2.0', id: msg.id, result: { protocolVersion: 1, agentInfo: { name: 'Mock Agy', version: '1.6.4' }, agentCapabilities: { sessionCapabilities: { list: {}, load: {}, close: {} } }, authMethods: [] } });
+  } else if (msg.method === 'session/list') {
+    listCount++;
+    const updatedAt = '2026-12-26T02:' + String(10 + listCount).padStart(2, '0') + ':00.000Z';
+    send({ jsonrpc: '2.0', id: msg.id, result: { sessions: [
+      { sessionId: 'active-1', cwd: '/workspace/proj', title: 'Active Session', updatedAt },
+    ] } });
+  } else if (msg.method === 'session/load') {
+    loadCount++;
+    send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: msg.params.sessionId, update: { sessionUpdate: 'user_message_chunk', content: { type: 'text', text: 'Work' } } } });
+    send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: msg.params.sessionId, update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'load#' + loadCount + ':close#' + closeCount } } } });
+    send({ jsonrpc: '2.0', id: msg.id, result: {
+      models: { currentModelId: 'm1', availableModels: [{ modelId: 'm1', name: 'M1' }] },
+      modes: { currentModeId: 'default', availableModes: [{ id: 'default', name: 'Default' }] },
+    } });
+  } else if (msg.method === 'session/close') {
+    closeCount++;
+    send({ jsonrpc: '2.0', id: msg.id, result: {} });
+  }
+});
+`;
+  const dir = await mkdtemp(join(tmpdir(), 'yard-acp-active-guard-'));
+  let externalActive = new Set<string>();
+  const service = createAcpService({
+    bin: process.execPath,
+    args: ['-e', script],
+    defaultCwd: '/workspace/proj',
+    dataDir: dir,
+    idleSessionLimit: 0,
+    idleSessionTtlMs: 0,
+    probeExternalActiveSessions: async () => externalActive,
+  });
+  try {
+    // 1. Initial load when idle -> load#1
+    await service.listSessions();
+    const initial = await service.loadSessionView('active-1');
+    assert.equal(initial.turns[0]?.turn.items.find(i => i.type === 'agentMessage')?.text, 'load#1:close#0');
+
+    // 2. Session becomes active externally and advances updatedAt
+    externalActive = new Set(['active-1']);
+    await service.listSessions();
+
+    // Explicit refresh / load while externally active must NOT send session/load (which triggers ForceStopCascadeTree in agy acp)
+    const duringActiveView = await service.loadSessionView('active-1', undefined, { refresh: true });
+    assert.equal(duringActiveView.externalRunning, true);
+    assert.equal(duringActiveView.turns[0]?.turn.items.find(i => i.type === 'agentMessage')?.text, 'load#1:close#0');
+
+    // Idle eviction must NOT send session/close while externally active
+    await (service as unknown as { evictIdle(): Promise<void> }).evictIdle();
+    const afterEvictCheck = await service.loadSession('active-1', undefined, { refresh: true });
+    assert.equal(afterEvictCheck.events.filter(e => e.kind === 'agent_message_chunk').at(-1)?.text, 'load#1:close#0');
+
+    // 3. Once external run finishes, reload cleanly fetches updated transcript (load#2) without any premature close
+    externalActive = new Set();
+    await service.listSessions();
+    const afterDone = await service.loadSessionView('active-1');
+    assert.equal(afterDone.externalRunning, false);
+    assert.equal(afterDone.turns[0]?.turn.items.find(i => i.type === 'agentMessage')?.text, 'load#2:close#0');
+
+    // 4. Now that it is truly idle with no listeners, evictIdle closes it cleanly (close#1) and next load observes close#1
+    await (service as unknown as { evictIdle(): Promise<void> }).evictIdle();
+    const afterRealEvict = await service.loadSessionView('active-1');
+    assert.equal(afterRealEvict.turns[0]?.turn.items.find(i => i.type === 'agentMessage')?.text, 'load#3:close#1');
+  } finally {
+    await service.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('AcpService clears untimed session/prompt cleanly when subprocess exits unexpectedly', async () => {
+  const script = `
+const readline = require('node:readline');
+const rl = readline.createInterface({ input: process.stdin });
+function send(msg) { process.stdout.write(JSON.stringify(msg) + '\\n'); }
+rl.on('line', line => {
+  if (!line.trim()) return;
+  const msg = JSON.parse(line);
+  if (msg.method === 'initialize') {
+    send({ jsonrpc: '2.0', id: msg.id, result: { protocolVersion: 1, agentInfo: { name: 'Mock Agy', version: '1.6.4' }, agentCapabilities: {}, authMethods: [] } });
+  } else if (msg.method === 'session/new') {
+    send({ jsonrpc: '2.0', id: msg.id, result: {
+      sessionId: 'crash-1',
+      models: { currentModelId: 'm1', availableModels: [{ modelId: 'm1', name: 'M1' }] },
+      modes: { currentModeId: 'default', availableModes: [{ id: 'default', name: 'Default' }] },
+    } });
+  } else if (msg.method === 'session/prompt') {
+    setTimeout(() => process.exit(1), 20);
+  }
+});
+`;
+  const dir = await mkdtemp(join(tmpdir(), 'yard-acp-crash-prompt-'));
+  const service = createAcpService({
+    bin: process.execPath,
+    args: ['-e', script],
+    defaultCwd: '/workspace/proj',
+    dataDir: dir,
+  });
+  try {
+    const created = await service.createSession({ cwd: '/workspace/proj' });
+    let resolveErr!: (msg: string) => void;
+    const sawErr = new Promise<string>(resolve => { resolveErr = resolve; });
+    const unsub = service.subscribe(created.sessionId, payload => {
+      if (payload.type === 'event' && payload.event.kind === 'error') resolveErr(payload.event.message);
+    }, { skipInitialSnapshot: true });
+
+    await service.sendPrompt(created.sessionId, 'Trigger crash');
+    const errMsg = await sawErr;
+    assert.match(errMsg, /exited unexpectedly/i);
+    assert.equal(service.getSession(created.sessionId)?.running, false);
+    unsub();
+  } finally {
+    await service.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
