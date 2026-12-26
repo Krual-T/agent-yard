@@ -26,6 +26,7 @@ import {
   type AcpSessionStateSnapshot,
   type AcpSessionViewSnapshot,
   type AcpTranscriptEvent,
+  type AcpUserMessageEvent,
 } from '@agent-yard/agent-core';
 import type { StartupThread } from '@agent-yard/protocol';
 import { AcpProcess, type AcpProcessOptions, type JsonRpcNotification, type JsonRpcRequest } from './acp-process.ts';
@@ -41,7 +42,7 @@ export {
 } from './adapters/antigravity.ts';
 
 export type AcpStreamPayload =
-  | { type: 'snapshot'; session: AcpSessionStateSnapshot }
+  | { type: 'snapshot'; session: AcpSessionStateSnapshot; eventSeq?: number }
   | { type: 'event'; sessionId: string; seq?: number; event: AcpTranscriptEvent }
   | { type: 'reload'; sessionId: string; updatedAt?: string; externalRunning?: boolean }
   | {
@@ -106,6 +107,7 @@ interface SessionRecord {
   commands: AcpCommandInfo[];
   usage: AcpContextUsage | null;
   events: AcpTranscriptEvent[];
+  eventSeq: number;
   pendingPermissions: Map<string, PendingPermission>;
   turnCache?: SessionTurnCache;
   lastActivityAt: number;
@@ -1009,6 +1011,7 @@ export class AcpService {
       commands: cachedCommands,
       usage: early?.usage ?? null,
       events: [],
+      eventSeq: 0,
       pendingPermissions: new Map(),
       lastActivityAt: Date.now(),
       workerLoaded: true,
@@ -1273,6 +1276,7 @@ export class AcpService {
         commands: catalog?.commands ?? [],
         usage: null,
         events: [],
+        eventSeq: 0,
         pendingPermissions: new Map(),
         lastActivityAt: Date.now(),
         workerLoaded: false,
@@ -1310,10 +1314,6 @@ export class AcpService {
             // transcript must never block session/load.
           }
         }
-        if (!record.running) {
-          record.events = finalEvents;
-          record.turnCache = undefined;
-        }
         const { models, currentModelId } = extractModels(result);
         const { modes, currentModeId } = extractModes(result);
         const configOptions = extractConfigOptions(result.configOptions);
@@ -1350,6 +1350,11 @@ export class AcpService {
           ...(!latestMeta?.customTitle && record.title ? { title: record.title } : {}),
           updatedAt: record.updatedAt,
         });
+        if (!record.running) {
+          record.events = finalEvents;
+          record.eventSeq = Math.max(record.eventSeq, finalEvents.length);
+          record.turnCache = undefined;
+        }
         return record;
       } catch (error) {
         record.replayBuffer = undefined;
@@ -1506,7 +1511,13 @@ export class AcpService {
     text: string,
     rawAttachments?: AcpPromptAttachment[],
     options: { mode?: AcpFollowUpMode } = {},
-  ): Promise<{ accepted: true; delivery: 'sent' | 'steered' | 'queued'; queueId?: string }> {
+  ): Promise<{
+    accepted: true;
+    delivery: 'sent' | 'steered' | 'queued';
+    queueId?: string;
+    userEvent?: AcpUserMessageEvent;
+    eventSeq?: number;
+  }> {
     const record = this.sessions.get(sessionId);
     if (!record) throw new Error('ACP session not found.');
     const trimmed = text.trim();
@@ -1554,13 +1565,15 @@ export class AcpService {
       ...(att.kind === 'image' ? { dataUrl: `data:${att.mimeType};base64,${att.data}` } : {}),
     }));
 
-    this.pushEvent(record, {
+    const userEvent: AcpUserMessageEvent = {
       kind: 'user_message',
       id: `acp-user-${++this.seq}`,
       text: trimmed,
       ...(eventAttachments.length ? { attachments: eventAttachments } : {}),
       timestampMs: Date.now(),
-    });
+    };
+    this.pushEvent(record, userEvent);
+    const eventSeq = record.eventSeq;
     this.broadcastMeta(record);
     this.emitChange({ kind: 'sidebar', sessionId });
 
@@ -1586,7 +1599,7 @@ export class AcpService {
     // the superseded RPC resolves immediately and is ignored via `activePromptGen`.
     this.dispatchPromptRpc(record, promptBlocks, myGen, false);
 
-    return { accepted: true, delivery: wasRunning ? 'steered' : 'sent' };
+    return { accepted: true, delivery: wasRunning ? 'steered' : 'sent', userEvent, eventSeq };
   }
 
   private finishPromptError(record: SessionRecord, error: unknown) {
@@ -1850,7 +1863,9 @@ export class AcpService {
     if (subscribedRecord) this.touch(subscribedRecord);
     if (!options.skipInitialSnapshot) {
       const record = this.sessions.get(sessionId);
-      if (record && !record.replaying) listener({ type: 'snapshot', session: this.snapshotOf(record) });
+      if (record && !record.replaying) {
+        listener({ type: 'snapshot', session: this.snapshotOf(record), eventSeq: record.eventSeq });
+      }
     }
     return () => {
       set?.delete(listener);
@@ -2050,9 +2065,10 @@ export class AcpService {
     }
     record.events.push(event);
     if (record.replaying) return;
+    record.eventSeq += 1;
     const set = this.listeners.get(record.sessionId);
     if (!set) return;
-    const payload: AcpStreamPayload = { type: 'event', sessionId: record.sessionId, seq: record.events.length, event };
+    const payload: AcpStreamPayload = { type: 'event', sessionId: record.sessionId, seq: record.eventSeq, event };
     for (const fn of set) fn(payload);
   }
 
@@ -2171,6 +2187,7 @@ export class AcpService {
   }
 
   private viewSnapshotOf(record: SessionRecord): AcpSessionViewSnapshot {
+    record.eventSeq = Math.max(record.eventSeq, record.events.length);
     const cache = this.ensureTurnCache(record);
     const hasLiveTail = record.running && cache.slices.length > 0;
     const completedSlices = hasLiveTail ? cache.slices.slice(0, -1) : cache.slices;
@@ -2194,11 +2211,12 @@ export class AcpService {
       ...this.metaOf(record),
       turns,
       liveEvents,
-      eventSeq: record.events.length,
+      eventSeq: record.eventSeq,
     };
   }
 
   private snapshotOf(record: SessionRecord): AcpSessionStateSnapshot {
+    record.eventSeq = Math.max(record.eventSeq, record.events.length);
     return {
       ...this.metaOf(record),
       events: record.events,

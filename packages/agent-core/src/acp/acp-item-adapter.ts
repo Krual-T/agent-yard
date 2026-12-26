@@ -951,6 +951,7 @@ export function adaptAcpTurnFull(
   let planIndex = -1;
   let plan: TurnPlan | undefined;
   let activeAgentMsgIndex = -1;
+  let finalAgentMsgIndex = -1;
   let activeThoughtIndex = -1;
   let startedAtMs: number | undefined;
   let firstWorkItemAtMs: number | undefined;
@@ -1001,6 +1002,7 @@ export function adaptAcpTurnFull(
       }
 
       case 'agent_thought_chunk': {
+        finalAgentMsgIndex = -1;
         markWorkStart(event.timestampMs, event.replayed);
         if (activeAgentMsgIndex >= 0) closeActiveStreams(event.timestampMs, event.replayed);
         if (activeThoughtIndex >= 0) {
@@ -1033,9 +1035,11 @@ export function adaptAcpTurnFull(
           items.push({
             id: `${turnId}:msg-${i}`,
             type: 'agentMessage',
+            phase: 'commentary',
             text: event.text,
           } as AppServerItem);
         }
+        if (event.text.trim()) finalAgentMsgIndex = activeAgentMsgIndex;
         break;
       }
 
@@ -1056,6 +1060,7 @@ export function adaptAcpTurnFull(
           const translated = translateToolCall(merged, options.cwd, options.harnessId, subsequentActivity);
           if (translated.plan) plan = translated.plan;
           if (translated.item) {
+            finalAgentMsgIndex = -1;
             if (existing.itemIndex >= 0) {
               items[existing.itemIndex] = translated.item;
             } else {
@@ -1070,6 +1075,7 @@ export function adaptAcpTurnFull(
           if (translated.plan) plan = translated.plan;
           let itemIndex = -1;
           if (translated.item) {
+            finalAgentMsgIndex = -1;
             closeActiveStreams(event.timestampMs, event.replayed);
             finalAssistantAtMs = undefined;
             itemIndex = items.length;
@@ -1103,6 +1109,7 @@ export function adaptAcpTurnFull(
         // Auto-approved permission events remain on the raw event audit log,
         // while the corresponding tool_call already represents the work row.
         if (event.autoApproved) break;
+        finalAgentMsgIndex = -1;
         closeActiveStreams(event.timestampMs, event.replayed);
         const existingPermIdx = permissionById.get(event.requestId);
         if (existingPermIdx !== undefined) {
@@ -1154,6 +1161,9 @@ export function adaptAcpTurnFull(
   }
 
   const active = options.isLast === true && options.running === true;
+  if (!active && finalAgentMsgIndex >= 0) {
+    items[finalAgentMsgIndex] = { ...items[finalAgentMsgIndex]!, phase: 'final_answer' };
+  }
   const status = active
     ? 'inProgress'
     : stopReason === 'cancelled' || stopReason === 'interrupted'
@@ -1219,6 +1229,7 @@ export function adaptAcpTurnSummary(
   let stopReason: string | undefined;
   let hasTerminalError = false;
   let hasFoldedWork = false;
+  let hasWorkAfterLastMessage = false;
 
   // Track the latest visible assistant message segment; earlier non-empty segments are folded when superseded.
   let activeMessage: { id: string; text: string; completedAtMs?: number } | null = null;
@@ -1304,6 +1315,7 @@ export function adaptAcpTurnSummary(
       }
 
       case 'agent_thought_chunk': {
+        hasWorkAfterLastMessage = true;
         markWorkStart(event.timestampMs, event.replayed);
         closeActiveMessage(event.timestampMs, event.replayed);
         break;
@@ -1323,6 +1335,7 @@ export function adaptAcpTurnSummary(
           activeMessage = { id: `${turnId}:msg-${i}`, text: event.text };
           lastVisibleMessage = activeMessage;
         }
+        if (event.text.trim()) hasWorkAfterLastMessage = false;
         break;
       }
 
@@ -1400,6 +1413,7 @@ export function adaptAcpTurnSummary(
           hasSubsequentActivity: subsequentActivity,
         });
         if (artifact?.userFacing === true) {
+          hasWorkAfterLastMessage = true;
           const translated = translateToolCall(state, options.cwd, options.harnessId, subsequentActivity).item;
           const changes = translated?.type === 'fileChange' && Array.isArray(translated.changes)
             ? translated.changes.map(change => {
@@ -1430,6 +1444,7 @@ export function adaptAcpTurnSummary(
         if (disposition) {
           if (disposition.kind === 'reasoning') {
             if (disposition.hasText) {
+              hasWorkAfterLastMessage = true;
               closeActiveMessage(event.timestampMs, event.replayed);
               finalAssistantAtMs = undefined;
             }
@@ -1440,6 +1455,7 @@ export function adaptAcpTurnSummary(
             break;
           }
           if (disposition.kind === 'schedule') {
+            hasWorkAfterLastMessage = true;
             schedulesById.set(disposition.schedule.id, disposition.schedule);
             closeActiveMessage(event.timestampMs, event.replayed);
             finalAssistantAtMs = undefined;
@@ -1451,6 +1467,7 @@ export function adaptAcpTurnSummary(
             const translated = translateToolCall(state, options.cwd, options.harnessId, subsequentActivity);
             if (translated.plan) plan = translated.plan;
             if (translated.item) {
+              hasWorkAfterLastMessage = true;
               if (tracker.itemIndex >= 0) {
                 items[tracker.itemIndex] = translated.item;
               } else {
@@ -1463,6 +1480,7 @@ export function adaptAcpTurnSummary(
             break;
           }
         }
+        hasWorkAfterLastMessage = true;
         if (existing?.folded) {
           // Already classified as folded work. The lightweight diff state above
           // still accepts later completion payloads.
@@ -1524,6 +1542,7 @@ export function adaptAcpTurnSummary(
 
       case 'permission_request': {
         if (event.autoApproved) break;
+        hasWorkAfterLastMessage = true;
         closeActiveMessage(event.timestampMs, event.replayed);
         const existingPermIdx = permissionById.get(event.requestId);
         if (existingPermIdx !== undefined) {
@@ -1589,6 +1608,7 @@ export function adaptAcpTurnSummary(
     items.push({
       id: lastVisibleMessage.id,
       type: 'agentMessage',
+      phase: hasWorkAfterLastMessage ? 'commentary' : 'final_answer',
       text: lastVisibleMessage.text,
       ...(lastVisibleMessage.completedAtMs !== undefined ? { completedAtMs: lastVisibleMessage.completedAtMs } : {}),
     } as AppServerItem);

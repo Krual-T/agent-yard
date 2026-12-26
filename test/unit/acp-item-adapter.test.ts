@@ -56,7 +56,7 @@ test('acpEventsToItems + displayItemEntries folds earlier reply and native tool 
     [
       ['userMessage', 'bubble', 'start-slice'],
       ['reasoning', 'work', 'fold'],
-      ['agentMessage', 'final', 'fold'],
+      ['agentMessage', 'commentary', 'fold'],
       ['commandExecution', 'work', 'fold'],
       ['agentMessage', 'final', 'readable-reply'],
     ],
