@@ -472,10 +472,10 @@ export function hasAnsweringReply(items: readonly AppServerItem[], status: strin
   const liveTailIndex = streamingTailIndex(items);
   for (let index = items.length - 1; index >= 0; index--) {
     const item = items[index]!;
-    if (item.type === 'reasoning' && !itemCompleted(item, index, liveTailIndex, true)) return false;
     if ((item.type === 'userMessage' || item.type === 'steeringUserMessage' || item.type === 'hookPrompt') &&
         displayItemRole(item) === 'bubble') return false;
-    if ((item.type === 'agentMessage' || item.type === 'assistant-message') && item.delivery !== 'async' && item.requestUserInputAsync == null) {
+    if (item.type === 'agentMessage' || item.type === 'assistant-message') {
+      if (item.delivery === 'async' || item.requestUserInputAsync != null) continue;
       return classifyAgentMessageRole({
         content: itemDisplayText(item, { streaming: false }, 'final'),
         phase: typeof item.phase === 'string' ? item.phase as MessagePhase : null,
@@ -483,6 +483,8 @@ export function hasAnsweringReply(items: readonly AppServerItem[], status: strin
         hasStructuredOutput: hasStructuredOutput(item),
       }) === 'final';
     }
+    if (item.type !== 'todo-list' && item.type !== 'todoList' &&
+        isRunningWorkItem(item, index, liveTailIndex, true)) return false;
   }
   return false;
 }

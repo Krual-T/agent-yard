@@ -13,6 +13,42 @@ interface Options {
 interface ProviderDefinition { id: string; name: string; definition: ObjectValue; catalog?: string }
 const stateKey = 'model-provider-enabled-by-host-id';
 const catalogOwnersKey = 'model-catalog-provider-by-host-id';
+
+export const DEFAULT_RESPONSES_REASONING_EFFORTS: ReadonlyArray<{ reasoningEffort: string; description: string }> = [
+  { reasoningEffort: 'low', description: '快速响应' },
+  { reasoningEffort: 'medium', description: '均衡推理' },
+  { reasoningEffort: 'high', description: '深入推理' },
+  { reasoningEffort: 'xhigh', description: '超高强度推理' },
+];
+
+export function shouldUseNativeProviderModels(args: {
+  providerId: string;
+  activeProviderId: string;
+  definition: ObjectValue;
+  yardCatalogProvider?: unknown;
+}): boolean {
+  const { providerId, activeProviderId, definition, yardCatalogProvider } = args;
+  if (isDeepseekProvider(definition)) return false;
+  if (definition.requires_openai_auth === true || typeof definition.base_url !== 'string') return true;
+  return providerId === activeProviderId && typeof definition.model_catalog_url === 'string' &&
+    definition.model_catalog_url.trim().length > 0 && (yardCatalogProvider == null || yardCatalogProvider === providerId);
+}
+
+export function resolveProviderModelsUrl(definition: ObjectValue): URL | null {
+  if (definition.requires_openai_auth === true) return null;
+  const catalog = typeof definition.model_catalog_url === 'string' ? definition.model_catalog_url.trim() : '';
+  const base = typeof definition.base_url === 'string' ? definition.base_url.trim() : '';
+  if (!catalog && !base) return null;
+  const url = new URL(catalog || base);
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error('模型目录地址须使用 HTTP 或 HTTPS');
+  if (!catalog) url.pathname = url.pathname.replace(/\/+$/, '') + '/models';
+  return url;
+}
+
+export function defaultUpstreamReasoningEfforts(definition: ObjectValue): Array<{ reasoningEffort: string; description: string }> {
+  return definition.wire_api === 'chat' ? [] : DEFAULT_RESPONSES_REASONING_EFFORTS.map(effort => ({ ...effort }));
+}
+
 function effectiveConfig(raw: ObjectValue): ObjectValue {
   const profile = typeof raw.profile === 'string' ? record(record(raw.profiles)[raw.profile]) : {};
   return { ...raw, ...profile, model_providers: { ...record(raw.model_providers), ...record(profile.model_providers) } };
@@ -52,7 +88,7 @@ export class ModelProviders {
   private definitions(config: ObjectValue): ProviderDefinition[] {
     const definitions = record(config.model_providers);
     const active = typeof config.model_provider === 'string' ? config.model_provider : 'openai';
-    const ids = [...new Set([...Object.keys(definitions), active])];
+    const ids = [...new Set([active, ...Object.keys(definitions)])];
     return ids.map(id => {
       const profile = Object.values(record(config.profiles)).map(record).find(profile => profile.model_provider === id && typeof profile.model_catalog_json === 'string');
       const catalog = id === (config.yard_catalog_provider ?? active) && typeof config.model_catalog_json === 'string' ? config.model_catalog_json : profile?.model_catalog_json;
@@ -115,11 +151,8 @@ export class ModelProviders {
     }
     if (isDeepseekProvider(provider.definition)) return deepseekModels.map(catalogModel);
     if (hostId !== 'local') throw new Error(provider.name + ' 请在远程配置的 profile 中指定 model_catalog_json');
-    const base = provider.definition.base_url;
-    if (typeof base !== 'string' || provider.definition.requires_openai_auth === true) return native;
-    const url = new URL(base.endsWith('/') ? base : base + '/');
-    if (!['http:', 'https:'].includes(url.protocol)) throw new Error('模型目录地址须使用 HTTP 或 HTTPS');
-    url.pathname = url.pathname.replace(/\/$/, '') + '/models';
+    const url = resolveProviderModelsUrl(provider.definition);
+    if (!url) return native;
     const headers = new Headers();
     for (const [key, value] of Object.entries(record(provider.definition.http_headers))) if (typeof value === 'string') headers.set(key, value);
     for (const [key, value] of Object.entries(record(provider.definition.env_http_headers))) {
@@ -138,7 +171,8 @@ export class ModelProviders {
       if (typeof id !== 'string' || !id) return [];
       const known = native.find(model => model.model === id || model.id === id);
       return [{ ...(known ?? { displayName: id, description: '', hidden: false,
-        supportedReasoningEfforts: [], defaultReasoningEffort: null, inputModalities: ['text'], supportsPersonality: false }), id, model: id, isDefault: false }];
+        supportedReasoningEfforts: defaultUpstreamReasoningEfforts(provider.definition), defaultReasoningEffort: null,
+        inputModalities: ['text'], supportsPersonality: false }), id, model: id, isDefault: false }];
     });
   }
   async models(hostId: string, connection: CodexConnection, params: ObjectValue): Promise<ObjectValue> {
@@ -163,8 +197,12 @@ export class ModelProviders {
         // reported in Settings through the catalog status below.
         const pages = await Promise.all(providers.map(async provider => {
           try {
-            const models = provider.id === (config.model_provider || 'openai') && !isDeepseekProvider(provider.definition)
-              && (config.yard_catalog_provider == null || config.yard_catalog_provider === provider.id)
+            const models = !provider.catalog && shouldUseNativeProviderModels({
+              providerId: provider.id,
+              activeProviderId: String(config.model_provider || 'openai'),
+              definition: provider.definition,
+              yardCatalogProvider: config.yard_catalog_provider,
+            })
               ? native : await this.upstreamModels(hostId, connection, provider, native);
             this.errors.delete(hostId + ':' + provider.id);
             return models.map(model => ({ ...model, id: modelIdentity(provider.id, String(model.model ?? model.id)),

@@ -61,6 +61,9 @@ export const retainThreadSubscription = (threadId: string, hostId: string) => th
 let reconnectHosts = false;
 const eventUnsubscribe = hostClient.subscribe(message => {
   const hostId = typeof message.hostId === 'string' ? message.hostId : 'local';
+  if (message.type === 'yard-model-providers-changed') {
+    invalidateComposerModels(typeof message.hostId === 'string' ? message.hostId : undefined);
+  }
   if (message.type === 'codex-app-server-connection-changed' && message.state === 'disconnected' && !message.hostId) {
     reconnectHosts = true;
     for (const [host, cache] of subscriptions) {
@@ -285,6 +288,11 @@ export async function readComposerConfig(cwd?: string, hostId = 'local') {
 }
 
 const modelPages = new Map<string, { page: Promise<Page<ComposerModel>>; expiresAt: number }>();
+export function invalidateComposerModels(hostId?: string) {
+  if (hostId === undefined) modelPages.clear();
+  else modelPages.delete(hostId);
+}
+
 export function composerModelPage(hostId: string, refresh = false) {
   const previous = modelPages.get(hostId);
   if (previous && (previous.expiresAt === Infinity || !refresh && Date.now() < previous.expiresAt)) return previous.page;
@@ -316,15 +324,19 @@ export function composerPermissions(params: { hostId?: string; cwd?: string; mod
   return hostClient.fetch<ComposerPermission[]>('source-workspace-permissions', params, params.hostId ?? 'local');
 }
 
-export function saveComposerModel(config: SessionConfig, model: string, effort?: string, hostId = 'local') {
+export async function saveComposerModel(config: SessionConfig, model: string, effort?: string, hostId = 'local') {
   const prefix = config.profile ? 'profiles.' + config.profile + '.' : '';
   const edit = (key: string, value: string) => ({ keyPath: prefix + key, value, mergeStrategy: 'upsert' });
-  return request('config/batchWrite', { edits: [edit('model', model), ...(effort ? [edit('model_reasoning_effort', effort)] : [])],
+  const result = await request('config/batchWrite', { edits: [edit('model', model), ...(effort ? [edit('model_reasoning_effort', effort)] : [])],
     reloadUserConfig: true }, { hostId });
+  invalidateComposerModels(hostId);
+  return result;
 }
 
-export function updateComposerThread(threadId: string, settings: { model?: string; effort?: string; yardPermissionChoice?: string }, hostId = 'local') {
-  return request('thread/settings/update', { threadId, ...settings }, { hostId });
+export async function updateComposerThread(threadId: string, settings: { model?: string; effort?: string; yardPermissionChoice?: string }, hostId = 'local') {
+  const result = await request('thread/settings/update', { threadId, ...settings }, { hostId });
+  invalidateComposerModels(hostId);
+  return result;
 }
 
 export function onThreadSettings(threadId: string, update: (settings: ThreadSettingsResponse) => void, hostId = 'local') {

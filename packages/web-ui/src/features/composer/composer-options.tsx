@@ -247,16 +247,24 @@ export function ComposerToolbar({ options, usage, disabled, ref }: {
   const ready = options.settings != null;
   const [labels, setLabels] = useState<ComposerModel[]>();
   useEffect(() => {
-    // Settings arrive after the editor's first paint. Only the label needs a first page here.
+    // Settings can name a provider beyond the first page of a large catalog.
     if (!ready) return;
     let current = true;
-    void composerModelPage(hostId).then(page => { if (current) setLabels(page.data); }, () => {});
+    setLabels(undefined);
+    void composerModelPage(hostId).then(async page => {
+      if (!current) return;
+      setLabels(page.data);
+      if (values?.model && !currentModel(values, page.data)) {
+        const catalog = await composerModels(hostId);
+        if (current) setLabels(catalog.models);
+      }
+    }).catch(() => {});
     return () => { current = false; };
-  }, [hostId, ready]);
+  }, [hostId, ready, values?.model, values?.modelProvider]);
   const permission = usePicker(() => composerPermissions({ hostId: options.hostId, cwd: options.settings?.cwd, model: values?.model,
     projectless: options.projectless, automaticReview: automatic(values) }));
   const models = usePicker(() => composerModels(options.hostId));
-  const model = currentModel(values, models.value?.models ?? labels);
+  const model = currentModel(values, models.value?.models) ?? currentModel(values, labels);
   const modelName = model?.displayName ?? modelSelection(values?.model)?.model ?? values?.model ?? 'Loading model…';
   const effort = values?.reasoningEffort ?? model?.defaultReasoningEffort;
   const label = picked ? permissionLabels[picked]?.[0] ?? picked.slice('profile:'.length) : 'Permissions';

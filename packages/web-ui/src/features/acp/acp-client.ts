@@ -16,6 +16,7 @@ import type {
   AcpSessionStateSnapshot,
   AcpSessionViewSnapshot,
   AcpTranscriptEvent,
+  AcpUserMessageEvent,
 } from '@agent-yard/agent-core';
 import { DEFAULT_ACP_HARNESS_ID } from '@agent-yard/agent-core';
 import type { AppServerItem } from '@agent-yard/protocol';
@@ -62,7 +63,7 @@ export interface CreateAcpSessionPayload {
 }
 
 export type AcpStreamPayload =
-  | { type: 'snapshot'; session: AcpSessionStateSnapshot }
+  | { type: 'snapshot'; session: AcpSessionStateSnapshot; eventSeq?: number }
   | { type: 'event'; sessionId: string; seq?: number; event: AcpTranscriptEvent }
   | { type: 'reload'; sessionId: string; updatedAt?: string; externalRunning?: boolean }
   | {
@@ -268,7 +269,13 @@ export function sendAcpPrompt(
   attachments?: AcpPromptAttachment[],
   mode?: AcpFollowUpMode,
 ) {
-  return requestJson<{ accepted: true; delivery?: 'sent' | 'steered' | 'queued'; queueId?: string }>(
+  return requestJson<{
+    accepted: true;
+    delivery?: 'sent' | 'steered' | 'queued';
+    queueId?: string;
+    userEvent?: AcpUserMessageEvent;
+    eventSeq?: number;
+  }>(
     `/api/acp/sessions/${encodeURIComponent(sessionId)}/prompt`,
     {
       method: 'POST',

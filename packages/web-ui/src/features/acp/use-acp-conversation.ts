@@ -1,6 +1,8 @@
 import {
   acpEventsToTurns,
   DEFAULT_ACP_HARNESS_ID,
+  mergeAcpLiveEvent,
+  shouldAcceptAcpViewSnapshot,
   TurnStream,
   type AcpAdaptedTurn,
   type AcpFollowUpMode,
@@ -10,6 +12,7 @@ import {
   type AcpScheduleInfo,
   type AcpSessionMetaSnapshot,
   type AcpSessionViewSnapshot,
+  type AcpStreamCursorState,
   type AcpTranscriptEvent,
   type WorkspaceTurn,
 } from '@agent-yard/agent-core';
@@ -130,6 +133,7 @@ export function useAcpConversation({ sessionId, harnessId, cwd, onSnapshot, onTu
   const manualRefreshRef = useRef<(() => Promise<void>) | null>(null);
   const pollRefreshRef = useRef<(() => Promise<void>) | null>(null);
   const sessionRunningRef = useRef(false);
+  const streamCursorRef = useRef<AcpStreamCursorState | null>(null);
   const localComposerRef = useRef<AcpComposerHandle>(null);
   const setFollowUpMode = useCallback((next: AcpFollowUpMode) => {
     setFollowUpModeState(next);
@@ -168,8 +172,8 @@ export function useAcpConversation({ sessionId, harnessId, cwd, onSnapshot, onTu
 
   useEffect(() => {
     let active = true;
-    let initialized = false;
-    let appliedSeq = 0;
+    const cursor: AcpStreamCursorState = { initialized: false, appliedSeq: 0, running: false, liveEvents: [] };
+    streamCursorRef.current = cursor;
     let lastFocusRefreshAt = 0;
     let lastMeta: Pick<AcpSessionMetaSnapshot, 'updatedAt' | 'running' | 'externalRunning'> | undefined;
     let buffered: Array<{ seq?: number; event: AcpTranscriptEvent }> = [];
@@ -194,12 +198,11 @@ export function useAcpConversation({ sessionId, harnessId, cwd, onSnapshot, onTu
 
     const applyView = (loaded: AcpSessionViewSnapshot, options: { isReconnect?: boolean; forceReplace?: boolean } = {}) => {
       const { turns, liveEvents: initialLive, eventSeq, ...meta } = loaded;
-      const isReconnect = options.isReconnect === true;
       const forceReplace = options.forceReplace === true && !meta.running;
-      if (isReconnect && !forceReplace && initialized && eventSeq < appliedSeq) return;
+      if (!shouldAcceptAcpViewSnapshot(cursor, loaded, options)) return;
       let trailing: AcpTranscriptEvent[] = [];
       let nextSeq = eventSeq;
-      if (!initialized) {
+      if (!cursor.initialized) {
         trailing = buffered
           .filter(entry => entry.seq === undefined || entry.seq > eventSeq)
           .map(entry => entry.event);
@@ -207,15 +210,19 @@ export function useAcpConversation({ sessionId, harnessId, cwd, onSnapshot, onTu
           if (entry.seq !== undefined && entry.seq > nextSeq) nextSeq = entry.seq;
         }
         buffered = [];
-        initialized = true;
+        cursor.initialized = true;
       }
-      appliedSeq = nextSeq;
+      cursor.appliedSeq = nextSeq;
       let nextMeta: AcpSessionMetaSnapshot = meta;
       for (const ev of trailing) nextMeta = applyPermissionEvent(nextMeta, ev);
+      let nextLive = initialLive;
+      for (const event of trailing) nextLive = mergeAcpLiveEvent(nextLive, event);
+      cursor.running = nextMeta.running;
+      cursor.liveEvents = nextLive;
       sessionRunningRef.current = nextMeta.running;
       setSession(nextMeta);
       setHistoryTurns(turns);
-      setLiveEvents(trailing.length ? [...initialLive, ...trailing] : initialLive);
+      setLiveEvents(nextLive);
       lastMeta = {
         updatedAt: nextMeta.updatedAt,
         running: nextMeta.running,
@@ -224,7 +231,7 @@ export function useAcpConversation({ sessionId, harnessId, cwd, onSnapshot, onTu
       rememberSessionView(cacheKey, {
         ...loaded,
         ...nextMeta,
-        liveEvents: trailing.length ? [...initialLive, ...trailing] : initialLive,
+        liveEvents: nextLive,
         eventSeq: nextSeq,
       });
       if (forceReplace) setRestoredTurns(new Map());
@@ -283,8 +290,12 @@ export function useAcpConversation({ sessionId, harnessId, cwd, onSnapshot, onTu
       }
       if (payload.type === 'snapshot') {
         const { events, ...meta } = payload.session;
-        initialized = true;
-        appliedSeq = events.length;
+        const eventSeq = payload.eventSeq ?? events.length;
+        if (!shouldAcceptAcpViewSnapshot(cursor, { eventSeq, running: meta.running, liveEvents: events })) return;
+        cursor.initialized = true;
+        cursor.appliedSeq = eventSeq;
+        cursor.running = meta.running;
+        cursor.liveEvents = events;
         buffered = [];
         sessionRunningRef.current = meta.running;
         setSession(meta);
@@ -297,14 +308,16 @@ export function useAcpConversation({ sessionId, harnessId, cwd, onSnapshot, onTu
         return;
       }
       if (payload.type === 'event') {
-        if (!initialized) {
+        if (!cursor.initialized) {
           buffered.push({ seq: payload.seq, event: payload.event });
           return;
         }
-        if (payload.seq !== undefined && payload.seq <= appliedSeq) return;
-        if (payload.seq !== undefined) appliedSeq = payload.seq;
+        if (payload.seq !== undefined && payload.seq <= cursor.appliedSeq) return;
+        if (payload.seq !== undefined) cursor.appliedSeq = payload.seq;
         const event = payload.event;
-        setLiveEvents(prev => [...prev, event]);
+        const nextLive = mergeAcpLiveEvent(cursor.liveEvents, event);
+        cursor.liveEvents = nextLive;
+        setLiveEvents(nextLive);
         if (event.kind === 'turn_complete') markVisibleRead();
         if (event.kind === 'permission_request' && !event.autoApproved) {
           setSession(prev => {
@@ -317,6 +330,7 @@ export function useAcpConversation({ sessionId, harnessId, cwd, onSnapshot, onTu
         return;
       }
       if (payload.type === 'meta') {
+        cursor.running = payload.running;
         sessionRunningRef.current = payload.running;
         setSession(prev => {
           if (!prev || prev.sessionId !== payload.sessionId) return prev;
@@ -374,6 +388,7 @@ export function useAcpConversation({ sessionId, harnessId, cwd, onSnapshot, onTu
 
     return () => {
       active = false;
+      if (streamCursorRef.current === cursor) streamCursorRef.current = null;
       manualRefreshRef.current = null;
       pollRefreshRef.current = null;
       window.removeEventListener('focus', onForeground);
@@ -450,7 +465,17 @@ export function useAcpConversation({ sessionId, harnessId, cwd, onSnapshot, onTu
       follow.current = true;
     }
     try {
-      await sendAcpPrompt(sessionId, text, attachments, mode);
+      const cursor = streamCursorRef.current;
+      const result = await sendAcpPrompt(sessionId, text, attachments, mode);
+      if (result.userEvent && cursor && streamCursorRef.current === cursor) {
+        const nextLive = mergeAcpLiveEvent(cursor.liveEvents, result.userEvent);
+        cursor.liveEvents = nextLive;
+        cursor.appliedSeq = Math.max(cursor.appliedSeq, result.eventSeq ?? 0);
+        cursor.running = true;
+        sessionRunningRef.current = true;
+        setLiveEvents(nextLive);
+        setSession(prev => prev?.sessionId === sessionId && !prev.running ? { ...prev, running: true } : prev);
+      }
     } catch (cause) {
       reportError(cause);
       throw cause;
