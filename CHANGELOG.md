@@ -1,3 +1,7 @@
+## v0.50.1
+
+- fix(acp): remove 30m session/prompt timeout and guard active sessions from reload and eviction
+
 ## v0.50.0
 
 - test(acp): add blind contract tests for unified panel links and ACP phase 2 workflows
