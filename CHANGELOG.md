@@ -1,3 +1,8 @@
+## v0.50.2
+
+- test(acp,providers): add blind contract tests for streaming order, ACP delivery, and model providers
+- fix(acp,providers): keep streaming order, monotonic ACP eventSeq, and accurate provider catalogs
+
 ## v0.50.1
 
 - fix(acp): remove 30m session/prompt timeout and guard active sessions from reload and eviction
