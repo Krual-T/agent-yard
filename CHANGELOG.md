@@ -1,3 +1,9 @@
+## v0.50.0
+
+- test(acp): add blind contract tests for unified panel links and ACP phase 2 workflows
+- fix(acp): promote active preview tab, isolate Codex links, clean label and hydrate real transcripts
+- feat(acp): unify file/session panel links and add ACP replay hydration & workflows
+
 ## v0.49.0
 
 - test(acp): add blind contract and integration tests for ACP decoupling and P0 tool UX
