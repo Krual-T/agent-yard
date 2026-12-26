@@ -1,6 +1,6 @@
 import type { AppServerItem } from '@agent-yard/protocol';
 import { record } from '@agent-yard/protocol';
-import { formatCommandSemantics, parseCommandSemantics } from './command-semantics.ts';
+import { formatCommandSemantics, parseCommandSemantics, sshCommandDetails } from './command-semantics.ts';
 
 /** WSJu row activity. `label` is the user-facing string already resolved by
  * the webview; `labelPriority` controls whether an activity can be replaced by
@@ -190,6 +190,12 @@ function canParseCommandSemantics(item: AppServerItem) {
 function commandActivity(item: AppServerItem, state: ActivityItemState, locale = 'en'): TranscriptActivityStatus {
   const action = commandAction(item);
   const running = state.running;
+  const summary = typeof item.commandSummary === 'string' ? item.commandSummary.trim() : '';
+  if (summary) {
+    const ssh = typeof item.command === 'string' ? sshCommandDetails(item.command) : null;
+    const label = ssh && !summary.toLowerCase().includes(ssh.host.toLowerCase()) ? `${summary} · ${ssh.host}` : summary;
+    return { kind: 'tool-status', action: 'command', label, labelPriority: 'immediate', active: running };
+  }
   if (action.type === 'read' && typeof action.name === 'string' && action.name) {
     return { kind: 'tool-status', action: 'command', label: (running ? 'Reading ' : 'Read ') + action.name,
       labelPriority: 'immediate', active: running };
@@ -311,10 +317,15 @@ export function activityIconsForItem(item: AppServerItem): ActivityIconPair | un
       if (item.status === 'interrupted') return { original: 'stopCommand', alternate: null };
       if (typeof item.command === 'string' && canParseCommandSemantics(item)) {
         const parsed = parseCommandSemantics(item.command);
-        const inner = parsed?.kind === 'ssh' ? parsed.inner : undefined;
-        if (inner?.kind === 'read') return { original: 'readFile', alternate: 'reading' };
-        if (inner?.kind === 'search') return { original: 'searchFiles', alternate: 'search' };
-        if (inner?.kind === 'listFiles') return { original: 'listFiles', alternate: 'code-searching' };
+        const action = parsed?.kind === 'ssh' ? parsed.inner : parsed;
+        if (action?.kind === 'read') return { original: 'readFile', alternate: 'reading' };
+        if (action?.kind === 'search') return { original: 'searchFiles', alternate: 'search' };
+        if (action?.kind === 'listFiles') return { original: 'listFiles', alternate: 'code-searching' };
+        if (action?.kind === 'explore') {
+          return action.actions.includes('search')
+            ? { original: 'searchFiles', alternate: 'search' }
+            : { original: 'readFile', alternate: 'reading' };
+        }
       }
       if (typeof item.command === 'string' && isWebSearchCommand(item.command)) {
         return { original: 'searchWeb', alternate: 'web-search' };

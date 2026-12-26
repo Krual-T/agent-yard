@@ -14,7 +14,7 @@ import { citationFile } from '../messages/message-directives.ts';
 import { useFileContextMenu } from '../files/file-context-menu.tsx';
 import { AgentLink, collectTurnAgents, emptySubagents, receivers, subagentTitle, type OpenSubagent } from './turn-agents.tsx';
 import type { Elicitation } from './turn-elicitation.tsx';
-import { activityIconsForItem, activityIconsForToolIcons, displayItemEntries, extractAcpSubagentFromItem, formatCommandSemantics, hasDisplayContent, insertRequestActivity, isActivity, isDisplayBubble, isDisplayReadableReply, isHiddenDynamicTool, isPendingActivity, isRequestActivity, keepsMcpItem, parseCommandSemantics, readRequestActivity, subscribeRequestActivity, transcriptActivityLabel } from '@agent-yard/agent-core';
+import { activityIconsForItem, activityIconsForToolIcons, displayItemEntries, extractAcpSubagentFromItem, formatCommandSemantics, hasDisplayContent, insertRequestActivity, isActivity, isDisplayBubble, isDisplayReadableReply, isHiddenDynamicTool, isPendingActivity, isRequestActivity, keepsMcpItem, parseCommandSemantics, readRequestActivity, semanticActionCategory, sshCommandDetails, subscribeRequestActivity, transcriptActivityLabel } from '@agent-yard/agent-core';
 import type { DisplayItemEntry, TurnStream, WorkspaceTurn } from '@agent-yard/agent-core';
 import { ActivityShimmer } from '../../ui/activity-shimmer.tsx';
 import { ActivityGlyph } from '../../ui/activity-glyph.tsx';
@@ -74,7 +74,7 @@ function ActivityDetails({ title, openTitle, icon, status, description, headerAc
 }
 
 function displayedCommand(command: string) {
-  const wrapped = command.trim().match(/^(?:\/bin\/)?(?:bash|zsh)\s+-lc\s+([\s\S]+)$/);
+  const wrapped = command.trim().match(/^(?:(?:\/[^/\s]+)*\/)?(?:bash|zsh|sh|dash|ash)\s+-[a-zA-Z]*c\s+([\s\S]+)$/);
   if (!wrapped) return command;
   const argument = wrapped[1]!;
   if (argument.startsWith("'") && argument.endsWith("'")) return argument.slice(1, -1).replace(/'"'"'/g, "'");
@@ -84,19 +84,29 @@ function displayedCommand(command: string) {
 
 function ShellOutput({ item, command }: { item: AppServerItem; command: string }) {
   const [commandExpanded, setCommandExpanded] = useState(false);
+  const [showRaw, setShowRaw] = useState(false);
+  const ssh = sshCommandDetails(command);
+  const visibleCommand = ssh?.innerCommand && !showRaw ? ssh.innerCommand : command;
   const output = typeof item.aggregatedOutput === 'string' ? item.aggregatedOutput : '';
   const hasOutput = /\S/.test(output);
   const running = item.status === 'inProgress';
   const stopped = item.status === 'interrupted' || item.status === 'declined';
   const success = item.status === 'completed' && item.exitCode === 0;
-  return <section className="yard-source-shell-log bg-secondary-soft-alpha" aria-label="Shell">
-    <header>Shell</header>
+  return <section className="yard-source-shell-log bg-secondary-soft-alpha" aria-label={ssh ? 'SSH' : 'Shell'}>
+    {ssh ? <header className="yard-source-shell-header">
+      <div className="yard-source-shell-header-main">
+        <span>SSH · {ssh.host}</span>
+        {ssh.cwd && <code className="yard-source-shell-cwd" title={ssh.cwd}>{ssh.cwd}</code>}
+      </div>
+      {ssh.innerCommand && <button type="button" className="yard-source-shell-raw-toggle" aria-pressed={showRaw}
+        onClick={() => setShowRaw(value => !value)}>{showRaw ? 'Unwrapped' : 'Raw'}</button>}
+    </header> : <header>Shell</header>}
     <div className="yard-source-activity-command">
       <button type="button" className="yard-source-shell-command-line" aria-expanded={commandExpanded}
-        aria-label={'$ ' + command} onClick={() => setCommandExpanded(value => !value)}>
-        <span aria-hidden="true">$</span><code>{command}</code>
+        aria-label={'$ ' + visibleCommand} onClick={() => setCommandExpanded(value => !value)}>
+        <span aria-hidden="true">$</span><code>{visibleCommand}</code>
       </button>
-      <MessageCopy label="Copy command" text={command} />
+      <MessageCopy label="Copy command" text={visibleCommand} />
     </div>
     <div className="yard-source-shell-output">
       <div className="yard-source-shell-output-scroll" role="region" aria-label="Command output" tabIndex={0}>
@@ -154,6 +164,20 @@ function commandAction(item: AppServerItem) {
   return Array.isArray(item.commandActions) && item.commandActions.length === 1 ? record(item.commandActions[0]) : {};
 }
 
+function canParseCommandSemantics(item: AppServerItem) {
+  return !Array.isArray(item.commandActions) || item.commandActions.length === 0 ||
+    (item.commandActions.length === 1 && record(item.commandActions[0]).type === 'unknown');
+}
+
+function isExplorationCommand(item: AppServerItem) {
+  if (item.type !== 'commandExecution' && item.type !== 'exec') return false;
+  if (Array.isArray(item.commandActions) && item.commandActions.some(action =>
+    ['read', 'listFiles', 'search'].includes(String(record(action).type)))) return true;
+  if (typeof item.command !== 'string' || !canParseCommandSemantics(item)) return false;
+  const category = semanticActionCategory(parseCommandSemantics(item.command));
+  return category === 'read' || category === 'search' || category === 'listFiles' || category === 'explore';
+}
+
 function toolIcon(item: AppServerItem, active = item.status === 'inProgress'): ReactNode {
   const icons = activityIconsForItem(item);
   if (!icons) return item.type === 'mcpToolCall' ? <WorkspaceIcon name="toolMcp" /> : undefined;
@@ -165,6 +189,16 @@ function toolHeading(item: AppServerItem, status = item.status): ActivityHeading
     const verb = status === 'inProgress' ? 'Running ' : status === 'declined' ? 'Declined ' :
       status === 'interrupted' ? 'Stopped ' : 'Ran ';
     const action = commandAction(item), live = status === 'inProgress';
+    const summary = typeof item.commandSummary === 'string' && item.commandSummary.trim()
+      ? item.commandSummary.trim()
+      : undefined;
+    if (summary) {
+      const ssh = sshCommandDetails(item.command);
+      const description = ssh && !summary.toLowerCase().includes(ssh.host.toLowerCase())
+        ? <span className="yard-source-activity-host">· {ssh.host}</span>
+        : undefined;
+      return { title: summary, openTitle: verb + 'command', icon: toolIcon(item, status === 'inProgress'), status, ...(description ? { description } : {}) };
+    }
     if (live || status === 'completed') {
       if (action.type === 'read' && typeof action.name === 'string') return {
         title: (live ? 'Reading ' : 'Read ') + action.name, icon: toolIcon(item, status === 'inProgress'), status };
@@ -176,15 +210,7 @@ function toolHeading(item: AppServerItem, status = item.status): ActivityHeading
           (typeof action.path === 'string' && action.path ? ' in ' + action.path : ''),
         icon: toolIcon(item, status === 'inProgress'), status };
     }
-    const summary = typeof item.commandSummary === 'string' && item.commandSummary.trim()
-      ? item.commandSummary.trim()
-      : undefined;
-    if (summary) {
-      return { title: summary, openTitle: verb + 'command', icon: toolIcon(item, status === 'inProgress'), status };
-    }
-    const canParseSemantics = !Array.isArray(item.commandActions) || item.commandActions.length === 0 ||
-      (item.commandActions.length === 1 && record(item.commandActions[0]).type === 'unknown');
-    if (canParseSemantics) {
+    if (canParseCommandSemantics(item)) {
       const parsed = parseCommandSemantics(item.command);
       if (parsed) {
         const locale = typeof document !== 'undefined' ? document.documentElement.lang : 'en';
@@ -685,7 +711,7 @@ function ActivityGroup({ items, phase, thinkingCaption, onInspect, openSubagent 
   // Pinned Xe/Ze keeps the final read/search/list caption while exploration
   // continues. Other live groups use the public thinking caption or Thinking.
   const exploration = phase === 'active' && last?.type === 'commandExecution' && last.status === 'completed' &&
-    ['read', 'listFiles', 'search'].includes(String(commandAction(last)?.type)) ? last : undefined;
+    isExplorationCommand(last) ? last : undefined;
   const heading: ActivityHeading = running ? toolHeading(running)
     : exploration ? toolHeading(exploration, 'inProgress')
     : phase === 'active' && thinkingCaption ? {
@@ -712,24 +738,25 @@ function groupHeading(items: AppServerItem[]): ActivityHeading {
   const filePaths = new Set(items.flatMap(item => item.type === 'fileChange' && Array.isArray(item.changes) ?
     item.changes.flatMap(change => typeof record(change).path === 'string' ? [record(change).path] : []) : []));
   const edited = items.some(item => item.type === 'fileChange');
-  const read = items.some(item => item.type === 'commandExecution' && Array.isArray(item.commandActions) &&
-    item.commandActions.some(action => ['read', 'listFiles', 'search'].includes(String(record(action).type))));
-  const ran = items.filter(item => item.type === 'commandExecution' && (!Array.isArray(item.commandActions) ||
-    !item.commandActions.length || item.commandActions.some(action => record(action).type === 'unknown'))).length;
+  const commandItems = items.filter(item => item.type === 'commandExecution' || item.type === 'exec');
+  const read = commandItems.some(isExplorationCommand);
+  const ran = commandItems.filter(item => !isExplorationCommand(item)).length;
   const searched = items.some(item => item.type === 'webSearch');
   const providers = new Set(items.filter(item => item.type === 'mcpToolCall').map(item => sentence(humanize(item.server))).filter(Boolean));
   const dynamic = new Set(items.filter(item => item.type === 'dynamicToolCall').map(item => humanize(item.tool)).filter(Boolean));
+  const sshHosts = commandItems.map(item => typeof item.command === 'string' ? sshCommandDetails(item.command)?.host : undefined);
+  const sharedSshHost = commandItems.length > 0 && sshHosts.every(Boolean) && new Set(sshHosts).size === 1 ? sshHosts[0] : undefined;
   const labels = [...[...providers].map(provider => 'used ' + provider + ' integration'),
     edited && (filePaths.size === 1 ? 'edited a file' : 'edited files'),
     read && 'read files', ran > 0 && (ran === 1 ? 'ran a command' : 'ran commands'),
     searched && 'searched the web', ...dynamic].filter((value): value is string => !!value);
   const iconItem = providers.size ? items.find(item => item.type === 'mcpToolCall')
     : edited ? items.find(item => item.type === 'fileChange')
-    : read ? items.find(item => item.type === 'commandExecution' && Array.isArray(item.commandActions) &&
-      item.commandActions.some(action => ['read', 'listFiles', 'search'].includes(String(record(action).type))))
-    : ran ? items.find(item => item.type === 'commandExecution')
+    : read ? commandItems.find(isExplorationCommand)
+    : ran ? commandItems[0]
     : searched ? items.find(item => item.type === 'webSearch') : undefined;
-  return { title: sentence(labels.join(', ') || 'used tools'), icon: read && !edited && !providers.size ? <WorkspaceIcon name="toolRead" /> : iconItem && toolHeading(iconItem).icon };
+  const title = sentence(labels.join(', ') || 'used tools') + (sharedSshHost ? ` on ${sharedSshHost}` : '');
+  return { title, icon: read && !edited && !providers.size ? <WorkspaceIcon name="toolRead" /> : iconItem && toolHeading(iconItem).icon };
 }
 
 // Keep the live subtree mounted during exit. A second click cancels the exit
@@ -985,19 +1012,20 @@ export function TurnActivity({ stream, turn, range, restorePrompts, loadActivity
   const defaultLabel = ongoing ? <WorkingLabel turn={turn} /> : activityLabel(turn);
   const statusLabel = activityStatusLabel(responseStatus);
   const label = statusLabel ?? recapLabel ?? defaultLabel;
+  const labelNode = <span className="yard-source-turn-activity-label">{label}</span>;
   const header = !showHeader ? null
     : headerOnly ? <button type="button" data-source-inspect aria-controls={open ? bodyId : undefined} aria-expanded={open}
         className="yard-source-turn-activity-toggle" aria-busy={pending || undefined} onClick={toggle}>
-        {label}{recapDescription && <span className="yard-source-turn-activity-description">{recapDescription}</span>}{recapAction}
+        {labelNode}{recapDescription && <span className="yard-source-turn-activity-description">{recapDescription}</span>}{recapAction}
         <WorkspaceIcon name="toolChevron" size={14} />
       </button>
     : thinking && !turn.retryMessage ? null
-    : failed || stopped && !hasActivity && !turn.retryMessage && full ? <p className="yard-source-turn-activity-toggle">{label}</p>
+    : failed || stopped && !hasActivity && !turn.retryMessage && full ? <p className="yard-source-turn-activity-toggle">{labelNode}</p>
     : live && !hasActivity && (!waitingForInput || externalInput !== undefined) ?
-      turn.retryMessage ? null : <span className="yard-source-turn-activity-toggle">{label}</span>
+      turn.retryMessage ? null : <span className="yard-source-turn-activity-toggle">{labelNode}</span>
     : <button type="button" data-source-inspect aria-controls={open ? bodyId : undefined} aria-expanded={open}
         className="yard-source-turn-activity-toggle" onClick={toggle}>
-        {label} <WorkspaceIcon name="toolChevron" size={14} />
+        {labelNode} <WorkspaceIcon name="toolChevron" size={14} />
       </button>;
   return <div className="yard-source-turn-activity">
     {header && <div className="yard-source-turn-activity-header">{header}</div>}
