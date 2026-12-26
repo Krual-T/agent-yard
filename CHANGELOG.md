@@ -1,3 +1,8 @@
+## v0.51.0
+
+- test(conversation): add command semantics, SSH unwrapping, and activity status coverage
+- feat(conversation): upgrade command semantics, SSH unwrapping, and Codex-aligned activity labels
+
 ## v0.50.2
 
 - test(acp,providers): add blind contract tests for streaming order, ACP delivery, and model providers
