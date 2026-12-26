@@ -58,7 +58,7 @@ export async function handleAcpHttp(
       } else {
         const catalog = target.store.getCatalog(target.harnessId);
         const running = target.process.isRunning;
-        const available = running || isExecutableAvailable(target.process.bin);
+        const available = running || isExecutableAvailable(target.process.bin, target.process.env);
         sendJson(response, 200, {
           defaultHarnessId: target.harnessId,
           defaultCwd: target.defaultCwd,

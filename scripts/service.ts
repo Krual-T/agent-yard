@@ -59,11 +59,26 @@ function toolsDoctor(fix: boolean) {
   if (!result.hostReady) throw Error('App tools unavailable');
 }
 
+/**
+ * Deterministic PATH for the service unit. The unit is regenerated on every
+ * deploy, and in-app updates inherit the service's own environment, so the
+ * PATH must come from a stable baseline rather than the deploying process:
+ * the running Node, ~/.local/bin (login shells add it, systemd does not), and
+ * the standard system directories.
+ */
+export function servicePath(home: string = homedir(), executable: string = process.execPath): string {
+  return [...new Set([
+    dirname(executable),
+    join(home, '.local', 'bin'),
+    '/usr/local/sbin', '/usr/local/bin', '/usr/sbin', '/usr/bin', '/sbin', '/bin',
+  ])].join(':');
+}
+
 export function definition() {
   const quote = (s: string) => JSON.stringify(s.replaceAll('%', '%%'));
   const args = [process.execPath, '--env-file-if-exists=' + join(source, '.env'),
     '--env-file-if-exists=' + join(source, '.local/chrome.env'), 'packages/host-server/src/server.ts'];
-  const path = process.env.PATH!.split(':').filter(p => p.startsWith('/') && !p.includes('/node_modules/')).join(':');
+  const path = servicePath();
   return marker + `[Unit]
 Description=Agent Yard
 StartLimitIntervalSec=60
