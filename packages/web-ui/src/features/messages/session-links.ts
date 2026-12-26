@@ -17,6 +17,7 @@ export function resolveSessionLinkTarget(
       ...(codex.hostId ? { hostId: codex.hostId } : context.hostId ? { hostId: context.hostId } : {}),
     };
   }
+  if (context.engine === 'codex') return null;
   const acp = parseAcpSessionLink(href, context.engine === 'acp' ? context.harnessId : undefined);
   return acp ? { engine: 'acp', id: acp.id, harnessId: acp.harnessId } : null;
 }

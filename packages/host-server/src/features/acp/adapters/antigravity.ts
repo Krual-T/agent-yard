@@ -63,7 +63,12 @@ function toolName(value: unknown): string {
 }
 
 function safeArgs(value: unknown): Record<string, unknown> {
-  return parseRecord(value);
+  const raw = parseRecord(value);
+  const unwrapped: Record<string, unknown> = {};
+  for (const [key, entry] of Object.entries(raw)) {
+    unwrapped[key] = parseJsonValue(entry);
+  }
+  return unwrapped;
 }
 
 function sameArgumentHint(event: AcpTranscriptEvent, record: ReplayRecord): boolean {

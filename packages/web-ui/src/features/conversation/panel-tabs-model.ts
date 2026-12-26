@@ -83,6 +83,7 @@ export function openFileInPanelTabs<TTab extends { id: string; tool: { kind: str
     const existingTool = fileTool(existing)!;
     const nextLocateNonce = Math.max(options.nonce ?? 0, existingTool.locateNonce + 1);
     const shouldPin = mode === 'pinned'
+      || (existing.id === state.selectedId && state.tabVisible && state.activeSurface === 'tool')
       || existingTool.dirty === true
       || !existingTool.isPreview;
     const updated = withFileTool(existing, {

@@ -1,4 +1,5 @@
 import { accessSync, constants, existsSync, readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { delimiter, isAbsolute, join } from 'node:path';
 import {
   DEFAULT_ACP_HARNESS_ID,
@@ -148,6 +149,7 @@ export interface AcpHarnessRegistryOptions {
   getMcpServers?: (sessionId?: string, harnessId?: string) => AcpMcpServerSpec[];
   lineageStore?: ThreadLineageStore;
   geminiDir?: string;
+  homeDir?: string;
 }
 
 /**
@@ -198,6 +200,7 @@ export class AcpHarnessRegistry {
           : undefined,
         lineageStore: options.lineageStore,
         geminiDir: options.geminiDir,
+        homeDir: options.homeDir ?? (options.geminiDir === undefined ? (options.env ? mergedEnv.HOME : homedir()) : undefined),
       });
       service.onChange(event => {
         for (const listener of this.changeListeners) {

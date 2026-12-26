@@ -84,8 +84,7 @@ export type AcpStreamPayload =
   };
 
 export function formatAcpHarnessLabel(harnessId?: string | null): string {
-  const id = harnessId?.trim();
-  if (!id || id === DEFAULT_ACP_HARNESS_ID) return 'Antigravity';
+  const id = harnessId?.trim() || DEFAULT_ACP_HARNESS_ID;
   if (id === 'claude-code') return 'Claude Code';
   if (id === 'gemini-cli') return 'Gemini CLI';
   if (id === 'opencode') return 'OpenCode';
