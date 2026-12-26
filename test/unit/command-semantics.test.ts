@@ -20,10 +20,12 @@ test('parses ssh targets, options, cwd and recursive python commands', () => {
   assert.deepEqual(parsed('ssh tsk@fayu-dev "cd /home/tsk/projects/datgs && python train.py"'), {
     kind: 'ssh', user: 'tsk', host: 'fayu-dev', cwd: 'projects/datgs',
     inner: { kind: 'python', mode: 'script', script: 'train.py' },
+    innerCommand: 'python train.py',
   });
   assert.deepEqual(parsed('ssh -p 2222 -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no -J jump -l tsk fayu-dev "python3 -u app.py"'), {
     kind: 'ssh', user: 'tsk', host: 'fayu-dev',
     inner: { kind: 'python', mode: 'script', script: 'app.py' },
+    innerCommand: 'python3 -u app.py',
   });
   assert.deepEqual(parsed('ssh -q -l tsk fayu-dev'), { kind: 'ssh', user: 'tsk', host: 'fayu-dev' });
 });
@@ -32,12 +34,13 @@ test('unwraps Codex shell wrappers (/bin/bash -lc, zsh -lc) and leading env/cd',
   assert.deepEqual(parsed(`/bin/bash -lc "ssh tsk@fayu-dev 'cd /home/tsk/projects/datgs && python3 train.py'"`), {
     kind: 'ssh', user: 'tsk', host: 'fayu-dev', cwd: 'projects/datgs',
     inner: { kind: 'python', mode: 'script', script: 'train.py' },
+    innerCommand: 'python3 train.py',
   });
   assert.deepEqual(parsed(`/bin/zsh -lc 'CUDA_VISIBLE_DEVICES=0 python3 scripts/train.py --epochs 10'`), {
     kind: 'python', mode: 'script', script: 'scripts/train.py',
   });
   assert.deepEqual(parsed(`/bin/bash -lc 'cd /home/tsk/projects/datgs && uv run python -m pytest'`), {
-    kind: 'python', mode: 'module', module: 'pytest',
+    kind: 'test', runner: 'pytest', mode: 'test',
   });
 });
 
@@ -45,29 +48,38 @@ test('parses recursive ssh search, read and list commands with quoted arguments'
   assert.deepEqual(parsed('ssh tsk@fayu-dev "cd ~/projects/datgs && rg -n \'foo bar\' src"'), {
     kind: 'ssh', user: 'tsk', host: 'fayu-dev', cwd: 'projects/datgs',
     inner: { kind: 'search', query: 'foo bar', path: 'src' },
+    innerCommand: 'rg -n foo bar src',
   });
   assert.deepEqual(parsed("ssh -l tsk fayu-dev 'cat \"README.md\"'"), {
     kind: 'ssh', user: 'tsk', host: 'fayu-dev', inner: { kind: 'read', name: 'README.md', path: 'README.md' },
+    innerCommand: 'cat README.md',
   });
   assert.deepEqual(parsed('ssh fayu-dev "ls -la src"'), {
     kind: 'ssh', host: 'fayu-dev', inner: { kind: 'listFiles', path: 'src' },
+    innerCommand: 'ls -la src',
   });
   assert.deepEqual(parsed(`ssh fayu-dev 'cd "/home/tsk/projects/a b" && python "train data.py"'`), {
     kind: 'ssh', host: 'fayu-dev', cwd: 'projects/a b',
     inner: { kind: 'python', mode: 'script', script: 'train data.py' },
+    innerCommand: 'python train data.py',
   });
   assert.deepEqual(parsed('ssh fayu-dev "cd ~/projects; grep -n \'foo bar\' src"'), {
     kind: 'ssh', host: 'fayu-dev', cwd: 'projects',
     inner: { kind: 'search', query: 'foo bar', path: 'src' },
+    innerCommand: 'grep -n foo bar src',
   });
   assert.deepEqual(parsed('ssh tsk@fayu-dev git status -s'), {
-    kind: 'ssh', user: 'tsk', host: 'fayu-dev', rawInner: 'git status -s',
+    kind: 'ssh', user: 'tsk', host: 'fayu-dev',
+    inner: { kind: 'git', operation: 'status', readOnly: true },
+    innerCommand: 'git status -s',
   });
   assert.deepEqual(parsed('ssh tsk@fayu-dev "cd ~/projects/datgs && ls && git status"'), {
-    kind: 'ssh', user: 'tsk', host: 'fayu-dev', cwd: 'projects/datgs', rawInner: 'ls && git status',
+    kind: 'ssh', user: 'tsk', host: 'fayu-dev', cwd: 'projects/datgs',
+    inner: { kind: 'git', operation: 'status', readOnly: true },
+    innerCommand: 'ls && git status',
   });
   assert.deepEqual(parsed('ssh fayu-dev "echo $HOME"'), {
-    kind: 'ssh', host: 'fayu-dev', rawInner: 'echo $HOME',
+    kind: 'ssh', host: 'fayu-dev', innerCommand: 'echo $HOME',
   });
 });
 
@@ -80,7 +92,7 @@ test('parses python scripts, modules, inline code and repl commands', () => {
     kind: 'python', mode: 'script', script: 'script.py',
   });
   assert.deepEqual(parsed('python3.11 script.py'), { kind: 'python', mode: 'script', script: 'script.py' });
-  assert.deepEqual(parsed('uv run python -m pytest'), { kind: 'python', mode: 'module', module: 'pytest' });
+  assert.deepEqual(parsed('uv run python -m pytest'), { kind: 'test', runner: 'pytest', mode: 'test' });
   assert.deepEqual(parsed('conda run -n data python -c "print(1); print(2)"'), {
     kind: 'python', mode: 'inline', code: 'print(1); print(2)', environment: 'data',
   });
@@ -110,19 +122,19 @@ test('formats command semantics in English and Chinese while preserving ssh user
   assert.equal(formatCommandSemantics(command, { status: 'completed' }), 'Ran Python script train.py on tsk@fayu-dev (projects/datgs)');
   assert.equal(formatCommandSemantics(command, { status: 'interrupted' }), 'Stopped Python script train.py on tsk@fayu-dev (projects/datgs)');
   assert.equal(formatCommandSemantics(command, { status: 'completed', locale: 'zh-CN' }), '以 tsk 在 fayu-dev 的 projects/datgs 运行 Python 脚本 train.py');
-  assert.equal(formatCommandSemantics(parsed('ssh tsk@fayu-dev git status -s'), { locale: 'zh-CN' }), '以 tsk 在 fayu-dev 执行 git status -s');
+  assert.equal(formatCommandSemantics(parsed('ssh tsk@fayu-dev git status -s'), { locale: 'zh-CN' }), '以 tsk 在 fayu-dev 查看 git 状态');
   assert.equal(formatCommandSemantics(parsed('ssh tsk@fayu-dev "cd /home/tsk/projects/datgs && rg foo ."'), { locale: 'zh-CN' }), '以 tsk 在 fayu-dev 的 projects/datgs 搜索 foo');
   assert.equal(formatCommandSemantics(parsed('ssh tsk@fayu-dev "cd /home/tsk/projects/datgs && rg foo ."'), { locale: 'en' }), 'Searched for foo on tsk@fayu-dev (projects/datgs)');
   assert.equal(formatCommandSemantics(parsed("ssh tsk@fayu-dev 'cat README.md'"), { locale: 'en' }), 'Read README.md on tsk@fayu-dev');
   assert.equal(formatCommandSemantics(parsed('ssh -l tsk fayu-dev'), { locale: 'zh-CN' }), '以 tsk 连接 fayu-dev');
-  assert.equal(formatCommandSemantics(parsed('python -m pytest'), { locale: 'en' }), 'Ran Python module pytest');
+  assert.equal(formatCommandSemantics(parsed('python -m pytest'), { locale: 'en' }), 'Ran pytest');
   assert.equal(formatCommandSemantics(parsed('python -c "print(1)"'), { locale: 'zh-CN' }), '运行 Python 内联脚本');
 });
 
 test('returns null for malformed or unsupported commands without throwing', () => {
   assert.equal(parseCommandSemantics('ssh fayu-dev "echo \'unterminated'), null);
   assert.equal(parseCommandSemantics('python -c "unterminated'), null);
-  assert.equal(parseCommandSemantics('git status -s'), null);
+  assert.equal(parseCommandSemantics('not-a-known-command --flag'), null);
 });
 
 test('integrates semantic command labels, live status, locale propagation and icons into activity status', () => {

@@ -28,21 +28,70 @@ export interface ListFilesCommandSemantics {
   path?: string;
 }
 
+export interface ExploreCommandSemantics {
+  kind: 'explore';
+  /** 去重并按出现顺序排列的只读探索动作集合，长度 >= 1。 */
+  actions: Array<'read' | 'search' | 'listFiles'>;
+}
+
+export interface TestCommandSemantics {
+  kind: 'test';
+  runner: 'pytest' | 'unittest' | 'node' | 'npm' | 'pnpm' | 'vitest' | 'jest' | 'cargo' | 'go' | 'tsc' | 'ruff' | 'mypy' | 'eslint';
+  mode: 'test' | 'typecheck' | 'lint';
+  target?: string;
+}
+
+export interface GitCommandSemantics {
+  kind: 'git';
+  operation: string;
+  readOnly: boolean;
+  target?: string;
+}
+
+export interface BuildCommandSemantics {
+  kind: 'build';
+  tool: string;
+  action: 'build' | 'install' | 'sync';
+}
+
+export interface OpsCommandSemantics {
+  kind: 'ops';
+  tool: 'systemctl' | 'docker' | 'nvidia-smi' | 'journalctl' | 'ps' | 'ss';
+  action?: string;
+  target?: string;
+}
+
+export type ParsedCommandAction =
+  | PythonCommandSemantics
+  | ReadCommandSemantics
+  | SearchCommandSemantics
+  | ListFilesCommandSemantics
+  | ExploreCommandSemantics
+  | TestCommandSemantics
+  | GitCommandSemantics
+  | BuildCommandSemantics
+  | OpsCommandSemantics;
+
 export interface SshCommandSemantics {
   kind: 'ssh';
   user?: string;
   host: string;
   cwd?: string;
-  inner?: ParsedCommand;
-  rawInner?: string;
+  inner?: ParsedCommandAction;
+  /** 剥壳（去掉 ssh 与前导 cd）后的远端命令体，仅供展开详情使用，绝不用于标题。 */
+  innerCommand?: string;
 }
 
-export type ParsedCommand =
-  | PythonCommandSemantics
-  | ReadCommandSemantics
-  | SearchCommandSemantics
-  | ListFilesCommandSemantics
-  | SshCommandSemantics;
+export type ParsedCommand = ParsedCommandAction | SshCommandSemantics;
+
+export interface SshCommandDetails {
+  host: string;
+  user?: string;
+  cwd?: string;
+  innerCommand?: string;
+}
+
+export type SemanticActionCategory = 'read' | 'search' | 'listFiles' | 'explore' | 'command';
 
 export interface CommandSemanticsOptions {
   status?: string;
@@ -59,8 +108,12 @@ const pythonNoArgumentOptions = new Set(['-u', '-B', '-E', '-O', '-s', '-S', '-v
 const pythonArgumentOptions = new Set(['-W', '-X']);
 const shellNames = new Set(['sh', 'bash', 'zsh', 'dash', 'ash']);
 const envAssignment = /^[A-Za-z_][A-Za-z0-9_]*=/;
+const ignoredCommands = new Set(['cd', 'export', 'unset', 'source', '.', 'echo', 'printf', 'true', 'test', '[']);
+const safePipelineFilters = new Set(['head', 'tail', 'grep', 'rg', 'sort', 'uniq', 'wc', 'cut', 'tr', 'tee']);
+const redirectionOperators = new Set(['>', '>>', '>|', '&>', '&>>', '>&']);
+const sequenceOperators = new Set(['&&', '||', ';']);
 
-function operator(entry: ParseEntry) {
+function operator(entry: ParseEntry): string | undefined {
   if (typeof entry !== 'object' || entry === null || !('op' in entry) || entry.op === 'glob') return undefined;
   return entry.op;
 }
@@ -113,6 +166,15 @@ function parseShell(command: string): ParseEntry[] | null {
   }
 }
 
+function commandName(value: string) {
+  return value.split(/[\\/]/).at(-1) ?? value;
+}
+
+function basename(value: string) {
+  const normalized = value.replace(/[\\/]$/, '');
+  return normalized.split(/[\\/]/).at(-1) ?? normalized;
+}
+
 function commandWords(entries: ParseEntry[]) {
   const words: string[] = [];
   for (const entry of entries) {
@@ -121,15 +183,6 @@ function commandWords(entries: ParseEntry[]) {
     if (word !== undefined) words.push(word);
   }
   return words;
-}
-
-function commandName(value: string) {
-  return value.split(/[\\/]/).at(-1) ?? value;
-}
-
-function basename(value: string) {
-  const normalized = value.replace(/[\\/]$/, '');
-  return normalized.split(/[\\/]/).at(-1) ?? normalized;
 }
 
 function isPythonExecutable(value: string) {
@@ -149,8 +202,22 @@ function stripLeadingEnv(entries: ParseEntry[]) {
       while (index < entries.length) {
         const next = entryWord(entries[index]!);
         if (!next) break;
-        if (next === '-u' && index + 1 < entries.length) { index += 2; continue; }
-        if (next.startsWith('-') || envAssignment.test(next)) { index++; continue; }
+        if (next === '--') {
+          index++;
+          break;
+        }
+        if (next === '-u' || next === '--unset') {
+          index += 2;
+          continue;
+        }
+        if (next.startsWith('--unset=')) {
+          index++;
+          continue;
+        }
+        if (next.startsWith('-') || envAssignment.test(next)) {
+          index++;
+          continue;
+        }
         break;
       }
       continue;
@@ -160,9 +227,29 @@ function stripLeadingEnv(entries: ParseEntry[]) {
   return entries.slice(index);
 }
 
+function stripLeadingTimeout(entries: ParseEntry[]) {
+  if (commandName(entryWord(entries[0]!) ?? '') !== 'timeout') return entries;
+  let index = 1;
+  while (index < entries.length) {
+    const word = entryWord(entries[index]!);
+    if (!word) return entries;
+    if (word === '--') {
+      index++;
+      break;
+    }
+    if (!word.startsWith('-')) {
+      index++;
+      break;
+    }
+    if (word === '-k' || word === '--kill-after' || word === '--signal') index += 2;
+    else index++;
+  }
+  return index < entries.length ? entries.slice(index) : entries;
+}
+
 /** Unwrap outer shell wrappers like `/bin/bash -lc '...'` or `zsh -c "..."`. */
 function unwrapShellEntries(entries: ParseEntry[], depth = 0): ParseEntry[] {
-  if (depth >= 2 || !entries.length || hasOperator(entries)) return entries;
+  if (depth >= 3 || !entries.length || hasOperator(entries)) return entries;
   const trimmed = stripLeadingEnv(entries);
   if (!trimmed.length) return entries;
   const first = entryWord(trimmed[0]!);
@@ -190,6 +277,16 @@ function unwrapShellEntries(entries: ParseEntry[], depth = 0): ParseEntry[] {
   return inner?.length ? unwrapShellEntries(inner, depth + 1) : trimmed;
 }
 
+function normalizeEntries(entries: ParseEntry[]) {
+  let current = entries;
+  for (let iteration = 0; iteration < 4; iteration++) {
+    const next = stripLeadingTimeout(stripLeadingEnv(unwrapShellEntries(current)));
+    if (next.length === current.length && next.every((entry, index) => entry === current[index])) return next;
+    current = next;
+  }
+  return current;
+}
+
 function compactCwd(value: string, user?: string) {
   const cwd = value.trim().replace(/^\.\/+/, '').replace(/\/$/, '');
   if (cwd === '~') return '';
@@ -201,15 +298,19 @@ function compactCwd(value: string, user?: string) {
 }
 
 function peelLeadingCd(entries: ParseEntry[], user?: string): { cwd?: string; rest: ParseEntry[] } {
-  if (entries.length >= 4 && entryWord(entries[0]!) === 'cd') {
+  if (entries.length >= 3 && entryWord(entries[0]!) === 'cd') {
     const dir = entryWord(entries[1]!);
     const op = operator(entries[2]!);
     if (dir && (op === '&&' || op === ';')) {
       return { cwd: compactCwd(dir, user) || undefined, rest: entries.slice(3) };
     }
   }
-  return { rest: entries };
-}
+  if (entries.length === 2 && entryWord(entries[0]!) === 'cd') {
+    const dir = entryWord(entries[1]!);
+    if (dir) return { cwd: compactCwd(dir, user) || undefined, rest: [] };
+   }
+   return { rest: entries };
+ }
 
 function parseSshTarget(target: string, loginUser?: string) {
   const separator = target.lastIndexOf('@');
@@ -224,74 +325,291 @@ function sshOptionValue(token: string, option: string) {
   return token.startsWith(option) && token.length > option.length ? token.slice(option.length) : undefined;
 }
 
-function parseSsh(entries: ParseEntry[]): SshCommandSemantics | null {
-  if (hasOperator(entries)) return null;
-  let index = 1;
-  let loginUser: string | undefined;
-  let target: string | undefined;
-  while (index < entries.length) {
-    const entry = entries[index];
-    const token = entry && entryWord(entry);
-    if (token === undefined || operator(entry) !== undefined) return null;
-    if (token === '--') {
-      index++;
-      target = entryWord(entries[index]);
-      break;
-    }
-    if (!token.startsWith('-') || token === '-') {
-      target = token;
-      break;
-    }
-    if (token === '-l') {
-      const value = entryWord(entries[index + 1]);
-      if (!value) return null;
-      loginUser = value;
-      index += 2;
+function splitSequence(entries: ParseEntry[]) {
+  const clauses: ParseEntry[][] = [];
+  let current: ParseEntry[] = [];
+  for (const entry of entries) {
+    const op = operator(entry);
+    if (op && sequenceOperators.has(op)) {
+      if (current.length) clauses.push(current);
+      current = [];
       continue;
     }
-    const attachedUser = sshOptionValue(token, '-l');
-    if (attachedUser) {
-      loginUser = attachedUser;
-      index++;
-      continue;
-    }
-    if (sshNoArgumentOptions.has(token) || /^-v+$/.test(token)) {
-      index++;
-      continue;
-    }
-    if (sshArgumentOptions.has(token)) {
-      if (entryWord(entries[index + 1]) === undefined) return null;
-      index += 2;
-      continue;
-    }
-    if ([...sshArgumentOptions].some(option => token.startsWith(option) && token.length > option.length)) {
-      index++;
-      continue;
-    }
-    return null;
+    current.push(entry);
   }
-  if (!target) return null;
-  const parsedTarget = parseSshTarget(target, loginUser);
-  if (!parsedTarget) return null;
-  index++;
-  const remoteEntries = entries.slice(index);
-  if (!remoteEntries.length) return { kind: 'ssh', ...parsedTarget };
-  const remoteCommand = shellText(remoteEntries).trim();
-  if (!remoteCommand) return { kind: 'ssh', ...parsedTarget };
-  const remoteParsed = remoteEntries.length === 1 && typeof remoteEntries[0] === 'string'
-    ? parseShell(remoteEntries[0])
-    : remoteEntries;
-  if (!remoteParsed) return { kind: 'ssh', ...parsedTarget, rawInner: remoteCommand };
-  const unwrappedRemote = unwrapShellEntries(remoteParsed);
-  const { cwd, rest: innerEntries } = peelLeadingCd(unwrappedRemote, parsedTarget.user);
-  const innerCommand = shellText(innerEntries).trim();
-  const inner = innerCommand ? parseEntries(innerEntries, true) : null;
-  return {
-    kind: 'ssh',
-    ...parsedTarget,
-    ...(cwd ? { cwd } : {}),
-    ...(inner ? { inner } : innerCommand ? { rawInner: innerCommand } : {}),
-  };
+  if (current.length) clauses.push(current);
+  return clauses;
+}
+
+function stripSafeRedirections(entries: ParseEntry[]): ParseEntry[] | null {
+  const result: ParseEntry[] = [];
+  let index = 0;
+  while (index < entries.length) {
+    const entry = entries[index]!;
+    const op = operator(entry);
+    if (!op || !redirectionOperators.has(op)) {
+      result.push(entry);
+      index++;
+      continue;
+    }
+    const target = entryWord(entries[index + 1]!);
+    if (!target) return null;
+    const previous = result.at(-1);
+    const fd = entryWord(previous!);
+    const hasFd = fd != null && /^\d+$/.test(fd);
+    const safeStreamDuplication = op === '>&' && hasFd &&
+      ((fd === '2' && target === '1') || (fd === '1' && target === '2'));
+    const safeNullRedirect = op !== '>&' && target === '/dev/null';
+    if (!safeStreamDuplication && !safeNullRedirect) return null;
+    if (hasFd) result.pop();
+    index += 2;
+  }
+  return result;
+}
+
+function splitPipeline(entries: ParseEntry[]) {
+  const segments: ParseEntry[][] = [];
+  let current: ParseEntry[] = [];
+  for (const entry of entries) {
+    if (operator(entry) === '|') {
+      if (!current.length) return null;
+      segments.push(current);
+      current = [];
+      continue;
+    }
+    current.push(entry);
+  }
+  if (segments.length === 0) return [entries];
+  if (!current.length) return null;
+  segments.push(current);
+  return segments;
+}
+
+function prepareClause(entries: ParseEntry[]) {
+  const pipeline = splitPipeline(entries);
+  if (!pipeline) return null;
+  if (pipeline.length > 1) {
+    for (const filter of pipeline.slice(1)) {
+      const cleanFilter = stripSafeRedirections(filter);
+      const words = cleanFilter && commandWords(cleanFilter);
+      const name = words?.[0] ? commandName(words[0]) : '';
+      if (!words?.length || !safePipelineFilters.has(name)) return null;
+    }
+  }
+  return stripSafeRedirections(pipeline[0]!);
+}
+
+function positionalArguments(words: string[], start = 1, optionsWithArguments = new Set<string>()) {
+  const positional: string[] = [];
+  for (let index = start; index < words.length; index++) {
+    const word = words[index]!;
+    if (word === '--') {
+      positional.push(...words.slice(index + 1));
+      break;
+    }
+    if (optionsWithArguments.has(word)) {
+      index++;
+      continue;
+    }
+    if (word.startsWith('-')) continue;
+    positional.push(word);
+  }
+  return positional;
+}
+
+function firstTarget(words: string[], start: number, optionsWithArguments = new Set<string>()) {
+  const value = positionalArguments(words, start, optionsWithArguments)[0];
+  return value ? basename(value) : undefined;
+}
+
+function parseSedRead(words: string[]): ReadCommandSemantics | null {
+  const positional: string[] = [];
+  let hasExpression = false;
+  for (let index = 1; index < words.length; index++) {
+    const word = words[index]!;
+    if (word === '--') {
+      positional.push(...words.slice(index + 1));
+      break;
+    }
+    if (/^-(?:[a-zA-Z]*i|--in-place(?:=|$))/.test(word) || word === '-f' || word === '--file' || word.startsWith('--file=')) {
+      return null;
+    }
+    if (word === '-e' || word === '--expression') {
+      hasExpression = true;
+      index++;
+      continue;
+    }
+    if (word.startsWith('--expression=')) {
+      hasExpression = true;
+      continue;
+    }
+    if (word.startsWith('-')) continue;
+    positional.push(word);
+  }
+  const path = hasExpression ? positional[0] : positional[1];
+  if (!path) return null;
+  return { kind: 'read', name: basename(path), path };
+}
+
+function parseSearchCommand(words: string[], start = 1): SearchCommandSemantics {
+  const skipValue = new Set(['-f', '--file', '-g', '--glob', '-m', '--max-count', '-A', '-B', '-C', '-t', '--type', '-T', '--type-not']);
+  const positional: string[] = [];
+  let explicitQuery: string | undefined;
+  for (let index = start; index < words.length; index++) {
+    const word = words[index]!;
+    if (word === '--') {
+      positional.push(...words.slice(index + 1));
+      break;
+    }
+    if (word === '-e' || word === '--regexp') {
+      explicitQuery ??= words[index + 1];
+      index++;
+      continue;
+    }
+    if (word.startsWith('--regexp=')) {
+      explicitQuery ??= word.slice('--regexp='.length);
+      continue;
+    }
+    if (skipValue.has(word)) {
+      index++;
+      continue;
+    }
+    if (word.startsWith('-')) continue;
+    positional.push(word);
+  }
+  const query = explicitQuery ?? positional[0];
+  const path = explicitQuery ? positional[0] : positional[1];
+  return { kind: 'search', ...(query ? { query } : {}), ...(path ? { path } : {}) };
+}
+
+function parseBasicCommand(words: string[]): ParsedCommandAction | null {
+  const name = commandName(words[0] ?? '');
+  if (name === 'sed') return parseSedRead(words);
+  if (['cat', 'head', 'tail', 'nl', 'bat', 'stat'].includes(name)) {
+    const optionsWithArguments = name === 'cat' || name === 'nl' || name === 'bat' || name === 'stat'
+      ? new Set<string>()
+      : new Set(['-n', '-c', '--lines', '--bytes']);
+    const path = positionalArguments(words, 1, optionsWithArguments)[0];
+    if (!path) return null;
+    return { kind: 'read', name: basename(path), path };
+  }
+  if (['rg', 'grep', 'egrep', 'fgrep', 'ag', 'fd'].includes(name)) return parseSearchCommand(words);
+  if (['ls', 'tree', 'find'].includes(name)) {
+    if (name === 'find' && words.some(word => ['-exec', '-execdir', '-ok', '-delete'].includes(word))) return null;
+    const optionsWithArguments = name === 'tree'
+      ? new Set(['-L', '-P', '-I', '-o', '--filelimit', '--charset', '-T', '-H', '--sort', '--timefmt'])
+      : name === 'find'
+        ? new Set(['-maxdepth', '-mindepth', '-name', '-iname', '-path', '-ipath', '-type', '-size', '-mtime', '-mmin', '-user', '-group', '-perm', '-regex', '-iregex', '-printf', '-newer', '-fprint', '-fprintf'])
+        : new Set(['-I', '--ignore', '--hide', '--sort', '--time', '--time-style', '--format', '--color', '--block-size', '-T', '--tabsize', '-w', '--width']);
+    const path = positionalArguments(words, 1, optionsWithArguments)[0];
+    return { kind: 'listFiles', ...(path ? { path } : {}) };
+  }
+  return null;
+}
+
+const testTargetOptions = new Set([
+  '-k', '--keyword', '-m', '--markexpr', '--maxfail', '--rootdir', '--confcutdir', '--basetemp',
+  '--override-ini', '--log-cli-level', '--log-file', '--log-file-level', '--tb', '--capture', '--color',
+  '--cov', '--cov-report', '--cov-config', '--durations', '--junitxml', '-o',
+]);
+
+function parseTest(words: string[]): TestCommandSemantics | null {
+  const first = commandName(words[0] ?? '');
+  const pytestIndex = words.findIndex((word, index) => index > 0 && commandName(word) === 'pytest');
+  const pythonIndex = words.findIndex((word, index) => index > 0 && isPythonExecutable(word));
+  if (first === 'pytest' || pytestIndex >= 0) {
+    const index = first === 'pytest' ? 0 : pytestIndex;
+    const target = firstTarget(words, index + 1, testTargetOptions);
+    return { kind: 'test', runner: 'pytest', mode: 'test', ...(target ? { target } : {}) };
+  }
+  const unittestModule = words.findIndex((word, index) => index > 0 && word === 'unittest' &&
+    (words[index - 1] === '-m' || words[index - 1] === 'python' || isPythonExecutable(words[index - 1] ?? '')));
+  if (unittestModule >= 0 || (pythonIndex >= 0 && words[pythonIndex + 1] === '-m' && words[pythonIndex + 2] === 'unittest')) {
+    const moduleIndex = unittestModule >= 0 ? unittestModule : pythonIndex + 2;
+    const target = firstTarget(words, moduleIndex + 1, testTargetOptions);
+    return { kind: 'test', runner: 'unittest', mode: 'test', ...(target ? { target } : {}) };
+  }
+  if (first === 'unittest') {
+    const target = firstTarget(words, 1, testTargetOptions);
+    return { kind: 'test', runner: 'unittest', mode: 'test', ...(target ? { target } : {}) };
+  }
+  if (first === 'node' && words.includes('--test')) {
+    const index = words.indexOf('--test');
+    const target = firstTarget(words, index + 1, testTargetOptions);
+    return { kind: 'test', runner: 'node', mode: 'test', ...(target ? { target } : {}) };
+  }
+  if (first === 'npm' || first === 'pnpm') {
+    const runner = first;
+    const script = words[1] === 'run' ? words[2] : words[1];
+    if (script && /^test(?:$|[:_-])/i.test(script)) return { kind: 'test', runner, mode: 'test' };
+    if (script && /^(?:typecheck|type-check|check-types?)$/i.test(script)) {
+      return { kind: 'test', runner: 'tsc', mode: 'typecheck' };
+    }
+  }
+  if (['vitest', 'jest', 'cargo', 'go'].includes(first)) {
+    const isCargoOrGo = first === 'cargo' || first === 'go';
+    if (!isCargoOrGo || words[1] === 'test') {
+      const target = firstTarget(words, isCargoOrGo ? 2 : 1, testTargetOptions);
+      return { kind: 'test', runner: first as TestCommandSemantics['runner'], mode: 'test', ...(target ? { target } : {}) };
+    }
+  }
+  if (first === 'tsc') return { kind: 'test', runner: 'tsc', mode: 'typecheck' };
+  if (['ruff', 'eslint'].includes(first)) return { kind: 'test', runner: first as 'ruff' | 'eslint', mode: 'lint' };
+  if (first === 'mypy') return { kind: 'test', runner: 'mypy', mode: 'typecheck' };
+  return null;
+}
+
+function parseGit(words: string[]): GitCommandSemantics | null {
+  if (commandName(words[0] ?? '') !== 'git' || !words[1]) return null;
+  const operation = words[1]!;
+  const readOnlyOperations = new Set(['status', 'diff', 'log', 'show', 'branch', 'rev-parse']);
+  const writeOperations = new Set(['commit', 'merge', 'rebase', 'checkout', 'switch', 'cherry-pick', 'push', 'pull', 'fetch', 'stash', 'reset', 'tag', 'worktree', 'add']);
+  if (operation === 'branch' && words.some(word => ['-d', '-D', '-m', '-M'].includes(word))) {
+    return { kind: 'git', operation, readOnly: false };
+  }
+  if (!readOnlyOperations.has(operation) && !writeOperations.has(operation)) return null;
+  const target = operation === 'commit' ? undefined : firstTarget(words, 2, new Set(['-C', '--output', '--format', '-L']));
+  return { kind: 'git', operation, readOnly: readOnlyOperations.has(operation), ...(target ? { target } : {}) };
+}
+
+function parseBuild(words: string[]): BuildCommandSemantics | null {
+  const first = commandName(words[0] ?? '');
+  const script = words[1] === 'run' ? words[2] : words[1];
+  if ((first === 'npm' || first === 'pnpm') && script && /^build(?:$|[:_-])/i.test(script)) {
+    return { kind: 'build', tool: first, action: 'build' };
+  }
+  if (first === 'npm' && (words[1] === 'ci' || words[1] === 'install' || words[1] === 'i')) {
+    return { kind: 'build', tool: first, action: 'install' };
+  }
+  if (first === 'pnpm' && (words[1] === 'install' || words[1] === 'i')) {
+    return { kind: 'build', tool: first, action: 'install' };
+  }
+  if (first === 'vite' && words[1] === 'build') return { kind: 'build', tool: first, action: 'build' };
+  if (first === 'docker' && words[1] === 'build') return { kind: 'build', tool: first, action: 'build' };
+  if (first === 'make') return { kind: 'build', tool: first, action: 'build' };
+  if (first === 'pip' && words[1] === 'install') return { kind: 'build', tool: first, action: 'install' };
+  if (first === 'uv' && words[1] === 'pip' && words[2] === 'install') return { kind: 'build', tool: first, action: 'install' };
+  if (first === 'uv' && words[1] === 'sync') return { kind: 'build', tool: first, action: 'sync' };
+  return null;
+}
+
+function parseOps(words: string[]): OpsCommandSemantics | null {
+  const first = commandName(words[0] ?? '');
+  if (first === 'nvidia-smi') return { kind: 'ops', tool: 'nvidia-smi', action: 'status' };
+  if (first === 'systemctl') {
+    const action = words[1] && !words[1]!.startsWith('-') ? words[1] : undefined;
+    const target = action ? firstTarget(words, 2) : undefined;
+    return { kind: 'ops', tool: 'systemctl', ...(action ? { action } : {}), ...(target ? { target } : {}) };
+  }
+  if (first === 'journalctl') return { kind: 'ops', tool: 'journalctl', action: 'logs' };
+  if (first === 'docker' && ['ps', 'logs', 'inspect', 'compose', 'restart', 'start', 'stop'].includes(words[1] ?? '')) {
+    const action = words[1]!;
+    const target = firstTarget(words, 2);
+    return { kind: 'ops', tool: 'docker', action, ...(target ? { target } : {}) };
+  }
+  if (first === 'ps') return { kind: 'ops', tool: 'ps', action: 'processes' };
+  if (first === 'ss') return { kind: 'ops', tool: 'ss', action: 'sockets' };
+  return null;
 }
 
 function parsePython(words: string[]): PythonCommandSemantics | null {
@@ -345,119 +663,140 @@ function parsePython(words: string[]): PythonCommandSemantics | null {
   return { kind: 'python', mode: 'repl', ...(environment ? { environment } : {}) };
 }
 
-function positionalArguments(words: string[], optionsWithArguments = new Set<string>()) {
-  const positional: string[] = [];
-  for (let index = 1; index < words.length; index++) {
-    const word = words[index]!;
-    if (word === '--') {
-      positional.push(...words.slice(index + 1));
+function parseActionClause(entries: ParseEntry[]): ParsedCommandAction | 'ignored' | null {
+  const prepared = prepareClause(normalizeEntries(entries));
+  if (!prepared) return null;
+  const words = commandWords(prepared);
+  if (!words?.length) return 'ignored';
+  const name = commandName(words[0]!);
+  if (ignoredCommands.has(name)) return 'ignored';
+  if (name === 'git' && words[1] === 'grep') return parseSearchCommand(['grep', ...words.slice(2)]);
+  return parseTest(words) ?? parseBuild(words) ?? parseGit(words) ?? parseOps(words) ?? parsePython(words) ?? parseBasicCommand(words);
+}
+
+function actionWeight(action: ParsedCommandAction) {
+  if (action.kind === 'test') return 6;
+  if (action.kind === 'build') return 5;
+  if (action.kind === 'git' && !action.readOnly) return 4;
+  if (action.kind === 'python') return 3;
+  if (action.kind === 'ops') return 2;
+  if (action.kind === 'git') return 1;
+  return 0;
+}
+
+function analyzeCompound(entries: ParseEntry[]): ParsedCommandAction | null {
+  const actions: ParsedCommandAction[] = [];
+  for (const clause of splitSequence(entries)) {
+    const action = parseActionClause(clause);
+    if (action === 'ignored') continue;
+    if (!action) return null;
+    actions.push(action);
+  }
+  if (!actions.length) return null;
+  if (actions.length === 1) return actions[0]!;
+  if (actions.every(action => action.kind === 'read' || action.kind === 'search' || action.kind === 'listFiles')) {
+    const unique: ExploreCommandSemantics['actions'] = [];
+    for (const action of actions) {
+      if (!unique.includes(action.kind)) unique.push(action.kind);
+    }
+    return { kind: 'explore', actions: unique };
+  }
+  let selected = actions[0]!;
+  let selectedWeight = actionWeight(selected);
+  for (const action of actions.slice(1)) {
+    const weight = actionWeight(action);
+    if (weight >= selectedWeight) {
+      selected = action;
+      selectedWeight = weight;
+    }
+  }
+  return selected;
+}
+
+function parseSsh(entries: ParseEntry[]): SshCommandSemantics | null {
+  if (hasOperator(entries)) return null;
+  let index = 1;
+  let loginUser: string | undefined;
+  let target: string | undefined;
+  while (index < entries.length) {
+    const entry = entries[index]!;
+    const token = entryWord(entry);
+    if (token === undefined || operator(entry) !== undefined) return null;
+    if (token === '--') {
+      index++;
+      target = entryWord(entries[index]);
       break;
     }
-    if (optionsWithArguments.has(word)) {
-      index++;
-      continue;
-    }
-    if (word.startsWith('-')) continue;
-    positional.push(word);
-  }
-  return positional;
-}
-
-function parseSedRead(words: string[]): ReadCommandSemantics | null {
-  const positional: string[] = [];
-  let hasExpression = false;
-  for (let index = 1; index < words.length; index++) {
-    const word = words[index]!;
-    if (word === '--') {
-      positional.push(...words.slice(index + 1));
+    if (!token.startsWith('-') || token === '-') {
+      target = token;
       break;
     }
-    if (/^-(?:[a-zA-Z]*i|--in-place(?:=|$))/.test(word) || word === '-f' || word === '--file' || word.startsWith('--file=')) {
-      return null;
+    if (token === '-l') {
+      const value = entryWord(entries[index + 1]);
+      if (!value) return null;
+      loginUser = value;
+      index += 2;
+      continue;
     }
-    if (word === '-e' || word === '--expression') {
-      hasExpression = true;
+    const attachedUser = sshOptionValue(token, '-l');
+    if (attachedUser) {
+      loginUser = attachedUser;
       index++;
       continue;
     }
-    if (word.startsWith('--expression=')) {
-      hasExpression = true;
-      continue;
-    }
-    if (word.startsWith('-')) continue;
-    positional.push(word);
-  }
-  const path = hasExpression ? positional[0] : positional[1];
-  if (!path) return null;
-  return { kind: 'read', name: basename(path), path };
-}
-
-function parseSearchCommand(words: string[]): SearchCommandSemantics {
-  const skipValue = new Set(['-f', '--file', '-g', '--glob', '-m', '--max-count', '-A', '-B', '-C', '-t', '--type', '-T', '--type-not']);
-  const positional: string[] = [];
-  let explicitQuery: string | undefined;
-  for (let index = 1; index < words.length; index++) {
-    const word = words[index]!;
-    if (word === '--') {
-      positional.push(...words.slice(index + 1));
-      break;
-    }
-    if (word === '-e' || word === '--regexp') {
-      explicitQuery ??= words[index + 1];
+    if (sshNoArgumentOptions.has(token) || /^-v+$/.test(token)) {
       index++;
       continue;
     }
-    if (word.startsWith('--regexp=')) {
-      explicitQuery ??= word.slice('--regexp='.length);
+    if (sshArgumentOptions.has(token)) {
+      if (entryWord(entries[index + 1]) === undefined) return null;
+      index += 2;
       continue;
     }
-    if (skipValue.has(word)) {
+    if ([...sshArgumentOptions].some(option => token.startsWith(option) && token.length > option.length)) {
       index++;
       continue;
     }
-    if (word.startsWith('-')) continue;
-    positional.push(word);
+    return null;
   }
-  const query = explicitQuery ?? positional[0];
-  const path = explicitQuery ? positional[0] : positional[1];
-  return { kind: 'search', ...(query ? { query } : {}), ...(path ? { path } : {}) };
+  if (!target) return null;
+  const parsedTarget = parseSshTarget(target, loginUser);
+  if (!parsedTarget) return null;
+  index++;
+  const remoteEntries = entries.slice(index);
+  if (!remoteEntries.length) return { kind: 'ssh', ...parsedTarget };
+  const remoteCommand = shellText(remoteEntries).trim();
+  if (!remoteCommand) return { kind: 'ssh', ...parsedTarget };
+  const remoteParsed = remoteEntries.length === 1 && typeof remoteEntries[0] === 'string'
+    ? parseShell(remoteEntries[0])
+    : remoteEntries;
+  if (!remoteParsed) return { kind: 'ssh', ...parsedTarget, innerCommand: remoteCommand };
+  const unwrappedRemote = normalizeEntries(remoteParsed);
+  const { cwd, rest: innerEntries } = peelLeadingCd(unwrappedRemote, parsedTarget.user);
+  const innerCommand = shellText(innerEntries).trim();
+  const inner = innerEntries.length ? analyzeCompound(innerEntries) : null;
+  return {
+    kind: 'ssh',
+    ...parsedTarget,
+    ...(cwd ? { cwd } : {}),
+    ...(innerCommand ? { innerCommand } : {}),
+    ...(inner ? { inner } : {}),
+  };
 }
 
-function parseBasicCommand(words: string[]): ParsedCommand | null {
-  const name = commandName(words[0] ?? '');
-  if (name === 'sed') return parseSedRead(words);
-  if (name === 'cat' || name === 'head' || name === 'tail') {
-    const optionsWithArguments = name === 'cat' ? new Set<string>() : new Set(['-n', '-c', '--lines', '--bytes']);
-    const path = positionalArguments(words, optionsWithArguments)[0];
-    if (!path) return null;
-    return { kind: 'read', name: basename(path), path };
-  }
-  if (name === 'rg' || name === 'grep') return parseSearchCommand(words);
-  if (name === 'ls' || name === 'find') {
-    const path = positionalArguments(words)[0];
-    return { kind: 'listFiles', ...(path ? { path } : {}) };
-  }
-  return null;
-}
-
-function parseEntries(entries: ParseEntry[], allowBasic: boolean): ParsedCommand | null {
-  const unwrapped = stripLeadingEnv(unwrapShellEntries(entries));
-  if (!unwrapped.length) return null;
-  const { rest } = peelLeadingCd(unwrapped);
-  const candidate = rest !== unwrapped ? stripLeadingEnv(rest) : unwrapped;
-  if (!candidate.length) return null;
-  const first = commandName(entryWord(candidate[0]!) ?? '');
-  if (first === 'ssh') return parseSsh(candidate);
-  const words = commandWords(candidate);
-  if (!words?.length) return null;
-  return parsePython(words) ?? (allowBasic ? parseBasicCommand(words) : null);
+function parseTopLevel(entries: ParseEntry[]): ParsedCommand | null {
+  const normalized = normalizeEntries(entries);
+  if (!normalized.length) return null;
+  const first = commandName(entryWord(normalized[0]!) ?? '');
+  if (first === 'ssh') return parseSsh(normalized);
+  return analyzeCompound(normalized);
 }
 
 export function parseCommandSemantics(command: string): ParsedCommand | null {
   if (!command.trim()) return null;
   const entries = parseShell(command);
   if (!entries?.length) return null;
-  return parseEntries(entries, true);
+  return parseTopLevel(entries);
 }
 
 function statusVerb(status: string | undefined, running: string, completed: string, declined: string, interrupted: string) {
@@ -504,10 +843,118 @@ function formatBasic(command: ReadCommandSemantics | SearchCommandSemantics | Li
     : `${statusVerb(status, 'Listing files', 'Listed files', 'Declined listing files', 'Stopped listing files')}${command.path ? ` in ${command.path}` : ''}`;
 }
 
+function formatExplore(command: ExploreCommandSemantics, locale: 'en' | 'zh', status?: string) {
+  const actions = command.actions;
+  if (actions.length === 1 && actions[0] === 'read') {
+    return locale === 'zh'
+      ? statusVerb(status, '正在读取文件', '读取文件', '已拒绝读取文件', '已停止读取文件')
+      : statusVerb(status, 'Reading files', 'Read files', 'Declined reading files', 'Stopped reading files');
+  }
+  if (actions.length === 1 && actions[0] === 'search') {
+    return locale === 'zh'
+      ? statusVerb(status, '正在搜索文件', '搜索文件', '已拒绝搜索文件', '已停止搜索文件')
+      : statusVerb(status, 'Searching files', 'Searched files', 'Declined searching files', 'Stopped searching files');
+  }
+  if (actions.length === 1 && actions[0] === 'listFiles') {
+    return locale === 'zh'
+      ? statusVerb(status, '正在列出文件', '列出文件', '已拒绝列出文件', '已停止列出文件')
+      : statusVerb(status, 'Listing files', 'Listed files', 'Declined listing files', 'Stopped listing files');
+  }
+  if (actions.length === 2 && actions[0] === 'search' && actions[1] === 'read') {
+    return locale === 'zh'
+      ? statusVerb(status, '正在搜索并读取文件', '搜索并读取文件', '已拒绝搜索并读取文件', '已停止搜索并读取文件')
+      : statusVerb(status, 'Searching and reading files', 'Searched and read files', 'Declined searching and reading files', 'Stopped searching and reading files');
+  }
+  return locale === 'zh'
+    ? statusVerb(status, '正在查看文件', '查看文件', '已拒绝查看文件', '已停止查看文件')
+    : statusVerb(status, 'Exploring files', 'Explored files', 'Declined exploring files', 'Stopped exploring files');
+}
+
+function formatTest(command: TestCommandSemantics, locale: 'en' | 'zh', status?: string) {
+  let description: string;
+  if (command.runner === 'pytest') description = `pytest${command.target ? ` (${command.target})` : ''}`;
+  else if (command.mode === 'typecheck') description = 'typecheck';
+  else if (command.mode === 'lint') description = command.runner;
+  else description = 'tests';
+  return locale === 'zh'
+    ? `${statusVerb(status, '正在运行', '运行', '已拒绝运行', '已停止运行')} ${description}`
+    : `${statusVerb(status, 'Running', 'Ran', 'Declined', 'Stopped')} ${description}`;
+}
+
+function formatGit(command: GitCommandSemantics, locale: 'en' | 'zh', status?: string) {
+  const operation = command.operation;
+  const english = operation === 'status' ? ['Checking', 'Checked']
+    : operation === 'diff' ? ['Viewing', 'Viewed']
+    : operation === 'commit' ? ['Committing', 'Committed']
+    : operation === 'merge' ? ['Merging', 'Merged']
+    : operation === 'rebase' ? ['Rebasing', 'Rebased']
+    : operation === 'checkout' || operation === 'switch' ? ['Switching', 'Switched']
+    : ['Viewing', 'Viewed'];
+  const chinese = operation === 'status' ? ['查看', '查看']
+    : operation === 'diff' ? ['查看', '查看']
+    : operation === 'commit' ? ['提交', '提交']
+    : operation === 'merge' ? ['合并', '合并']
+    : operation === 'rebase' ? ['变基', '变基']
+    : operation === 'checkout' || operation === 'switch' ? ['切换', '切换']
+    : ['查看', '查看'];
+  if (locale === 'zh') {
+    const action = status === 'inProgress' ? chinese[0] : status === 'declined' ? '已拒绝' : status === 'interrupted' ? '已停止' : chinese[1];
+    const object = operation === 'status' ? 'git 状态' : operation === 'commit' ? 'git 变更' : operation === 'merge' ? 'git 分支' : `git ${operation}`;
+    return `${action} ${object}`;
+  }
+  const action = status === 'inProgress' ? english[0] : status === 'declined' ? 'Declined' : status === 'interrupted' ? 'Stopped' : english[1];
+  const object = operation === 'status' ? 'git status' : operation === 'diff' ? 'git diff' : operation === 'commit' ? 'git changes' : operation === 'merge' ? 'git branch' : `git ${operation}`;
+  return `${action} ${object}`;
+}
+
+function formatBuild(command: BuildCommandSemantics, locale: 'en' | 'zh', status?: string) {
+  if (command.action === 'install') {
+    return locale === 'zh'
+      ? statusVerb(status, '正在安装', '安装', '已拒绝安装', '已停止安装') + '依赖'
+      : `${statusVerb(status, 'Installing', 'Installed', 'Declined installing', 'Stopped installing')} dependencies`;
+  }
+  if (command.action === 'sync') {
+    return locale === 'zh'
+      ? statusVerb(status, '正在同步', '同步', '已拒绝同步', '已停止同步') + '环境'
+      : `${statusVerb(status, 'Syncing', 'Synced', 'Declined syncing', 'Stopped syncing')} environment`;
+  }
+  return locale === 'zh'
+    ? statusVerb(status, '正在构建', '构建', '已拒绝构建', '已停止构建') + '项目'
+    : `${statusVerb(status, 'Building', 'Built', 'Declined building', 'Stopped building')} project`;
+}
+
+function formatOps(command: OpsCommandSemantics, locale: 'en' | 'zh', status?: string) {
+  const action = command.action ?? '';
+  const target = command.tool === 'docker'
+    ? `docker${action ? ` ${action}` : ''}${command.target ? ` ${command.target}` : ''}`
+    : command.target ?? (command.tool === 'nvidia-smi' ? 'GPU status' : command.tool);
+  const restart = command.tool === 'systemctl' && ['restart', 'start', 'stop'].includes(action);
+  if (locale === 'zh') {
+    const verb = restart ? statusVerb(status, `${action === 'restart' ? '正在重启' : action === 'start' ? '正在启动' : '正在停止'}`,
+      action === 'restart' ? '重启' : action === 'start' ? '启动' : '停止', '已拒绝操作', '已停止操作')
+      : statusVerb(status, '正在检查', '检查', '已拒绝检查', '已停止检查');
+    return `${verb} ${target}`;
+  }
+  const verb = restart ? statusVerb(status, `${action === 'restart' ? 'Restarting' : action === 'start' ? 'Starting' : 'Stopping'}`,
+    action === 'restart' ? 'Restarted' : action === 'start' ? 'Started' : 'Stopped', 'Declined', 'Stopped')
+    : statusVerb(status, 'Checking', 'Checked', 'Declined', 'Stopped');
+  return `${verb} ${target}`;
+}
+
+function formatAction(command: ParsedCommandAction, locale: 'en' | 'zh', status?: string) {
+  if (command.kind === 'python') return formatPython(command, locale, status);
+  if (command.kind === 'read' || command.kind === 'search' || command.kind === 'listFiles') return formatBasic(command, locale, status);
+  if (command.kind === 'explore') return formatExplore(command, locale, status);
+  if (command.kind === 'test') return formatTest(command, locale, status);
+  if (command.kind === 'git') return formatGit(command, locale, status);
+  if (command.kind === 'build') return formatBuild(command, locale, status);
+  return formatOps(command, locale, status);
+}
+
 function formatSsh(command: SshCommandSemantics, locale: 'en' | 'zh', status?: string) {
   const location = command.user ? `${command.user}@${command.host}` : command.host;
   const userPrefix = command.user ? `以 ${command.user} ` : '';
-  if (!command.inner && !command.rawInner) {
+  if (!command.inner && !command.innerCommand) {
     if (locale === 'zh') {
       const prefix = status === 'inProgress' ? '正在' : status === 'declined' ? '已拒绝' : status === 'interrupted' ? '已停止' : '';
       return `${prefix}${userPrefix}连接 ${command.host}`;
@@ -515,35 +962,39 @@ function formatSsh(command: SshCommandSemantics, locale: 'en' | 'zh', status?: s
     return `${statusVerb(status, 'Connecting to', 'Connected to', 'Declined connection to', 'Stopped connecting to')} ${location}`;
   }
   const cwd = command.cwd ? locale === 'zh' ? ` 的 ${command.cwd}` : ` (${command.cwd})` : '';
-  if (command.inner?.kind === 'python') {
-    const description = pythonDescription(command.inner, locale);
-    return locale === 'zh'
-      ? `${userPrefix}在 ${command.host}${cwd} ${statusVerb(status, '正在运行', '运行', '已拒绝运行', '已停止运行')} ${description}`
-      : `${statusVerb(status, 'Running', 'Ran', 'Declined', 'Stopped')} ${description} on ${location}${cwd}`;
-  }
-  if (command.inner?.kind === 'search') {
-    const query = command.inner.query || 'files';
-    return locale === 'zh'
-      ? `${userPrefix}在 ${command.host}${cwd} ${statusVerb(status, '正在搜索', '搜索', '已拒绝搜索', '已停止搜索')} ${query}`
-      : `${statusVerb(status, 'Searching for', 'Searched for', 'Declined search for', 'Stopped searching for')} ${query} on ${location}${cwd}`;
-  }
-  if (command.inner?.kind === 'read' || command.inner?.kind === 'listFiles') {
-    const description = formatBasic(command.inner, locale, status);
-    return locale === 'zh' ? `${userPrefix}在 ${command.host}${cwd} ${description}` : `${description} on ${location}${cwd}`;
-  }
-  if (command.rawInner) {
+  if (!command.inner) {
     if (locale === 'zh') {
       const action = status === 'inProgress' ? '正在执行' : status === 'declined' ? '已拒绝执行' : status === 'interrupted' ? '已停止执行' : '执行';
-      return `${userPrefix}在 ${command.host}${cwd} ${action} ${command.rawInner}`;
+      return `${userPrefix}在 ${command.host}${cwd} ${action}命令`;
     }
-    return `${statusVerb(status, 'Running', 'Ran', 'Declined', 'Stopped')} ${command.rawInner} on ${location}${cwd}`;
+    return `${statusVerb(status, 'Running', 'Ran', 'Declined', 'Stopped')} command on ${location}${cwd}`;
   }
-  return locale === 'zh' ? `${userPrefix}连接 ${command.host}` : `Connecting to ${location}`;
+  const description = formatAction(command.inner, locale, status);
+  return locale === 'zh'
+    ? `${userPrefix}在 ${command.host}${cwd} ${description}`
+    : `${description} on ${location}${cwd}`;
 }
 
 export function formatCommandSemantics(parsed: ParsedCommand, options: CommandSemanticsOptions = {}) {
   const locale = options.locale?.toLowerCase().startsWith('zh') ? 'zh' : 'en';
   if (parsed.kind === 'ssh') return formatSsh(parsed, locale, options.status);
-  if (parsed.kind === 'python') return formatPython(parsed, locale, options.status);
-  return formatBasic(parsed, locale, options.status);
+  return formatAction(parsed, locale, options.status);
+}
+
+export function sshCommandDetails(command: string): SshCommandDetails | null {
+  const parsed = parseCommandSemantics(command);
+  if (!parsed || parsed.kind !== 'ssh') return null;
+  return {
+    host: parsed.host,
+    ...(parsed.user ? { user: parsed.user } : {}),
+    ...(parsed.cwd ? { cwd: parsed.cwd } : {}),
+    ...(parsed.innerCommand ? { innerCommand: parsed.innerCommand } : {}),
+  };
+}
+
+export function semanticActionCategory(parsed: ParsedCommand | null): SemanticActionCategory {
+  const action = parsed?.kind === 'ssh' ? parsed.inner : parsed;
+  if (!action) return 'command';
+  if (action.kind === 'read' || action.kind === 'search' || action.kind === 'listFiles' || action.kind === 'explore') return action.kind;
+  return 'command';
 }
