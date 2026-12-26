@@ -25,7 +25,7 @@ export interface JsonRpcResponse {
 interface PendingRpc {
   resolve: (value: unknown) => void;
   reject: (error: Error) => void;
-  timer: ReturnType<typeof setTimeout>;
+  timer: ReturnType<typeof setTimeout> | null;
 }
 
 export interface AcpProcessOptions {
@@ -119,7 +119,7 @@ export class AcpProcess extends EventEmitter<{
       }
       const err = new Error(`ACP process exited (code=${code ?? 'null'}, signal=${signal ?? 'null'})`);
       for (const [id, entry] of this.pending) {
-        clearTimeout(entry.timer);
+        if (entry.timer) clearTimeout(entry.timer);
         entry.reject(err);
         this.pending.delete(id);
       }
@@ -158,7 +158,7 @@ export class AcpProcess extends EventEmitter<{
         const entry = this.pending.get(id);
         if (!entry) continue;
         this.pending.delete(id);
-        clearTimeout(entry.timer);
+        if (entry.timer) clearTimeout(entry.timer);
         if (msg.error && typeof msg.error === 'object') {
           const errObj = msg.error as { message?: unknown; code?: unknown };
           entry.reject(new Error(typeof errObj.message === 'string' ? errObj.message : `ACP RPC error (${String(errObj.code ?? '')})`));
@@ -180,13 +180,16 @@ export class AcpProcess extends EventEmitter<{
     this.proc.stdin.write(JSON.stringify(payload) + '\n');
   }
 
-  request<T = unknown>(method: string, params: Record<string, unknown> = {}, timeoutMs = 60_000): Promise<T> {
+  request<T = unknown>(method: string, params: Record<string, unknown> = {}, timeoutMs: number | null = 60_000): Promise<T> {
     const id = this.nextId++;
     return new Promise<T>((resolve, reject) => {
-      const timer = setTimeout(() => {
-        this.pending.delete(id);
-        reject(new Error(`ACP request timed out: ${method}`));
-      }, timeoutMs);
+      const hasTimeout = typeof timeoutMs === 'number' && Number.isFinite(timeoutMs) && timeoutMs > 0;
+      const timer = hasTimeout
+        ? setTimeout(() => {
+            this.pending.delete(id);
+            reject(new Error(`ACP request timed out: ${method}`));
+          }, timeoutMs)
+        : null;
       this.pending.set(id, {
         resolve: resolve as (value: unknown) => void,
         reject,
@@ -195,7 +198,7 @@ export class AcpProcess extends EventEmitter<{
       try {
         this.writeLine({ jsonrpc: '2.0', id, method, params });
       } catch (error) {
-        clearTimeout(timer);
+        if (timer) clearTimeout(timer);
         this.pending.delete(id);
         reject(error instanceof Error ? error : new Error(String(error)));
       }
@@ -220,7 +223,7 @@ export class AcpProcess extends EventEmitter<{
     this.proc = null;
     this.initResult = null;
     for (const [id, entry] of this.pending) {
-      clearTimeout(entry.timer);
+      if (entry.timer) clearTimeout(entry.timer);
       entry.reject(new Error('ACP service closed.'));
       this.pending.delete(id);
     }

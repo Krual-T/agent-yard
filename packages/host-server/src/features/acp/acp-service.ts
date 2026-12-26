@@ -321,6 +321,8 @@ export interface AcpServiceOptions extends AcpProcessOptions {
   idleSessionTtlMs?: number;
   idleProcessTtlMs?: number;
   evictionIntervalMs?: number;
+  /** Optional wall-clock timeout for `session/prompt`; defaults to `null` (unlimited) so scheduled timers and long turns never falsely time out. */
+  promptTimeoutMs?: number | null;
   lineageStore?: ThreadLineageStore;
   geminiDir?: string;
   homeDir?: string;
@@ -356,6 +358,7 @@ export class AcpService {
   private readonly idleSessionLimit: number;
   private readonly idleSessionTtlMs: number;
   private readonly idleProcessTtlMs: number;
+  private readonly promptTimeoutMs: number | null;
   private readonly processEmptySince = new Map<string, number>();
   private readonly evictionTimer: ReturnType<typeof setInterval>;
   private seq = 0;
@@ -377,6 +380,7 @@ export class AcpService {
     this.idleSessionLimit = Math.max(0, options.idleSessionLimit ?? 10);
     this.idleSessionTtlMs = Math.max(0, options.idleSessionTtlMs ?? 3 * 60 * 60 * 1000);
     this.idleProcessTtlMs = Math.max(0, options.idleProcessTtlMs ?? 15 * 60 * 1000);
+    this.promptTimeoutMs = options.promptTimeoutMs ?? null;
     this.store = options.store ?? new AcpStore(options.dataDir);
     this.processOptions = { bin: options.bin, args: options.args, env: options.env };
     this.process = this.createProcess(this.defaultCwd);
@@ -461,6 +465,7 @@ export class AcpService {
     const candidates = [...this.sessions.values()]
       .filter(record => record.workerLoaded
         && !record.running
+        && !this.isExternallyRunning(record.sessionId)
         && record.queuedPrompts.length === 0
         && record.pendingPermissions.size === 0
         && !this.listeners.has(record.sessionId));
@@ -1223,6 +1228,9 @@ export class AcpService {
     const existing = this.sessions.get(sessionId);
     if (existing && !existing.replaying) {
       if (existing.running) return existing;
+      // Sending `session/load` to an already-loaded active session triggers
+      // `ForceStopCascadeTree(..., kill_background_tasks=true)` in `agy acp`.
+      if (existing.workerLoaded && this.isExternallyRunning(sessionId)) return existing;
       const remote = this.remoteCache.get(sessionId);
       const needsReload = options.refresh === true
         || !existing.workerLoaded
@@ -1611,7 +1619,7 @@ export class AcpService {
     void this.processForSession(record).request('session/prompt', {
       sessionId,
       prompt: promptBlocks,
-    }, 30 * 60_000).then(res => {
+    }, this.promptTimeoutMs).then(res => {
       if (record.activePromptGen !== myGen) return;
       const obj = asRecord(res);
       const stopReason = typeof obj.stopReason === 'string' ? obj.stopReason : 'end_turn';
