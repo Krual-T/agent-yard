@@ -30,6 +30,7 @@ import {
 } from '@agent-yard/agent-core';
 import type { StartupThread } from '@agent-yard/protocol';
 import { AcpProcess, type AcpProcessOptions, type JsonRpcNotification, type JsonRpcRequest } from './acp-process.ts';
+import { resolveExecutable } from './executable.ts';
 import { AcpStore, matchProjectForCwd, type LocalProjectRoot } from './acp-store.ts';
 import { getAcpHostAdapter } from './adapters/index.ts';
 import type { AcpHostAdapter, AcpHostAdapterContext } from './adapters/types.ts';
@@ -393,7 +394,7 @@ export class AcpService {
   private hostContext(acpProcess: AcpProcess = this.process): AcpHostAdapterContext {
     return {
       harnessId: this.harnessId,
-      bin: acpProcess.bin,
+      bin: resolveExecutable(acpProcess.bin, acpProcess.env ?? process.env) ?? acpProcess.bin,
       args: acpProcess.args,
       env: acpProcess.env,
       ...(this.geminiDir ? { geminiDir: this.geminiDir } : {}),

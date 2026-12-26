@@ -1,6 +1,6 @@
-import { accessSync, constants, existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { delimiter, isAbsolute, join } from 'node:path';
+import { join } from 'node:path';
 import {
   DEFAULT_ACP_HARNESS_ID,
   type AcpHarnessConfig,
@@ -14,35 +14,15 @@ import {
 } from './acp-service.ts';
 import { AcpStore, type LocalProjectRoot } from './acp-store.ts';
 import type { ThreadLineageStore } from '../sidebar/thread-lineage-store.ts';
+import { isExecutableAvailable } from './executable.ts';
+
+export { isExecutableAvailable } from './executable.ts';
 
 const HARNESS_ID_RE = /^[a-z0-9][a-z0-9_-]{0,31}$/;
 const RESERVED_HARNESS_IDS = new Set(['codex', 'all']);
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
-}
-
-export function isExecutableAvailable(bin: string, env: NodeJS.ProcessEnv = process.env): boolean {
-  if (!bin || !bin.trim()) return false;
-  if (isAbsolute(bin) || bin.includes('/')) {
-    try {
-      accessSync(bin, constants.X_OK);
-      return true;
-    } catch {
-      return false;
-    }
-  }
-  const pathVar = env.PATH ?? '';
-  for (const dir of pathVar.split(delimiter)) {
-    if (!dir) continue;
-    try {
-      accessSync(join(dir, bin), constants.X_OK);
-      return true;
-    } catch {
-      // continue searching PATH
-    }
-  }
-  return false;
 }
 
 function normalizeHarnessEntry(raw: unknown): AcpHarnessConfig | null {
