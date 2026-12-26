@@ -1,3 +1,7 @@
+## v0.51.1
+
+- fix(acp): auto-discover harness CLIs in ~/.local/bin and keep a stable service PATH
+
 ## v0.51.0
 
 - test(conversation): add command semantics, SSH unwrapping, and activity status coverage
