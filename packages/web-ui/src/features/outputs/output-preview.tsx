@@ -12,7 +12,7 @@ const DocumentPreview = lazy(() => import('../documents/document-preview.tsx'));
 const MarkdownDocument = lazy(() => import('../markdown/markdown-document.tsx'));
 const EditableTextFile = lazy(() => import('../files/editable-text-file.tsx'));
 
-function InlineFile({ file, preview, hostId }: { file: OutputFile; preview: 'image' | 'text'; hostId: string }) {
+function InlineFile({ file, preview, hostId, locateNonce }: { file: OutputFile; preview: 'image' | 'text'; hostId: string; locateNonce?: number }) {
   const [result, setResult] = useState<string>();
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -40,10 +40,10 @@ function InlineFile({ file, preview, hostId }: { file: OutputFile; preview: 'ima
   if (failed) return <p className="yard-source-file-status" role="alert">Preview unavailable.</p>;
   if (result === undefined) return <p className="yard-source-file-status" role="status">Loading…</p>;
   if (preview === 'image') return <img className="yard-source-file-image" src={result} alt={file.name} onError={() => setFailed(true)} />;
-  return <TextFileViewer text={result} name={file.name} line={file.line} endLine={file.endLine} />;
+  return <TextFileViewer text={result} name={file.name} line={file.line} endLine={file.endLine} locateNonce={locateNonce} />;
 }
 
-type FilePreviewProps = { file: OutputFile; hostId: string; openFile?(file: OutputFile): void; openPage?(url: string): void; appendPrompt?(text: string): void;
+type FilePreviewProps = { file: OutputFile; hostId: string; locateNonce?: number; openFile?(file: OutputFile): void; openPage?(url: string): void; appendPrompt?(text: string): void;
   actions?: ReactNode; navigation?: ReactNode;
   edit?: { root: string; request?: { path: string }; onStatus(status: FileDraftStatus, save?: FileSave): void } };
 
@@ -51,7 +51,7 @@ export function OutputPreview(props: FilePreviewProps) {
   return <FilePreview key={props.hostId + ':' + props.file.path} {...props} />;
 }
 
-function FilePreview({ file, hostId, openFile, openPage, appendPrompt, actions, navigation, edit }: FilePreviewProps) {
+function FilePreview({ file, hostId, locateNonce, openFile, openPage, appendPrompt, actions, navigation, edit }: FilePreviewProps) {
   const links = useContext(WorkspaceOutputLinks);
   const fileMenu = useFileContextMenu(), save = useRef<FileSave>(undefined);
   const download = async () => {
@@ -80,8 +80,8 @@ function FilePreview({ file, hostId, openFile, openPage, appendPrompt, actions, 
   </Suspense> : file.preview === 'image' && file.url ? <img className="yard-source-file-image" src={outputFileUrl(file, 'content', hostId)} alt={file.name} /> :
     /\.tex$/i.test(file.name) ? <section className="yard-source-tex-preview" aria-label="TeX source">
     <p role="note">PDF preview is unavailable for TeX files. The source is shown below.</p>
-    <InlineFile file={file} preview="text" hostId={hostId} />
-  </section> : !rich ? <InlineFile file={file} preview={file.preview as 'image' | 'text'} hostId={hostId} /> : <>
+    <InlineFile file={file} preview="text" hostId={hostId} locateNonce={locateNonce} />
+  </section> : !rich ? <InlineFile file={file} preview={file.preview as 'image' | 'text'} hostId={hostId} locateNonce={locateNonce} /> : <>
     {previewVisited && <div className="yard-source-file-mode" hidden={source} inert={source}>
       {file.preview === 'html' ? <iframe className="yard-source-file-frame" title={file.name}
         sandbox="allow-scripts" referrerPolicy="no-referrer" src={outputFileUrl(file, 'html-preview', hostId)} /> :
@@ -90,12 +90,13 @@ function FilePreview({ file, hostId, openFile, openPage, appendPrompt, actions, 
         </Suspense>}
     </div>}
     {sourceVisited && !edit && <div className="yard-source-file-mode" hidden={!source} inert={!source}>
-      <InlineFile file={file} preview="text" hostId={hostId} />
+      <InlineFile file={file} preview="text" hostId={hostId} locateNonce={locateNonce} />
     </div>}
   </>;
   return <WorkspaceOutputLinks value={{ cwd: file.path.slice(0, file.path.lastIndexOf('/')), hostId, threadId: links?.threadId,
+    engine: links?.engine, harnessId: links?.harnessId,
     appendPrompt: appendPrompt ?? links?.appendPrompt, reveal: links?.reveal,
-    open: openFile ?? links?.open ?? (() => {}), openPage: openPage ?? links?.openPage }}>
+    open: openFile ?? links?.open ?? (() => {}), openPage: openPage ?? links?.openPage, openSession: links?.openSession }}>
     <section className="yard-source-file-preview" aria-label="File preview">
       <header className="yard-file-toolbar">
         {navigation ?? <span dir="auto" title={file.path}>{file.name}</span>}
@@ -117,7 +118,7 @@ function FilePreview({ file, hostId, openFile, openPage, appendPrompt, actions, 
       </header>
       {!directEditor && (rich ? content : <div className="yard-source-file-mode" hidden={showEditor} inert={showEditor}>{content}</div>)}
       {edit && (directEditor || sourceVisited) && <div className="yard-source-file-mode" hidden={!showEditor} inert={!showEditor}>
-        <Suspense fallback={<p role="status">Loading…</p>}><EditableTextFile file={file} hostId={hostId} root={edit.root}
+        <Suspense fallback={<p role="status">Loading…</p>}><EditableTextFile file={file} hostId={hostId} root={edit.root} locateNonce={locateNonce}
           sourceMode={source || !markdown} focusRequest={request?.path === file.path ? request : undefined}
           onStatus={(status, flush) => { save.current = flush; edit.onStatus(status, flush); }} fallback={content} /></Suspense>
       </div>}

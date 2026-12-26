@@ -102,8 +102,6 @@
 .yard-tab-close i[data-status="Running"] { background: none; border: 2px solid currentColor; width: 12px; height: 12px; border-block-start-color: transparent; }
 .yard-tab:is(:hover,:focus-within) i { opacity: 0; }
 .yard-tab:is(:hover,:focus-within) .yard-tab-close svg, .yard-tab[data-current=true] .yard-tab-close:not(:has(i)) svg { opacity: 1; }
-.yard-document:not([hidden]) { display: flex; position: absolute; inset: 46px 0 0; background: var(--color-surface); z-index: 24; }
-.yard-source-frame[data-document=true] .yard-source-workspace:not(.yard-source-tool-workspace) > :not(.yard-document) { visibility: hidden; pointer-events: none; }
 @media (max-width: 767px) {
   .yard-tab .yard-source-chat-title { max-width: 40vw; }
   .yard-tab-close svg { opacity: 1; }

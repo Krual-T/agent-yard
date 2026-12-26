@@ -2,10 +2,12 @@ import type { AppServerItem } from '@agent-yard/protocol';
 import type { PlanStepStatus, TurnPlan } from '../../conversation/turn-types.ts';
 import type { AcpScheduleInfo, AcpSubagentInfo } from '../acp-types.ts';
 import type {
+  AcpArtifactInfo,
   AcpDialect,
   AcpDialectCommandDisplay,
   AcpDialectToolContext,
   AcpDialectTranslation,
+  AcpSessionLinkTarget,
   AcpSummaryToolDisposition,
 } from './types.ts';
 
@@ -17,6 +19,17 @@ const BUILTIN_SLASH_COMMANDS = [
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
+}
+
+function parseJsonValue(value: unknown): unknown {
+  if (typeof value !== 'string') return value;
+  const text = value.trim();
+  if (!text) return value;
+  try { return JSON.parse(text) as unknown; } catch { return value; }
+}
+
+function parsedRecord(value: unknown): Record<string, unknown> {
+  return asRecord(parseJsonValue(value));
 }
 
 function firstString(obj: Record<string, unknown>, keys: readonly string[]): string | undefined {
@@ -54,7 +67,7 @@ function extractText(content?: AcpDialectToolContext['content'], rawOutput?: unk
 }
 
 function resolveInput(context: AcpDialectToolContext): Record<string, unknown> {
-  return asRecord(context.rawInput !== undefined ? context.rawInput : context.rawArgs);
+  return parsedRecord(context.rawInput !== undefined ? context.rawInput : context.rawArgs);
 }
 
 function isUpdateFocus(context: AcpDialectToolContext, input: Record<string, unknown>): boolean {
@@ -151,16 +164,19 @@ function extractSchedule(context: AcpDialectToolContext): AcpScheduleInfo | null
   const fireAtMs = !cronExpression && startedAtMs !== undefined && resolved.durationMs > 0
     ? startedAtMs + resolved.durationMs
     : undefined;
+  const taskStatus = typeof context.meta?.taskStatus === 'string' ? context.meta.taskStatus.trim().toUpperCase() : '';
   const state: AcpScheduleInfo['state'] =
-    context.status === 'failed' || context.status === 'error'
+    context.status === 'failed' || context.status === 'error' || ['CANCELLED', 'FAILED', 'ERROR'].includes(taskStatus)
       ? 'cancelled'
       : cronExpression
         ? 'scheduled'
-        : context.hasSubsequentActivity === true
+        : taskStatus === 'DONE'
           ? 'fired'
-          : startedAtMs === undefined
+          : context.hasSubsequentActivity === true
             ? 'fired'
-            : 'scheduled';
+            : startedAtMs === undefined
+              ? 'fired'
+              : 'scheduled';
   return {
     id: context.toolCallId,
     mode: 'scheduled',
@@ -173,6 +189,122 @@ function extractSchedule(context: AcpDialectToolContext): AcpScheduleInfo | null
     ...(resolved.timerCondition ? { timerCondition: resolved.timerCondition } : {}),
     ...(resolved.isDaemon ? { isDaemon: true } : {}),
     ...(resolved.maxIterations !== undefined ? { maxIterations: resolved.maxIterations } : {}),
+  };
+}
+
+function isAskQuestion(context: AcpDialectToolContext): boolean {
+  return context.toolName === 'ask_question' || /^(?:Run\s+)?ask_question$/i.test(context.title.trim());
+}
+
+function isManageTask(context: AcpDialectToolContext): boolean {
+  return context.toolName === 'manage_task' || /^(?:Run\s+)?manage_task$/i.test(context.title.trim());
+}
+
+type ParsedQuestion = { question: string; options?: unknown; is_multi_select?: unknown };
+
+function parseQuestions(value: unknown): ParsedQuestion[] {
+  const parsed = parseJsonValue(value);
+  if (!Array.isArray(parsed)) return [];
+  return parsed.flatMap(entry => {
+    const item = parsedRecord(entry);
+    const question = firstString(item, ['question', 'Question', 'text', 'Text']);
+    if (!question) return [];
+    return [{
+      question,
+      ...(item.options !== undefined ? { options: item.options } : item.Options !== undefined ? { options: item.Options } : {}),
+      ...(item.is_multi_select !== undefined ? { is_multi_select: item.is_multi_select } :
+        item.isMultiSelect !== undefined ? { is_multi_select: item.isMultiSelect } : {}),
+    }];
+  });
+}
+
+function parseQuestionAnswers(text: string, count: number): Map<number, string[]> {
+  const answers = new Map<number, string[]>();
+  const cleaned = text.split(/\r?\n/).filter(line => !/^\s*(?:Created At|Completed At|Duration):/i.test(line)).join('\n').trim();
+  const matches = [...cleaned.matchAll(/(?:^|\n)\s*A(\d+)\s*:\s*/gi)];
+  if (matches.length) {
+    for (let index = 0; index < matches.length; index++) {
+      const match = matches[index]!;
+      const next = matches[index + 1];
+      const body = cleaned.slice((match.index ?? 0) + match[0].length, next?.index ?? cleaned.length).trim();
+      const answerIndex = Number(match[1]);
+      if (Number.isInteger(answerIndex) && answerIndex > 0 && answerIndex <= count && body) {
+        answers.set(answerIndex, [body]);
+      }
+    }
+  } else if (count === 1 && cleaned) {
+    answers.set(1, [cleaned]);
+  }
+  return answers;
+}
+
+function translateAskQuestion(context: AcpDialectToolContext, id: string, input: Record<string, unknown>): AcpDialectTranslation {
+  const questions = parseQuestions(input.questions ?? input.Questions);
+  const answers = parseQuestionAnswers(extractText(context.content, context.rawOutput), questions.length);
+  return {
+    handled: true,
+    item: {
+      id,
+      type: 'userInputResponse',
+      completed: mapStatus(context.status) !== 'inProgress',
+      questionsAndAnswers: questions.map((question, index) => ({
+        id: `q${index + 1}`,
+        question: question.question,
+        answers: answers.get(index + 1) ?? [],
+      })),
+    },
+  };
+}
+
+function translateManageTask(context: AcpDialectToolContext, id: string, input: Record<string, unknown>): AcpDialectTranslation {
+  const action = firstString(input, ['Action', 'action'])?.toLowerCase() ?? 'status';
+  const semanticTool = action === 'list' ? 'list_tasks'
+    : action === 'kill' ? 'kill_task'
+      : action === 'send_input' ? 'send_task_input' : 'task_status';
+  const present = mapStatus(context.status) === 'inProgress';
+  const activityLabel = present
+    ? ({ list: 'Listing background tasks', status: 'Checking background task', kill: 'Stopping background task', send_input: 'Sending input to background task' } as Record<string, string>)[action] ?? 'Checking background task'
+    : ({ list: 'Listed background tasks', status: 'Checked background task', kill: 'Stopped background task', send_input: 'Sent input to background task' } as Record<string, string>)[action] ?? 'Checked background task';
+  const outputText = extractText(context.content, context.rawOutput);
+  const { result, error } = toolResult(context, outputText);
+  return {
+    handled: true,
+    item: {
+      id,
+      type: 'mcpToolCall',
+      server: 'background-task',
+      tool: semanticTool,
+      status: mapStatus(context.status),
+      arguments: input,
+      result,
+      error,
+      acpToolKind: 'other',
+      acpLocations: context.locations ?? [],
+      activityLabel,
+    } as unknown as AppServerItem,
+  };
+}
+
+function extractArtifact(context: AcpDialectToolContext): AcpArtifactInfo | null {
+  const input = resolveInput(context);
+  const rawMetadata = input.ArtifactMetadata ?? input.artifactMetadata ?? input.artifact ?? input.Artifact;
+  const metadata = parsedRecord(rawMetadata);
+  const userFacing = metadata.UserFacing === true || metadata.userFacing === true;
+  if (!userFacing) return null;
+  const location = Array.isArray(input.locations) ? parsedRecord(input.locations[0]) : {};
+  const path = firstString(location, ['path', 'Path'])
+    ?? context.locations?.[0]?.path
+    ?? firstString(input, ['Path', 'path', 'file_path', 'filePath']);
+  if (!path || /[\x00-\x1f\\]/.test(path)) return null;
+  const summaryValue = metadata.Summary ?? metadata.summary;
+  const summary = typeof summaryValue === 'string' && summaryValue.trim() ? summaryValue.trim() : undefined;
+  const feedbackValue = metadata.RequestFeedback ?? metadata.requestFeedback;
+  return {
+    path,
+    name: path.slice(Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1) || path,
+    ...(summary ? { summary } : {}),
+    ...(feedbackValue !== undefined ? { requestFeedback: Boolean(feedbackValue) } : {}),
+    userFacing: true,
   };
 }
 
@@ -261,6 +393,9 @@ export const antigravityDialect: AcpDialect = {
   translateToolCall(context): AcpDialectTranslation {
     const id = `acp-tool-${context.toolCallId}`;
     const input = resolveInput(context);
+
+    if (isAskQuestion(context)) return translateAskQuestion(context, id, input);
+    if (isManageTask(context)) return translateManageTask(context, id, input);
 
     const focus = extractFocus(context, input);
     if (focus !== null) {
@@ -356,6 +491,8 @@ export const antigravityDialect: AcpDialect = {
   },
   classifySummaryTool(context): AcpSummaryToolDisposition | null {
     const input = resolveInput(context);
+    if (isAskQuestion(context)) return { kind: 'fold' };
+    if (isManageTask(context)) return { kind: 'keep' };
     const focus = extractFocus(context, input);
     if (focus !== null) return { kind: 'reasoning', hasText: focus.length > 0 };
     const plan = extractStepsPlan(context, input);
@@ -370,5 +507,10 @@ export const antigravityDialect: AcpDialect = {
   extractCommandDisplay,
   extractSubagent,
   extractSchedule,
+  parseSessionLink(href: string): AcpSessionLinkTarget | null {
+    const match = /^conversation:\/\/([A-Za-z0-9][A-Za-z0-9_-]{0,127})$/.exec(href);
+    return match ? { engine: 'acp', id: match[1]!, harnessId: 'antigravity' } : null;
+  },
+  extractArtifact,
   mapPlanStepStatus,
 };

@@ -21,6 +21,20 @@ export interface AcpDialectToolContext {
   hasSubsequentActivity?: boolean;
 }
 
+export interface AcpSessionLinkTarget {
+  engine: 'acp';
+  id: string;
+  harnessId: string;
+}
+
+export interface AcpArtifactInfo {
+  path: string;
+  name: string;
+  summary?: string;
+  requestFeedback?: boolean;
+  userFacing: boolean;
+}
+
 export interface AcpDialectTranslation {
   handled: boolean;
   item: AppServerItem | null;
@@ -49,5 +63,7 @@ export interface AcpDialect {
   extractCommandDisplay?(context: AcpDialectToolContext): AcpDialectCommandDisplay | null;
   extractSubagent?(context: AcpDialectToolContext): AcpSubagentInfo | null;
   extractSchedule?(context: AcpDialectToolContext): AcpScheduleInfo | null;
+  parseSessionLink?(href: string): AcpSessionLinkTarget | null;
+  extractArtifact?(context: AcpDialectToolContext): AcpArtifactInfo | null;
   mapPlanStepStatus?(status?: string): PlanStepStatus;
 }

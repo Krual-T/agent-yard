@@ -17,6 +17,7 @@
 .yard-source-sidechat-tabbar .yard-source-labeled-tab > button[role="tab"]:hover { background: transparent; }
 .yard-source-sidechat-tabbar .yard-source-labeled-tab[data-active="true"] > button[role="tab"] { color: var(--color-text-primary); }
 .yard-source-tool-tab-title { flex: 1; text-align: start; }
+[data-preview="true"] .yard-source-tool-tab-title { font-style: italic; }
 .yard-source-sidechat-tabbar .yard-source-tool-tabs .yard-source-labeled-tab > button:not([role="tab"]) {
   position: absolute; inset-inline-end: 6px; top: 50%; translate: 0 -50%;
   min-width: 20px; width: 20px; height: 24px; padding: 0;

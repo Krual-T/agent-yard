@@ -1,4 +1,5 @@
 import type { AppServerTurn } from '@agent-yard/protocol';
+import { DEFAULT_ACP_HARNESS_ID } from '@agent-yard/agent-core';
 import type { ComposerReference } from '../composer/composer-references.ts';
 import type { OutputType, PluginMention } from '../outputs/output-types.ts';
 import type { ResponseQuote } from './response-selection.tsx';
@@ -64,7 +65,7 @@ function harnessLabel(harnessId: string, label?: string) {
 export function resolveActiveChatTarget(route: string, options: ResolveActiveChatTargetOptions = {}): ActiveChatTarget | undefined {
   const acp = parseWorkspaceAcpRoute(route);
   if (acp) {
-    const id = options.harnessId?.trim() || 'antigravity';
+    const id = options.harnessId?.trim() || DEFAULT_ACP_HARNESS_ID;
     return { id: acp.sessionId, hostId: 'local', engine: 'acp', harnessId: id, harnessLabel: harnessLabel(id, options.harnessLabel), route };
   }
   const codex = parseWorkspaceThreadRoute(route);

@@ -323,6 +323,7 @@ export interface AcpServiceOptions extends AcpProcessOptions {
   evictionIntervalMs?: number;
   lineageStore?: ThreadLineageStore;
   geminiDir?: string;
+  homeDir?: string;
 }
 
 export class AcpService {
@@ -338,6 +339,7 @@ export class AcpService {
   private readonly hostAdapter: AcpHostAdapter;
   private readonly lineageStore?: ThreadLineageStore;
   private readonly geminiDir?: string;
+  private readonly homeDir?: string;
   private readonly processPool = new Map<string, AcpProcess>();
   private readonly authenticatedProcesses = new WeakSet<AcpProcess>();
   private readonly processOptions: AcpProcessOptions;
@@ -368,7 +370,10 @@ export class AcpService {
     this.probeExternalActiveSessions = options.probeExternalActiveSessions;
     this.hostAdapter = options.hostAdapter ?? getAcpHostAdapter(this.harnessId);
     this.lineageStore = options.lineageStore;
-    this.geminiDir = options.geminiDir?.trim() || options.env?.GEMINI_DIR?.trim() || undefined;
+    this.geminiDir = options.geminiDir !== undefined
+      ? options.geminiDir.trim()
+      : options.env?.GEMINI_DIR?.trim() || undefined;
+    this.homeDir = options.homeDir?.trim() || undefined;
     this.idleSessionLimit = Math.max(0, options.idleSessionLimit ?? 10);
     this.idleSessionTtlMs = Math.max(0, options.idleSessionTtlMs ?? 3 * 60 * 60 * 1000);
     this.idleProcessTtlMs = Math.max(0, options.idleProcessTtlMs ?? 15 * 60 * 1000);
@@ -386,6 +391,7 @@ export class AcpService {
       args: acpProcess.args,
       env: acpProcess.env,
       ...(this.geminiDir ? { geminiDir: this.geminiDir } : {}),
+      ...(this.homeDir ? { homeDir: this.homeDir } : {}),
     };
   }
 
@@ -1286,6 +1292,14 @@ export class AcpService {
             finalEvents = await this.hostAdapter.enrichReplayedEvents(sessionId, replayedEvents, this.hostContext(acpProcess));
           } catch {
             finalEvents = replayedEvents;
+          }
+        }
+        if (record.usage === null && this.hostAdapter.readReplayedUsage) {
+          try {
+            record.usage = await this.hostAdapter.readReplayedUsage(sessionId, this.hostContext(acpProcess));
+          } catch {
+            // Replay usage is a best-effort projection; a broken local
+            // transcript must never block session/load.
           }
         }
         if (!record.running) {

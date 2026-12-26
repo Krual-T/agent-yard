@@ -1,6 +1,7 @@
 /** Minimal Agent Client Protocol (ACP v1) wire types used by Yard's isolated ACP adapter. */
 
 export const DEFAULT_ACP_HARNESS_ID = 'antigravity';
+export const DEFAULT_ACP_BIN = 'agy';
 
 export interface AcpHarnessConfig {
   id: string;

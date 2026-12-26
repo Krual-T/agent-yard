@@ -34,8 +34,8 @@ const emphasis = HighlightStyle.define([
   { tag: tags.monospace, fontFamily: 'var(--font-mono-default), monospace', fontSize: 'var(--yard-code-size, 13px)' },
 ]);
 
-export default function EditableTextFile({ file, hostId, root, sourceMode, focusRequest, onStatus, fallback }: {
-  file: OutputFile; hostId: string; root: string; sourceMode: boolean; focusRequest?: object;
+export default function EditableTextFile({ file, hostId, root, locateNonce, sourceMode, focusRequest, onStatus, fallback }: {
+  file: OutputFile; hostId: string; root: string; locateNonce?: number; sourceMode: boolean; focusRequest?: object;
   onStatus(status: FileDraftStatus, save?: FileSave): void; fallback?: ReactNode;
 }) {
   const markdownFile = /\.(md|markdown)$/i.test(file.name);
@@ -232,7 +232,7 @@ export default function EditableTextFile({ file, hostId, root, sourceMode, focus
     const line = view.state.doc.line(Math.min(file.line, view.state.doc.lines));
     const end = file.endLine ? view.state.doc.line(Math.min(Math.max(file.line, file.endLine), view.state.doc.lines)).to : line.to;
     view.dispatch({ selection: { anchor: line.from, head: end }, effects: EditorView.scrollIntoView(line.from, { y: 'center' }) });
-  }, [file.line, file.endLine, loading, partial]);
+  }, [file.line, file.endLine, loading, partial, locateNonce]);
   const hrefAt = (target: EventTarget) => target instanceof Element ? target.closest<HTMLElement>('[data-md-href]') : null;
   const openLink = (href: string) => {
     const file = fileFromLink(href, links?.cwd ?? '');

@@ -17,6 +17,7 @@ import type {
   AcpSessionViewSnapshot,
   AcpTranscriptEvent,
 } from '@agent-yard/agent-core';
+import { DEFAULT_ACP_HARNESS_ID } from '@agent-yard/agent-core';
 import type { AppServerItem } from '@agent-yard/protocol';
 
 export interface AcpHarnessesResponse {
@@ -83,8 +84,7 @@ export type AcpStreamPayload =
   };
 
 export function formatAcpHarnessLabel(harnessId?: string | null): string {
-  const id = harnessId?.trim();
-  if (!id || id === 'antigravity') return 'Antigravity';
+  const id = harnessId?.trim() || DEFAULT_ACP_HARNESS_ID;
   if (id === 'claude-code') return 'Claude Code';
   if (id === 'gemini-cli') return 'Gemini CLI';
   if (id === 'opencode') return 'OpenCode';

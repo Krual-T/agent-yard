@@ -3,7 +3,7 @@ import { AtSign, ChevronDown, ChevronRight, FileText, Globe, LayoutGrid, Message
 import type { Token } from 'marked';
 import { createContext, lazy, Suspense, useContext, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { workspaceThreadRoute } from '../../platform/history-startup.ts';
+import { workspaceAcpRoute, workspaceThreadRoute } from '../../platform/history-startup.ts';
 import { citationFile, hiddenMessageDirectives, type MessageDirective } from './message-directives.ts';
 import { WorkspaceOutputLinks } from '../markdown/message-markdown.tsx';
 import { externalMessageUrl, messageLinkTarget, type MessageResource } from '../composer/composer-references.ts';
@@ -12,6 +12,7 @@ import { nativeCitationOutputs } from '../outputs/output-files.ts';
 import { Visualization } from '../conversation/visualization.tsx';
 import { useFileContextMenu } from '../files/file-context-menu.tsx';
 import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
+import { resolveSessionLinkTarget } from './session-links.ts';
 import './message-native-content.css';
 
 export const WorkspaceMessageActions = createContext<{ navigate(route: string): void; suggestTask(prompt: string): void } | null>(null);
@@ -59,11 +60,16 @@ export function NativeFileCitation({ attributes }: { attributes: Record<string, 
   if (external) return <a className="yard-source-message-link _ExternalMarkdownLink_1fgd0_2 _InlineMentionFocusRing_1fgd0_2"
     href={external} target="_blank" rel="noopener noreferrer"><MessageMention icon={<FileText />}>{label}</MessageMention></a>;
   if (!file || !workspace) return label ?? null;
-  const actions = { file, hostId: workspace.hostId ?? 'local', open: () => workspace.open(file),
+  const open = (event?: { metaKey?: boolean; ctrlKey?: boolean }) => workspace.open(file, {
+    mode: event?.metaKey || event?.ctrlKey ? 'pinned' : 'preview',
+  });
+  const actions = { file, hostId: workspace.hostId ?? 'local', open,
     reveal: workspace.reveal ? () => workspace.reveal!(file) : undefined };
   return <button type="button" className="yard-source-message-link yard-reply-mention _InlineMentionFocusRing_1fgd0_2"
     data-file-reference="true" data-citation-purpose={attributes.purpose} title={file.path} aria-label={label} aria-haspopup="menu"
-    onClick={actions.open} onContextMenu={event => fileMenu(event, actions)}
+    onClick={event => open(event)} onAuxClick={event => {
+      if (event.button === 1) { event.preventDefault(); workspace.open(file, { mode: 'pinned' }); }
+    }} onContextMenu={event => fileMenu(event, actions)}
     onKeyDown={event => fileMenu(event, actions)}><MessageMention icon={<ReplyFileIcon file={file} />}>{label}</MessageMention></button>;
 }
 
@@ -181,6 +187,35 @@ export function NativeMessageDirective({ token, children }: { token: MessageDire
 export function SpecialMessageLink({ href, label, children }: { href: string; label: string; children: ReactNode }) {
   const actions = useContext(WorkspaceMessageActions), workspace = useContext(WorkspaceOutputLinks);
   const target = messageLinkTarget(href, label);
+  const session = resolveSessionLinkTarget(href, {
+    engine: workspace?.engine,
+    harnessId: workspace?.harnessId,
+    hostId: workspace?.hostId,
+  });
+  if (session) {
+    const icon = <MessageSquare />;
+    const mention = <MessageMention icon={icon}>{children}</MessageMention>;
+    const route = session.engine === 'acp'
+      ? workspaceAcpRoute(session.id)
+      : workspaceThreadRoute(session.hostId ?? workspace?.hostId ?? 'local', session.id);
+    return <a className="yard-source-message-link _InlineMentionFocusRing_1fgd0_2"
+      href={'/?initialRoute=' + encodeURIComponent(route)}
+      onClick={event => {
+        if (event.button !== 0 || event.defaultPrevented || event.altKey || event.shiftKey) return;
+        const modified = event.metaKey || event.ctrlKey;
+        if (workspace?.openSession) {
+          event.preventDefault();
+          workspace.openSession(session, { openInSidePanel: modified });
+        } else if (!modified && actions) {
+          event.preventDefault();
+          actions.navigate(route);
+        }
+      }} onAuxClick={event => {
+        if (event.button !== 1 || !workspace?.openSession) return;
+        event.preventDefault();
+        workspace.openSession(session, { openInSidePanel: true });
+      }}>{mention}</a>;
+  }
   if (!target || target.kind === 'external') return undefined;
   if (target.kind === 'hidden') return null;
   if (target.kind === 'app' || target.kind === 'plugin' || target.kind === 'mcp-resource') return <ResourceMention resource={target}>{children}</ResourceMention>;
@@ -190,7 +225,8 @@ export function SpecialMessageLink({ href, label, children }: { href: string; la
   if (target.kind === 'skill') {
     const file = fileFromLink(target.path, workspace?.cwd ?? '');
     return file && workspace ? <button type="button" className="yard-source-message-link yard-reply-mention" title={file.path}
-      onClick={() => workspace.open(file)}>{mention}</button> : <span>{mention}</span>;
+      onClick={event => workspace.open(file, { mode: event.metaKey || event.ctrlKey ? 'pinned' : 'preview' })}
+      onAuxClick={event => { if (event.button === 1) { event.preventDefault(); workspace.open(file, { mode: 'pinned' }); } }}>{mention}</button> : <span>{mention}</span>;
   }
   const route = target.kind === 'thread' ? workspaceThreadRoute(target.hostId ?? workspace?.hostId ?? 'local', target.id) : undefined;
   const url = route ? '/?initialRoute=' + encodeURIComponent(route) : 'href' in target ? target.href : undefined;

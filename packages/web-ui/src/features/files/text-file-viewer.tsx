@@ -49,7 +49,7 @@ function HighlightedLine({ runs, matches, active }: { runs: readonly Run[]; matc
   });
 }
 
-export function TextFileViewer({ text, name, line, endLine }: { text: string; name: string; line?: number; endLine?: number }) {
+export function TextFileViewer({ text, name, line, endLine, locateNonce }: { text: string; name: string; line?: number; endLine?: number; locateNonce?: number }) {
   const lines = useMemo(() => text.replace(/\r\n/g, '\n').split('\n'), [text]);
   const [query, setQuery] = useState(''), [matchIndex, setMatchIndex] = useState(0);
   const deferred = useDeferredValue(query);
@@ -78,7 +78,7 @@ export function TextFileViewer({ text, name, line, endLine }: { text: string; na
     }).catch(() => {});
     return () => { active = false; };
   }, [text, language]);
-  useEffect(() => { if (line) { setTarget(line); setGoto(String(line)); setQuery(''); } }, [line, endLine]);
+  useEffect(() => { if (line) { setTarget(line); setGoto(String(line)); setQuery(''); } }, [line, endLine, locateNonce]);
   const selected = active?.line ?? (target ? Math.min(target, lines.length) : undefined);
   const first = selected ? Math.max(0, Math.min(selected - 61, lines.length - sourcePageSize)) : pageStart;
   const last = Math.min(first + sourcePageSize, lines.length);
@@ -86,7 +86,7 @@ export function TextFileViewer({ text, name, line, endLine }: { text: string; na
     if (!selected) return;
     const target = active ? container.current?.querySelector('[data-active-match="true"]') : container.current?.querySelector(`[data-source-line="${selected}"]`);
     target?.scrollIntoView({ block: 'center', inline: 'center' });
-  }, [selected, active?.column, first, text, highlighted]);
+  }, [selected, active?.column, first, text, highlighted, locateNonce]);
   const move = (direction: number) => setMatchIndex(value => (value + direction + matches.length) % (matches.length || 1));
   const openPage = (start: number) => {
     setTarget(undefined); setQuery(''); setPageStart(start);

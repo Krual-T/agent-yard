@@ -34,6 +34,7 @@ import { BrowserTab, BrowserTabTitle, newTabAddress, parseBrowserAddress, type W
 import { IabBrowserPanel } from '../browser/iab-panel.tsx';
 import { requestIabBrowser } from '../../platform/host.ts';
 import { WorkspaceSplitter } from '../../app/workspace-splitter.tsx';
+import { workspaceChatRoute } from '../../app/routing.ts';
 import { McpAppTabContent, type McpAppTab } from '../tools/mcp-app.tsx';
 import type { ChromeWindow } from '../browser/browser-bridge.ts';
 import { WorkspaceOutputLinks } from '../markdown/message-markdown.tsx';
@@ -48,6 +49,15 @@ import { FloatingChat, readFloatingChat } from './floating-chat.tsx';
 import { isBlockingRequest, useTurnRequest } from '../tools/turn-requests.tsx';
 import { ScopedComposerContext } from '../composer/composer-context.tsx';
 import type { ComposerReference } from '../composer/composer-references.ts';
+import {
+  markPanelFileTabDirty,
+  openFileInPanelTabs,
+  pinPanelFileTab,
+  type OpenFileTabOptions,
+  type PanelFileTab,
+  type PanelTabState,
+} from './panel-tabs-model.ts';
+import type { SessionLinkTarget } from '../messages/session-links.ts';
 
 const GeneratedImageEditor = lazy(() => import('../images/generated-image-editor.tsx'));
 type ImageEditorTarget = { composer(): ComposerHandle | null; stream: TurnStream; turns?: readonly AppServerTurn[];
@@ -100,8 +110,8 @@ type Tool = { kind: 'new'; placeholder?: boolean; working?: boolean; error?: str
   { kind: 'acp-chat'; sessionId: string; title?: string; hostId?: string; harnessId?: string; cwd?: string } |
   { kind: 'acp-agent'; sessionId: string; title: string; hostId?: string; harnessId?: string; cwd?: string } |
   { kind: 'agent'; view: ConversationView; title: string } |
-  { kind: 'output'; file: OutputFile; reveal?: number } | { kind: 'terminal'; session: WorkspaceTerminalSession; number: number } |
-  { kind: 'files'; cwd: string; query?: string; file?: OutputFile } | { kind: 'browser'; view: WorkspaceBrowserView } | { kind: 'iab' } |
+  PanelFileTab | { kind: 'terminal'; session: WorkspaceTerminalSession; number: number } |
+  { kind: 'files'; cwd: string; query?: string } | { kind: 'browser'; view: WorkspaceBrowserView } | { kind: 'iab' } |
   { kind: 'changes'; turnId: string; expanded: boolean } | { kind: 'sources' } | { kind: 'mcp-app'; app: McpAppTab } |
   { kind: 'goal'; threadId: string; hostId: string } | { kind: 'image-preview'; image: EditableImage; hostId: string } | ImageEditorTool;
 type ToolTab = { id: string; tool: Tool };
@@ -203,19 +213,25 @@ function AcpSidechat({
   cwd,
   openOutput,
   revealOutput,
+  openSession,
   openPage,
   openChanges,
   openImagePreview,
+  openSubagent,
+  onSideQuote,
 }: {
   sessionId: string;
   hostId?: string;
   harnessId?: string;
   cwd?: string;
-  openOutput(file: OutputFile): void;
+  openOutput(file: OutputFile, options?: OpenFileTabOptions): void;
   revealOutput(file: OutputFile): void;
+  openSession(target: SessionLinkTarget, options?: { openInSidePanel?: boolean }): void;
   openPage(url: string): void;
   openChanges?: OpenTurnChanges;
   openImagePreview(image: EditableImage, hostId: string): void;
+  openSubagent?: OpenSubagent;
+  onSideQuote?(quote: ResponseQuote): void;
 }) {
   const composer = useRef<AcpComposerHandle>(null);
   const [snapshot, setSnapshot] = useState<AcpSessionMetaSnapshot | null>(null);
@@ -235,8 +251,11 @@ function AcpSidechat({
       cwd: effectiveCwd,
       hostId,
       threadId: sessionId,
+      engine: 'acp',
+      harnessId,
       open: openOutput,
       reveal: revealOutput,
+      openSession,
       openPage,
       appendPrompt: text => composer.current?.appendPrompt(text),
       openImages: (images, selectedId) => {
@@ -252,6 +271,8 @@ function AcpSidechat({
         composerRef={composer}
         onSnapshot={setSnapshot}
         openChanges={openChanges}
+        openSubagent={openSubagent}
+        onSideQuote={onSideQuote}
       />
     </WorkspaceOutputLinks>
   </ScopedComposerContext>;
@@ -333,8 +354,9 @@ function DraftSidechat({ source, promote, quote, consumed }: { quote?: ResponseQ
   </>;
 }
 
-function Sidechat({ view, transferError, openOutput, openSubagent, openPage, openGoal, openImages, tabId }: {
-  view: ConversationView; transferError?: string; openOutput(file: OutputFile): void; openSubagent: OpenSubagent; openPage(url: string): void;
+function Sidechat({ view, transferError, openOutput, revealOutput, openSession, openSubagent, openPage, openGoal, openImages, tabId }: {
+  view: ConversationView; transferError?: string; openOutput(file: OutputFile, options?: OpenFileTabOptions): void; revealOutput(file: OutputFile): void;
+  openSession(target: SessionLinkTarget, options?: { openInSidePanel?: boolean }): void; openSubagent: OpenSubagent; openPage(url: string): void;
   openGoal(threadId: string, hostId: string): void;
   tabId: string; openImages(images: readonly EditableImage[], selectedId: string, target: ImageEditorTarget): void;
 }) {
@@ -349,7 +371,7 @@ function Sidechat({ view, transferError, openOutput, openSubagent, openPage, ope
     <ScopedComposerContext scope={conversationScope(stream.threadId, stream.hostId)} hostId={stream.hostId} threadId={stream.threadId}
       insertReference={reference => composer.current?.insertReference(reference)} appendPrompt={text => composer.current?.appendPrompt(text)}>
     {(transferError || fault) && <p role="alert">{transferError ?? fault}</p>}
-    <WorkspaceOutputLinks value={{ cwd: page?.thread?.cwd ?? '', hostId: stream.hostId, threadId: stream.threadId, open: openOutput, openPage,
+    <WorkspaceOutputLinks value={{ cwd: page?.thread?.cwd ?? '', hostId: stream.hostId, threadId: stream.threadId, engine: 'codex', open: openOutput, reveal: revealOutput, openSession, openPage,
       appendPrompt: text => composer.current?.appendPrompt(text),
       openImages: (images, selectedId) => openImages(images, selectedId, { composer: () => composer.current, stream, turns: page?.turns,
         readHistory: () => imageHistory.current, title: page?.thread?.name ?? undefined, ownerTabId: tabId }) }}>
@@ -379,9 +401,11 @@ function GoalTab({ threadId, hostId }: { threadId: string; hostId: string }) {
 export type ConversationPanelsHandle = {
   createSidechat(quote?: ResponseQuote): void;
   openQueuedSidechat(item: QueuedSubmission): Promise<void>;
-  openOutput(file: OutputFile): void;
+  openFile(file: OutputFile, options?: OpenFileTabOptions): void;
+  openOutput(file: OutputFile, options?: OpenFileTabOptions): void;
   revealOutput(file: OutputFile): void;
   openPage(url: string): void;
+  openSession(target: SessionLinkTarget, options?: { openInSidePanel?: boolean }): void;
   openSubagent: OpenSubagent;
   openWorkerThread(target: WorkerThreadTarget): void;
   openChanges: OpenTurnChanges;
@@ -400,7 +424,6 @@ export interface WorkerThreadTarget {
   title: string;
 }
 export function ConversationPanels({
-  openDocument,
   ref,
   target,
   capabilities,
@@ -426,7 +449,6 @@ export function ConversationPanels({
   openBottomTerminal,
 }: {
   ref?: Ref<ConversationPanelsHandle>;
-  openDocument?(file: OutputFile): void;
   target?: ActiveChatTarget;
   capabilities?: HarnessCapabilities;
   engine?: 'codex' | 'acp';
@@ -476,6 +498,18 @@ export function ConversationPanels({
   const [tabVisible, setTabVisible] = useState(savedBrowserState.visible);
   const [toolsExpanded, setToolsExpanded] = useState(savedBrowserState.expanded);
   const [activeSurface, setActiveSurface] = useState<'main' | 'tool'>(savedBrowserState.main ? 'main' : 'tool');
+  const applyPanelState = useCallback((next: PanelTabState<ToolTab>) => {
+    setTabs(next.tabs as ToolTab[]);
+    setSelected(next.selectedId);
+    setTabVisible(next.tabVisible);
+    setActiveSurface(next.activeSurface);
+  }, []);
+  const panelState = useCallback((): PanelTabState<ToolTab> => ({
+    tabs,
+    selectedId: selected,
+    activeSurface,
+    tabVisible,
+  }), [tabs, selected, activeSurface, tabVisible]);
   useEffect(() => {
     if (!cwd || !savedBrowserState.fileIds.length) return;
     setTabs(rows => rows.map(row => savedBrowserState.fileIds.includes(row.id) && row.tool.kind === 'new' && row.tool.working
@@ -512,7 +546,7 @@ export function ConversationPanels({
     const persist = () => {
       const entries = browsers.map(({ id, view }) => ({ id, url: view.bridge.embeddedPage(view.target).url }));
       // Persist source URLs; HTTPS forwarding leases are resolved again by the host.
-      const fileTabs = tabs.filter(tab => tab.tool.kind === 'files' || (tab.tool.kind === 'new' && tab.tool.working &&
+      const fileTabs = tabs.filter(tab => tab.tool.kind === 'file' || tab.tool.kind === 'files' || (tab.tool.kind === 'new' && tab.tool.working &&
         savedBrowserState.fileIds.includes(tab.id))).map(tab => tab.id);
       const newTabs = tabs.filter(tab => tab.tool.kind === 'new' && !tab.tool.placeholder && !fileTabs.includes(tab.id)).map(tab => tab.id);
       void writeAtom(browserStateKey, { tabs: entries, newTabs, fileTabs, main: activeSurface === 'main', selected,
@@ -736,7 +770,7 @@ export function ConversationPanels({
   const summarySidechats: readonly ChatSidechatItem[] = isAcp
     ? acpSidechats.map(row => ({ id: row.sessionId, title: row.title ?? 'Side chat', running: Boolean(row.running || row.externalRunning) }))
     : rows.map(row => ({ id: row.conversationId, title: row.title ?? 'Side chat', running: Boolean(row.isResponseInProgress) }));
-  const labels = { new: 'New tab', 'draft-chat': 'Side chat', chat: 'Side chat', 'acp-chat': 'Side chat', agent: 'Subagent', 'acp-agent': 'Subagent', output: 'Output preview', terminal: 'Terminal', files: 'Files', browser: 'Browser', iab: 'Agent Browser',
+  const labels = { new: 'New tab', 'draft-chat': 'Side chat', chat: 'Side chat', 'acp-chat': 'Side chat', agent: 'Subagent', 'acp-agent': 'Subagent', file: 'File preview', terminal: 'Terminal', files: 'Files', browser: 'Browser', iab: 'Agent Browser',
     changes: 'Changes', sources: 'Sources', 'mcp-app': 'Tool app', goal: 'Goal', 'image-editor': 'Image editor', 'image-preview': 'Image preview' };
   const tabButton = (id: string) => tabId + '-button-' + id;
   const tabPanel = (id: string) => tabId + '-panel-' + id;
@@ -745,8 +779,7 @@ export function ConversationPanels({
     if (tool.kind === 'acp-chat') return acpSidechats.find(row => row.sessionId === tool.sessionId)?.title ?? tool.title ?? 'Side chat';
     if (tool.kind === 'agent') return subagents.has(tool.view.stream.threadId) ? subagentTitle(subagents.get(tool.view.stream.threadId)) : tool.title;
     if (tool.kind === 'acp-agent') return acpSubagents?.find(agent => agent.id === tool.sessionId)?.name ?? tool.title;
-    if (tool.kind === 'output') return tool.file.name;
-    if (tool.kind === 'files' && tool.file) return tool.file.name;
+    if (tool.kind === 'file') return tool.file.name;
     if (tool.kind === 'terminal') return 'Terminal ' + tool.number;
     if (tool.kind === 'mcp-app') return tool.app.name;
     if (tool.kind === 'image-editor') return tool.target.title ?? 'Generated image';
@@ -823,6 +856,44 @@ export function ConversationPanels({
       showTab({ kind: 'agent', view: { stream: conversationStream(target.id, target.hostId) }, title: target.title }, existing);
     }
     setToolsExpanded(true);
+  }
+
+  function openSession(target: SessionLinkTarget, options: { openInSidePanel?: boolean } = {}) {
+    const targetHost = target.engine === 'codex' ? (target.hostId ?? hostId) : 'local';
+    if (target.engine === 'acp') {
+      if (acpSidechats.some(row => row.sessionId === target.id)) {
+        openChild(target.id);
+        return;
+      }
+      if (acpSubagents?.some(row => row.id === target.id)) {
+        openSubagent(target.id, acpSubagents.find(row => row.id === target.id)?.name ?? 'Subagent');
+        return;
+      }
+    } else {
+      if (rows.some(row => row.conversationId === target.id)) {
+        openChild(target.id);
+        return;
+      }
+      if (subagents.has(target.id)) {
+        openSubagent(target.id, subagentTitle(subagents.get(target.id)));
+        return;
+      }
+    }
+    const worker: WorkerThreadTarget = {
+      id: target.id,
+      hostId: targetHost,
+      engine: target.engine,
+      ...(target.engine === 'acp' ? { harnessId: target.harnessId } : {}),
+      title: target.id,
+      cwd,
+    };
+    if (options.openInSidePanel) {
+      openWorkerThread(worker);
+      return;
+    }
+    const route = workspaceChatRoute(targetHost, target.id, target.engine);
+    window.history.pushState({}, '', route);
+    window.dispatchEvent(new PopStateEvent('popstate'));
   }
 
   function openGoal(threadId: string, goalHost: string) {
@@ -906,14 +977,15 @@ export function ConversationPanels({
     }
   }
 
-  function openOutput(file: OutputFile, reveal?: number) {
-    if (openDocument && reveal === undefined && !expanded) return openDocument(file);
-    const existing = tabs.find(row => row.tool.kind === 'output' && row.tool.file.path === file.path);
-    const tool = { kind: 'output', file, reveal } as const;
-    if (existing) replaceTab(existing.id, tool);
-    showTab(tool, existing);
+  function openOutput(file: OutputFile, options: OpenFileTabOptions = {}) {
+    const next = openFileInPanelTabs(panelState(), file, {
+      ...options,
+      hostId: options.hostId ?? hostId,
+      cwd: options.cwd ?? cwd,
+    });
+    applyPanelState(next);
   }
-  function revealOutput(file: OutputFile) { openOutput(file, performance.now()); }
+  function revealOutput(file: OutputFile) { openOutput(file, { mode: 'preview', revealTree: true }); }
 
   function openSourceFile(file: PromptAttachment) { openOutput(attachmentOutput(file)); }
 
@@ -946,8 +1018,10 @@ export function ConversationPanels({
   useImperativeHandle(ref, () => ({
     createSidechat(quote) { setSideQuote(quote); openDraftSidechat(); },
     openQueuedSidechat(item) { return createChild(showTab(), item); },
+    openFile: openOutput,
     openOutput,
     revealOutput,
+    openSession,
     openPage,
     openSubagent,
     openWorkerThread,
@@ -993,7 +1067,7 @@ export function ConversationPanels({
   }
   return <ScopedComposerContext scope={conversationScope(parentId, hostId)} hostId={hostId} threadId={parentId}
     insertReference={insertReference} appendPrompt={appendPrompt}>
-  <WorkspaceOutputLinks value={{ cwd: cwd ?? '', hostId, threadId: parentId, open: openOutput, openPage, appendPrompt }}>
+  <WorkspaceOutputLinks value={{ cwd: cwd ?? '', hostId, threadId: parentId, engine: activeEngine, harnessId, open: openOutput, reveal: revealOutput, openSession, openPage, appendPrompt }}>
     <div className="yard-source-right-controls">
       <button type="button" title="Summary" aria-label="Summary" ref={summaryTrigger} aria-controls={summaryId} aria-expanded={summaryOpen}
         onClick={() => {
@@ -1069,11 +1143,15 @@ export function ConversationPanels({
             tabIndex={isActive ? 0 : -1} aria-controls={tabPanel(id)} aria-label={toolTitle(tool)}
             title={tool.kind === 'browser' ? undefined : toolTitle(tool)} onClick={() => { setSelected(id); setActiveSurface('tool'); }}
             onAuxClick={event => { if (event.button === 1) { event.preventDefault(); closeTab(row); } }}
-            onMouseDown={event => { if (event.button === 1) event.preventDefault(); }}>
+            onMouseDown={event => { if (event.button === 1) event.preventDefault(); }}
+            onDoubleClick={() => {
+              if (tool.kind === 'file') setTabs(current => [...pinPanelFileTab(current, id)]);
+            }}
+            data-preview={tool.kind === 'file' && tool.isPreview ? 'true' : undefined}>
             {tool.kind === 'agent' || tool.kind === 'acp-agent' ? <WorkspaceIcon name="toolAgent" className="yard-source-subagent-icon" size={14} /> :
               tool.kind === 'terminal' ? <WorkspaceIcon name="tabTerminal" /> : tool.kind === 'browser' || tool.kind === 'iab' || tool.kind === 'new' ? <WorkspaceIcon name="tabBrowser" /> :
-              tool.kind === 'chat' || tool.kind === 'draft-chat' || tool.kind === 'acp-chat' ? <WorkspaceIcon name="tabChat" /> : tool.kind === 'output' ? <FileTypeIcon name={tool.file.name} size={14} /> :
-              tool.kind === 'files' ? tool.file ? <FileTypeIcon name={tool.file.name} size={14} /> : <WorkspaceIcon name="tabFiles" /> :
+              tool.kind === 'chat' || tool.kind === 'draft-chat' || tool.kind === 'acp-chat' ? <WorkspaceIcon name="tabChat" /> : tool.kind === 'file' ? <FileTypeIcon name={tool.file.name} size={14} /> :
+              tool.kind === 'files' ? <WorkspaceIcon name="tabFiles" /> :
               tool.kind === 'changes' ? <Diff size={14} aria-hidden="true" /> : tool.kind === 'sources' ? <WorkspaceIcon name="toolMcp" size={13} /> :
               tool.kind === 'mcp-app' ? <AtSign size={14} aria-hidden="true" /> : tool.kind === 'goal' ? <GoalIcon name="goal" size={16} /> :
               tool.kind === 'image-editor' || tool.kind === 'image-preview' ? <WorkspaceIcon name="toolImage" /> : null}
@@ -1127,10 +1205,15 @@ export function ConversationPanels({
           hidden={!visible && !ownsImageComposer} inert={!visible && !ownsImageComposer} data-image-composer-owner={ownsImageComposer ? '' : undefined}>
           {tool.kind === 'iab' ? visible && <IabBrowserPanel sessionId={parentId} request={requestIabBrowser} /> :
             tool.kind === 'mcp-app' ? <McpAppTabContent app={tool.app} /> :
-            tool.kind === 'output' ? <WorkspaceFiles previewOnly root={cwd && tool.file.path.startsWith(cwd.replace(/\/$/, '') + '/') ? cwd : tool.file.path.slice(0, tool.file.path.lastIndexOf('/')) || '/'}
-              file={tool.file} hostId={hostId} onSelectFile={file => replaceTab(id, { kind: 'output', file })}
+            tool.kind === 'file' ? <WorkspaceFiles previewOnly root={tool.root}
+              file={tool.file} hostId={tool.hostId} locateNonce={tool.locateNonce} showTree={tool.showTree}
+              reveal={tool.showTree ? 1 : undefined}
+              onSelectFile={file => openOutput(file, { mode: 'preview', hostId: tool.hostId, cwd: tool.root })}
+              onTreeVisibility={visible => setTabs(current => current.map(row => row.id === id && row.tool.kind === 'file'
+                ? { ...row, tool: { ...row.tool, showTree: visible } } : row))}
+              onDirty={() => setTabs(current => [...markPanelFileTabDirty(current, id, true)])}
               registerLeave={guard => registerFileLeave(id, guard)}
-              reveal={tool.reveal} openLinkedFile={openOutput} openPage={openPage} appendPrompt={appendPrompt} /> : tool.kind === 'draft-chat' ? (
+              openLinkedFile={openOutput} openPage={openPage} appendPrompt={appendPrompt} /> : tool.kind === 'draft-chat' ? (
               isAcp ? <AcpDraftSidechat
                 parentId={parentId}
                 harnessId={harnessId}
@@ -1151,22 +1234,20 @@ export function ConversationPanels({
               cwd={tool.cwd ?? cwd}
               openOutput={openOutput}
               revealOutput={revealOutput}
+              openSession={openSession}
               openPage={openPage}
               openChanges={openChangesTab}
               openImagePreview={openImagePreview}
+              openSubagent={openSubagent}
+              onSideQuote={quote => { setSideQuote(quote); openDraftSidechat(); }}
             /> : tool.kind === 'chat' ?
-            <Sidechat view={tool.view} transferError={tool.error} openOutput={openOutput} openSubagent={openSubagent} openPage={openPage} openGoal={openGoal}
+            <Sidechat view={tool.view} transferError={tool.error} openOutput={openOutput} revealOutput={revealOutput} openSession={openSession} openSubagent={openSubagent} openPage={openPage} openGoal={openGoal}
               openImages={openImages} tabId={id} /> :
-            tool.kind === 'agent' ? <Sidechat view={tool.view} openOutput={openOutput} openSubagent={openSubagent} openPage={openPage} openGoal={openGoal}
+            tool.kind === 'agent' ? <Sidechat view={tool.view} openOutput={openOutput} revealOutput={revealOutput} openSession={openSession} openSubagent={openSubagent} openPage={openPage} openGoal={openGoal}
               openImages={openImages} tabId={id} /> :
-            tool.kind === 'files' ? <WorkspaceFiles root={tool.cwd} initialQuery={tool.query} hostId={hostId} file={tool.file}
+            tool.kind === 'files' ? <WorkspaceFiles root={tool.cwd} initialQuery={tool.query} hostId={hostId} showTree
               registerLeave={guard => registerFileLeave(id, guard)}
-              explorerOnly={!!openDocument}
-              onSelectFile={file => {
-                if (!openDocument) return replaceTab(id, { ...tool, file });
-                setToolsExpanded(false);
-                openDocument(file);
-              }} /> : tool.kind === 'browser' ?
+              onSelectFile={file => openOutput(file, { mode: 'preview', replaceTabId: id, hostId, cwd: tool.cwd })} /> : tool.kind === 'browser' ?
             <BrowserTab view={tool.view}>{newTools}</BrowserTab> : tool.kind === 'sources' ?
             <SourcesPanel data={sources} openFile={openSourceFile} openPage={url => openBrowser(undefined, url)} /> : tool.kind === 'changes' && hasChangesTarget ?
             <TurnChangesPanel key={tool.turnId} turnId={tool.turnId} stream={stream} turns={turns} cwd={cwd} loadActivity={loadTurnActivity} /> :
