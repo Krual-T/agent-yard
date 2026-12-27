@@ -410,7 +410,7 @@ test('B1 getAcpDialect resolves canonical ids, aliases, whitespace, and standard
   assert.equal(antigravityDialect.id, 'antigravity');
   assert.ok(antigravityDialect.aliases?.includes('agy'));
   assert.deepEqual(antigravityDialect.builtinSlashCommands, [
-    'goal', 'compact', 'schedule', 'browser', 'plan', 'grill-me', 'teamwork', 'learn', 'boost', 'swarm', 'usage',
+    'goal', 'compact', 'schedule', 'browser', 'plan', 'grill-me', 'teamwork', 'learn', 'boost', 'swarm', 'usage', 'artifact',
   ]);
   assert.equal(standardDialect.id, 'standard');
   assert.deepEqual(standardDialect.builtinSlashCommands, []);

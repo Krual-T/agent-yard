@@ -14,7 +14,7 @@ import type {
 const SUBAGENT_UUID_RE = /\b([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\b/i;
 const SUBAGENT_CONVID_RE = /conversationId["']?\s*[:=]\s*["']?([a-z0-9_-]{8,})/i;
 const BUILTIN_SLASH_COMMANDS = [
-  'goal', 'compact', 'schedule', 'browser', 'plan', 'grill-me', 'teamwork', 'learn', 'boost', 'swarm', 'usage',
+  'goal', 'compact', 'schedule', 'browser', 'plan', 'grill-me', 'teamwork', 'learn', 'boost', 'swarm', 'usage', 'artifact',
 ] as const;
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -68,6 +68,15 @@ function extractText(content?: AcpDialectToolContext['content'], rawOutput?: unk
 
 function resolveInput(context: AcpDialectToolContext): Record<string, unknown> {
   return parsedRecord(context.rawInput !== undefined ? context.rawInput : context.rawArgs);
+}
+
+function truncateLabel(text: string, maxLength: number): string {
+  const value = text.trim();
+  return value.length > maxLength ? `${value.slice(0, maxLength - 1)}…` : value;
+}
+
+function isNamedTool(context: AcpDialectToolContext, name: string): boolean {
+  return context.toolName === name || new RegExp(`^(?:Run\\s+)?${name}$`, 'i').test(context.title.trim());
 }
 
 function isUpdateFocus(context: AcpDialectToolContext, input: Record<string, unknown>): boolean {
@@ -285,6 +294,99 @@ function translateManageTask(context: AcpDialectToolContext, id: string, input: 
   };
 }
 
+function translateAntigravityNativeTool(
+  context: AcpDialectToolContext,
+  id: string,
+  input: Record<string, unknown>,
+): AcpDialectTranslation | null {
+  const present = mapStatus(context.status) === 'inProgress';
+  const outputText = extractText(context.content, context.rawOutput);
+  const { result, error } = toolResult(context, outputText);
+  let server: string | undefined;
+  let tool: string | undefined;
+  let activityLabel: string | undefined;
+
+  if (isNamedTool(context, 'list_resources')) {
+    server = firstString(input, ['ServerName', 'serverName', 'server']) ?? 'mcp';
+    activityLabel = server === 'mcp'
+      ? (present ? 'Listing MCP resources' : 'Listed MCP resources')
+      : (present ? `Listing resources on ${server}` : `Listed resources on ${server}`);
+    tool = 'list_resources';
+  } else if (isNamedTool(context, 'read_resource')) {
+    server = firstString(input, ['ServerName', 'serverName', 'server']) ?? 'mcp';
+    const uri = firstString(input, ['Uri', 'uri']);
+    activityLabel = uri
+      ? (present ? `Reading resource ${truncateLabel(uri, 80)}` : `Read resource ${truncateLabel(uri, 80)}`)
+      : (present ? 'Reading MCP resource' : 'Read MCP resource');
+    tool = 'read_resource';
+  } else if (isNamedTool(context, 'send_message')) {
+    server = 'subagent';
+    tool = 'send_message';
+    activityLabel = present ? 'Sending message to agent' : 'Sent message to agent';
+  } else if (isNamedTool(context, 'manage_subagents')) {
+    const action = firstString(input, ['Action', 'action'])?.toLowerCase() ?? 'list';
+    server = 'subagent';
+    tool = action === 'kill_all' ? 'kill_all_subagents' : action === 'kill' ? 'kill_subagent' : 'list_subagents';
+    activityLabel = present
+      ? action === 'list' ? 'Listing subagents'
+        : action === 'kill' ? 'Stopping subagent'
+          : action === 'kill_all' ? 'Stopping all subagents' : 'Managing subagents'
+      : action === 'list' ? 'Listed subagents'
+        : action === 'kill' ? 'Stopped subagent'
+          : action === 'kill_all' ? 'Stopped all subagents' : 'Managed subagents';
+  } else if (isNamedTool(context, 'define_subagent')) {
+    const name = firstString(input, ['Name', 'name']);
+    server = 'subagent';
+    tool = name ? `define: ${name}` : 'define_subagent';
+    activityLabel = name
+      ? (present ? `Defining subagent ${name}` : `Defined subagent ${name}`)
+      : (present ? 'Defining subagent' : 'Defined subagent');
+  } else if (isNamedTool(context, 'run_workflow')) {
+    const description = firstString(input, ['Description', 'description']);
+    server = 'workflow';
+    tool = 'run_workflow';
+    activityLabel = description
+      ? (present ? `Running workflow: ${truncateLabel(description, 80)}` : `Ran workflow: ${truncateLabel(description, 80)}`)
+      : (present ? 'Running workflow' : 'Ran workflow');
+  } else if (isNamedTool(context, 'swarm')) {
+    const action = firstString(input, ['action', 'Action'])?.toLowerCase() ?? 'status';
+    const name = firstString(input, ['name', 'Name']);
+    server = 'swarm';
+    tool = `swarm_${action}`;
+    activityLabel = present
+      ? action === 'status' ? 'Checking swarm status'
+        : action === 'models' ? 'Listing swarm models'
+          : action === 'add' ? (name ? `Spawning swarm worker ${name}` : 'Spawning swarm worker')
+            : action === 'model' ? (name ? `Switching model for ${name}` : 'Switching swarm model')
+              : action === 'kill' ? (name ? `Stopping swarm worker ${name}` : 'Stopping swarm worker')
+                : action === 'title' ? 'Updating swarm title' : 'Managing swarm'
+      : action === 'status' ? 'Checked swarm status'
+        : action === 'models' ? 'Listed swarm models'
+          : action === 'add' ? (name ? `Spawned swarm worker ${name}` : 'Spawned swarm worker')
+            : action === 'model' ? (name ? `Switched model for ${name}` : 'Switched swarm model')
+              : action === 'kill' ? (name ? `Stopped swarm worker ${name}` : 'Stopped swarm worker')
+                : action === 'title' ? 'Updated swarm title' : 'Managed swarm';
+  }
+
+  if (!server || !tool || !activityLabel) return null;
+  return {
+    handled: true,
+    item: {
+      id,
+      type: 'mcpToolCall',
+      server,
+      tool,
+      status: mapStatus(context.status),
+      arguments: input,
+      result,
+      error,
+      acpToolKind: context.toolKind ?? 'other',
+      acpLocations: context.locations ?? [],
+      activityLabel,
+    } as unknown as AppServerItem,
+  };
+}
+
 function extractArtifact(context: AcpDialectToolContext): AcpArtifactInfo | null {
   const input = resolveInput(context);
   const rawMetadata = input.ArtifactMetadata ?? input.artifactMetadata ?? input.artifact ?? input.Artifact;
@@ -440,6 +542,9 @@ export const antigravityDialect: AcpDialect = {
         } as unknown as AppServerItem,
       };
     }
+
+    const antigravityNativeTool = translateAntigravityNativeTool(context, id, input);
+    if (antigravityNativeTool) return antigravityNativeTool;
 
     if (isCallMcpTool(context, input)) {
       const outputText = extractText(context.content, context.rawOutput);

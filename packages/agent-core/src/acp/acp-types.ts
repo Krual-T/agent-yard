@@ -291,6 +291,7 @@ export interface AcpErrorEvent {
 export interface AcpTurnCompleteEvent {
   kind: 'turn_complete';
   stopReason?: string;
+  planMode?: boolean;
   timestampMs?: number;
   replayed?: boolean;
 }

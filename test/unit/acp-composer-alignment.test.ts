@@ -84,10 +84,17 @@ test('latestAcpPlanProposal enforces plan mode, completed turns, resolution, and
   const fallback = workspaceTurn('turn-fallback', 'completed', [
     { id: 'empty-plan', type: 'plan', text: '   ' },
     messageItem,
-  ]);
+  ], { planMode: true });
   assert.deepEqual(
     latestAcpPlanProposal([fallback], { planMode: true }),
     { turnId: 'turn-fallback', itemId: 'message-1', text: 'fallback answer' },
+  );
+  assert.equal(
+    latestAcpPlanProposal([
+      workspaceTurn('turn-ordinary', 'completed', [messageItem]),
+    ], { planMode: true }),
+    undefined,
+    'ordinary completed turns must not become Plan proposals after the toggle',
   );
 
   const multiplePlans = workspaceTurn('turn-plans', 'completed', [

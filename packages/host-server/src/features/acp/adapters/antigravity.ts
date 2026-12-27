@@ -1,10 +1,16 @@
 import { execFile } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { readFile, stat } from 'node:fs/promises';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { readFile, readdir, stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { promisify } from 'node:util';
 import type { AcpContextUsage, AcpPermissionPolicy, AcpTranscriptEvent } from '@agent-yard/agent-core';
-import type { AcpHostAdapter, AcpHostAdapterContext, HarnessPermissionPolicyOptions } from './types.ts';
+import type {
+  AcpExternalLineageCandidate,
+  AcpExternalLineageScanResult,
+  AcpHostAdapter,
+  AcpHostAdapterContext,
+  HarnessPermissionPolicyOptions,
+} from './types.ts';
 
 const execFileAsync = promisify(execFile);
 
@@ -25,6 +31,10 @@ type ReplayRecord = {
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
 function parseJsonValue(value: unknown): unknown {
@@ -69,6 +79,19 @@ function safeArgs(value: unknown): Record<string, unknown> {
     unwrapped[key] = parseJsonValue(entry);
   }
   return unwrapped;
+}
+
+function safeSessionId(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const sessionId = value.trim();
+  return SAFE_SESSION_ID_RE.test(sessionId) ? sessionId : null;
+}
+
+export function resolveAntigravityBrainDir(ctx: AcpHostAdapterContext): string | null {
+  const geminiDir = ctx.geminiDir?.trim()
+    || ctx.env?.GEMINI_DIR?.trim()
+    || (ctx.homeDir?.trim() ? join(ctx.homeDir.trim(), '.gemini') : '');
+  return geminiDir ? join(geminiDir, 'antigravity-cli', 'brain') : null;
 }
 
 function sameArgumentHint(event: AcpTranscriptEvent, record: ReplayRecord): boolean {
@@ -146,18 +169,170 @@ async function readTranscriptRows(sessionId: string, ctx: AcpHostAdapterContext)
   }
 }
 
+function isYardCreateThreadCall(value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  const name = typeof value.name === 'string' ? value.name.trim() : '';
+  if (name === 'yard_create_thread' || name === 'mcp_yard_yard_create_thread') return true;
+  if (name !== 'call_mcp_tool') return false;
+  const args = parseRecord(value.args);
+  const rawTool = typeof args.ToolName === 'string'
+    ? args.ToolName.trim().replace(/^"+|"+$/g, '')
+    : '';
+  return rawTool === 'yard_create_thread';
+}
+
+function genericChildRef(content: unknown): { harness: string; hostId: string; threadId: string } | null {
+  if (typeof content !== 'string') return null;
+  const newlineObject = content.search(/\r?\n\{/);
+  const body = content.startsWith('{')
+    ? content
+    : newlineObject >= 0 ? content.slice(newlineObject + (content[newlineObject] === '\r' ? 2 : 1)) : '';
+  if (!body) return null;
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(body);
+  } catch {
+    parsed = undefined;
+  }
+  if (isRecord(parsed)
+    && typeof parsed.harness === 'string'
+    && typeof parsed.threadId === 'string') {
+    return {
+      harness: parsed.harness.trim(),
+      hostId: typeof parsed.hostId === 'string' ? parsed.hostId.trim() : '',
+      threadId: parsed.threadId.trim(),
+    };
+  }
+
+  const prefix = body.slice(0, 2_048);
+  const value = (key: string) => {
+    const match = new RegExp(`"${key}"\\s*:\\s*"([^"]+)"`).exec(prefix);
+    return match?.[1]?.trim() ?? '';
+  };
+  const harness = value('harness');
+  const hostId = value('hostId');
+  const threadId = value('threadId');
+  return harness && threadId ? { harness, hostId, threadId } : null;
+}
+
+export async function scanAntigravityLineageTranscript(
+  transcriptPath: string,
+): Promise<AcpExternalLineageScanResult | null> {
+  let content: string;
+  try {
+    const fileStat = await stat(transcriptPath);
+    if (!fileStat.isFile() || fileStat.size > MAX_TRANSCRIPT_BYTES) return null;
+    content = await readFile(transcriptPath, 'utf8');
+  } catch {
+    return null;
+  }
+
+  const rows: TranscriptRow[] = [];
+  for (const line of content.split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    try {
+      const parsed = asRecord(JSON.parse(line) as unknown);
+      if (typeof parsed.type === 'string') rows.push(parsed as TranscriptRow);
+    } catch {
+      // A truncated or corrupt transcript row must not block lineage discovery.
+    }
+  }
+
+  let lastStep = -1;
+  for (let index = rows.length - 1; index >= 0; index--) {
+    if (rows[index]) {
+      lastStep = index;
+      break;
+    }
+  }
+
+  const children: Array<{ harness: string; hostId: string; threadId: string }> = [];
+  let incompleteTail = false;
+  for (let index = 0; index < rows.length; index++) {
+    const planner = rows[index]!;
+    if (planner.type !== 'PLANNER_RESPONSE' || !Array.isArray(planner.tool_calls)) continue;
+    const calls = planner.tool_calls;
+    const generic: TranscriptRow[] = [];
+    for (let next = index + 1; next < rows.length; next++) {
+      const following = rows[next]!;
+      if (following.type === 'GENERIC') {
+        generic.push(following);
+        continue;
+      }
+      break;
+    }
+    if (index === lastStep && generic.length < calls.length) incompleteTail = true;
+
+    for (let callIndex = 0; callIndex < calls.length; callIndex++) {
+      if (!isYardCreateThreadCall(calls[callIndex])) continue;
+      const genericRow = generic[callIndex];
+      const child = genericRow ? genericChildRef(rowText(genericRow)) : null;
+      if (child) children.push(child);
+    }
+  }
+
+  return { children, incompleteTail };
+}
+
 export function resolveAntigravityTranscriptPath(sessionId: string, ctx: AcpHostAdapterContext): string | null {
-  if (typeof sessionId !== 'string' || !SAFE_SESSION_ID_RE.test(sessionId)) return null;
-  const geminiDir = ctx.geminiDir?.trim()
-    || ctx.env?.GEMINI_DIR?.trim()
-    || (ctx.homeDir?.trim() ? join(ctx.homeDir.trim(), '.gemini') : '');
-  if (!geminiDir) return null;
-  return join(geminiDir, 'antigravity-cli', 'brain', sessionId, '.system_generated', 'logs', 'transcript.jsonl');
+  const safeId = safeSessionId(sessionId);
+  const brainDir = resolveAntigravityBrainDir(ctx);
+  if (!safeId || !brainDir) return null;
+  return join(brainDir, safeId, '.system_generated', 'logs', 'transcript.jsonl');
 }
 
 export function resolveAntigravityContextWindow(model: unknown): number {
   const value = typeof model === 'string' ? model.toLowerCase() : '';
   return value.includes('claude') ? 200_000 : 1_000_000;
+}
+
+export function hasAntigravityExternalSession(sessionId: string, ctx: AcpHostAdapterContext): boolean {
+  const safeId = safeSessionId(sessionId);
+  const brainDir = resolveAntigravityBrainDir(ctx);
+  if (!safeId || !brainDir) return false;
+  const path = join(brainDir, safeId);
+  try {
+    return existsSync(path) && statSync(path).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+export async function listAntigravityExternalLineageCandidates(
+  ctx: AcpHostAdapterContext,
+): Promise<AcpExternalLineageCandidate[]> {
+  const brainDir = resolveAntigravityBrainDir(ctx);
+  if (!brainDir) return [];
+
+  let entries;
+  try {
+    entries = await readdir(brainDir, { withFileTypes: true });
+  } catch {
+    return [];
+  }
+
+  const candidates: AcpExternalLineageCandidate[] = [];
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue;
+    const parentSessionId = safeSessionId(entry.name);
+    if (!parentSessionId) continue;
+    const transcriptPath = resolveAntigravityTranscriptPath(parentSessionId, ctx);
+    if (!transcriptPath) continue;
+    try {
+      const fileStat = await stat(transcriptPath);
+      if (!fileStat.isFile()) continue;
+      candidates.push({
+        parentSessionId,
+        transcriptPath,
+        mtimeMs: fileStat.mtimeMs,
+        size: fileStat.size,
+      });
+    } catch {
+      // A missing or unreadable transcript is simply not a candidate.
+    }
+  }
+  return candidates;
 }
 
 export async function enrichReplayedEvents(
@@ -325,4 +500,7 @@ export const antigravityHostAdapter: AcpHostAdapter = {
   },
   enrichReplayedEvents,
   readReplayedUsage,
+  hasExternalSession: hasAntigravityExternalSession,
+  listExternalLineageCandidates: listAntigravityExternalLineageCandidates,
+  scanExternalLineageTranscript: scanAntigravityLineageTranscript,
 };

@@ -15,6 +15,18 @@ export interface AcpHostAdapterContext {
   homeDir?: string;
 }
 
+export interface AcpExternalLineageCandidate {
+  parentSessionId: string;
+  transcriptPath: string;
+  mtimeMs: number;
+  size: number;
+}
+
+export interface AcpExternalLineageScanResult {
+  children: Array<{ harness: string; hostId: string; threadId: string }>;
+  incompleteTail: boolean;
+}
+
 export interface AcpSessionMetaBuildOptions {
   agentCapabilities?: Record<string, unknown> | null;
   sidechat?: boolean;
@@ -39,4 +51,7 @@ export interface AcpHostAdapter {
     sessionId: string,
     ctx: AcpHostAdapterContext,
   ): Promise<AcpContextUsage | null>;
+  hasExternalSession?(sessionId: string, ctx: AcpHostAdapterContext): boolean;
+  listExternalLineageCandidates?(ctx: AcpHostAdapterContext): Promise<AcpExternalLineageCandidate[]>;
+  scanExternalLineageTranscript?(transcriptPath: string): Promise<AcpExternalLineageScanResult | null>;
 }
