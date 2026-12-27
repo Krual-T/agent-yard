@@ -1,6 +1,6 @@
 import type { AppServerItem } from '@agent-yard/protocol';
 import { record } from '@agent-yard/protocol';
-import { formatCommandSemantics, parseCommandSemantics, sshCommandDetails } from './command-semantics.ts';
+import { formatCommandSemantics, parseCommandSemantics, sshCommandDetails, unwrapCommandWrapper } from './command-semantics.ts';
 
 /** WSJu row activity. `label` is the user-facing string already resolved by
  * the webview; `labelPriority` controls whether an activity can be replaced by
@@ -184,7 +184,33 @@ function isInternalKnowledge(info: SkillPathInfo | null) {
 
 function canParseCommandSemantics(item: AppServerItem) {
   if (!Array.isArray(item.commandActions) || item.commandActions.length === 0) return true;
-  return item.commandActions.length === 1 && record(item.commandActions[0]).type === 'unknown';
+  return item.commandActions.every(action => record(action).type === 'unknown');
+}
+
+function readIconForPath(cwd: unknown, targetPath: unknown): ActivityIconPair {
+  const path = resolveReadPath(cwd, targetPath);
+  const skill = skillPathInfo(path);
+  if (skill?.isSkillDefinitionFile) {
+    return isInternalKnowledge(skill)
+      ? { original: 'readInternalKnowledge', alternate: 'internal-knowledge' }
+      : { original: 'readSkill', alternate: 'reading' };
+  }
+  return { original: 'readFile', alternate: 'reading' };
+}
+
+function explorationIconForActions(actions: readonly Record<string, unknown>[], cwd: unknown): ActivityIconPair | undefined {
+  if (actions.length === 0) return undefined;
+  const types = actions.map(action => String(action.type ?? ''));
+  if (!types.every(type => type === 'read' || type === 'search' || type === 'listFiles')) return undefined;
+  if (actions.length === 1) {
+    const only = actions[0]!;
+    if (only.type === 'read') return readIconForPath(cwd, only.path ?? only.name);
+    if (only.type === 'search') return { original: 'searchFiles', alternate: 'search' };
+    return { original: 'listFiles', alternate: 'code-searching' };
+  }
+  if (types.includes('search')) return { original: 'searchFiles', alternate: 'search' };
+  if (types.includes('read')) return { original: 'readFile', alternate: 'reading' };
+  return { original: 'listFiles', alternate: 'code-searching' };
 }
 
 function commandActivity(item: AppServerItem, state: ActivityItemState, locale = 'en'): TranscriptActivityStatus {
@@ -301,33 +327,26 @@ export function activityIconsForItem(item: AppServerItem): ActivityIconPair | un
   switch (item.type) {
     case 'commandExecution':
     case 'exec': {
-      const action = commandAction(item);
-      if (action.type === 'read') {
-        const path = resolveReadPath(item.cwd, action.path ?? action.name);
-        const skill = skillPathInfo(path);
-        if (skill?.isSkillDefinitionFile) {
-          return isInternalKnowledge(skill)
-            ? { original: 'readInternalKnowledge', alternate: 'internal-knowledge' }
-            : { original: 'readSkill', alternate: 'reading' };
-        }
-        return { original: 'readFile', alternate: 'reading' };
-      }
-      if (action.type === 'search') return { original: 'searchFiles', alternate: 'search' };
-      if (action.type === 'listFiles') return { original: 'listFiles', alternate: 'code-searching' };
+      const actions = Array.isArray(item.commandActions) ? item.commandActions.map(record) : [];
+      const actionIcon = explorationIconForActions(actions, item.cwd);
+      if (actionIcon) return actionIcon;
       if (item.status === 'interrupted') return { original: 'stopCommand', alternate: null };
-      if (typeof item.command === 'string' && canParseCommandSemantics(item)) {
+      if (typeof item.command === 'string') {
         const parsed = parseCommandSemantics(item.command);
-        const action = parsed?.kind === 'ssh' ? parsed.inner : parsed;
-        if (action?.kind === 'read') return { original: 'readFile', alternate: 'reading' };
-        if (action?.kind === 'search') return { original: 'searchFiles', alternate: 'search' };
-        if (action?.kind === 'listFiles') return { original: 'listFiles', alternate: 'code-searching' };
-        if (action?.kind === 'explore') {
-          return action.actions.includes('search')
-            ? { original: 'searchFiles', alternate: 'search' }
-            : { original: 'readFile', alternate: 'reading' };
+        const semantic = parsed?.kind === 'ssh' ? parsed.inner : parsed;
+        if (semantic?.kind === 'read') return readIconForPath(item.cwd, semantic.path);
+        if (semantic?.kind === 'search') return { original: 'searchFiles', alternate: 'search' };
+        if (semantic?.kind === 'listFiles') return { original: 'listFiles', alternate: 'code-searching' };
+        if (semantic?.kind === 'explore') {
+          if (semantic.actions.includes('search')) return { original: 'searchFiles', alternate: 'search' };
+          if (semantic.actions.includes('read')) return { original: 'readFile', alternate: 'reading' };
+          return { original: 'listFiles', alternate: 'code-searching' };
+        }
+        if (parsed?.kind === 'ssh' && parsed.innerCommand && isWebSearchCommand(parsed.innerCommand)) {
+          return { original: 'searchWeb', alternate: 'web-search' };
         }
       }
-      if (typeof item.command === 'string' && isWebSearchCommand(item.command)) {
+      if (typeof item.command === 'string' && isWebSearchCommand(unwrapCommandWrapper(item.command))) {
         return { original: 'searchWeb', alternate: 'web-search' };
       }
       return { original: 'runCommand', alternate: 'code-thinking' };

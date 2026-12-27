@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { AppServerItem } from '@agent-yard/protocol';
 import {
-  activityForItem, activityIconsForItem, buildTurnTranscriptRows, formatCommandSemantics, parseCommandSemantics,
-  type ParsedCommand,
+  activityForItem, activityIconsForItem, buildTurnTranscriptRows, classifyShellCommand, formatCommandSemantics,
+  parseCommandSemantics, unwrapCommandWrapper, type ParsedCommand,
 } from '@agent-yard/agent-core';
 
 const item = (id: string, fields: Record<string, unknown>): AppServerItem => ({
@@ -170,4 +170,67 @@ test('integrates semantic command labels, live status, locale propagation and ic
 test('keeps parsed command types structurally usable by callers', () => {
   const command: ParsedCommand = parsed('python3 script.py');
   assert.equal(command.kind, 'python');
+});
+
+test('unwraps rspill wrappers and derives semantic icons for read, search, list, skill and ssh curl commands', () => {
+  const sshRead = 'ssh tsk@fayu-dev "cd /home/tsk/projects/datgs && cat README.md"';
+  const b64SshRead = Buffer.from(sshRead, 'utf8').toString('base64');
+  const wrappedB64 = `rspill run --b64 ${b64SshRead} --host agy`;
+  assert.equal(unwrapCommandWrapper(wrappedB64), sshRead);
+  assert.deepEqual(activityIconsForItem(item('rspill-ssh-read', {
+    command: wrappedB64, commandSummary: 'Read README', status: 'completed', commandActions: [{ type: 'unknown', command: wrappedB64 }],
+  })), { original: 'readFile', alternate: 'reading' });
+
+  const localSearch = 'rg -n foo src/';
+  const wrappedDashC = `rspill run -c "${localSearch}" --host claude`;
+  assert.equal(unwrapCommandWrapper(wrappedDashC), localSearch);
+  assert.deepEqual(classifyShellCommand(wrappedDashC)[0]?.type, 'search');
+  assert.deepEqual(activityIconsForItem(item('rspill-search', {
+    command: wrappedDashC, status: 'completed', commandActions: [{ type: 'unknown', command: wrappedDashC }],
+  })), { original: 'searchFiles', alternate: 'search' });
+
+  const wrappedPassthrough = 'rspill run --host codex -- ls -la src';
+  assert.equal(unwrapCommandWrapper(wrappedPassthrough), 'ls -la src');
+  assert.deepEqual(activityIconsForItem(item('rspill-list', {
+    command: wrappedPassthrough, status: 'completed',
+  })), { original: 'listFiles', alternate: 'code-searching' });
+
+  // Multi-action exploration commands (including mixed unknown+read like `cd && cat`) resolve exploration icons.
+  assert.deepEqual(activityIconsForItem(item('multi-read', {
+    command: 'cat a.ts && cat b.ts', status: 'completed',
+    commandActions: [{ type: 'read', name: 'a.ts', path: 'a.ts' }, { type: 'read', name: 'b.ts', path: 'b.ts' }],
+  })), { original: 'readFile', alternate: 'reading' });
+  assert.deepEqual(activityIconsForItem(item('mixed-unknown-read', {
+    command: 'cd /repo && cat a.ts', status: 'completed',
+    commandActions: [{ type: 'unknown', command: 'cd /repo' }, { type: 'read', name: 'a.ts', path: 'a.ts' }],
+  })), { original: 'readFile', alternate: 'reading' });
+  assert.deepEqual(activityIconsForItem(item('multi-unknown-ssh', {
+    command: sshRead, status: 'completed',
+    commandActions: [{ type: 'unknown', command: 'ssh' }, { type: 'unknown', command: 'cat README.md' }],
+  })), { original: 'readFile', alternate: 'reading' });
+  assert.equal(activityForItem(item('multi-unknown-ssh', {
+    command: sshRead, status: 'completed',
+    commandActions: [{ type: 'unknown', command: 'ssh' }, { type: 'unknown', command: 'cat README.md' }],
+  }), { running: false, completed: true })?.label, 'Read README.md on tsk@fayu-dev (projects/datgs)');
+
+  // Compound list-only explore uses listFiles icon instead of readFile.
+  assert.deepEqual(activityIconsForItem(item('explore-list', {
+    command: 'ls src && ls test', status: 'completed',
+  })), { original: 'listFiles', alternate: 'code-searching' });
+
+  // Semantic read of SKILL.md resolves skill/internal-knowledge glyphs.
+  assert.deepEqual(activityIconsForItem(item('semantic-skill', {
+    command: 'bash -lc "cat .agents/skills/review/SKILL.md"', cwd: '/repo', status: 'completed',
+  })), { original: 'readSkill', alternate: 'reading' });
+  assert.deepEqual(activityIconsForItem(item('semantic-internal-skill', {
+    command: 'bash -lc "cat /home/u/.codex/skills/.system/internal-knowledge/SKILL.md"', status: 'completed',
+  })), { original: 'readInternalKnowledge', alternate: 'internal-knowledge' });
+
+  // SSH-wrapped external curl GET resolves searchWeb icon, while destructive compounds stay runCommand.
+  assert.deepEqual(activityIconsForItem(item('ssh-curl', {
+    command: 'ssh fayu-dev "curl -s https://example.com/docs"', status: 'completed',
+  })), { original: 'searchWeb', alternate: 'web-search' });
+  assert.deepEqual(activityIconsForItem(item('unsafe-compound', {
+    command: 'cat a.ts && rm -rf /tmp/x', status: 'completed',
+  })), { original: 'runCommand', alternate: 'code-thinking' });
 });
