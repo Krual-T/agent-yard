@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   buildTurnTranscriptEntries, buildTurnTranscriptRows, collapseTranscriptRows, currentAssistantMessage,
-  foldedPromptKeys, hasAnsweringReply, isRunningWorkItem, turnTranscript, turnPhase,
+  foldedPromptKeys, hasAnsweringReply, isRunningWorkItem, sectionCollapsed, turnDefersRecaps, turnTranscript, turnPhase,
 } from '@agent-yard/agent-core';
 import type { AppServerItem } from '@agent-yard/protocol';
 
@@ -255,4 +255,70 @@ test('second role pass folds completed activity units into work and keeps live w
   })], 'app', { turnStatus: 'completed' }), 'keep');
   assert.equal(roleOf([prompt('p'), item('review', 'automaticApprovalReview', { status: 'inProgress' })], 'review', { turnStatus: 'completed' }), 'work');
   assert.equal(buildTurnTranscriptRows([prompt('p'), item('review', 'automatic-approval-review', { status: 'approved' })]).find(row => row.key === 'review')?.hidden, true);
+});
+
+test('working turns with raw work rows defer recaps inline until answering or completion', () => {
+  const twoCommands = [
+    prompt('p'),
+    item('cmd1', 'commandExecution', { status: 'completed', command: 'ls' }),
+    item('cmd2', 'commandExecution', { status: 'inProgress', command: 'git status' }),
+  ];
+  const workingCommands = turnTranscript(twoCommands, { streaming: true, turnStatus: 'inProgress' });
+  assert.equal(workingCommands.phase, 'working');
+  assert.equal(turnDefersRecaps(workingCommands.phase, workingCommands.rows), true);
+  assert.equal(workingCommands.sections.get('recap:initial')?.kind, 'inline');
+  assert.equal(sectionCollapsed(workingCommands.sections, 'recap:initial'), false);
+
+  const reasoningAndCommand = [
+    prompt('p'),
+    item('r1', 'reasoning', { summary: ['Checking repository state'] }),
+    item('cmd1', 'commandExecution', { status: 'inProgress', command: 'git status' }),
+  ];
+  const workingReasoningCmd = turnTranscript(reasoningAndCommand, { streaming: true, turnStatus: 'inProgress' });
+  assert.equal(workingReasoningCmd.sections.get('recap:initial')?.kind, 'inline');
+  assert.equal(sectionCollapsed(workingReasoningCmd.sections, 'recap:initial'), false);
+
+  const multipleReasonings = [
+    prompt('p'),
+    item('r1', 'reasoning', { summary: ['Step 1'] }),
+    item('r2', 'reasoning', { summary: ['Step 2'] }),
+  ];
+  const workingReasonings = turnTranscript(multipleReasonings, { streaming: true, turnStatus: 'inProgress' });
+  assert.equal(workingReasonings.sections.get('recap:initial')?.kind, 'inline');
+  assert.equal(sectionCollapsed(workingReasonings.sections, 'recap:initial'), false);
+
+  // Hidden/dropped items and empty pending answers must not falsely trigger ownsActivityGroup.
+  const hiddenRows = buildTurnTranscriptRows([
+    prompt('p'),
+    item('hidden-dyn', 'dynamicToolCall', { namespace: 'codex_app', tool: 'update_up_next', status: 'completed' }),
+    item('empty-search', 'webSearch', { query: '   ', status: 'completed' }),
+    item('pending-msg', 'agentMessage', { phase: 'final_answer', text: '' }),
+  ], { streaming: true, turnStatus: 'inProgress' });
+  assert.equal(hiddenRows.some(row => row.ownsActivityGroup), false);
+  assert.equal(turnDefersRecaps('working', hiddenRows), false);
+
+  // Answering and finished turns must still collapse recap:initial as a disclosure section.
+  const answering = turnTranscript([...twoCommands.map(entry => ({ ...entry, status: 'completed' })), final('a', 'Done.')], {
+    streaming: true, turnStatus: 'inProgress',
+  });
+  assert.equal(answering.phase, 'answering');
+  assert.equal(turnDefersRecaps(answering.phase, answering.rows), false);
+  assert.equal(answering.sections.get('recap:initial')?.kind, 'disclosure');
+  assert.equal(sectionCollapsed(answering.sections, 'recap:initial'), true);
+
+  const finished = turnTranscript([...twoCommands.map(entry => ({ ...entry, status: 'completed' })), final('a', 'Done.')], {
+    streaming: false, turnStatus: 'completed',
+  });
+  assert.equal(finished.phase, 'finished');
+  assert.equal(finished.sections.get('recap:initial')?.kind, 'disclosure');
+  assert.equal(sectionCollapsed(finished.sections, 'recap:initial'), true);
+
+  // A working turn that already has a completed final answer still returns false for deferRecaps.
+  const afterFinalRows = buildTurnTranscriptRows([
+    prompt('p'),
+    item('cmd1', 'commandExecution', { status: 'completed' }),
+    item('a', 'agentMessage', { phase: 'final_answer', text: 'Done.', completed: true }),
+    item('cmd2', 'commandExecution', { status: 'inProgress' }),
+  ], { streaming: true, turnStatus: 'inProgress' });
+  assert.equal(turnDefersRecaps('working', afterFinalRows), false);
 });

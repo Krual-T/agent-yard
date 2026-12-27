@@ -247,6 +247,117 @@ function stripLeadingTimeout(entries: ParseEntry[]) {
   return index < entries.length ? entries.slice(index) : entries;
 }
 
+const base64Alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+
+function decodeUtf8(bytes: Uint8Array): string {
+  let result = '';
+  let index = 0;
+  while (index < bytes.length) {
+    const first = bytes[index++]!;
+    if (first < 0x80) {
+      result += String.fromCharCode(first);
+    } else if ((first & 0xe0) === 0xc0 && index < bytes.length) {
+      const second = bytes[index++]!;
+      result += String.fromCharCode(((first & 0x1f) << 6) | (second & 0x3f));
+    } else if ((first & 0xf0) === 0xe0 && index + 1 < bytes.length) {
+      const second = bytes[index++]!;
+      const third = bytes[index++]!;
+      result += String.fromCharCode(((first & 0x0f) << 12) | ((second & 0x3f) << 6) | (third & 0x3f));
+    } else if ((first & 0xf8) === 0xf0 && index + 2 < bytes.length) {
+      const second = bytes[index++]!;
+      const third = bytes[index++]!;
+      const fourth = bytes[index++]!;
+      const codePoint = (((first & 0x07) << 18) | ((second & 0x3f) << 12) | ((third & 0x3f) << 6) | (fourth & 0x3f)) - 0x10000;
+      result += String.fromCharCode(0xd800 | (codePoint >> 10), 0xdc00 | (codePoint & 0x3ff));
+    } else {
+      result += '\ufffd';
+    }
+  }
+  return result;
+}
+
+function decodeBase64Utf8(encoded: string): string | null {
+  const normalized = encoded.replace(/-/g, '+').replace(/_/g, '/').trim();
+  if (!normalized || /[^A-Za-z0-9+/=]/.test(normalized)) return null;
+  const unpadded = normalized.replace(/=+$/, '');
+  if (unpadded.length % 4 === 1) return null;
+  const output: number[] = [];
+  let buffer = 0;
+  let bits = 0;
+  for (let index = 0; index < unpadded.length; index++) {
+    const value = base64Alphabet.indexOf(unpadded[index]!);
+    if (value < 0) return null;
+    buffer = (buffer << 6) | value;
+    bits += 6;
+    if (bits >= 8) {
+      bits -= 8;
+      output.push((buffer >> bits) & 0xff);
+    }
+  }
+  return decodeUtf8(new Uint8Array(output));
+}
+
+/** Unwrap rspill hook wrappers (`rspill run --b64 <B64>`, `rspill run -c <CMD>`,
+ * `rspill run -- <CMD...>`) so semantic parsing, SSH unwrapping, and icon
+ * selection see the underlying shell command instead of the hook envelope. */
+export function unwrapCommandWrapper(command: string): string {
+  const trimmed = command.trim();
+  if (!trimmed) return command;
+  const entries = parseShell(trimmed);
+  if (!entries?.length || hasOperator(entries)) return command;
+  const trimmedEntries = stripLeadingEnv(entries);
+  if (trimmedEntries.length < 3) return command;
+  if (commandName(entryWord(trimmedEntries[0]!) ?? '') !== 'rspill' || entryWord(trimmedEntries[1]!) !== 'run') {
+    return command;
+  }
+  let index = 2;
+  let b64Value: string | undefined;
+  let cmdValue: string | undefined;
+  let passthroughStart = -1;
+  while (index < trimmedEntries.length) {
+    const token = entryWord(trimmedEntries[index]!);
+    if (!token) return command;
+    if (token === '--') {
+      passthroughStart = index + 1;
+      break;
+    }
+    if (token === '--b64') {
+      b64Value = entryWord(trimmedEntries[index + 1]!);
+      index += 2;
+      continue;
+    }
+    if (token.startsWith('--b64=')) {
+      b64Value = token.slice('--b64='.length);
+      index++;
+      continue;
+    }
+    if (token === '-c') {
+      cmdValue = entryWord(trimmedEntries[index + 1]!);
+      index += 2;
+      continue;
+    }
+    if (token === '--host' || token === '--cwd') {
+      index += 2;
+      continue;
+    }
+    if (token.startsWith('--host=') || token.startsWith('--cwd=')) {
+      index++;
+      continue;
+    }
+    return command;
+  }
+  if (b64Value) {
+    const decoded = decodeBase64Utf8(b64Value)?.trim();
+    return decoded || command;
+  }
+  if (cmdValue?.trim()) return cmdValue.trim();
+  if (passthroughStart >= 0 && passthroughStart < trimmedEntries.length) {
+    const joined = shellText(trimmedEntries.slice(passthroughStart)).trim();
+    return joined || command;
+  }
+  return command;
+}
+
 /** Unwrap outer shell wrappers like `/bin/bash -lc '...'` or `zsh -c "..."`. */
 function unwrapShellEntries(entries: ParseEntry[], depth = 0): ParseEntry[] {
   if (depth >= 3 || !entries.length || hasOperator(entries)) return entries;
@@ -793,8 +904,9 @@ function parseTopLevel(entries: ParseEntry[]): ParsedCommand | null {
 }
 
 export function parseCommandSemantics(command: string): ParsedCommand | null {
-  if (!command.trim()) return null;
-  const entries = parseShell(command);
+  const unwrapped = unwrapCommandWrapper(command);
+  if (!unwrapped.trim()) return null;
+  const entries = parseShell(unwrapped);
   if (!entries?.length) return null;
   return parseTopLevel(entries);
 }

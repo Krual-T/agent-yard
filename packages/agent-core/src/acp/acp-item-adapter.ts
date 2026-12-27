@@ -1,4 +1,5 @@
 import type { AppServerItem } from '@agent-yard/protocol';
+import { unwrapCommandWrapper } from '../conversation/command-semantics.ts';
 import { displayItemEntries, type DisplayItemEntry } from '../conversation/turn-display-model.ts';
 import type { PlanStepStatus, TurnPlan, WorkspaceTurn } from '../conversation/turn-types.ts';
 import type { AcpPermissionRequestEvent, AcpScheduleInfo, AcpSessionMetaSnapshot, AcpSubagentInfo, AcpToolCallContent, AcpToolCallEvent, AcpToolCallUpdateEvent, AcpTranscriptEvent } from './acp-types.ts';
@@ -235,7 +236,7 @@ function isSafePipeDownstream(stage: string): boolean {
  * so Yard renders it in the native Shell panel without false positives.
  */
 export function classifyShellCommand(command: string): AcpCommandAction[] {
-  const raw = command.trim();
+  const raw = unwrapCommandWrapper(command).trim();
   if (!raw || /[\r\n]/.test(raw)) return [{ type: 'unknown', command }];
 
   const unwrapped = stripWrappedShell(raw);

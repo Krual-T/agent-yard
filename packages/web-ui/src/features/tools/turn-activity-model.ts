@@ -194,3 +194,49 @@ export function userInputQuestions(item: AppServerItem): UserInputQuestionAnswer
     }];
   });
 }
+
+function patchChangeCount(item: AppServerItem) {
+  if (Array.isArray(item.changes)) return item.changes.length;
+  if (item.changes && typeof item.changes === 'object') return Object.keys(item.changes).length;
+  return 0;
+}
+
+function patchVisualizationCount(item: AppServerItem) {
+  return Array.isArray(item.visualizationActivities) ? item.visualizationActivities.length : 0;
+}
+
+function isRunningToolItem(item: AppServerItem) {
+  return item.status === 'inProgress' || item.status === 'running' || item.status === 'in_progress';
+}
+
+/** I3PO.P: in summary state, a single finished tool degrades to a standalone
+ * row instead of wrapping inside a redundant ActivityGroup disclosure, except
+ * multi-file or visualization patches. Web searches are always standalone. */
+export function isStandaloneSummaryTool(
+  items: readonly AppServerItem[],
+  phase: 'active' | 'thinking' | 'summary',
+): boolean {
+  if (items.length !== 1) return false;
+  const first = items[0]!;
+  if (first.type === 'webSearch' || first.type === 'web-search') return true;
+  if (phase !== 'summary') return false;
+  if (isRunningToolItem(first)) return false;
+  if (first.type === 'fileChange' || first.type === 'patch') {
+    return patchChangeCount(first) === 1 && patchVisualizationCount(first) === 0;
+  }
+  return true;
+}
+
+/** bF3z.eY (`expandedContentOnly`): when a single tool stays wrapped in an
+ * ActivityGroup (e.g. a live running command/MCP call or multi-file patch),
+ * opening the group renders its content directly instead of nesting a second
+ * identical collapsible row inside it. */
+export function shouldExpandToolContentOnly(
+  items: readonly AppServerItem[],
+  phase: 'active' | 'thinking' | 'summary',
+): boolean {
+  if (items.length !== 1) return false;
+  if (isStandaloneSummaryTool(items, phase)) return false;
+  const first = items[0]!;
+  return first.type !== 'webSearch' && first.type !== 'web-search';
+}

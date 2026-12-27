@@ -14,7 +14,7 @@ import { citationFile } from '../messages/message-directives.ts';
 import { useFileContextMenu } from '../files/file-context-menu.tsx';
 import { AgentLink, collectTurnAgents, emptySubagents, receivers, subagentTitle, type OpenSubagent } from './turn-agents.tsx';
 import type { Elicitation } from './turn-elicitation.tsx';
-import { activityIconsForItem, activityIconsForToolIcons, displayItemEntries, extractAcpSubagentFromItem, formatCommandSemantics, hasDisplayContent, insertRequestActivity, isActivity, isDisplayBubble, isDisplayReadableReply, isHiddenDynamicTool, isPendingActivity, isRequestActivity, keepsMcpItem, parseCommandSemantics, readRequestActivity, semanticActionCategory, sshCommandDetails, subscribeRequestActivity, transcriptActivityLabel } from '@agent-yard/agent-core';
+import { activityIconsForItem, activityIconsForToolIcons, displayItemEntries, extractAcpSubagentFromItem, formatCommandSemantics, hasDisplayContent, insertRequestActivity, isActivity, isDisplayBubble, isDisplayReadableReply, isHiddenDynamicTool, isPendingActivity, isRequestActivity, keepsMcpItem, parseCommandSemantics, readRequestActivity, semanticActionCategory, sshCommandDetails, subscribeRequestActivity, transcriptActivityLabel, unwrapCommandWrapper } from '@agent-yard/agent-core';
 import type { DisplayItemEntry, TurnStream, WorkspaceTurn } from '@agent-yard/agent-core';
 import { ActivityShimmer } from '../../ui/activity-shimmer.tsx';
 import { ActivityGlyph } from '../../ui/activity-glyph.tsx';
@@ -27,8 +27,8 @@ import { ApprovalReviewActivity } from './turn-state-notices.tsx';
 import { fileFromLink } from '../outputs/output-types.ts';
 import {
   activityLabel, formatActivityDuration, groupImageViews, imageViewCount, imageViewPaths, isImageView, isPythonExecution,
-  pythonExecutionLabel, pythonExecutionOutput, userInputQuestions, workingActivityLabel,
-  workingElapsedMs,
+  isStandaloneSummaryTool, pythonExecutionLabel, pythonExecutionOutput, shouldExpandToolContentOnly, userInputQuestions,
+  workingActivityLabel, workingElapsedMs,
 } from './turn-activity-model.ts';
 
 function WorkingLabel({ turn }: { turn: WorkspaceTurn }) {
@@ -74,8 +74,9 @@ function ActivityDetails({ title, openTitle, icon, status, description, headerAc
 }
 
 function displayedCommand(command: string) {
-  const wrapped = command.trim().match(/^(?:(?:\/[^/\s]+)*\/)?(?:bash|zsh|sh|dash|ash)\s+-[a-zA-Z]*c\s+([\s\S]+)$/);
-  if (!wrapped) return command;
+  const unwrapped = unwrapCommandWrapper(command);
+  const wrapped = unwrapped.trim().match(/^(?:(?:\/[^/\s]+)*\/)?(?:bash|zsh|sh|dash|ash)\s+-[a-zA-Z]*c\s+([\s\S]+)$/);
+  if (!wrapped) return unwrapped;
   const argument = wrapped[1]!;
   if (argument.startsWith("'") && argument.endsWith("'")) return argument.slice(1, -1).replace(/'"'"'/g, "'");
   if (argument.startsWith('"') && argument.endsWith('"')) return argument.slice(1, -1).replace(/\\"/g, '"');
@@ -166,14 +167,14 @@ function commandAction(item: AppServerItem) {
 
 function canParseCommandSemantics(item: AppServerItem) {
   return !Array.isArray(item.commandActions) || item.commandActions.length === 0 ||
-    (item.commandActions.length === 1 && record(item.commandActions[0]).type === 'unknown');
+    item.commandActions.every(action => record(action).type === 'unknown');
 }
 
 function isExplorationCommand(item: AppServerItem) {
   if (item.type !== 'commandExecution' && item.type !== 'exec') return false;
   if (Array.isArray(item.commandActions) && item.commandActions.some(action =>
     ['read', 'listFiles', 'search'].includes(String(record(action).type)))) return true;
-  if (typeof item.command !== 'string' || !canParseCommandSemantics(item)) return false;
+  if (typeof item.command !== 'string') return false;
   const category = semanticActionCategory(parseCommandSemantics(item.command));
   return category === 'read' || category === 'search' || category === 'listFiles' || category === 'explore';
 }
@@ -185,7 +186,7 @@ function toolIcon(item: AppServerItem, active = item.status === 'inProgress'): R
 }
 
 function toolHeading(item: AppServerItem, status = item.status): ActivityHeading {
-  if (item.type === 'commandExecution' && typeof item.command === 'string') {
+  if ((item.type === 'commandExecution' || item.type === 'exec') && typeof item.command === 'string') {
     const verb = status === 'inProgress' ? 'Running ' : status === 'declined' ? 'Declined ' :
       status === 'interrupted' ? 'Stopped ' : 'Ran ';
     const action = commandAction(item), live = status === 'inProgress';
@@ -638,23 +639,27 @@ function ReadFileRow({ path, name, cwd }: { path: string; name: string; cwd?: st
   </div>;
 }
 
+function ToolDetailsBody({ item, openSubagent }: { item: AppServerItem; openSubagent?: OpenSubagent }) {
+  const subagent = item.type === 'mcpToolCall' && item.server === 'subagent'
+    ? extractAcpSubagentFromItem(item) : null;
+  return <>
+    <ToolContent item={item} />
+    {subagent && <div className="yard-source-agent-task">
+      <AgentLink id={subagent.id} name={subagent.name} status={subagent.status} open={openSubagent} />
+    </div>}
+  </>;
+}
+
 function ActivityTool({ item, onInspect, openSubagent }: { item: AppServerItem; onInspect(): void; openSubagent?: OpenSubagent }) {
   const heading = toolHeading(item);
   const action = item.type === 'commandExecution' ? commandAction(item) : undefined;
   if (item.status === 'completed' && action?.type === 'read' && typeof action.name === 'string' && typeof action.path === 'string') {
     return <ReadFileRow name={action.name} path={action.path} cwd={typeof item.cwd === 'string' ? item.cwd : undefined} />;
   }
-  if (item.type === 'webSearch') return <div className="yard-source-activity-search">{heading.icon}<span>{heading.title}</span></div>;
-  const inspectable = item.type === 'commandExecution' || item.type === 'mcpToolCall';
-  const subagent = item.type === 'mcpToolCall' && item.server === 'subagent'
-    ? extractAcpSubagentFromItem(item) : null;
+  if (item.type === 'webSearch' || item.type === 'web-search') return <div className="yard-source-activity-search">{heading.icon}<span>{heading.title}</span></div>;
+  const inspectable = item.type === 'commandExecution' || item.type === 'exec' || item.type === 'mcpToolCall' || item.type === 'mcp-tool-call';
   return <ActivityDetails {...heading} onOpen={inspectable ? onInspect : undefined}>
-    {() => <>
-      <ToolContent item={item} />
-      {subagent && <div className="yard-source-agent-task">
-        <AgentLink id={subagent.id} name={subagent.name} status={subagent.status} open={openSubagent} />
-      </div>}
-    </>}
+    {() => <ToolDetailsBody item={item} openSubagent={openSubagent} />}
   </ActivityDetails>;
 }
 
@@ -722,16 +727,35 @@ function ActivityGroup({ items, phase, thinkingCaption, onInspect, openSubagent 
     : settled ? toolHeading(settled, 'inProgress')
     : phase === 'active' ? { title: <ActivityShimmer text="Thinking" /> }
     : items.length === 1 ? toolHeading(first) : groupHeading(items);
-  const standaloneShell = phase === 'summary' && first.type === 'commandExecution' && first.status === 'completed' &&
-    (!Array.isArray(first.commandActions) || first.commandActions.every(action => record(action).type === 'unknown'));
-  if (items.length === 1 && (first.type === 'webSearch' || standaloneShell)) {
+  if (isStandaloneSummaryTool(items, phase)) {
     return <ActivityTool item={first} onInspect={onInspect} openSubagent={openSubagent} />;
   }
-  return <ActivityDetails {...heading} openTitle={undefined} grouped={items.length > 1 && phase === 'summary'}>
-    {() => <MessageActions className="yard-source-live-activity vertical-scroll-fade-mask" tooltipClassName="yard-source-path-tooltip">
-      <ActivityToolRows items={items} onInspect={onInspect} openSubagent={openSubagent} />
-    </MessageActions>}
+  const contentOnly = shouldExpandToolContentOnly(items, phase);
+  const inspectableSingle = contentOnly && (
+    first.type === 'commandExecution' || first.type === 'exec' || first.type === 'mcpToolCall' || first.type === 'mcp-tool-call'
+  );
+  return <ActivityDetails {...heading} openTitle={undefined} grouped={items.length > 1 && phase === 'summary'}
+    onOpen={inspectableSingle ? onInspect : undefined}>
+    {() => contentOnly
+      ? <ToolDetailsBody item={first} openSubagent={openSubagent} />
+      : <MessageActions className="yard-source-live-activity vertical-scroll-fade-mask" tooltipClassName="yard-source-path-tooltip">
+          <ActivityToolRows items={items} onInspect={onInspect} openSubagent={openSubagent} />
+        </MessageActions>}
   </ActivityDetails>;
+}
+
+function explorationGroupIcon(explorationItems: readonly AppServerItem[]): ReactNode {
+  const iconKeys = explorationItems
+    .map(item => activityIconsForItem(item)?.original)
+    .filter((key): key is NonNullable<typeof key> => key != null);
+  if (iconKeys.length > 0 && iconKeys.every(key => key === 'searchFiles')) {
+    return <ActivityGlyph icons={{ original: 'searchFiles', alternate: 'search' }} active={false} />;
+  }
+  if (iconKeys.length > 0 && iconKeys.every(key => key === 'listFiles')) {
+    return <ActivityGlyph icons={{ original: 'listFiles', alternate: 'code-searching' }} active={false} />;
+  }
+  const first = explorationItems[0];
+  return first ? toolIcon(first, false) : <WorkspaceIcon name="toolRead" />;
 }
 
 function groupHeading(items: AppServerItem[]): ActivityHeading {
@@ -739,7 +763,8 @@ function groupHeading(items: AppServerItem[]): ActivityHeading {
     item.changes.flatMap(change => typeof record(change).path === 'string' ? [record(change).path] : []) : []));
   const edited = items.some(item => item.type === 'fileChange');
   const commandItems = items.filter(item => item.type === 'commandExecution' || item.type === 'exec');
-  const read = commandItems.some(isExplorationCommand);
+  const explorationItems = commandItems.filter(isExplorationCommand);
+  const read = explorationItems.length > 0;
   const ran = commandItems.filter(item => !isExplorationCommand(item)).length;
   const searched = items.some(item => item.type === 'webSearch');
   const providers = new Set(items.filter(item => item.type === 'mcpToolCall').map(item => sentence(humanize(item.server))).filter(Boolean));
@@ -752,11 +777,14 @@ function groupHeading(items: AppServerItem[]): ActivityHeading {
     searched && 'searched the web', ...dynamic].filter((value): value is string => !!value);
   const iconItem = providers.size ? items.find(item => item.type === 'mcpToolCall')
     : edited ? items.find(item => item.type === 'fileChange')
-    : read ? commandItems.find(isExplorationCommand)
+    : read ? explorationItems[0]
     : ran ? commandItems[0]
     : searched ? items.find(item => item.type === 'webSearch') : undefined;
   const title = sentence(labels.join(', ') || 'used tools') + (sharedSshHost ? ` on ${sharedSshHost}` : '');
-  return { title, icon: read && !edited && !providers.size ? <WorkspaceIcon name="toolRead" /> : iconItem && toolHeading(iconItem).icon };
+  const icon = read && !edited && !providers.size
+    ? explorationGroupIcon(explorationItems)
+    : iconItem && toolHeading(iconItem).icon;
+  return { title, icon };
 }
 
 // Keep the live subtree mounted during exit. A second click cancels the exit
