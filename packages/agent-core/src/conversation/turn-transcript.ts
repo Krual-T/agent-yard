@@ -121,7 +121,7 @@ export function turnDefersRecaps(phase: TurnPhase, rows: readonly TurnTranscript
   let beforeActivity = true;
   let activity = false;
   for (const row of rows) {
-    if (row.pendingAnswer || row.preparing) continue;
+    if (row.hidden || row.pendingAnswer || row.preparing) continue;
     if (!row.boundaryOnly && row.role === 'final') return false;
     if (!(beforeActivity && row.role === 'bubble')) {
       beforeActivity = false;
@@ -343,6 +343,10 @@ export function buildTurnTranscriptRows(items: readonly AppServerItem[], options
       (item.completed === false || item.status === 'inProgress');
     const commandRow = role === 'work' && (item.type === 'commandExecution' || item.type === 'exec' || isProcessMcpTool(item));
     const runningWork = isRunningWorkItem(item, sourceIndex, liveTailIndex, streaming);
+    // Yard projects raw work items without the App's I3PO live-group wrapper
+    // that tags `ownsActivityGroup`, so any visible non-placeholder work row
+    // owns a live activity group for Usao.S recap deferral.
+    const ownsActivityGroup = baseRow.ownsActivityGroup || (!hidden && !pendingAnswer && !baseRow.boundaryOnly && role === 'work');
     const activity = activityForItem(item, { running: runningWork, completed, commandRow }, baseOptions.locale);
     rows.push({
       ...baseRow,
@@ -358,6 +362,7 @@ export function buildTurnTranscriptRows(items: readonly AppServerItem[], options
       runningWork,
       compacting,
       acceptsDirection: baseRow.acceptsDirection || (runningWork && role === 'work'),
+      ownsActivityGroup,
       ...(activity ? { activity } : {}),
     });
   }

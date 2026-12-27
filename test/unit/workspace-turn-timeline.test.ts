@@ -456,3 +456,22 @@ test('an active inline work group owns the Work header independently of keep row
   assert.equal(appBlock?.kind === 'activity' && appBlock.ownsWorkHeader, undefined,
     'a keep row must not take the Work header away from the active work group');
 });
+
+test('a live working turn with multiple work items stays inline instead of collapsing behind a disclosure header', () => {
+  const projection = turnTranscriptBlocks([
+    prompt('first'),
+    { id: 'reason-1', type: 'reasoning', summary: ['Inspecting files'] },
+    { ...command('cmd-1'), status: 'completed' },
+    { ...command('cmd-2'), status: 'inProgress' },
+  ], true, false, { turnStatus: 'inProgress' });
+  assert.equal(projection.transcript.sections.get('recap:initial')?.kind, 'inline');
+  assert.equal(sectionCollapsed(projection.transcript.sections, 'recap:initial'), false);
+  assert.equal(
+    projection.blocks.some(block => block.kind === 'activity' && block.headerOnly === true && block.headerKind === 'disclosure'),
+    false,
+    'live working turns must not emit a collapsed disclosure header that hides in-flight work',
+  );
+  const work = projection.blocks.find(block => block.kind === 'activity' && block.headerOnly !== true);
+  assert.equal(work?.kind === 'activity' && work.ownsWorkHeader, true);
+  assert.deepEqual(work?.kind === 'activity' && work.itemIds, ['reason-1', 'cmd-1', 'cmd-2']);
+});
