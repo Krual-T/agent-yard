@@ -1114,6 +1114,7 @@ function App() {
             selectedThoughtLevel={acpHomeThoughtLevel}
             permissionPolicy={acpHomePermissionPolicy}
             planMode={acpHomePlanMode}
+            showFullAccessNotice={false}
             commands={acpStatus?.commands ?? activeHomeHarness?.commands ?? []}
             onSelectModel={setAcpHomeModelId}
             onSelectThoughtLevel={setAcpHomeThoughtLevel}

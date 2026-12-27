@@ -111,7 +111,7 @@ export interface UseAcpConversationResult {
   handleSelectModel(model: string): void;
   handleSelectThoughtLevel(level: string): void;
   handleSelectPermissionPolicy(policy: AcpPermissionPolicy): void;
-  handleTogglePlanMode(enabled: boolean): void;
+  handleTogglePlanMode(enabled: boolean): Promise<void>;
   handlePermission(requestId: string, optionId: string | null): void;
   latestTurn?: WorkspaceTurn;
   activePlan?: WorkspaceTurn['plan'];
@@ -538,11 +538,15 @@ export function useAcpConversation({ sessionId, harnessId, cwd, onSnapshot, onTu
     }, reportError);
   }, [sessionId, reportError]);
 
-  const handleTogglePlanMode = useCallback((enabled: boolean) => {
-    void setAcpPlanMode(sessionId, enabled, harnessIdRef.current).then(updated => {
+  const handleTogglePlanMode = useCallback(async (enabled: boolean) => {
+    try {
+      const updated = await setAcpPlanMode(sessionId, enabled, harnessIdRef.current);
       setSession(updated);
       onSnapshotRef.current?.(updated);
-    }, reportError);
+    } catch (error) {
+      reportError(error);
+      throw error;
+    }
   }, [sessionId, reportError]);
 
   const handlePermission = useCallback((requestId: string, optionId: string | null) => {

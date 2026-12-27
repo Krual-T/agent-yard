@@ -2066,7 +2066,20 @@ export class AcpService {
       const nextConfigs = extractConfigOptions(update.configOptions);
       if (nextConfigs.length) {
         record.configOptions = mergeAcpConfigOptions(record.configOptions, nextConfigs);
-        this.updateCatalog({ configOptions: record.configOptions });
+        const modeOpt = record.configOptions.find(option => option.id === 'mode' || option.category === 'mode');
+        const modeValue = modeOpt?.currentValue.trim();
+        if (modeValue) {
+          record.currentModeId = modeValue;
+          record.planMode = modeValue === 'plan';
+        }
+        const modelOpt = record.configOptions.find(option => option.id === 'model' || option.category === 'model');
+        const modelValue = modelOpt?.currentValue.trim();
+        if (modelValue) record.currentModelId = modelValue;
+        this.updateCatalog({
+          defaultModelId: record.currentModelId,
+          defaultModeId: record.currentModeId,
+          configOptions: record.configOptions,
+        });
         if (!record.replaying) this.broadcastMeta(record);
       }
       return;
