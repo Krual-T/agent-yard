@@ -1,6 +1,6 @@
 import { Brain, Check, ChevronDown, ChevronLeft, ChevronRight, Hand, ShieldAlert, ShieldCheck, SlidersHorizontal } from 'lucide-react';
 import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
-import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react';
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { EffortSlider, powerLabels, ToolbarPopoverMenu as Menu } from './composer-primitives.tsx';
 import type { SessionConfig, SessionSettings } from '@agent-yard/protocol';
 import { sessionSettings, threadSettings } from '@agent-yard/protocol';
@@ -165,16 +165,14 @@ function currentModel(values: Settings['values'] | undefined, models: ComposerMo
   return models?.find(model => [model.id, model.model].some(id => id === current || id === qualified));
 }
 
-export function FullAccessNotice({ options }: { options: Options }) {
+export function FullAccessBanner({ visible, actorLabel = 'ChatGPT' }: { visible: boolean; actorLabel?: string }): ReactNode {
   const [dismissed, setDismissed] = useState(false);
   const [hidden, setHidden] = useState(() => typeof browserAtoms()[fullAccessWarningAtom] === 'number');
-  const unrestricted = options.draftPermission?.fullAccess ??
-    (permissionId(options) === 'full-access' || options.settings?.values.sandboxMode === 'danger-full-access');
-  if (dismissed || hidden || !unrestricted) return null;
+  if (dismissed || hidden || !visible) return null;
   return <aside className="yard-source-full-access bg-surface rounded-3xl border-primary-outline text-default" role="status" data-source-full-access-notice="">
     <ShieldAlert size={18} aria-hidden="true" />
     <div className="yard-source-full-access-copy"><h3 className="text-pretty">Full access is on</h3>
-      <p className="text-pretty"><span className="select-none">ChatGPT can edit any file and run commands with internet access without your approval. This increases the risk of data loss, exposed information, and unexpected changes.
+      <p className="text-pretty"><span className="select-none">{actorLabel} can edit any file and run commands with internet access without your approval. This increases the risk of data loss, exposed information, and unexpected changes.
         {' '}<a className="underline underline-offset-2" href={permissionHelp} target="_blank" rel="noreferrer">Learn more</a> about elevated risks.</span></p>
     </div>
     <div className="yard-source-full-access-actions">
@@ -185,6 +183,12 @@ export function FullAccessNotice({ options }: { options: Options }) {
         onClick={() => setDismissed(true)}><WorkspaceIcon name="close" /></button>
     </div>
   </aside>;
+}
+
+export function FullAccessNotice({ options }: { options: Options }) {
+  const unrestricted = options.draftPermission?.fullAccess ??
+    (permissionId(options) === 'full-access' || options.settings?.values.sandboxMode === 'danger-full-access');
+  return <FullAccessBanner visible={unrestricted} />;
 }
 
 function ModelPicker({ options, catalog, close }: { options: Options; catalog?: Models; close(): void }) {

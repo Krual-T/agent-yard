@@ -1,5 +1,5 @@
 import { Check, ChevronDown, Circle, ClipboardList, Download, ListTodo, LoaderCircle, Maximize2, X } from 'lucide-react';
-import { useId, useRef, useState, useSyncExternalStore } from 'react';
+import { useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { AppServerItem, AppServerTurn } from '@agent-yard/protocol';
 import { MessageBody } from '../messages/message-body.tsx';
 import { MessageCopy } from '../messages/message-copy.tsx';
@@ -121,6 +121,36 @@ export function TurnPlanControls(props: PlanControlsProps) {
 function PlanImplementation({ stream, blocked, onImplement, onFeedback, onDismiss, proposal, deliveryUnknown }: PlanControlsProps & {
   proposal: NonNullable<ReturnType<typeof latestPlanProposal>>; deliveryUnknown: boolean;
 }) {
+  return <PlanProposalBar
+    proposalKey={proposal.turnId + ':' + proposal.itemId}
+    blocked={blocked}
+    deliveryUnknown={deliveryUnknown}
+    onImplement={() => onImplement(proposal.text)}
+    onFeedback={onFeedback}
+    onDismiss={onDismiss}
+    onResolved={() => stream.resolvePlan(proposal.turnId)}
+  />;
+}
+
+export function PlanProposalBar({
+  proposalKey,
+  feedbackPlaceholder = 'No, and tell ChatGPT what to do differently',
+  blocked = false,
+  deliveryUnknown = false,
+  onImplement,
+  onFeedback,
+  onDismiss,
+  onResolved,
+}: {
+  proposalKey: string;
+  feedbackPlaceholder?: string;
+  blocked?: boolean;
+  deliveryUnknown?: boolean;
+  onImplement(): Promise<void>;
+  onFeedback(text: string): Promise<void>;
+  onDismiss(): Promise<void>;
+  onResolved?(): void;
+}): ReactNode {
   const [feedback, setFeedback] = useState('');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
@@ -129,26 +159,37 @@ function PlanImplementation({ stream, blocked, onImplement, onFeedback, onDismis
   const headingId = useId();
   const locked = uncertain || deliveryUnknown;
   const disabled = blocked || pending || locked;
+
   async function respond(action: 'implement' | 'feedback' | 'dismiss') {
     if (blocked || locked || sending.current || action === 'feedback' && !feedback.trim()) return;
-    sending.current = true; setPending(true); setError(undefined);
+    sending.current = true;
+    setPending(true);
+    setError(undefined);
     try {
-      if (action === 'implement') await onImplement(proposal.text);
+      if (action === 'implement') await onImplement();
       else if (action === 'feedback') await onFeedback(feedback.trim());
       else await onDismiss();
-      stream.resolvePlan(proposal.turnId);
+      onResolved?.();
       setFeedback('');
-    } catch (error) {
-      if (error instanceof WorkspaceRequestError && error.uncertain) {
+    } catch (cause) {
+      if (cause instanceof WorkspaceRequestError && cause.uncertain) {
         setUncertain(true);
         setError(unknownPlanDelivery);
-      } else setError(error instanceof Error ? error.message : String(error));
+      } else {
+        setError(cause instanceof Error ? cause.message : String(cause));
+      }
+    } finally {
+      sending.current = false;
+      setPending(false);
     }
-    finally { sending.current = false; setPending(false); }
   }
-  return <section key={proposal.itemId} className="yard-source-plan-implementation yard-source-approval" aria-labelledby={headingId}
+
+  return <section key={proposalKey} className="yard-source-plan-implementation yard-source-approval" aria-labelledby={headingId}
     aria-busy={pending} hidden={blocked && !pending && !locked} data-source-plan-implementation="" onKeyDown={event => {
-      if (event.key === 'Escape' && !event.nativeEvent.isComposing) { event.preventDefault(); void respond('dismiss'); }
+      if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
+        event.preventDefault();
+        void respond('dismiss');
+      }
     }}>
     <div className="yard-source-plan-implementation-heading"><h3 id={headingId}>Implement this plan?</h3>
       <button type="button" aria-label="Dismiss plan" title="Dismiss plan" disabled={disabled} onClick={() => void respond('dismiss')}>
@@ -159,10 +200,11 @@ function PlanImplementation({ stream, blocked, onImplement, onFeedback, onDismis
       Yes, implement this plan
     </button>
     <div className="yard-source-plan-feedback">
-      <textarea aria-label="Plan feedback" placeholder="No, and tell ChatGPT what to do differently" rows={1}
+      <textarea aria-label="Plan feedback" placeholder={feedbackPlaceholder} rows={1}
         value={feedback} disabled={disabled} onChange={event => setFeedback(event.target.value)} onKeyDown={event => {
           if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && feedback.trim()) {
-            event.preventDefault(); void respond('feedback');
+            event.preventDefault();
+            void respond('feedback');
           }
         }} />
       <button type="button" disabled={disabled || !feedback.trim()} onClick={() => void respond('feedback')}>Send feedback</button>

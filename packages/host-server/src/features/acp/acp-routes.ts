@@ -292,7 +292,17 @@ export async function handleAcpHttp(
       const title = typeof body.title === 'string' && body.title.trim() ? body.title.trim() : undefined;
       const projectId = body.projectId === null || typeof body.projectId === 'string' ? body.projectId : undefined;
       const sidechat = body.sidechat === true;
-      sendJson(response, 200, { session: await service.forkSession(sessionId, { cwd, title, projectId, sidechat }) });
+      const modelId = typeof body.modelId === 'string' && body.modelId.trim() ? body.modelId.trim() : undefined;
+      const thoughtLevel = typeof body.thoughtLevel === 'string' && body.thoughtLevel.trim() ? body.thoughtLevel.trim() : undefined;
+      const permissionPolicy: AcpPermissionPolicy | undefined = body.permissionPolicy === 'ask'
+        || body.permissionPolicy === 'accept-edits' || body.permissionPolicy === 'full-access'
+        ? body.permissionPolicy : undefined;
+      const planMode = typeof body.planMode === 'boolean' ? body.planMode : undefined;
+      sendJson(response, 200, {
+        session: await service.forkSession(sessionId, {
+          cwd, title, projectId, sidechat, modelId, thoughtLevel, permissionPolicy, planMode,
+        }),
+      });
       return;
     }
 

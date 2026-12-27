@@ -10,9 +10,10 @@ import {
   type AcpScheduleInfo,
   type AcpSessionMetaSnapshot,
   type WorkspaceTurn,
+  latestAcpPlanProposal,
 } from '@agent-yard/agent-core';
 import type { AppServerItem } from '@agent-yard/protocol';
-import { ChevronDown, CircleAlert, Clock, CornerDownRight, FileText, ListEnd, Pencil, Play, Send, ShieldAlert, Trash2 } from 'lucide-react';
+import { ChevronDown, CircleAlert, Clock, CornerDownRight, FileText, ListEnd, MessageSquarePlus, Pencil, Play, Send, ShieldAlert, Trash2 } from 'lucide-react';
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { ActivityShimmer } from '../../ui/activity-shimmer.tsx';
 import { ToolMenu, ToolMenuItem } from '../../ui/new-tab-tools.tsx';
@@ -27,7 +28,7 @@ import { useLocalMessageNavigation } from '../messages/message-navigation.tsx';
 import { messageNavigationId } from '../messages/message-navigation-history.ts';
 import type { OpenSubagent } from '../tools/turn-agents.tsx';
 import { TurnChangeCard, type OpenTurnChanges } from '../tools/turn-changes-view.tsx';
-import { PlanProgress } from '../tools/turn-plan.tsx';
+import { PlanProgress, PlanProposalBar } from '../tools/turn-plan.tsx';
 import { formatActivityDuration } from '../tools/turn-activity-model.ts';
 import { AcpComposer, type AcpComposerHandle } from './acp-composer.tsx';
 import { useAcpConversation } from './use-acp-conversation.ts';
@@ -56,6 +57,7 @@ function AcpQueuedMessages({
   send,
   reorder,
   setMode,
+  openSidechat,
 }: {
   items: readonly AcpQueuedPrompt[];
   mode: AcpFollowUpMode;
@@ -67,6 +69,7 @@ function AcpQueuedMessages({
   send(item: AcpQueuedPrompt): void;
   reorder(ids: string[]): void;
   setMode(mode: AcpFollowUpMode): void;
+  openSidechat?(item: AcpQueuedPrompt): void;
 }) {
   const dragged = useRef<string>(undefined);
   if (!items.length) return null;
@@ -146,6 +149,11 @@ function AcpQueuedMessages({
               <ToolMenuItem onSelect={() => setMode(mode === 'queue' ? 'steer' : 'queue')}>
                 <ListEnd size={14} aria-hidden="true" />{mode === 'queue' ? 'Turn off queueing' : 'Turn on queueing'}
               </ToolMenuItem>
+              {openSidechat && (
+                <ToolMenuItem onSelect={() => openSidechat(item)}>
+                  <MessageSquarePlus size={14} aria-hidden="true" />Open in side chat
+                </ToolMenuItem>
+              )}
             </ToolMenu>
           </div>
         );
@@ -333,6 +341,7 @@ export interface AcpConversationProps {
   openChanges?: OpenTurnChanges;
   onSideQuote?(quote: ResponseQuote): void;
   openSubagent?: OpenSubagent;
+  openQueuedSidechat?(item: AcpQueuedPrompt): Promise<void>;
 }
 
 export function AcpConversation({
@@ -346,16 +355,23 @@ export function AcpConversation({
   openChanges,
   onSideQuote,
   openSubagent,
+  openQueuedSidechat,
 }: AcpConversationProps) {
   const {
     session, restoredTurns, setRestoredTurns, loading, syncing, localError, workOpen, setWorkOpen, followUpMode, setFollowUpMode,
     latestTurn, activePlan, activeSchedules,
     queuePending, localComposerRef, scroller, content, follow, localStream, loadAcpTurnActivity,
-    externalRunning, allAdaptedTurns, turnWindow, navigation, manualRefreshRef,
+    externalRunning, allAdaptedTurns, allWorkspaceTurns, turnWindow, navigation, manualRefreshRef,
     handleSend, handleEditQueued, handleDiscardQueued, handleReorderQueued, handleSendQueued,
     handleCancel, handleSelectModel, handleSelectThoughtLevel, handleSelectPermissionPolicy,
     handleTogglePlanMode, handlePermission, harnessLabel,
   } = useAcpConversation({ sessionId, harnessId, cwd, onSnapshot, onTurnsChange, onError });
+  const [resolvedTurnId, setResolvedTurnId] = useState<string>();
+  useEffect(() => { setResolvedTurnId(undefined); }, [sessionId]);
+  const planProposal = latestAcpPlanProposal(allWorkspaceTurns, {
+    planMode: session?.planMode === true,
+    resolvedTurnId,
+  });
 
   useImperativeHandle(composerRef, () => ({
     focus() { localComposerRef.current?.focus(); },
@@ -593,10 +609,31 @@ export function AcpConversation({
           discard={handleDiscardQueued}
           send={handleSendQueued}
           reorder={handleReorderQueued}
+          openSidechat={openQueuedSidechat ? item => { void openQueuedSidechat(item); } : undefined}
         />
+        {!session?.running && planProposal && (
+          <PlanProposalBar
+            proposalKey={planProposal.turnId + ':' + planProposal.itemId}
+            blocked={!session || loading}
+            onImplement={async () => {
+              await handleTogglePlanMode(false);
+              await handleSend('Implement the plan above.', []);
+              setResolvedTurnId(planProposal.turnId);
+            }}
+            onFeedback={async text => {
+              await handleSend(text, []);
+              setResolvedTurnId(planProposal.turnId);
+            }}
+            onDismiss={async () => {
+              await handleTogglePlanMode(false);
+              setResolvedTurnId(planProposal.turnId);
+            }}
+          />
+        )}
         <AcpComposer
           ref={localComposerRef}
           scope={`acp:${sessionId}`}
+          sessionId={sessionId}
           cwd={session?.cwd ?? cwd}
           harnessId={session?.harnessId ?? harnessId}
           harnessLabel={harnessLabel}

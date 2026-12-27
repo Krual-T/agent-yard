@@ -129,8 +129,9 @@ export function AttachmentCard({ name, file, source, error, retry, remove, paste
   };
   if (preview && (file?.image || source && /^image\/(?:png|jpeg|gif|webp)$/i.test(source.type)))
     return <ImageAttachment name={name} file={file} source={source} error={error} retry={retry} hostId={hostId} remove={remove} />;
-  if (pastedText) return <PastedTextAttachment name={name} file={file} text={pastedText} error={error}
-    retry={retry} remove={remove} restore={restoreText} hostId={hostId} />;
+  if (pastedText) return <PastedTextCard name={name} text={pastedText} error={error}
+    retry={retry} remove={remove} restore={restoreText}
+    downloadUrl={file ? attachmentUrl(hostId, file.path, true, name) : undefined} />;
   return <span className={'yard-source-attachment yard-source-attachment-type-' + fileType(name)}>
     <span className="yard-source-attachment-surface bg-surface-secondary rounded-2xl">
       <span className="yard-source-attachment-preview">
@@ -165,8 +166,8 @@ function AttachmentPreview({ file, hostId, close }: { file: OutputFile; hostId: 
   </dialog>;
 }
 
-function PastedTextAttachment({ name, file, text, error, retry, remove, restore, hostId }: {
-  name: string; file?: PromptAttachment; text: PastedText; error?: string; hostId: string;
+export function PastedTextCard({ name, text, error, retry, remove, restore, downloadUrl }: {
+  name: string; text: PastedText; error?: string; downloadUrl?: string;
   retry?(): void; remove?(): void; restore?(): Promise<void>;
 }) {
   const [restoring, setRestoring] = useState(false);
@@ -177,11 +178,11 @@ function PastedTextAttachment({ name, file, text, error, retry, remove, restore,
     <div className="yard-source-pasted-text-card">
       <span className="yard-source-pasted-text-icon"><ScanText size={22} strokeWidth={1.6} aria-hidden="true" /></span>
       <div className="yard-source-pasted-text-preview" dir="auto">{preview.split(/\r?\n/, 1)[0]}</div>
-      {file && <a className="yard-source-attachment-download" href={attachmentUrl(hostId, file.path, true, name)} download={name} aria-label={name} />}
+      {downloadUrl && <a className="yard-source-attachment-download" href={downloadUrl} download={name} aria-label={name} />}
       <div className="yard-source-pasted-text-actions">
         {error ? <button type="button" title={error} aria-label={'Retry upload ' + name} onClick={retry}>
-          <RotateCw size={12} aria-hidden="true" />Retry upload</button> : !file && <span role="status">Adding pasted text…</span>}
-        {restore && (file || error) && <button type="button" disabled={restoring || (text.characterCount ?? 0) > pastedTextRestoreLimit}
+          <RotateCw size={12} aria-hidden="true" />Retry upload</button> : !downloadUrl && <span role="status">Adding pasted text…</span>}
+        {restore && <button type="button" disabled={restoring || (text.characterCount ?? 0) > pastedTextRestoreLimit}
           title={(text.characterCount ?? 0) > pastedTextRestoreLimit ? 'Only text up to 25,000 characters can be moved to the composer' : undefined}
           aria-label={'Move ' + name + ' to composer'} onClick={() => {
             setRestoring(true); setFailure(undefined);

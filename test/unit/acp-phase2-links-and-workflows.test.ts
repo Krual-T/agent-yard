@@ -564,5 +564,5 @@ test('F. source tree has no retired workspace renderer or harness-private coupli
   assert.equal(privateLiteral.test(adapterSource), false, 'generic ACP item adapter must remain harness-neutral');
 
   const composer = await readFile(join(webRoot, 'features/acp/acp-composer.tsx'), 'utf8');
-  assert.match(composer, /data-codex-composer="true"/);
+  assert.match(composer, /data-codex-composer["']?\s*[:=]\s*["']true["']/);
 });

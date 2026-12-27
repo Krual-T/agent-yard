@@ -1,5 +1,6 @@
 import { resolve as resolvePath } from 'node:path';
 import {
+  acpSidechatInstructions,
   adaptAcpTurnFull,
   adaptAcpTurnSummary,
   DEFAULT_ACP_HARNESS_ID,
@@ -120,6 +121,10 @@ export interface ForkAcpSessionInput {
   title?: string;
   projectId?: string | null;
   sidechat?: boolean;
+  modelId?: string;
+  thoughtLevel?: string;
+  permissionPolicy?: AcpPermissionPolicy;
+  planMode?: boolean;
 }
 
 export interface LoadAcpSessionOptions {
@@ -407,6 +412,103 @@ export class AcpService {
     return this.hostAdapter.resolveDefaultPermissionPolicy?.(context) ?? 'ask';
   }
 
+  private isKnownSession(sessionId: string): boolean {
+    if (this.sessions.has(sessionId) || this.remoteCache.has(sessionId) || this.sessionProcesses.has(sessionId)) return true;
+    const meta = this.store.get(sessionId);
+    return !!meta && (meta.harnessId ?? DEFAULT_ACP_HARNESS_ID) === this.harnessId;
+  }
+
+  private buildSidechatSessionMeta(acpProcess: AcpProcess): Record<string, unknown> | undefined {
+    const built = this.hostAdapter.buildSessionMeta?.({
+      agentCapabilities: acpProcess.initializeResult?.agentCapabilities ?? null,
+      sidechat: true,
+      systemPromptAppend: acpSidechatInstructions,
+    });
+    return built && Object.keys(built).length ? built : undefined;
+  }
+
+  private async applySessionOptions(
+    record: SessionRecord,
+    input: Pick<CreateAcpSessionInput, 'modelId' | 'thoughtLevel' | 'modeId' | 'permissionPolicy' | 'planMode'>,
+    baseline: {
+      modelId?: string | null;
+      thoughtLevel?: string | null;
+      modeId?: string | null;
+    } = {},
+  ): Promise<void> {
+    const acpProcess = this.processForSession(record);
+    await this.ensureReady(acpProcess);
+
+    if (input.permissionPolicy !== undefined) {
+      record.permissionPolicy = normalizePolicy(input.permissionPolicy);
+      this.store.upsert(record.sessionId, { permissionPolicy: record.permissionPolicy });
+    }
+    if (input.planMode !== undefined) record.planMode = input.planMode === true;
+
+    const initialModelId = baseline.modelId !== undefined ? baseline.modelId : record.currentModelId;
+    const initialThoughtLevel = baseline.thoughtLevel !== undefined
+      ? baseline.thoughtLevel
+      : record.configOptions.find(option => option.id === 'thought_level' || option.category === 'thought_level')?.currentValue;
+    const initialModeId = baseline.modeId !== undefined ? baseline.modeId : record.currentModeId;
+    const requestedModel = typeof input.modelId === 'string' && input.modelId.trim() ? input.modelId.trim() : undefined;
+    const modelOpt = record.configOptions.find(option => option.id === 'model' || option.category === 'model');
+
+    if (requestedModel && requestedModel !== initialModelId) {
+      if (modelOpt?.options.some(option => option.value === requestedModel)) {
+        const res = asRecord(await acpProcess.request('session/set_config_option', {
+          sessionId: record.sessionId,
+          configId: modelOpt.id,
+          value: requestedModel,
+        }, 15_000));
+        const nextConfigs = extractConfigOptions(res.configOptions);
+        record.configOptions = nextConfigs.length
+          ? mergeAcpConfigOptions(record.configOptions, nextConfigs)
+          : record.configOptions.map(option => option.id === modelOpt.id
+            ? { ...option, currentValue: requestedModel } : option);
+      } else {
+        await acpProcess.request('session/set_model', { sessionId: record.sessionId, modelId: requestedModel }, 15_000);
+      }
+      record.currentModelId = requestedModel;
+    }
+
+    const requestedThoughtLevel = typeof input.thoughtLevel === 'string' && input.thoughtLevel.trim()
+      ? input.thoughtLevel.trim() : undefined;
+    const thoughtOpt = record.configOptions.find(option => option.id === 'thought_level' || option.category === 'thought_level');
+    if (requestedThoughtLevel
+      && thoughtOpt?.options.some(option => option.value === requestedThoughtLevel)
+      && requestedThoughtLevel !== initialThoughtLevel) {
+      const res = asRecord(await acpProcess.request('session/set_config_option', {
+        sessionId: record.sessionId,
+        configId: thoughtOpt.id,
+        value: requestedThoughtLevel,
+      }, 15_000));
+      const nextConfigs = extractConfigOptions(res.configOptions);
+      record.configOptions = nextConfigs.length
+        ? mergeAcpConfigOptions(record.configOptions, nextConfigs)
+        : record.configOptions.map(option => option.id === thoughtOpt.id
+          ? { ...option, currentValue: requestedThoughtLevel } : option);
+    }
+
+    const desiredMode = input.modeId && input.permissionPolicy === undefined && input.planMode === undefined
+      ? input.modeId
+      : effectiveAcpMode(record.permissionPolicy, record.planMode);
+    if (desiredMode && desiredMode !== initialModeId
+      && (!record.modes.length || record.modes.some(mode => mode.id === desiredMode))) {
+      await acpProcess.request('session/set_mode', { sessionId: record.sessionId, modeId: desiredMode }, 15_000);
+      record.currentModeId = desiredMode;
+      const modeOpt = record.configOptions.find(option => option.id === 'mode');
+      if (modeOpt) modeOpt.currentValue = desiredMode;
+    }
+
+    this.updateCatalog({
+      models: record.models,
+      defaultModelId: record.currentModelId,
+      modes: record.modes,
+      defaultModeId: record.currentModeId,
+      configOptions: record.configOptions,
+    });
+  }
+
   private normalizeCwd(cwd: string): string {
     const trimmed = cwd.trim();
     return resolvePath(this.defaultCwd ?? process.cwd(), trimmed || '.');
@@ -454,11 +556,14 @@ export class AcpService {
   }
 
   private async ensureWritableSession(sessionId: string): Promise<SessionRecord> {
-    const record = this.sessions.get(sessionId);
-    if (!record) throw new Error('ACP session not found.');
+    let record = this.sessions.get(sessionId);
+    if (!record) {
+      if (!this.isKnownSession(sessionId)) throw new Error('ACP session not found.');
+      record = await this.ensureSessionLoaded(sessionId);
+    }
     this.touch(record);
     if (!record.workerLoaded || !record.process.isRunning) {
-      await this.ensureSessionLoaded(sessionId, record.cwd, { refresh: true });
+      record = await this.ensureSessionLoaded(sessionId, record.cwd, { refresh: true });
     }
     return record;
   }
@@ -1025,7 +1130,7 @@ export class AcpService {
       ? input.modeId
       : effectiveAcpMode(permissionPolicy, planMode);
     const initialCurrentModelId = record.currentModelId;
-    const initialThoughtLevel = record.configOptions.find(option => option.id === 'thought_level')?.currentValue;
+    const initialThoughtLevel = record.configOptions.find(option => option.id === 'thought_level' || option.category === 'thought_level')?.currentValue;
     const initialModeId = record.currentModeId;
     const persistSession = () => {
       this.updateCatalog({
@@ -1049,34 +1154,11 @@ export class AcpService {
       });
       this.emitChange({ kind: 'sidebar', sessionId });
     };
-    const applySessionOptions = async () => {
-      const modelOpt = record.configOptions.find(option => option.id === 'model');
-      if (input.modelId) {
-        if (modelOpt?.options.some(option => option.value === input.modelId)) {
-          const res = asRecord(await acpProcess.request('session/set_config_option', { sessionId, configId: 'model', value: input.modelId }, 15_000));
-          const nextConfigs = extractConfigOptions(res.configOptions);
-          if (nextConfigs.length) record.configOptions = mergeAcpConfigOptions(record.configOptions, nextConfigs);
-        } else if (input.modelId !== initialCurrentModelId) {
-          await acpProcess.request('session/set_model', { sessionId, modelId: input.modelId }, 15_000);
-          record.currentModelId = input.modelId;
-        }
-      }
-      if (input.thoughtLevel) {
-        const thoughtOpt = record.configOptions.find(option => option.id === 'thought_level');
-        const offered = thoughtOpt?.options.some(option => option.value === input.thoughtLevel) ?? false;
-        if (thoughtOpt && offered && input.thoughtLevel !== initialThoughtLevel) {
-          const res = asRecord(await acpProcess.request('session/set_config_option', { sessionId, configId: 'thought_level', value: input.thoughtLevel }, 15_000));
-          const nextConfigs = extractConfigOptions(res.configOptions);
-          if (nextConfigs.length) record.configOptions = mergeAcpConfigOptions(record.configOptions, nextConfigs);
-        }
-      }
-      if (desiredMode && desiredMode !== initialModeId && (!record.modes.length || record.modes.some(mode => mode.id === desiredMode))) {
-        await acpProcess.request('session/set_mode', { sessionId, modeId: desiredMode }, 15_000);
-        record.currentModeId = desiredMode;
-        const modeOpt = record.configOptions.find(option => option.id === 'mode');
-        if (modeOpt) modeOpt.currentValue = desiredMode;
-      }
-    };
+    const applySessionOptions = () => this.applySessionOptions(record, input, {
+      modelId: initialCurrentModelId,
+      thoughtLevel: initialThoughtLevel,
+      modeId: initialModeId,
+    });
     const initialText = input.prompt?.trim() ?? '';
     const initialAttachments = sanitizeAttachments(input.attachments);
     const hasInitialPrompt = !!initialText || !!input.attachments?.length;
@@ -1163,11 +1245,21 @@ export class AcpService {
     const remote = this.remoteCache.get(sessionId);
     const cwd = this.normalizeCwd(input.cwd || live?.cwd || meta?.cwd || remote?.cwd || this.defaultCwd);
     const acpProcess = live?.process ?? this.processForCwd(cwd);
-    await this.ensureReady(acpProcess);
+    const init = await this.ensureReady(acpProcess);
+    const capabilities = asRecord(init.agentCapabilities);
+    const sessionCapabilitiesRaw = capabilities.sessionCapabilities ?? capabilities.session_capabilities;
+    if (sessionCapabilitiesRaw && typeof sessionCapabilitiesRaw === 'object' && !Array.isArray(sessionCapabilitiesRaw)) {
+      const sessionCapabilities = asRecord(sessionCapabilitiesRaw);
+      if (sessionCapabilities.fork === undefined || sessionCapabilities.fork === null || sessionCapabilities.fork === false) {
+        throw new Error(`This ACP harness (${this.harnessLabel}) does not support session/fork.`);
+      }
+    }
+    const forkMeta = input.sidechat === true ? this.buildSidechatSessionMeta(acpProcess) : undefined;
     const result = asRecord(await acpProcess.request('session/fork', {
       sessionId,
       cwd,
       mcpServers: this.getMcpServers(undefined),
+      ...(forkMeta ? { _meta: forkMeta } : {}),
     }, 30_000));
     const forkedId = typeof result.sessionId === 'string' ? result.sessionId.trim() : '';
     if (!forkedId) throw new Error('ACP session/fork did not return a sessionId.');
@@ -1187,7 +1279,9 @@ export class AcpService {
     const sourceTitle = meta?.customTitle || live?.title || meta?.title || remote?.title || undefined;
     const explicitTitle = input.title?.trim() || undefined;
     const initialTitle = explicitTitle || sourceTitle || `New ${this.harnessLabel} chat`;
-    const permissionPolicy = live?.permissionPolicy ?? meta?.permissionPolicy ?? 'ask';
+    const permissionPolicy = input.permissionPolicy
+      ? normalizePolicy(input.permissionPolicy)
+      : (live?.permissionPolicy ?? meta?.permissionPolicy ?? this.defaultPermissionPolicy());
     const projectId = input.projectId !== undefined ? input.projectId : meta?.projectId;
     const now = new Date().toISOString();
 
@@ -1219,6 +1313,16 @@ export class AcpService {
       ...(isSidechat ? { parentSessionId: sessionId, sidechat: true } : {}),
     });
     this.emitChange({ kind: 'sidebar', sessionId: forkedId });
+    if (input.modelId !== undefined || input.thoughtLevel !== undefined
+      || input.permissionPolicy !== undefined || input.planMode !== undefined) {
+      const forked = await this.ensureSessionLoaded(forkedId, cwd);
+      await this.applySessionOptions(forked, input);
+      this.store.upsert(forkedId, {
+        permissionPolicy: forked.permissionPolicy,
+        updatedAt: forked.updatedAt,
+      });
+      this.broadcastMeta(forked);
+    }
     return this.buildSessionInfo(forkedId);
   }
 
@@ -1292,7 +1396,15 @@ export class AcpService {
         record.process = acpProcess;
         this.sessionProcesses.set(sessionId, acpProcess);
         this.processEmptySince.delete(targetCwd);
-        const result = asRecord(await acpProcess.request('session/load', { sessionId, cwd: targetCwd, mcpServers: this.getMcpServers(sessionId) }, 30_000));
+        const sidechatMeta = meta?.sidechat === true || remote?.sidechat === true
+          ? this.buildSidechatSessionMeta(acpProcess)
+          : undefined;
+        const result = asRecord(await acpProcess.request('session/load', {
+          sessionId,
+          cwd: targetCwd,
+          mcpServers: this.getMcpServers(sessionId),
+          ...(sidechatMeta ? { _meta: sidechatMeta } : {}),
+        }, 30_000));
         const replayedEvents = record.replayBuffer ?? [];
         record.replayBuffer = undefined;
         record.replaying = false;
@@ -1519,8 +1631,11 @@ export class AcpService {
     userEvent?: AcpUserMessageEvent;
     eventSeq?: number;
   }> {
-    const record = this.sessions.get(sessionId);
-    if (!record) throw new Error('ACP session not found.');
+    let record = this.sessions.get(sessionId);
+    if (!record) {
+      if (!this.isKnownSession(sessionId)) throw new Error('ACP session not found.');
+      record = await this.ensureSessionLoaded(sessionId);
+    }
     const trimmed = text.trim();
     const attachments = sanitizeAttachments(rawAttachments);
     if (!trimmed && attachments.length === 0) throw new Error('Prompt text or attachments cannot be empty.');
@@ -1951,7 +2066,20 @@ export class AcpService {
       const nextConfigs = extractConfigOptions(update.configOptions);
       if (nextConfigs.length) {
         record.configOptions = mergeAcpConfigOptions(record.configOptions, nextConfigs);
-        this.updateCatalog({ configOptions: record.configOptions });
+        const modeOpt = record.configOptions.find(option => option.id === 'mode' || option.category === 'mode');
+        const modeValue = modeOpt?.currentValue.trim();
+        if (modeValue) {
+          record.currentModeId = modeValue;
+          record.planMode = modeValue === 'plan';
+        }
+        const modelOpt = record.configOptions.find(option => option.id === 'model' || option.category === 'model');
+        const modelValue = modelOpt?.currentValue.trim();
+        if (modelValue) record.currentModelId = modelValue;
+        this.updateCatalog({
+          defaultModelId: record.currentModelId,
+          defaultModeId: record.currentModeId,
+          configOptions: record.configOptions,
+        });
         if (!record.replaying) this.broadcastMeta(record);
       }
       return;

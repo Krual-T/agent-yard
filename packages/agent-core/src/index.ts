@@ -33,5 +33,6 @@ export * from './conversation/turn-streams.ts';
 export * from './acp/acp-types.ts';
 export * from './acp/acp-item-adapter.ts';
 export * from './acp/acp-stream-state.ts';
+export * from './acp/acp-plan-proposal.ts';
 export * from './acp/dialects/index.ts';
 export * from './sidebar/sidebar-lineage.ts';

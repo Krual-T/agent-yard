@@ -30,7 +30,7 @@ test('harnessCapabilities returns engine-specific capability flags', () => {
   });
   assert.deepEqual(harnessCapabilities(acp), {
     fork: true, forkFromTurn: false, sidechat: true, editMessage: false, plugins: false,
-    goals: false, imageEditor: false, mcpApps: false, queuedSidechat: false,
+    goals: false, imageEditor: false, mcpApps: false, queuedSidechat: true,
   });
 });
 

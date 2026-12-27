@@ -86,7 +86,7 @@ export function harnessCapabilities(target: ActiveChatTarget, options: HarnessCa
       goals: false,
       imageEditor: false,
       mcpApps: false,
-      queuedSidechat: false,
+      queuedSidechat: true,
     };
   }
   const sidechat = options.supportsCodexSidechat === true;
