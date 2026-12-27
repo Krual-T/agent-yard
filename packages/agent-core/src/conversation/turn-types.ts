@@ -11,7 +11,7 @@ export type HookRun = {
 };
 export type ObservedHookRun = { id: string; run: HookRun };
 export type WorkspaceTurn = AppServerTurn & {
-  diff?: string; retryMessage?: string; plan?: TurnPlan; planResolved?: boolean; hookRuns?: readonly ObservedHookRun[];
+  diff?: string; retryMessage?: string; plan?: TurnPlan; planResolved?: boolean; planMode?: boolean; hookRuns?: readonly ObservedHookRun[];
   /** Admission hooks can finish before the backend allocates a turn. */
   hookAdmission?: true;
   /** A blocked admission precedes the next actual turn, across summary reads. */

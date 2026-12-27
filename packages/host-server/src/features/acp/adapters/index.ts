@@ -4,6 +4,8 @@ import type { AcpHostAdapter } from './types.ts';
 export type {
   AcpHostAdapter,
   AcpHostAdapterContext,
+  AcpExternalLineageCandidate,
+  AcpExternalLineageScanResult,
   AcpSessionMetaBuildOptions,
   HarnessPermissionPolicyOptions,
 } from './types.ts';

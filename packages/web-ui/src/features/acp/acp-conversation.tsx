@@ -37,6 +37,28 @@ import './acp-conversation.css';
 export { AcpComposer, type AcpComposerHandle, type AcpComposerProps } from './acp-composer.tsx';
 
 const ACP_FOLLOW_UP_MODE_KEY = 'yard:acp-followup-mode';
+const MAX_RESOLVED_PLAN_SESSIONS = 200;
+const resolvedPlanTurnsBySession = new Map<string, Set<string>>();
+
+function markPlanTurnResolved(sessionId: string, turnId: string): void {
+  const normalizedSessionId = sessionId.trim();
+  if (!normalizedSessionId || !turnId) return;
+
+  const existing = resolvedPlanTurnsBySession.get(normalizedSessionId);
+  if (existing) {
+    existing.add(turnId);
+    resolvedPlanTurnsBySession.delete(normalizedSessionId);
+    resolvedPlanTurnsBySession.set(normalizedSessionId, existing);
+    return;
+  }
+
+  while (resolvedPlanTurnsBySession.size >= MAX_RESOLVED_PLAN_SESSIONS) {
+    const oldest = resolvedPlanTurnsBySession.keys().next().value;
+    if (typeof oldest !== 'string') break;
+    resolvedPlanTurnsBySession.delete(oldest);
+  }
+  resolvedPlanTurnsBySession.set(normalizedSessionId, new Set([turnId]));
+}
 
 function readAcpFollowUpMode(): AcpFollowUpMode {
   try {
@@ -366,11 +388,11 @@ export function AcpConversation({
     handleCancel, handleSelectModel, handleSelectThoughtLevel, handleSelectPermissionPolicy,
     handleTogglePlanMode, handlePermission, harnessLabel,
   } = useAcpConversation({ sessionId, harnessId, cwd, onSnapshot, onTurnsChange, onError });
-  const [resolvedTurnId, setResolvedTurnId] = useState<string>();
-  useEffect(() => { setResolvedTurnId(undefined); }, [sessionId]);
+  const [, refreshPlanProposal] = useState(0);
+  const resolvedTurnIds = resolvedPlanTurnsBySession.get(sessionId);
   const planProposal = latestAcpPlanProposal(allWorkspaceTurns, {
     planMode: session?.planMode === true,
-    resolvedTurnId,
+    resolvedTurnIds,
   });
 
   useImperativeHandle(composerRef, () => ({
@@ -618,16 +640,20 @@ export function AcpConversation({
             onImplement={async () => {
               await handleTogglePlanMode(false);
               await handleSend('Implement the plan above.', []);
-              setResolvedTurnId(planProposal.turnId);
+              markPlanTurnResolved(sessionId, planProposal.turnId);
+              refreshPlanProposal(value => value + 1);
             }}
             onFeedback={async text => {
               await handleSend(text, []);
-              setResolvedTurnId(planProposal.turnId);
+              markPlanTurnResolved(sessionId, planProposal.turnId);
+              refreshPlanProposal(value => value + 1);
             }}
             onDismiss={async () => {
               await handleTogglePlanMode(false);
-              setResolvedTurnId(planProposal.turnId);
+              markPlanTurnResolved(sessionId, planProposal.turnId);
+              refreshPlanProposal(value => value + 1);
             }}
+            feedbackPlaceholder={`No, and tell ${harnessLabel} what to do differently`}
           />
         )}
         <AcpComposer

@@ -1761,6 +1761,7 @@ export class AcpService {
       this.pushEvent(record, {
         kind: 'turn_complete',
         stopReason,
+        ...(record.planMode ? { planMode: true } : {}),
         timestampMs: Date.now(),
       });
       if (interrupted && record.queuedPrompts.length > 0) {

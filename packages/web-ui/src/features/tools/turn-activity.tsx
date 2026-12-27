@@ -237,11 +237,13 @@ function toolHeading(item: AppServerItem, status = item.status): ActivityHeading
         (running ? 'Searching the web' : 'Searched the web') + (query ? ' for ' + query : '');
     return { title, icon: toolIcon(item, status === 'inProgress'), status };
   }
-  if (item.type === 'mcpToolCall' && item.server === 'background-task') {
-    const label = typeof item.activityLabel === 'string' && item.activityLabel.trim()
-      ? item.activityLabel.trim()
-      : sentence(humanize(item.tool));
-    const prefix = status === 'inProgress' ? 'Running ' : status === 'failed' ? 'Failed ' : status === 'interrupted' ? 'Stopped ' : '';
+  if (item.type === 'mcpToolCall' && typeof item.activityLabel === 'string' && item.activityLabel.trim()) {
+    const label = item.activityLabel.trim();
+    const prefix = status === 'failed' && !/^failed\b/i.test(label)
+      ? 'Failed: '
+      : status === 'interrupted' && !/^stopped\b/i.test(label)
+        ? 'Stopped: '
+        : '';
     return { title: prefix + label, icon: toolIcon(item, status === 'inProgress'), status };
   }
   return { title: sentence(humanize(item.tool)), icon: item.type === 'mcpToolCall' ? toolIcon(item, status === 'inProgress') : undefined, status };

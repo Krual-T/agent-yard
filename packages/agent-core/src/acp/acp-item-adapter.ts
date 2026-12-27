@@ -960,6 +960,7 @@ export function adaptAcpTurnFull(
   let completedAtMs: number | undefined;
   let stopReason: string | undefined;
   let hasTerminalError = false;
+  let completedInPlanMode = false;
 
   const firstEvent = slice.events[0];
   if (firstEvent && !firstEvent.replayed && typeof firstEvent.timestampMs === 'number') {
@@ -1153,6 +1154,7 @@ export function adaptAcpTurnFull(
       case 'turn_complete': {
         closeActiveStreams(event.timestampMs, event.replayed);
         stopReason = event.stopReason;
+        if (event.planMode === true) completedInPlanMode = true;
         if (!event.replayed && typeof event.timestampMs === 'number') {
           completedAtMs = event.timestampMs;
         }
@@ -1191,6 +1193,7 @@ export function adaptAcpTurnFull(
     ...(firstWorkItemAtMs !== undefined ? { firstTurnWorkItemStartedAtMs: firstWorkItemAtMs } : {}),
     ...(finalAssistantAtMs !== undefined ? { finalAssistantStartedAtMs: finalAssistantAtMs } : {}),
     ...(plan ? { plan } : {}),
+    ...(completedInPlanMode ? { planMode: true } : {}),
   };
 
   const schedules = [...schedulesById.values()];
@@ -1229,6 +1232,7 @@ export function adaptAcpTurnSummary(
   let completedAtMs: number | undefined;
   let stopReason: string | undefined;
   let hasTerminalError = false;
+  let completedInPlanMode = false;
   let hasFoldedWork = false;
   let hasWorkAfterLastMessage = false;
 
@@ -1567,6 +1571,7 @@ export function adaptAcpTurnSummary(
       case 'turn_complete': {
         closeActiveMessage(event.timestampMs, event.replayed);
         stopReason = event.stopReason;
+        if (event.planMode === true) completedInPlanMode = true;
         if (!event.replayed && typeof event.timestampMs === 'number') {
           completedAtMs = event.timestampMs;
         }
@@ -1652,6 +1657,7 @@ export function adaptAcpTurnSummary(
     ...(firstWorkItemAtMs !== undefined ? { firstTurnWorkItemStartedAtMs: firstWorkItemAtMs } : {}),
     ...(finalAssistantAtMs !== undefined ? { finalAssistantStartedAtMs: finalAssistantAtMs } : {}),
     ...(plan ? { plan } : {}),
+    ...(completedInPlanMode ? { planMode: true } : {}),
   };
 
   const schedules = [...schedulesById.values()];

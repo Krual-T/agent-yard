@@ -29,7 +29,7 @@
 .yard-source-plan-implement { padding: 9px 12px; border-radius: 12px; border: 1px solid var(--color-border); text-align: start; font-size: 14px; }
 .yard-source-plan-implement:not(:disabled):hover, .yard-source-plan-implementation-heading > button:hover { background: var(--color-background-primary-ghost-hover); }
 .yard-source-plan-feedback { display: flex; align-items: center; gap: 8px; font-size: 13px; }
-.yard-source-plan-feedback textarea { flex: 1; min-width: 0; max-height: 120px; padding: 8px 0; resize: vertical; outline: none; }
+.yard-source-plan-feedback textarea { flex: 1; min-width: 0; max-height: 120px; padding: 8px 0; resize: none; outline: none; }
 .yard-source-plan-feedback > button { flex: none; padding: 6px 10px; border-radius: 14px; background: var(--color-text-primary); color: var(--color-surface); }
 .yard-source-plan-implementation :disabled { opacity: .5; cursor: default; }
 .yard-source-state-notice, .yard-source-hook-feedback { border: 1px solid var(--color-border); border-radius: 14px; padding: 12px 14px; font-size: 13px; color: var(--color-text-secondary); overflow-wrap: anywhere; }
