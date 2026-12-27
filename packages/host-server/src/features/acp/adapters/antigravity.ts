@@ -269,6 +269,21 @@ function isAgyBin(ctx: AcpHostAdapterContext): boolean {
 export const antigravityHostAdapter: AcpHostAdapter = {
   id: 'antigravity',
   aliases: ['agy'],
+  buildSessionMeta(options) {
+    if (typeof options.systemPromptAppend !== 'string'
+      || options.systemPromptAppend.trim().length === 0) return undefined;
+    const capabilities = asRecord(options.agentCapabilities);
+    const antigravity = asRecord(asRecord(capabilities._meta).antigravity);
+    const systemPrompt = asRecord(antigravity.systemPrompt);
+    if (systemPrompt.append !== true) return undefined;
+    return {
+      antigravity: {
+        systemPrompt: {
+          append: options.systemPromptAppend,
+        },
+      },
+    };
+  },
   resolveDefaultPermissionPolicy(ctx) {
     return resolveAntigravityPermissionPolicy({
       ...(ctx.geminiDir !== undefined ? { geminiDir: ctx.geminiDir } : {}),

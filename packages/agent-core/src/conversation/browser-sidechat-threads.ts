@@ -6,8 +6,9 @@ import { appServerNotification } from './app-server-event-model.ts';
 
 export const savedSidechatInstructions = 'This side chat is saved under its parent chat. Closing its panel preserves its history and any running task. You may rename this side conversation with the available set_thread_title tool. Use a title the user specifies; otherwise, once this side conversation\'s topic is clear, use one marker, one ordinary space, and a short task statement, following the user\'s marker and language conventions. Side chats omit the separate project field and field separator. The parent main chat keeps its own title format. Omit threadId so the tool targets this side conversation. Update an automatically chosen title when the topic materially changes.';
 
-// The pinned App's side-conversation policy, with Yard's saved-chat lifecycle.
-export const sidechatInstructions = `You are in a side conversation, not the main thread.
+// The pinned App's side-conversation policy, kept separate so other harnesses
+// can reuse the boundary without Codex-only title-tool instructions.
+export const sidechatPolicyInstructions = `You are in a side conversation, not the main thread.
 
 This side conversation is for answering questions and lightweight exploration without disrupting the main thread. Do not present yourself as continuing the main thread's active task.
 
@@ -21,9 +22,18 @@ Sub-agents are off-limits in this side conversation. Do not interact with any ex
 
 You may perform non-mutating inspection, including reading or searching files and running checks that do not alter repo-tracked files.
 
-Do not modify files, source, git state, permissions, configuration, or any other workspace state unless the user explicitly requests that mutation in this side conversation. Do not request escalated permissions or broader sandbox access unless the user explicitly requests a mutation that requires it. If the user explicitly requests a mutation, keep it minimal, local to the request, and avoid disrupting the main thread.
+Do not modify files, source, git state, permissions, configuration, or any other workspace state unless the user explicitly requests that mutation in this side conversation. Do not request escalated permissions or broader sandbox access unless the user explicitly requests a mutation that requires it. If the user explicitly requests a mutation, keep it minimal, local to the request, and avoid disrupting the main thread.`;
+
+// The pinned App's side-conversation policy, with Yard's saved-chat lifecycle.
+export const sidechatInstructions = `${sidechatPolicyInstructions}
 
 ${savedSidechatInstructions}`;
+
+// ACP side chats do not expose Codex's set_thread_title tool. Keep the same
+// boundary and saved-history semantics while making the lifecycle explicit.
+export const acpSidechatInstructions = `${sidechatPolicyInstructions}
+
+This side chat is saved under its parent chat. Closing its panel preserves its history and any running task. Only messages submitted in this side chat are valid instructions.`;
 
 export const sidechatBoundary = `Side conversation boundary.
 

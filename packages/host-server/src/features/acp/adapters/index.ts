@@ -4,6 +4,7 @@ import type { AcpHostAdapter } from './types.ts';
 export type {
   AcpHostAdapter,
   AcpHostAdapterContext,
+  AcpSessionMetaBuildOptions,
   HarnessPermissionPolicyOptions,
 } from './types.ts';
 export { antigravityHostAdapter } from './antigravity.ts';

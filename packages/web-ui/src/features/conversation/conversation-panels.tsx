@@ -4,11 +4,16 @@ import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
 import { lazy, Suspense, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { Ref, RefObject } from 'react';
 import type { AppServerItem, AppServerThread, AppServerTurn } from '@agent-yard/protocol';
-import type { AcpPermissionPolicy, AcpPromptAttachment, AcpSessionInfo, AcpSessionMetaSnapshot, AcpSubagentInfo } from '@agent-yard/agent-core';
+import type { AcpPermissionPolicy, AcpPromptAttachment, AcpQueuedPrompt, AcpSessionInfo, AcpSessionMetaSnapshot, AcpSubagentInfo } from '@agent-yard/agent-core';
 import { mergeSidechats } from '../../platform/sidechat-thread-view.ts';
 import { hostClient } from '../../platform/host-transport-browser.ts';
 import { AcpComposer, AcpConversation, type AcpComposerHandle } from '../acp/acp-conversation.tsx';
-import { fetchAcpSidechats, forkAcpSession, formatAcpHarnessLabel, sendAcpPrompt, setAcpPermissionPolicy, setAcpPlanMode } from '../acp/acp-client.ts';
+import { fetchAcpSidechats, formatAcpHarnessLabel } from '../acp/acp-client.ts';
+import {
+  createAcpSidechatDraftState,
+  submitAcpDraftSidechat,
+  transferQueuedAcpToSidechat,
+} from '../acp/acp-sidechat-flow.ts';
 import { Composer, moveComposerDraft, persistUnknownDelivery, recoverQueuedDraft, type ComposerHandle, type ComposerImageAttachments } from '../composer/composer.tsx';
 import { Transcript, useConversation } from './conversation.tsx';
 import { AsyncQuestionsProvider } from '../tools/async-questions.tsx';
@@ -107,7 +112,7 @@ function ImageEditorTab({ tool, visible, select, openImage }: {
 
 const fallbackTitle = (index: number) => index === 1 ? 'Side chat' : 'Side chat ' + index;
 type Tool = { kind: 'new'; placeholder?: boolean; working?: boolean; error?: string } | { kind: 'draft-chat' } | { kind: 'chat'; view: ConversationView; error?: string } |
-  { kind: 'acp-chat'; sessionId: string; title?: string; hostId?: string; harnessId?: string; cwd?: string } |
+  { kind: 'acp-chat'; sessionId: string; title?: string; hostId?: string; harnessId?: string; cwd?: string; error?: string; initialDraft?: { text: string; attachments?: readonly AcpPromptAttachment[] } } |
   { kind: 'acp-agent'; sessionId: string; title: string; hostId?: string; harnessId?: string; cwd?: string } |
   { kind: 'agent'; view: ConversationView; title: string } |
   PanelFileTab | { kind: 'terminal'; session: WorkspaceTerminalSession; number: number } |
@@ -124,6 +129,7 @@ function AcpDraftSidechat({
   quote,
   consumed,
   promote,
+  onCreated,
 }: {
   parentId: string;
   harnessId?: string;
@@ -132,16 +138,29 @@ function AcpDraftSidechat({
   quote?: ResponseQuote;
   consumed(): void;
   promote(sessionId: string, title: string): void;
+  onCreated?(): void;
 }) {
   const composer = useRef<AcpComposerHandle>(null);
   const applied = useRef<ResponseQuote | undefined>(undefined);
+  const draftState = useRef(createAcpSidechatDraftState());
   const [selectedModel, setSelectedModel] = useState<string | null>(null);
   const [selectedThoughtLevel, setSelectedThoughtLevel] = useState<string | null>(null);
-  const [permissionPolicy, setPermissionPolicy] = useState<AcpPermissionPolicy>(acpSnapshot?.permissionPolicy ?? 'ask');
-  const [planMode, setPlanMode] = useState<boolean>(acpSnapshot?.planMode ?? false);
+  const [permissionOverride, setPermissionOverride] = useState<AcpPermissionPolicy>();
+  const [planOverride, setPlanOverride] = useState<boolean>();
   const [error, setError] = useState<string>();
   const scope = `acp-sidechat-draft:${parentId}`;
   const harnessLabel = acpSnapshot?.harnessLabel || formatAcpHarnessLabel(acpSnapshot?.harnessId ?? harnessId);
+  const permissionPolicy = permissionOverride ?? acpSnapshot?.permissionPolicy ?? 'ask';
+  const planMode = planOverride ?? acpSnapshot?.planMode ?? false;
+
+  useEffect(() => {
+    draftState.current = createAcpSidechatDraftState();
+    setSelectedModel(null);
+    setSelectedThoughtLevel(null);
+    setPermissionOverride(undefined);
+    setPlanOverride(undefined);
+    setError(undefined);
+  }, [parentId]);
 
   useLayoutEffect(() => {
     if (quote && quote !== applied.current && composer.current) {
@@ -174,27 +193,29 @@ function AcpDraftSidechat({
         commands={acpSnapshot?.commands ?? []}
         onSelectModel={setSelectedModel}
         onSelectThoughtLevel={setSelectedThoughtLevel}
-        onSelectPermissionPolicy={setPermissionPolicy}
-        onTogglePlanMode={setPlanMode}
+        onSelectPermissionPolicy={setPermissionOverride}
+        onTogglePlanMode={setPlanOverride}
         onSend={async (text: string, attachments: AcpPromptAttachment[]) => {
           setError(undefined);
           try {
-            const title = text.trim().split('\n')[0]?.slice(0, 240) || attachments[0]?.name || 'Side chat';
-            const forked = await forkAcpSession(parentId, {
-              sidechat: true,
+            const result = await submitAcpDraftSidechat({
+              parentId,
               cwd: acpSnapshot?.cwd ?? cwd,
               harnessId: acpSnapshot?.harnessId ?? harnessId,
               projectId: acpSnapshot?.projectId,
-              title,
+              text,
+              attachments,
+              overrides: {
+                modelId: selectedModel,
+                thoughtLevel: selectedThoughtLevel,
+                ...(permissionOverride !== undefined ? { permissionPolicy: permissionOverride } : {}),
+                ...(planOverride !== undefined ? { planMode: planOverride } : {}),
+              },
+              hasConfigModel: acpSnapshot?.configOptions.some(option => option.id === 'model' || option.category === 'model'),
+              state: draftState.current,
+              onCreated,
             });
-            if (permissionPolicy !== (acpSnapshot?.permissionPolicy ?? 'ask')) {
-              await setAcpPermissionPolicy(forked.sessionId, permissionPolicy).catch(() => {});
-            }
-            if (planMode !== (acpSnapshot?.planMode ?? false)) {
-              await setAcpPlanMode(forked.sessionId, planMode).catch(() => {});
-            }
-            await sendAcpPrompt(forked.sessionId, text, attachments);
-            promote(forked.sessionId, forked.title || title);
+            promote(result.sessionId, result.title);
           } catch (cause) {
             const message = cause instanceof Error ? cause.message : String(cause);
             setError(message);
@@ -219,6 +240,9 @@ function AcpSidechat({
   openImagePreview,
   openSubagent,
   onSideQuote,
+  openQueuedSidechat,
+  transferError,
+  initialDraft,
 }: {
   sessionId: string;
   hostId?: string;
@@ -232,10 +256,19 @@ function AcpSidechat({
   openImagePreview(image: EditableImage, hostId: string): void;
   openSubagent?: OpenSubagent;
   onSideQuote?(quote: ResponseQuote): void;
+  openQueuedSidechat?(item: AcpQueuedPrompt): Promise<void>;
+  transferError?: string;
+  initialDraft?: { text: string; attachments?: readonly AcpPromptAttachment[] };
 }) {
   const composer = useRef<AcpComposerHandle>(null);
   const [snapshot, setSnapshot] = useState<AcpSessionMetaSnapshot | null>(null);
+  const restoredInitialDraft = useRef<typeof initialDraft>(undefined);
   const effectiveCwd = snapshot?.cwd ?? cwd ?? '';
+  useEffect(() => {
+    if (!initialDraft || restoredInitialDraft.current === initialDraft) return;
+    composer.current?.restoreDraft(initialDraft.text, initialDraft.attachments);
+    restoredInitialDraft.current = initialDraft;
+  }, [sessionId, initialDraft]);
   return <ScopedComposerContext
     scope={conversationScope(sessionId, hostId)}
     hostId={hostId}
@@ -263,6 +296,7 @@ function AcpSidechat({
         if (selected) openImagePreview(selected, hostId);
       },
     }}>
+      {transferError && <p className="yard-source-turn-error" role="alert">{transferError}</p>}
       <AcpConversation
         key={sessionId}
         sessionId={sessionId}
@@ -273,6 +307,7 @@ function AcpSidechat({
         openChanges={openChanges}
         openSubagent={openSubagent}
         onSideQuote={onSideQuote}
+        openQueuedSidechat={openQueuedSidechat}
       />
     </WorkspaceOutputLinks>
   </ScopedComposerContext>;
@@ -401,6 +436,7 @@ function GoalTab({ threadId, hostId }: { threadId: string; hostId: string }) {
 export type ConversationPanelsHandle = {
   createSidechat(quote?: ResponseQuote): void;
   openQueuedSidechat(item: QueuedSubmission): Promise<void>;
+  openQueuedAcpSidechat(item: AcpQueuedPrompt): Promise<void>;
   openFile(file: OutputFile, options?: OpenFileTabOptions): void;
   openOutput(file: OutputFile, options?: OpenFileTabOptions): void;
   revealOutput(file: OutputFile): void;
@@ -977,6 +1013,59 @@ export function ConversationPanels({
     }
   }
 
+  async function createAcpQueuedSidechat(
+    parentSessionId: string,
+    item: AcpQueuedPrompt,
+    options: { cwd?: string; harnessId?: string; projectId?: string | null } = {},
+  ) {
+    const id = showTab({ kind: 'new', working: true });
+    const request = Symbol();
+    opening.current.set(id, request);
+    const current = () => alive.current && opening.current.get(id) === request;
+    let created: AcpSessionInfo | undefined;
+    try {
+      const result = await transferQueuedAcpToSidechat({
+        parentId: parentSessionId,
+        item,
+        cwd: options.cwd,
+        harnessId: options.harnessId,
+        projectId: options.projectId,
+        onCreated: session => {
+          created = session;
+          refreshAcpSidechats();
+        },
+      });
+      if (!current()) return;
+      replaceTab(id, {
+        kind: 'acp-chat',
+        sessionId: result.sessionId,
+        title: result.title,
+        hostId: 'local',
+        harnessId: options.harnessId,
+        cwd: options.cwd,
+        ...(result.status === 'recovered'
+          ? { error: result.error, initialDraft: result.draft }
+          : {}),
+      });
+    } catch (cause) {
+      if (!current()) return;
+      const message = cause instanceof Error ? cause.message : String(cause);
+      if (created) {
+        replaceTab(id, {
+          kind: 'acp-chat',
+          sessionId: created.sessionId,
+          title: created.title ?? undefined,
+          hostId: 'local',
+          harnessId: options.harnessId,
+          cwd: options.cwd,
+          error: message,
+        });
+      } else {
+        replaceTab(id, { kind: 'new', error: message });
+      }
+    }
+  }
+
   function openOutput(file: OutputFile, options: OpenFileTabOptions = {}) {
     const next = openFileInPanelTabs(panelState(), file, {
       ...options,
@@ -1018,6 +1107,13 @@ export function ConversationPanels({
   useImperativeHandle(ref, () => ({
     createSidechat(quote) { setSideQuote(quote); openDraftSidechat(); },
     openQueuedSidechat(item) { return createChild(showTab(), item); },
+    openQueuedAcpSidechat(item) {
+      return createAcpQueuedSidechat(parentId, item, {
+        cwd: acpSnapshot?.cwd ?? cwd,
+        harnessId: acpSnapshot?.harnessId ?? harnessId,
+        projectId: acpSnapshot?.projectId,
+      });
+    },
     openFile: openOutput,
     openOutput,
     revealOutput,
@@ -1225,6 +1321,7 @@ export function ConversationPanels({
                   refreshAcpSidechats();
                   replaceTab(id, { kind: 'acp-chat', sessionId, title: chatTitle });
                 }}
+                onCreated={refreshAcpSidechats}
               /> : <DraftSidechat quote={sideQuote} consumed={() => setSideQuote(undefined)} source={parentStream!} promote={view => replaceTab(id, { kind: 'chat', view })} />
             ) : tool.kind === 'acp-chat' || tool.kind === 'acp-agent' ?
             <AcpSidechat
@@ -1240,6 +1337,12 @@ export function ConversationPanels({
               openImagePreview={openImagePreview}
               openSubagent={openSubagent}
               onSideQuote={quote => { setSideQuote(quote); openDraftSidechat(); }}
+              transferError={tool.kind === 'acp-chat' ? tool.error : undefined}
+              initialDraft={tool.kind === 'acp-chat' ? tool.initialDraft : undefined}
+              openQueuedSidechat={item => createAcpQueuedSidechat(tool.sessionId, item, {
+                cwd: tool.cwd ?? cwd,
+                harnessId: tool.harnessId ?? harnessId,
+              })}
             /> : tool.kind === 'chat' ?
             <Sidechat view={tool.view} transferError={tool.error} openOutput={openOutput} revealOutput={revealOutput} openSession={openSession} openSubagent={openSubagent} openPage={openPage} openGoal={openGoal}
               openImages={openImages} tabId={id} /> :

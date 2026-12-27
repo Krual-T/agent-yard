@@ -1062,6 +1062,7 @@ function App() {
             openChanges={openChanges}
             onSideQuote={quote => panels.current?.createSidechat(quote)}
             openSubagent={(childId, name) => panels.current?.openSubagent(childId, name)}
+            openQueuedSidechat={item => panels.current?.openQueuedAcpSidechat(item) ?? Promise.resolve()}
           />
         </ConversationSurface> : <HomePendingMessages scope={homeScope} hostId={homeHostId}><div className="yard-source-welcome">
           <div className="relative size-14" data-testid="home-icon" aria-hidden="true" />

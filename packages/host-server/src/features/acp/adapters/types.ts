@@ -15,9 +15,16 @@ export interface AcpHostAdapterContext {
   homeDir?: string;
 }
 
+export interface AcpSessionMetaBuildOptions {
+  agentCapabilities?: Record<string, unknown> | null;
+  sidechat?: boolean;
+  systemPromptAppend?: string;
+}
+
 export interface AcpHostAdapter {
   readonly id: string;
   readonly aliases?: readonly string[];
+  buildSessionMeta?(options: AcpSessionMetaBuildOptions): Record<string, unknown> | undefined;
   resolveDefaultPermissionPolicy?(ctx: AcpHostAdapterContext): AcpPermissionPolicy;
   isTransientModelResolutionError?(message: string): boolean;
   formatPromptError?(message: string): string | null;

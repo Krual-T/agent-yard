@@ -466,7 +466,7 @@ export function useAcpConversation({ sessionId, harnessId, cwd, onSnapshot, onTu
     }
     try {
       const cursor = streamCursorRef.current;
-      const result = await sendAcpPrompt(sessionId, text, attachments, mode);
+      const result = await sendAcpPrompt(sessionId, text, attachments, mode, harnessIdRef.current);
       if (result.userEvent && cursor && streamCursorRef.current === cursor) {
         const nextLive = mergeAcpLiveEvent(cursor.liveEvents, result.userEvent);
         cursor.liveEvents = nextLive;
@@ -484,7 +484,7 @@ export function useAcpConversation({ sessionId, harnessId, cwd, onSnapshot, onTu
 
   const handleEditQueued = useCallback((item: AcpQueuedPrompt) => {
     setQueuePending(true);
-    void deleteAcpQueuedPrompt(sessionId, item.id).then(({ deleted }) => {
+    void deleteAcpQueuedPrompt(sessionId, item.id, harnessIdRef.current).then(({ deleted }) => {
       if (deleted) {
         localComposerRef.current?.restoreDraft(item.text, item.attachments);
       }
@@ -493,7 +493,7 @@ export function useAcpConversation({ sessionId, harnessId, cwd, onSnapshot, onTu
 
   const handleDiscardQueued = useCallback((item: AcpQueuedPrompt) => {
     setQueuePending(true);
-    void deleteAcpQueuedPrompt(sessionId, item.id).catch(reportError).finally(() => setQueuePending(false));
+    void deleteAcpQueuedPrompt(sessionId, item.id, harnessIdRef.current).catch(reportError).finally(() => setQueuePending(false));
   }, [sessionId, reportError]);
 
   const handleReorderQueued = useCallback((ids: string[]) => {
@@ -516,8 +516,8 @@ export function useAcpConversation({ sessionId, harnessId, cwd, onSnapshot, onTu
   const handleSelectModel = useCallback((modelValue: string) => {
     const hasConfigModel = session?.configOptions.some(o => o.id === 'model' || o.category === 'model');
     const op = hasConfigModel
-      ? setAcpConfigOption(sessionId, 'model', modelValue)
-      : setAcpModel(sessionId, modelValue);
+      ? setAcpConfigOption(sessionId, 'model', modelValue, harnessIdRef.current)
+      : setAcpModel(sessionId, modelValue, harnessIdRef.current);
     void op.then(updated => {
       setSession(updated);
       onSnapshotRef.current?.(updated);
@@ -525,21 +525,21 @@ export function useAcpConversation({ sessionId, harnessId, cwd, onSnapshot, onTu
   }, [sessionId, session?.configOptions, reportError]);
 
   const handleSelectThoughtLevel = useCallback((level: string) => {
-    void setAcpConfigOption(sessionId, 'thought_level', level).then(updated => {
+    void setAcpConfigOption(sessionId, 'thought_level', level, harnessIdRef.current).then(updated => {
       setSession(updated);
       onSnapshotRef.current?.(updated);
     }, reportError);
   }, [sessionId, reportError]);
 
   const handleSelectPermissionPolicy = useCallback((policy: AcpPermissionPolicy) => {
-    void setAcpPermissionPolicy(sessionId, policy).then(updated => {
+    void setAcpPermissionPolicy(sessionId, policy, harnessIdRef.current).then(updated => {
       setSession(updated);
       onSnapshotRef.current?.(updated);
     }, reportError);
   }, [sessionId, reportError]);
 
   const handleTogglePlanMode = useCallback((enabled: boolean) => {
-    void setAcpPlanMode(sessionId, enabled).then(updated => {
+    void setAcpPlanMode(sessionId, enabled, harnessIdRef.current).then(updated => {
       setSession(updated);
       onSnapshotRef.current?.(updated);
     }, reportError);

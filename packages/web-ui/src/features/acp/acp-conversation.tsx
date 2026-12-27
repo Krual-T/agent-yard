@@ -12,7 +12,7 @@ import {
   type WorkspaceTurn,
 } from '@agent-yard/agent-core';
 import type { AppServerItem } from '@agent-yard/protocol';
-import { ChevronDown, CircleAlert, Clock, CornerDownRight, FileText, ListEnd, Pencil, Play, Send, ShieldAlert, Trash2 } from 'lucide-react';
+import { ChevronDown, CircleAlert, Clock, CornerDownRight, FileText, ListEnd, MessageSquarePlus, Pencil, Play, Send, ShieldAlert, Trash2 } from 'lucide-react';
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { ActivityShimmer } from '../../ui/activity-shimmer.tsx';
 import { ToolMenu, ToolMenuItem } from '../../ui/new-tab-tools.tsx';
@@ -56,6 +56,7 @@ function AcpQueuedMessages({
   send,
   reorder,
   setMode,
+  openSidechat,
 }: {
   items: readonly AcpQueuedPrompt[];
   mode: AcpFollowUpMode;
@@ -67,6 +68,7 @@ function AcpQueuedMessages({
   send(item: AcpQueuedPrompt): void;
   reorder(ids: string[]): void;
   setMode(mode: AcpFollowUpMode): void;
+  openSidechat?(item: AcpQueuedPrompt): void;
 }) {
   const dragged = useRef<string>(undefined);
   if (!items.length) return null;
@@ -146,6 +148,11 @@ function AcpQueuedMessages({
               <ToolMenuItem onSelect={() => setMode(mode === 'queue' ? 'steer' : 'queue')}>
                 <ListEnd size={14} aria-hidden="true" />{mode === 'queue' ? 'Turn off queueing' : 'Turn on queueing'}
               </ToolMenuItem>
+              {openSidechat && (
+                <ToolMenuItem onSelect={() => openSidechat(item)}>
+                  <MessageSquarePlus size={14} aria-hidden="true" />Open in side chat
+                </ToolMenuItem>
+              )}
             </ToolMenu>
           </div>
         );
@@ -333,6 +340,7 @@ export interface AcpConversationProps {
   openChanges?: OpenTurnChanges;
   onSideQuote?(quote: ResponseQuote): void;
   openSubagent?: OpenSubagent;
+  openQueuedSidechat?(item: AcpQueuedPrompt): Promise<void>;
 }
 
 export function AcpConversation({
@@ -346,6 +354,7 @@ export function AcpConversation({
   openChanges,
   onSideQuote,
   openSubagent,
+  openQueuedSidechat,
 }: AcpConversationProps) {
   const {
     session, restoredTurns, setRestoredTurns, loading, syncing, localError, workOpen, setWorkOpen, followUpMode, setFollowUpMode,
@@ -593,6 +602,7 @@ export function AcpConversation({
           discard={handleDiscardQueued}
           send={handleSendQueued}
           reorder={handleReorderQueued}
+          openSidechat={openQueuedSidechat ? item => { void openQueuedSidechat(item); } : undefined}
         />
         <AcpComposer
           ref={localComposerRef}

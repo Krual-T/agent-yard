@@ -197,7 +197,17 @@ export async function fetchAcpSessionMeta(sessionId: string, harnessId?: string)
 
 export async function forkAcpSession(
   sessionId: string,
-  options?: { cwd?: string; harnessId?: string; title?: string; projectId?: string | null; sidechat?: boolean },
+  options?: {
+    cwd?: string;
+    harnessId?: string;
+    title?: string;
+    projectId?: string | null;
+    sidechat?: boolean;
+    modelId?: string;
+    thoughtLevel?: string;
+    permissionPolicy?: AcpPermissionPolicy;
+    planMode?: boolean;
+  },
 ) {
   const { session } = await requestJson<{ session: AcpSessionInfo }>(
     `/api/acp/sessions/${encodeURIComponent(sessionId)}/fork`,
@@ -209,6 +219,10 @@ export async function forkAcpSession(
         ...(options?.title ? { title: options.title } : {}),
         ...(options?.projectId !== undefined ? { projectId: options.projectId } : {}),
         ...(options?.sidechat ? { sidechat: true } : {}),
+        ...(options?.modelId ? { modelId: options.modelId } : {}),
+        ...(options?.thoughtLevel ? { thoughtLevel: options.thoughtLevel } : {}),
+        ...(options?.permissionPolicy ? { permissionPolicy: options.permissionPolicy } : {}),
+        ...(options?.planMode !== undefined ? { planMode: options.planMode } : {}),
       }),
     },
   );
@@ -268,7 +282,9 @@ export function sendAcpPrompt(
   text: string,
   attachments?: AcpPromptAttachment[],
   mode?: AcpFollowUpMode,
+  harnessId?: string,
 ) {
+  const query = harnessId ? `?harnessId=${encodeURIComponent(harnessId)}` : '';
   return requestJson<{
     accepted: true;
     delivery?: 'sent' | 'steered' | 'queued';
@@ -276,7 +292,7 @@ export function sendAcpPrompt(
     userEvent?: AcpUserMessageEvent;
     eventSeq?: number;
   }>(
-    `/api/acp/sessions/${encodeURIComponent(sessionId)}/prompt`,
+    `/api/acp/sessions/${encodeURIComponent(sessionId)}/prompt${query}`,
     {
       method: 'POST',
       body: JSON.stringify({
@@ -288,9 +304,10 @@ export function sendAcpPrompt(
   );
 }
 
-export function deleteAcpQueuedPrompt(sessionId: string, itemId: string) {
+export function deleteAcpQueuedPrompt(sessionId: string, itemId: string, harnessId?: string) {
+  const query = harnessId ? `?harnessId=${encodeURIComponent(harnessId)}` : '';
   return requestJson<{ deleted: boolean; item?: AcpQueuedPrompt }>(
-    `/api/acp/sessions/${encodeURIComponent(sessionId)}/queue/${encodeURIComponent(itemId)}`,
+    `/api/acp/sessions/${encodeURIComponent(sessionId)}/queue/${encodeURIComponent(itemId)}${query}`,
     { method: 'DELETE' },
   );
 }
@@ -316,41 +333,46 @@ export function cancelAcpTurn(sessionId: string) {
   );
 }
 
-export async function setAcpModel(sessionId: string, modelId: string) {
+export async function setAcpModel(sessionId: string, modelId: string, harnessId?: string) {
+  const query = harnessId ? `&harnessId=${encodeURIComponent(harnessId)}` : '';
   const { meta } = await requestJson<{ meta: AcpSessionMetaSnapshot }>(
-    `/api/acp/sessions/${encodeURIComponent(sessionId)}/model?view=meta`,
+    `/api/acp/sessions/${encodeURIComponent(sessionId)}/model?view=meta${query}`,
     { method: 'POST', body: JSON.stringify({ modelId }) },
   );
   return meta;
 }
 
-export async function setAcpMode(sessionId: string, modeId: string) {
+export async function setAcpMode(sessionId: string, modeId: string, harnessId?: string) {
+  const query = harnessId ? `&harnessId=${encodeURIComponent(harnessId)}` : '';
   const { meta } = await requestJson<{ meta: AcpSessionMetaSnapshot }>(
-    `/api/acp/sessions/${encodeURIComponent(sessionId)}/mode?view=meta`,
+    `/api/acp/sessions/${encodeURIComponent(sessionId)}/mode?view=meta${query}`,
     { method: 'POST', body: JSON.stringify({ modeId }) },
   );
   return meta;
 }
 
-export async function setAcpConfigOption(sessionId: string, configId: string, value: string) {
+export async function setAcpConfigOption(sessionId: string, configId: string, value: string, harnessId?: string) {
+  const query = harnessId ? `&harnessId=${encodeURIComponent(harnessId)}` : '';
   const { meta } = await requestJson<{ meta: AcpSessionMetaSnapshot }>(
-    `/api/acp/sessions/${encodeURIComponent(sessionId)}/config?view=meta`,
+    `/api/acp/sessions/${encodeURIComponent(sessionId)}/config?view=meta${query}`,
     { method: 'POST', body: JSON.stringify({ configId, value }) },
   );
   return meta;
 }
 
-export async function setAcpPermissionPolicy(sessionId: string, policy: AcpPermissionPolicy) {
+export async function setAcpPermissionPolicy(sessionId: string, policy: AcpPermissionPolicy, harnessId?: string) {
+  const query = harnessId ? `&harnessId=${encodeURIComponent(harnessId)}` : '';
   const { meta } = await requestJson<{ meta: AcpSessionMetaSnapshot }>(
-    `/api/acp/sessions/${encodeURIComponent(sessionId)}/permission-policy?view=meta`,
+    `/api/acp/sessions/${encodeURIComponent(sessionId)}/permission-policy?view=meta${query}`,
     { method: 'POST', body: JSON.stringify({ policy }) },
   );
   return meta;
 }
 
-export async function setAcpPlanMode(sessionId: string, enabled: boolean) {
+export async function setAcpPlanMode(sessionId: string, enabled: boolean, harnessId?: string) {
+  const query = harnessId ? `&harnessId=${encodeURIComponent(harnessId)}` : '';
   const { meta } = await requestJson<{ meta: AcpSessionMetaSnapshot }>(
-    `/api/acp/sessions/${encodeURIComponent(sessionId)}/plan?view=meta`,
+    `/api/acp/sessions/${encodeURIComponent(sessionId)}/plan?view=meta${query}`,
     { method: 'POST', body: JSON.stringify({ enabled }) },
   );
   return meta;
