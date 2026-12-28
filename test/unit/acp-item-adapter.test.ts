@@ -785,3 +785,86 @@ test('inline schedule with no reliable deadline remains a static summary record'
   assert.equal(inlineTimerFields(summary)[0]?.fireAtMs, undefined);
   assert.equal(inlineTimerFields(summary)[0]?.scheduleState, 'scheduled');
 });
+
+test('antigravity /compact prompt synthesizes contextCompaction lifecycle across live, completed, interrupted, failed, and summary views', () => {
+  const liveEvents: AcpTranscriptEvent[] = [
+    { kind: 'user_message', id: 'u-compact', text: '/compact', timestampMs: 1_000 },
+  ];
+  const [live] = acpEventsToTurns(liveEvents, { running: true, harnessId: 'antigravity' });
+  assert.ok(live);
+  assert.equal(live.turn.status, 'inProgress');
+  assert.equal(live.turn.firstTurnWorkItemStartedAtMs, 1_000);
+  assert.deepEqual(live.turn.items.map(item => item.type), ['userMessage', 'contextCompaction']);
+  const liveCompaction = live.turn.items[1] as Record<string, unknown>;
+  assert.equal(liveCompaction.id, 'u-compact:compaction');
+  assert.equal(liveCompaction.completed, false);
+  assert.equal(liveCompaction.source, 'manual');
+  assert.equal(liveCompaction.startedAtMs, 1_000);
+  const liveProjection = turnTranscriptBlocks(live.turn.items, true, false, { turnStatus: live.turn.status });
+  assert.equal(liveProjection.transcript.response.kind, 'label');
+  if (liveProjection.transcript.response.kind === 'label') {
+    const status = liveProjection.transcript.response.status as Record<string, unknown>;
+    assert.equal(status.action, 'compaction');
+    assert.equal(status.label, 'Compacting conversation');
+  }
+
+  const completedEvents: AcpTranscriptEvent[] = [
+    { kind: 'user_message', id: 'u-compact-args', text: '/compact keep file paths', timestampMs: 2_000 },
+    { kind: 'turn_complete', stopReason: 'end_turn', timestampMs: 10_000 },
+  ];
+  const [completedSlice] = splitAcpEventTurns(completedEvents);
+  assert.ok(completedSlice);
+  const completedFull = adaptAcpTurnFull(completedSlice, { isLast: true, running: false, harnessId: 'agy' });
+  const completedSummary = adaptAcpTurnSummary(completedSlice, { isLast: false, running: false, harnessId: 'agy' });
+  assert.equal(completedFull.turn.status, 'completed');
+  assert.equal(completedSummary.turn.itemsView, 'full');
+  assert.deepEqual(completedSummary.turn.items, completedFull.turn.items);
+  const doneCompaction = completedFull.turn.items[1] as Record<string, unknown>;
+  assert.equal(doneCompaction.completed, true);
+  assert.equal(doneCompaction.source, 'manual');
+  assert.equal(doneCompaction.initiallyExpanded, true);
+  const doneProjection = turnTranscriptBlocks(completedFull.turn.items, false, false, { turnStatus: 'completed' });
+  const recapHeader = doneProjection.blocks.find(block => block.kind === 'activity' && block.headerOnly === true);
+  assert.equal(recapHeader?.kind === 'activity' ? recapHeader.sectionCollapsed : undefined, false);
+
+  const cancelledSlice = splitAcpEventTurns([
+    { kind: 'user_message', id: 'u-cancel', text: '/compact', timestampMs: 3_000 },
+    { kind: 'turn_complete', stopReason: 'cancelled', timestampMs: 4_000 },
+  ])[0]!;
+  const cancelledFull = adaptAcpTurnFull(cancelledSlice, { isLast: true, running: false, harnessId: 'antigravity' });
+  const cancelledSummary = adaptAcpTurnSummary(cancelledSlice, { isLast: false, running: false, harnessId: 'antigravity' });
+  assert.equal(cancelledFull.turn.status, 'interrupted');
+  assert.equal((cancelledFull.turn.items[1] as Record<string, unknown>).completed, false);
+  assert.equal((cancelledSummary.turn.items[1] as Record<string, unknown>).completed, false);
+
+  const failedSlice = splitAcpEventTurns([
+    { kind: 'user_message', id: 'u-fail', text: '/compact', timestampMs: 5_000 },
+    { kind: 'error', id: 'err-1', message: 'Compaction failed', timestampMs: 6_000 },
+  ])[0]!;
+  const failedFull = adaptAcpTurnFull(failedSlice, { isLast: true, running: false, harnessId: 'antigravity' });
+  const failedSummary = adaptAcpTurnSummary(failedSlice, { isLast: false, running: false, harnessId: 'antigravity' });
+  assert.equal(failedFull.turn.status, 'failed');
+  assert.equal((failedFull.turn.items[1] as Record<string, unknown>).completed, false);
+  assert.equal((failedSummary.turn.items[1] as Record<string, unknown>).completed, false);
+
+  const replayedSlice = splitAcpEventTurns([
+    { kind: 'user_message', id: 'u-replay', text: '/compact', replayed: true },
+  ])[0]!;
+  const replayedSummary = adaptAcpTurnSummary(replayedSlice, { isLast: false, running: false, harnessId: 'antigravity' });
+  const replayedCompaction = replayedSummary.turn.items[1] as Record<string, unknown>;
+  assert.equal(replayedCompaction.type, 'contextCompaction');
+  assert.equal(replayedCompaction.completed, true);
+  assert.equal(replayedCompaction.startedAtMs, undefined);
+});
+
+test('non-compact prompts and standard ACP harnesses do not synthesize contextCompaction', () => {
+  for (const text of ['/compaction', 'please run /compact later', 'compact']) {
+    const [adapted] = acpEventsToTurns([{ kind: 'user_message', id: 'u1', text }], { running: true, harnessId: 'antigravity' });
+    assert.deepEqual(adapted?.turn.items.map(item => item.type), ['userMessage'], text);
+  }
+  const [standard] = acpEventsToTurns(
+    [{ kind: 'user_message', id: 'u-std', text: '/compact' }],
+    { running: true, harnessId: 'claude-code' },
+  );
+  assert.deepEqual(standard?.turn.items.map(item => item.type), ['userMessage']);
+});

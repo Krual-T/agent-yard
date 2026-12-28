@@ -68,5 +68,6 @@ export interface AcpDialect {
   extractSchedule?(context: AcpDialectToolContext): AcpScheduleInfo | null;
   parseSessionLink?(href: string): AcpSessionLinkTarget | null;
   extractArtifact?(context: AcpDialectToolContext): AcpArtifactInfo | null;
+  isManualCompactionPrompt?(text: string): boolean;
   mapPlanStepStatus?(status?: string): PlanStepStatus;
 }

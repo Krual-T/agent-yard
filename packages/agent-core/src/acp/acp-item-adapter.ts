@@ -969,6 +969,17 @@ export function splitAcpEventTurns(
   return slices;
 }
 
+function createManualCompactionItem(turnId: string, completed: boolean, startedAtMs?: number): AppServerItem {
+  return {
+    id: `${turnId}:compaction`,
+    type: 'contextCompaction',
+    completed,
+    source: 'manual',
+    initiallyExpanded: true,
+    ...(startedAtMs !== undefined ? { startedAtMs } : {}),
+  } as AppServerItem;
+}
+
 /**
  * Adapt a single ACP turn slice into a complete Yard `AcpAdaptedTurn` (`itemsView: 'full'`).
  * Item IDs are deterministic within the turn slice so summary and full views share identical
@@ -986,6 +997,7 @@ export function adaptAcpTurnFull(
   const toolStates = new Map<string, { state: AcpToolCallState; itemIndex: number }>();
   let planIndex = -1;
   let plan: TurnPlan | undefined;
+  let compactionIndex = -1;
   let activeAgentMsgIndex = -1;
   let finalAgentMsgIndex = -1;
   let activeThoughtIndex = -1;
@@ -1040,6 +1052,15 @@ export function adaptAcpTurnFull(
           content: [{ type: 'text', text: event.text }],
           ...(event.attachments?.length ? { acpAttachments: event.attachments } : {}),
         } as unknown as AppServerItem);
+        if (compactionIndex < 0 && dialect.isManualCompactionPrompt?.(event.text)) {
+          markWorkStart(event.timestampMs, event.replayed);
+          compactionIndex = items.length;
+          items.push(createManualCompactionItem(
+            turnId,
+            false,
+            !event.replayed && typeof event.timestampMs === 'number' ? event.timestampMs : undefined,
+          ));
+        }
         break;
       }
 
@@ -1215,6 +1236,9 @@ export function adaptAcpTurnFull(
       : hasTerminalError
         ? 'failed'
         : 'completed';
+  if (compactionIndex >= 0 && items[compactionIndex]) {
+    items[compactionIndex] = { ...items[compactionIndex]!, completed: status === 'completed' };
+  }
   const lastError = errors.at(-1);
   const startedAt = startedAtMs != null ? Math.floor(startedAtMs / 1000) : undefined;
   const completedAt = completedAtMs != null ? Math.floor(completedAtMs / 1000) : undefined;
@@ -1268,6 +1292,7 @@ export function adaptAcpTurnSummary(
   const permissionById = new Map<string, number>();
   let plan: TurnPlan | undefined;
   let planItem: AppServerItem | null = null;
+  let compactionIndex = -1;
   let startedAtMs: number | undefined;
   let firstWorkItemAtMs: number | undefined;
   let finalAssistantAtMs: number | undefined;
@@ -1359,6 +1384,15 @@ export function adaptAcpTurnSummary(
           content: [{ type: 'text', text: event.text }],
           ...(event.attachments?.length ? { acpAttachments: event.attachments } : {}),
         } as unknown as AppServerItem);
+        if (compactionIndex < 0 && dialect.isManualCompactionPrompt?.(event.text)) {
+          markWorkStart(event.timestampMs, event.replayed);
+          compactionIndex = items.length;
+          items.push(createManualCompactionItem(
+            turnId,
+            false,
+            !event.replayed && typeof event.timestampMs === 'number' ? event.timestampMs : undefined,
+          ));
+        }
         break;
       }
 
@@ -1607,6 +1641,9 @@ export function adaptAcpTurnSummary(
   // Failed turns render terminal activity directly; keep full details intact.
   if (status === 'failed') {
     return adaptAcpTurnFull(slice, options);
+  }
+  if (compactionIndex >= 0 && items[compactionIndex]) {
+    items[compactionIndex] = { ...items[compactionIndex]!, completed: status === 'completed' };
   }
 
   // Only retain unresolved permissions in summary; resolved permission history loads with full activity.

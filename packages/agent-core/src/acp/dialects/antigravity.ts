@@ -664,5 +664,8 @@ export const antigravityDialect: AcpDialect & typeof questionHarness = {
     return match ? { engine: 'acp', id: match[1]!, harnessId: 'antigravity' } : null;
   },
   extractArtifact,
+  isManualCompactionPrompt(text: string): boolean {
+    return /^\/compact(?:\s|$)/.test(text.trim());
+  },
   mapPlanStepStatus,
 };
