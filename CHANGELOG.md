@@ -1,3 +1,14 @@
+## v0.52.0
+
+- test(acp): cover plan proposal scoping, antigravity tool dialects, and adapter lineage reconciliation
+- feat(acp): fix plan proposal trigger and consolidate antigravity dialect & lineage adapter
+- test(acp): add composer alignment, ProseMirror serialization, and plan workflow tests
+- feat(acp): align ACP composer with shared ProseMirror editor, toolbar layout, and plan workflow
+- test(acp): add sidechat lifecycle, adapter meta, and queued transfer coverage
+- feat(acp): fix sidechat loading, option sync, system prompt, and queued transfer
+- feat(transcript): align single-tool folding with Codex App and fix semantic/SSH command icons
+- fix(transcript): derive ownsActivityGroup so working turns defer recaps inline
+
 ## v0.51.1
 
 - fix(acp): auto-discover harness CLIs in ~/.local/bin and keep a stable service PATH
