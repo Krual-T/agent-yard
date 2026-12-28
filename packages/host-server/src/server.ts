@@ -1,3 +1,4 @@
+import { createSuperAgentService } from './features/superagent/index.ts';
 import { ProviderBalanceCache, providerBalance } from './codex/provider-balance.ts';
 import { LiveReplies } from './transport/live-replies.ts';
 import { createNetwork } from './infrastructure/network.ts';
@@ -325,6 +326,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
   function observeVisibleBackend(hostId: string, message: Pick<AppServerRpcMessage, 'method' | 'params' | 'id'>) {
     notifications.observe(hostId, message);
     automations.observe(hostId, message);
+    superagent.observe(hostId, message);
     void sidebar.observeBackend(hostId, message).catch(error => console.error('Sidebar refresh:', error.message));
     if (message.method === 'thread/readState/changed' || message.method === 'thread/status/changed') {
       for (const [client, connections] of clients) if (connections.has(hostId)) {
@@ -521,8 +523,10 @@ async function createServices(options: Options, getServer: () => import('node:ht
   }).catch(async error => { await calendarTriggers.close(); await automations.close(); throw error; });
   const builtYardMcp = join(projectRoot, '.local', 'yard-mcp.mjs');
   const yardMcpEntryPath = existsSync(builtYardMcp) ? builtYardMcp : join(projectRoot, 'packages/host-server/src/tools/yard-mcp-stdio.ts');
+  const superagent = createSuperAgentService({ ...taskHost, dataDir, workspace, lineageStore, broadcast,
+    publish: payload => notifications.publish(payload) });
   const yardMcp = options.yardMcp === false ? null : await createYardMcpHost({
-    socketPath: join(dataDir, 'yard-mcp.sock'),
+    superagent, socketPath: join(dataDir, 'yard-mcp.sock'),
     stdioEntryPath: yardMcpEntryPath,
     defaultWorkspace: workspace,
     acp,
@@ -542,7 +546,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
     onLineageChanged: () => broadcast({ type: 'yard-sidebar-updated' }),
     isKnownAcpThread: id => lineageReconciler.hasBrainConversation(id),
     onUnattributedCreate: () => lineageReconciler.scheduleRecentProbe(),
-  }).catch(async error => { await hostTools.close(); await nativeTools.close(); await calendarTriggers.close(); await automations.close(); throw error; });
+  }).catch(async error => { await superagent.close(); await hostTools.close(); await nativeTools.close(); await calendarTriggers.close(); await automations.close(); throw error; });
   if (yardMcp) {
     acp.setMcpServersProvider(sessionId => yardMcp.acpMcpServers(sessionId));
   }
@@ -597,7 +601,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
   const notifications = await createBrowserNotifications({ dataDir, connectionFor: toolConnection,
     hostIds: () => ['local', ...remoteProfiles().filter(host => host.autoConnect).map(host => host.hostId)],
     fetch: options.notificationFetch ?? network.route('push'), intervalMs: options.notificationIntervalMs, subject: process.env.YARD_WEB_PUSH_SUBJECT })
-    .catch(async error => { await calendarTriggers.close(); await automations.close(); await yardMcp?.close(); await hostTools.close(); await nativeTools.close(); throw error; });
+    .catch(async error => { await superagent.close(); await calendarTriggers.close(); await automations.close(); await yardMcp?.close(); await hostTools.close(); await nativeTools.close(); throw error; });
   acp.onChange(event => {
     if (event.kind === 'sidebar') {
       broadcast({ type: 'yard-acp-sidebar-updated', sessionId: event.sessionId, harnessId: event.harnessId });
@@ -640,7 +644,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
     mime, sandboxHtml, notifications, documentOrigin, feishu,
     network, codeup, acp, lineageStore, files, httpRequests, options, snapshotBody,
     snapshotTag, acceptsGzip, compressedSnapshot, control, workspace,
-    clients, serverVersion, automations, catalog, chromeClients, lineageReconciler,
+    clients, serverVersion, automations, superagent, catalog, chromeClients, lineageReconciler,
     fileConnections, configurationSnapshot, unsupported, sourceStyle, compressedSourceStyle,
     sourceHtml, browserEntry, compressedBrowserEntry, sourceChunkPath, markdownAssetPath,
     compress, notificationWorker, bootstrapPlaceholder, encodeBootstrap, currentSidebarBootstrap,
@@ -664,6 +668,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
       automations.start();
       calendarTriggers.start();
       notifications.start();
+      await superagent.start();
       if (options.acpAutoSync) {
         const intervalMs = Math.max(5_000, options.acpSyncIntervalMs ?? 15_000);
         void acp.syncAvailableInBackground(0);
@@ -672,9 +677,9 @@ async function createServices(options: Options, getServer: () => import('node:ht
         }, intervalMs);
         acpSyncTimer.unref();
       }
-    } catch (error) { if (acpSyncTimer) clearInterval(acpSyncTimer); prewarmedThreads.close(); clearInterval(reconnectControl); await iab?.close(); await windowsChrome?.close(); await developmentPreviews.close(); await notifications.close(); await calendarTriggers.close(); await automations.close(); control.close(); await yardMcp?.close(); await hostTools.close(); throw error; }
+    } catch (error) { if (acpSyncTimer) clearInterval(acpSyncTimer); prewarmedThreads.close(); clearInterval(reconnectControl); await iab?.close(); await windowsChrome?.close(); await developmentPreviews.close(); await superagent.close(); await notifications.close(); await calendarTriggers.close(); await automations.close(); control.close(); await yardMcp?.close(); await hostTools.close(); throw error; }
   }
-  return { services, start, control, automations, notifications,
+  return { services, start, control, automations, superagent, notifications,
     async close() {
       if (acpSyncTimer) { clearInterval(acpSyncTimer); acpSyncTimer = undefined; }
       prewarmedThreads.close();
@@ -682,6 +687,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
       clearInterval(reconnectControl);
       lineageReconciler.close();
       await Promise.all([portForwarding.close(), developmentPreviews.close(), feishu.close(), acp.close(), calendarTriggers.close()]);
+      await superagent.close();
       await automations.close();
       await notifications.close();
       await network.close();
@@ -703,7 +709,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
 
 export async function createYardServer(options: Options = {}) {
   const host = await createServices(options, () => server);
-  const { services, control, automations, notifications } = host;
+  const { services, control, automations, superagent, notifications } = host;
   const { server, allowed } = createHttpServer(services);
   const { notifyConnection, connectionFor, connectedFor } = createConnections(services);
   const { fetchHost } = createEndpoints({ ...services, connectedFor, connectionFor, notifyConnection });
@@ -711,7 +717,7 @@ export async function createYardServer(options: Options = {}) {
   const { webSockets, chromeSockets } = registerSessions({ ...services, server, allowed, connectedFor, handle });
   await host.start(server);
   return {
-    server, control, automations, notifications,
+    server, control, automations, superagent, notifications,
     url: 'http://127.0.0.1:' + (server.address() as import('node:net').AddressInfo).port,
     async close() {
       await host.close();

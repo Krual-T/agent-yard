@@ -26,7 +26,7 @@ type Dependencies = Pick<HostServices,
   'mime' | 'sandboxHtml' | 'notifications' | 'documentOrigin' | 'feishu' |
   'readBalance' | 'network' | 'codeup' | 'acp' | 'files' | 'httpRequests' | 'options' | 'snapshotBody' |
   'snapshotTag' | 'acceptsGzip' | 'compressedSnapshot' | 'control' | 'workspace' |
-  'clients' | 'serverVersion' | 'automations' | 'catalog' | 'chromeClients' |
+  'clients' | 'serverVersion' | 'automations' | 'superagent' | 'catalog' | 'chromeClients' |
   'fileConnections' | 'configurationSnapshot' | 'unsupported' | 'sourceStyle' | 'compressedSourceStyle' |
   'sourceHtml' | 'browserEntry' | 'compressedBrowserEntry' | 'sourceChunkPath' | 'markdownAssetPath' |
   'compress' | 'notificationWorker' | 'bootstrapPlaceholder' | 'encodeBootstrap' | 'currentSidebarBootstrap' |
@@ -37,7 +37,7 @@ export function createHttpServer({
   mime, sandboxHtml, notifications, documentOrigin, feishu,
   readBalance, network, codeup, acp, files, httpRequests, options, snapshotBody,
   snapshotTag, acceptsGzip, compressedSnapshot, control, workspace,
-  clients, serverVersion, automations, catalog, chromeClients,
+  clients, serverVersion, automations, superagent, catalog, chromeClients,
   fileConnections, configurationSnapshot, unsupported, sourceStyle, compressedSourceStyle,
   sourceHtml, browserEntry, compressedBrowserEntry, sourceChunkPath, markdownAssetPath,
   compress, notificationWorker, bootstrapPlaceholder, encodeBootstrap, currentSidebarBootstrap,
@@ -116,6 +116,48 @@ export function createHttpServer({
       let path = decodeURIComponent(url.pathname);
       const pageRoute = path !== '/api' && !path.startsWith('/api/') && !extname(path);
       if (!allowed(request, false, pageRoute)) { response.writeHead(403); response.end(); return; }
+      if (path.startsWith('/api/superagent/')) {
+        response.setHeader('Content-Type', mime['.json']);
+        const send = (data: unknown) => { response.end(JSON.stringify(data)); };
+        const query = url.searchParams, profileId = query.get('profileId');
+        const route = path.slice('/api/superagent/'.length);
+        try {
+          if (request.method === 'GET') {
+            switch (route) {
+              case 'profiles': return send({ profiles: superagent.listProfiles() });
+              case 'triggers': return send({ triggers: superagent.listTriggers(profileId, Number(query.get('limit')) || 50) });
+              case 'tickets': return send({ tickets: superagent.listTickets(profileId, query.get('status')) });
+              case 'outbox': return send({ items: superagent.listOutbox(profileId, query.get('approvalStatus')) });
+            }
+          } else if (request.method === 'POST') {
+            if (!allowed(request, true)) { response.writeHead(403).end(); return; }
+            request.setEncoding('utf8');
+            let body = '';
+            for await (const chunk of request) {
+              body += chunk;
+              if (body.length > 4_194_304) throw Error('Request too large');
+            }
+            const data = JSON.parse(body || '{}');
+            if (route === 'profiles') return send({ profile: superagent.upsertProfile(data.profile ?? data) });
+            if (route === 'events') return send(superagent.ingestEvent(data.profileId ?? profileId, data.event ?? data));
+            const match = /^(tickets|profiles|outbox)\/([^/]+)\/([^/]+)$/.exec(route);
+            if (match) {
+              const [, resource, id, action] = match;
+              switch (resource + '/' + action) {
+                case 'tickets/stop': return send({ ticket: await superagent.stopTicket(id) });
+                case 'tickets/mode': return send({ ticket: superagent.setTicketMode(id, data.mandateMode ?? data.mode) });
+                case 'profiles/rotate-router': return send(superagent.rotateRouter(id));
+                case 'outbox/approve': case 'outbox/reject': return send({ item: superagent.decide(id, action === 'approve') });
+              }
+            }
+          }
+          response.writeHead(404).end();
+        } catch (error) {
+          response.statusCode = 400;
+          send({ error: error instanceof Error ? error.message : String(error) });
+        }
+        return;
+      }
       if (path === '/api/yard/provider-balance' && request.method === 'GET') {
         response.setHeader('Content-Type', mime['.json']);
         response.end(JSON.stringify(await readBalance()));

@@ -34,6 +34,7 @@ export interface YardMcpCaller {
 }
 
 export interface YardMcpHostOptions {
+  superagent?: import('../features/superagent/index.ts').SuperAgentService;
   socketPath: string;
   stdioEntryPath: string;
   defaultWorkspace: string;
@@ -77,6 +78,33 @@ export interface YardMcpToolDefinition {
 }
 
 const READ_ONLY_ANNOTATIONS = { readOnlyHint: true, destructiveHint: false } as const;
+
+function superAgentTools(): YardMcpToolDefinition[] {
+  const str = { type: 'string' }, integer = { type: 'integer' };
+  const threadKeys = { type: 'array', items: { type: 'object', properties: { sourceId: str, threadKey: str }, required: ['sourceId', 'threadKey'] } };
+  const ids = { type: 'array', items: str };
+  const tool = (name: string, description: string, properties: Record<string, unknown>, required: string[]) => ({
+    name: 'superagent_' + name, description, inputSchema: { type: 'object', properties, required, additionalProperties: false },
+  });
+  return [
+    tool('open_ticket', 'Router: delegate to an isolated worker and subscribe it to source threads.', {
+      profileId: str, title: str, workerPrompt: str, cwd: str, hostId: str, model: str, reasoningEffort: str, threadKeys,
+      resourceIds: ids, sourceTriggerIds: ids, mandateMode: { enum: ['observe', 'confirm', 'auto'] },
+    }, ['profileId', 'title', 'workerPrompt']),
+    tool('route_to_ticket', 'Router: queue a message for an active ticket.', {
+      profileId: str, ticketId: str, message: str, threadKeys, urgent: { type: 'boolean' },
+    }, ['profileId', 'ticketId', 'message']),
+    tool('report_ticket', 'Worker: report status, request a governed delivery or escalate to the router.', {
+      profileId: str, ticketId: str, outcome: { enum: ['ready', 'waiting_human', 'done', 'out_of_scope'] },
+      summary: str, escalateToRouter: str, outbound: { type: 'object', properties: {
+        sinkId: str, idempotencyKey: str, title: str, body: str, payload: {},
+      }, required: ['sinkId', 'idempotencyKey', 'title', 'body'] },
+    }, ['profileId', 'ticketId', 'outcome', 'summary']),
+    tool('read_resource', 'Read a slice of a spilled Super-Agent resource.', {
+      resourceId: str, offset: integer, maxChars: integer,
+    }, ['resourceId']),
+  ];
+}
 
 export const YARD_MCP_TOOLS: readonly YardMcpToolDefinition[] = [
   {
@@ -826,6 +854,7 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
   async function callTool(name: string, rawArgs: unknown, caller: YardMcpCaller | undefined, signal: AbortSignal): Promise<unknown> {
     const args = isRecord(rawArgs) ? rawArgs : {};
 
+    if (name.startsWith('superagent_') && options.superagent?.enabled()) return options.superagent.callTool(name, args, caller);
     switch (name) {
       case 'yard_list_projects': {
         const projects = await options.listProjects();
@@ -1209,7 +1238,7 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
       }
       const id = typeof msg.id === 'string' || (typeof msg.id === 'number' && Number.isFinite(msg.id)) ? msg.id : null;
       if (msg.method === 'tools/list') {
-        reply(id, { result: { tools: YARD_MCP_TOOLS } });
+        reply(id, { result: { tools: options.superagent?.enabled() ? [...YARD_MCP_TOOLS, ...superAgentTools()] : YARD_MCP_TOOLS } });
         return;
       }
       if (msg.method === 'tools/call') {

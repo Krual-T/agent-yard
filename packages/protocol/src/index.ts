@@ -345,3 +345,4 @@ export * from './app-tools.ts';
 export * from './client-items.ts';
 export type { ProcessSpawnParams } from './terminal-protocol.ts';
 export * from './usage.ts';
+export * from './superagent.ts';
