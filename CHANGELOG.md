@@ -1,3 +1,9 @@
+## v0.53.0
+
+- test(acp): keep active cron separate from completed timer work
+- test(acp): cover inline schedule projection and summary restore
+- feat(acp): keep scheduled timers inline in transcript
+
 ## v0.52.1
 
 - fix(acp): honor HOME and explicit home in isExecutableAvailable
