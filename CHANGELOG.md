@@ -1,3 +1,8 @@
+## v0.58.0
+
+- test: verify inline response quotes, source jumps and language preferences
+- feat(ui): keep response quotes inline and jump back to the exact passage
+
 ## v0.57.0
 
 - feat(acp): show context compaction lifecycle for Antigravity /compact
