@@ -453,8 +453,10 @@ test('acpEventsToTurns translates schedule/sleep waiting tools into native sleep
   const rows = acpDisplayRows(events, { streaming: false });
   assert.deepEqual(
     rows.map(r => r.kind === 'work-section' ? `work(${r.workEntries?.length})` : r.entry?.item.type),
-    ['userMessage', 'work(2)', 'agentMessage'],
+    ['userMessage', 'work(1)', 'sleep', 'agentMessage'],
   );
+  assert.deepEqual(rows[1]?.workEntries?.map(entry => entry.item.id), ['acp-tool-sched-1']);
+  assert.equal(rows[2]?.entry?.item.id, 'acp-tool-sched-cron');
 });
 
 test('adaptAcpTurnSummary omits folded tools and reasoning while preserving visible items, timing, and matching IDs with adaptAcpTurnFull', () => {
