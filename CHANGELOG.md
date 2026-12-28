@@ -1,3 +1,7 @@
+## v0.52.1
+
+- fix(acp): honor HOME and explicit home in isExecutableAvailable
+
 ## v0.52.0
 
 - test(acp): cover plan proposal scoping, antigravity tool dialects, and adapter lineage reconciliation
