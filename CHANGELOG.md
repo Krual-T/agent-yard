@@ -1,3 +1,8 @@
+## v0.54.0
+
+- test(acp): cover interactive question card and cross-turn lifecycle
+- feat(acp): add interactive question card and in-place answer lifecycle
+
 ## v0.53.0
 
 - test(acp): keep active cron separate from completed timer work
