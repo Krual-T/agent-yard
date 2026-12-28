@@ -1,3 +1,9 @@
+## v0.56.0
+
+- fix(yard-mcp): preserve superagentToken when parsing socket caller
+- feat(web-ui): auto-expand live multi-tool activity window and collapse by group
+- fix(superagent): bind per-thread caller token for stdio yard-mcp auth
+
 ## v0.55.0
 
 - test(acp): cover native elicitation/create question form lifecycle
