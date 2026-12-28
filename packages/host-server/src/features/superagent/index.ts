@@ -51,6 +51,7 @@ interface Caller {
   threadId?: string;
   hostId?: string;
   engine?: string;
+  superagentToken?: string;
 }
 export type SuperAgentService = ReturnType<typeof createSuperAgentService>;
 export function createSuperAgentService(options: Host & { dataDir: string; workspace?: string }) {
@@ -352,21 +353,27 @@ export function createSuperAgentService(options: Host & { dataDir: string; works
     return store.ticket(key);
   }
   function callTool(name: string, args: Record<string, unknown>, caller?: Caller) {
-    if (!caller?.threadId || (caller.engine && caller.engine !== 'codex')) throw Error('Expected managed Codex caller');
+    const resolved =
+      !caller?.threadId && caller?.superagentToken
+        ? dispatcher.resolveCallerToken(caller.superagentToken)
+        : caller;
+    if (!resolved?.threadId || (resolved.engine && resolved.engine !== 'codex')) {
+      throw Error('Expected managed Codex caller');
+    }
     switch (name) {
       case 'superagent_open_ticket':
-        return openTicket(args as unknown as Open, caller);
+        return openTicket(args as unknown as Open, resolved);
       case 'superagent_route_to_ticket':
-        return routeToTicket(args as unknown as Route, caller);
+        return routeToTicket(args as unknown as Route, resolved);
       case 'superagent_report_ticket':
-        return reportTicket(args as unknown as Report, caller);
+        return reportTicket(args as unknown as Report, resolved);
       case 'superagent_read_resource': {
-        const host = caller.hostId ?? 'local';
+        const host = resolved.hostId ?? 'local';
         const owner = store.one<{ profileId: string }>(
           `SELECT profile_id FROM router_sessions WHERE thread_id=? AND host_id=? AND status!='rotated' UNION SELECT profile_id FROM tickets WHERE worker_thread_id=? AND host_id=? AND mandate_revoked=0`,
-          caller.threadId,
+          resolved.threadId,
           host,
-          caller.threadId,
+          resolved.threadId,
           host,
         );
         if (!owner) throw Error('Unknown resource caller');

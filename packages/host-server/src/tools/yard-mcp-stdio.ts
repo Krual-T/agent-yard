@@ -135,10 +135,12 @@ export function resolveStdioCaller(env: NodeJS.ProcessEnv = process.env): YardMc
       : codexThread
         ? 'codex'
         : 'external';
+  const superagentToken = env.YARD_SUPERAGENT_TOKEN?.trim();
   return {
     engine,
     ...(threadId ? { threadId } : {}),
     hostId: env.YARD_CALLER_HOST_ID?.trim() || 'local',
+    ...(superagentToken ? { superagentToken } : {}),
   };
 }
 

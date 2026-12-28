@@ -31,6 +31,7 @@ export interface YardMcpCaller {
   engine?: YardEngine | 'external';
   threadId?: string;
   hostId?: string;
+  superagentToken?: string;
 }
 
 export interface YardMcpHostOptions {

@@ -57,6 +57,26 @@ export function createDispatcher(
   const retries = new Map<string, number>();
   const probes = new Map<string, Promise<void>>();
   const completed = new Map<string, string>();
+  const callerTokens = new Map<string, { hostId: string; threadId?: string }>();
+  function withCallerToken(settings: Record<string, unknown>, token: string): Record<string, unknown> {
+    const yard = settings['mcp_servers.yard'];
+    if (!yard || typeof yard !== 'object' || Array.isArray(yard)) return settings;
+    const yardObj = yard as Record<string, unknown>;
+    if (yardObj.env && typeof yardObj.env === 'object' && !Array.isArray(yardObj.env)) {
+      return {
+        ...settings,
+        'mcp_servers.yard': {
+          ...yardObj,
+          env: { ...(yardObj.env as Record<string, unknown>), YARD_SUPERAGENT_TOKEN: token },
+        },
+      };
+    }
+    return settings;
+  }
+  function resolveCallerToken(token: string) {
+    const entry = callerTokens.get(token);
+    return entry?.threadId ? { engine: 'codex' as const, hostId: entry.hostId, threadId: entry.threadId } : undefined;
+  }
   let nextProbe = 0;
   let closed = false;
   const session = (profile: string) =>
@@ -307,6 +327,8 @@ export function createDispatcher(
       const projectId = project ? await host.projectIdForStart(project, hostId) : null;
       const settings = await host.configFor(hostId, cwd);
       if (!valid()) return;
+      const callerToken = id();
+      callerTokens.set(callerToken, { hostId });
       const { thread } = await c.request<{ thread: AppServerThread }>(
         'thread/start',
         {
@@ -314,11 +336,12 @@ export function createDispatcher(
           historyMode: 'paginated',
           projectId: projectId ?? undefined,
           model: model ?? undefined,
-          config: { ...settings, ...(effort ? { model_reasoning_effort: effort } : {}) },
+          config: { ...withCallerToken(settings, callerToken), ...(effort ? { model_reasoning_effort: effort } : {}) },
         },
         { mutating: true },
       );
       threadId = thread.id;
+      callerTokens.set(callerToken, { hostId, threadId });
       if (!valid()) return;
       if (t) {
         store.run('UPDATE tickets SET worker_thread_id=?,updated_at=? WHERE id=?', threadId, Date.now(), target);
@@ -344,7 +367,9 @@ export function createDispatcher(
       changed(p.id);
     } else if (!loaded.has(key(hostId, threadId)) && !running) {
       const config = await host.configFor(hostId, cwd);
-      await c.request('thread/resume', { threadId, config }, { mutating: true });
+      const callerToken = id();
+      callerTokens.set(callerToken, { hostId, threadId });
+      await c.request('thread/resume', { threadId, config: withCallerToken(config, callerToken) }, { mutating: true });
       loaded.add(key(hostId, threadId));
     }
     if (!valid()) return;
@@ -499,6 +524,7 @@ export function createDispatcher(
     rotate,
     recoverInFlight,
     interrupt,
+    resolveCallerToken,
     async close() {
       closed = true;
       for (const t of rotations.values()) clearTimeout(t);
