@@ -470,6 +470,7 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
   const lineageStore = options.lineageStore ?? new ThreadLineageStore();
   const clients = new Set<Socket>();
   let closing = false;
+  let closePromise: Promise<void> | undefined;
 
   function assertNotCycle(caller: YardMcpCaller | undefined, targetEngine: YardEngine, targetHostId: string, targetThreadId: string) {
     if (!caller?.threadId || (caller.engine !== 'codex' && caller.engine !== 'acp')) return;
@@ -1321,12 +1322,15 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
       }];
     },
     callTool,
-    async close() {
+    close() {
       closing = true;
-      for (const socket of clients) socket.destroy();
-      clients.clear();
-      await new Promise<void>(done => server.close(() => done()));
-      await rm(socketPath, { force: true }).catch(() => {});
+      closePromise ??= (async () => {
+        for (const socket of clients) socket.destroy();
+        clients.clear();
+        await new Promise<void>(done => server.close(() => done()));
+        await rm(socketPath, { force: true }).catch(() => {});
+      })();
+      return closePromise;
     },
   };
 }

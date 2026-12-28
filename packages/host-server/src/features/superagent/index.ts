@@ -59,7 +59,8 @@ export function createSuperAgentService(options: Host & { dataDir: string; works
   const profiles = new Map<string, Profile>(),
     sources = new Map<string, ReturnType<typeof startSources>>();
   let started = false,
-    timer: NodeJS.Timeout | undefined;
+    timer: NodeJS.Timeout | undefined,
+    closePromise: Promise<void> | undefined;
   const changed = (profileId: string) => options.broadcast({ type: 'superagent-updated', profileId });
   const dispatcher = createDispatcher(store, options, profiles, changed),
     outbox = createOutbox(store, options.publish, changed);
@@ -420,12 +421,18 @@ export function createSuperAgentService(options: Host & { dataDir: string; works
       outbox.pump(p);
       return item;
     },
-    async close() {
-      started = false;
-      clearInterval(timer);
-      for (const s of sources.values()) s.close();
-      await Promise.all([dispatcher.close(), outbox.close()]);
-      store.db.close();
+    close() {
+      if (closePromise) return closePromise;
+      closePromise = (async () => {
+        started = false;
+        clearInterval(timer);
+        timer = undefined;
+        for (const s of sources.values()) s.close();
+        sources.clear();
+        await Promise.all([dispatcher.close(), outbox.close()]);
+        store.db.close();
+      })();
+      return closePromise;
     },
   };
 }

@@ -235,6 +235,8 @@ if (import.meta.main) {
     const result = await h.app.automations.fetch('list-automations', {}) as { items: unknown[] };
     assert.deepEqual(result.items, []);
     assert.equal(h.fake.calls('thread/start').length, 0); assert.equal(h.starts().length, 0);
+    await h.app.close();
+    await h.app.close();
   });
 
   test('8.1 #12 equal source, event and thread keys stay profile-local', async t => {

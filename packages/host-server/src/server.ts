@@ -716,14 +716,18 @@ export async function createYardServer(options: Options = {}) {
   const { handle } = createDispatch({ ...services, connectedFor, notifyConnection, fetchHost });
   const { webSockets, chromeSockets } = registerSessions({ ...services, server, allowed, connectedFor, handle });
   await host.start(server);
+  let closePromise: Promise<void> | undefined;
   return {
     server, control, automations, superagent, notifications,
     url: 'http://127.0.0.1:' + (server.address() as import('node:net').AddressInfo).port,
-    async close() {
-      await host.close();
-      webSockets.close(); chromeSockets.close();
-      await new Promise<void>(resolve => server.close(() => resolve()));
-      await host.flush();
+    close() {
+      closePromise ??= (async () => {
+        await host.close();
+        webSockets.close(); chromeSockets.close();
+        await new Promise<void>(resolve => server.close(() => resolve()));
+        await host.flush();
+      })();
+      return closePromise;
     },
   };
 }
