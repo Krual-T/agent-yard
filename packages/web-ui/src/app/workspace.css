@@ -1507,12 +1507,14 @@ svg[data-yard-icon="filePdf"] { color: var(--color-text-danger); }
   white-space: pre;
 }
 
+::highlight(yard-response-quote) { background-color: light-dark(#b7d9ff, #24578c); }
 .yard-response-selection {
   position: fixed; z-index: 100; display: flex; overflow: hidden; max-width: calc(100vw - 16px);
-  border: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent); border-radius: var(--radius-lg);
-  color: var(--color-text-primary); background: var(--color-surface-elevated-secondary); box-shadow: var(--shadow-lg);
+  border: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent); border-radius: 9999px;
+  color: var(--color-text-primary); background: var(--color-surface-elevated-secondary);
+  box-shadow: 0 2px 5px #0001, 0 6px 16px #0001;
 }
-.yard-response-selection button { padding: 0 10px; height: 28px; font-size: var(--text-sm); font-weight: 500; }
+.yard-response-selection button { padding: 0 12px; height: 30px; font-size: var(--text-sm); font-weight: 500; white-space: nowrap; }
 .yard-response-selection button + button { border-inline-start: 1px solid var(--color-border); }
 .yard-response-selection button:is(:hover, :focus-visible) { background: var(--color-background-primary-ghost-hover); }
 .yard-source-frame .ProseMirror[data-composer-markdown] {
@@ -1541,38 +1543,30 @@ svg[data-yard-icon="filePdf"] { color: var(--color-text-danger); }
     background: var(--color-surface-secondary); padding: 8px; border-radius: 15px;
   }
 }
-.yard-quote-summary { position: relative; width: fit-content; flex: none; }
-.yard-quote-summary > button:first-child {
-  display: flex; align-items: center; gap: 4px; padding: 6px 8px; border: 1px solid var(--color-border);
-  background: var(--color-surface-elevated-secondary); font-size: var(--text-sm); border-radius: 9999px;
+.yard-source-frame .ProseMirror[data-composer-markdown] {
+  /* ProseMirror brackets non-editable atoms with zero-width caret guards.
+     The global block image reset otherwise puts the trailing caret on its own line. */
+  & img.ProseMirror-separator { display: inline; border: 0; margin: 0; }
+  & [data-response-quote] { display: inline; margin-inline: .28em; white-space: normal; overflow-wrap: anywhere; }
+  & [data-response-quote] > [role="link"], & [data-legacy-response-quote] > span {
+    color: light-dark(#145da7, #80bdff); font-weight: 550;
+  }
+  & [data-response-quote] > [role="link"] { cursor: pointer; }
+  & [data-response-quote] > [role="link"]::before {
+    content: '❝\2060'; font: 1.19em/0 Georgia, serif; vertical-align: -.07em; margin-inline-end: .26em;
+  }
+  & [data-response-quote] > [role="link"]:hover [data-quote-preview] { text-decoration: underline; text-underline-offset: .15em; }
+  & [data-response-quote] > [role="link"]:focus-visible, & [data-response-quote].ProseMirror-selectednode {
+    outline: 2px solid var(--color-text-info); outline-offset: 2px; border-radius: 2px;
+  }
+  & [data-remove-quote] { display: none; }
+  @media (pointer: coarse) {
+    & [data-remove-quote]::before { content: '×'; }
+    & [data-remove-quote] { display: inline-block; min-width: 1.5em; color: var(--color-text-secondary); }
+  }
+  & [data-legacy-response-quote] { white-space: pre-wrap; overflow-wrap: anywhere; }
+  & [data-legacy-response-quote] > span { display: block; }
 }
-.yard-quote-summary [data-remove-quote] {
-  position: absolute; top: -4px; right: -4px; width: 16px; height: 16px; border-radius: 50%;
-  display: grid; place-items: center; background: var(--color-text-primary); color: var(--color-surface);
-}
-@media (hover:hover) {
-  .yard-quote-summary:not(:hover,:focus-within) [data-remove-quote] { opacity: 0; }
-}
-.yard-quote-popup {
-  position: fixed; inset: auto; width: min(384px, 100vw - 16px); margin: 0; padding: 8px 0;
-  border: none; background: transparent; color: var(--color-text-primary); overflow: visible;
-}
-.yard-quote-popup > div {
-  background: var(--color-surface-elevated-secondary); box-shadow: var(--shadow-lg); border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg); font-size: var(--text-sm); max-height: min(320px,45dvh,var(--available-height,100vh)); overflow: auto;
-}
-.yard-quote-row, .yard-quote-edit { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; }
-.yard-quote-row + .yard-quote-row, .yard-quote-edit { border-top: 1px solid var(--color-border); }
-.yard-quote-row > span, .yard-quote-row small { color: var(--color-text-tertiary); }
-.yard-quote-row small { display: block; font-size: 12px; font-weight: 500; margin-bottom: 2px; }
-.yard-quote-row small:not(:first-child) { margin-top: 8px; }
-.yard-quote-row button:first-of-type { flex: 1; min-width: 0; text-align: start; white-space: pre-wrap; overflow-wrap: anywhere; }
-.yard-quote-edit textarea { flex: 1; min-width: 0; resize: none; background: transparent; }
-.yard-quote-edit button { padding: 5px; border-radius: 50%; background: var(--color-text-primary); color: var(--color-surface); }
-.yard-quote-summary > button:first-child:hover { background: var(--color-surface-elevated); }
-.yard-quote-edit textarea:focus-visible { outline: none; }
-.yard-quote-edit:focus-within { border-color: var(--color-border-strong); }
-.yard-quote-popup:has(textarea) .yard-quote-row { max-height: 16dvh; overflow: auto; }
 
 .yard-document-loading {
   position:absolute; inset:0; z-index:2; display:grid; place-items:center;

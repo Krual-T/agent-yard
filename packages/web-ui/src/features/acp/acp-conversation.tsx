@@ -20,7 +20,7 @@ import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'reac
 import { ActivityShimmer } from '../../ui/activity-shimmer.tsx';
 import { ToolMenu, ToolMenuItem } from '../../ui/new-tab-tools.tsx';
 import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
-import { ResponseSelection, type ResponseQuote } from '../conversation/response-selection.tsx';
+import { quotedAnswer, ResponseSelection, type ResponseQuote } from '../conversation/response-selection.tsx';
 import { TranscriptViewport, useTurnWindow } from '../conversation/transcript-viewport.tsx';
 import { InputRequestCard, type Answers } from '../tools/turn-input.tsx';
 import { TranscriptTurnBlocks } from '../conversation/transcript-turn-blocks.tsx';
@@ -429,6 +429,7 @@ export function AcpConversation({
         beforeContent={
           <ResponseSelection
             key={sessionId}
+            navigation={navigation}
             root={scroller}
             add={quote => localComposerRef.current?.addQuote(quote)}
             side={onSideQuote}
@@ -464,9 +465,11 @@ export function AcpConversation({
           const transcript = projection.transcript;
           const expandedFor = (sectionKey: string | undefined) =>
             workOpen.get(turn.id + ':' + (sectionKey ?? 'inline')) ?? workOpen.get(turn.id);
+          const quoteTarget = quotedAnswer(navigation.target?.jump, turn, projection.blocks);
           const sectionExpanded = (sectionKey: string | undefined) => {
             const section = sectionKey ? transcript.sections.get(sectionKey) : undefined;
             if (!section || section.kind !== 'disclosure') return true;
+            if (quoteTarget?.restore || sectionKey === quoteTarget?.sectionKey) return true;
             const override = expandedFor(sectionKey);
             if (override !== undefined) return override;
             return !sectionCollapsed(transcript.sections, sectionKey);
@@ -527,11 +530,14 @@ export function AcpConversation({
                 lastActivity={lastActivity}
                 sectionExpanded={sectionExpanded}
           inlineExpanded={expandedFor(undefined) ?? true}
-                changeWork={(key, next) => setWorkOpen(previous => {
-                  const updated = new Map(previous).set(key, next);
-                  if (restoreFull && key !== turn.id + ':inline') updated.set(turn.id, next);
-                  return updated;
-                })}
+                changeWork={(key, next) => {
+                  if (quoteTarget) navigation.clearTarget();
+                  setWorkOpen(previous => {
+                    const updated = new Map(previous).set(key, next);
+                    if (restoreFull && key !== turn.id + ':inline') updated.set(turn.id, next);
+                    return updated;
+                  });
+                }}
                 restorePrompts={restoreFull}
                 loadActivity={loadAcpTurnActivity}
                 pendingRequest={hasPendingPermission}

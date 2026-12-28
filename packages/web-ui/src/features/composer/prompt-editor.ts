@@ -4,10 +4,11 @@ import { closeHistory, history, redo, undo } from 'prosemirror-history';
 import { keymap } from 'prosemirror-keymap';
 import { Schema, Slice, type MarkSpec, type Node } from 'prosemirror-model';
 import { liftListItem, sinkListItem, splitListItem } from 'prosemirror-schema-list';
-import { EditorState, Plugin, Selection, TextSelection } from 'prosemirror-state';
+import { AllSelection, EditorState, Plugin, Selection, TextSelection } from 'prosemirror-state';
 import { Decoration, DecorationSet } from 'prosemirror-view';
 import { record } from '@agent-yard/protocol';
 import { browserAtoms, writeAtom } from '../../platform/host.ts';
+import type { ResponseQuote } from '../conversation/response-selection.tsx';
 import { formatAcpReferenceText } from '../conversation/chat-engine.ts';
 import { pluginMentionMarkup, pluginMentionPath, pluginMentionSegments, validPluginId, type PluginMention } from '../outputs/output-types.ts';
 import { skillMentionMarkup, skillMentionSegments, type PromptAttachment, type PromptTextSpan } from './composer-input.ts';
@@ -27,11 +28,21 @@ const schema = new Schema({
     heading: { group: 'block', content: 'inline*', attrs: { level: { default: 1 } }, defining: true,
       parseDOM: [1, 2, 3, 4, 5, 6].map(level => ({ tag: 'h' + level, attrs: { level } })),
       toDOM: node => ['h' + (node.attrs.level >= 1 && node.attrs.level <= 6 ? node.attrs.level : 1), 0] },
+    inlineResponseQuote: {
+      inline: true, group: 'inline', atom: true, selectable: true,
+      attrs: { text: { validate: 'string' }, messageId: { validate: 'string' }, start: { validate: 'number' }, end: { validate: 'number' },
+        turnId: { default: null, validate: 'string|null' }, sourceScope: { default: null, validate: 'string|null' } },
+      leafText: node => `“${node.attrs.text}”`,
+      // Clipboard and editors without a NodeView must get the complete, readable quote.
+      toDOM: node => ['span', { 'data-response-quote': node.attrs.messageId, contenteditable: 'false' }, `“${node.attrs.text}”`],
+    },
+    // Keep legacy block drafts (including their comments) valid and visible.
     responseQuote: {
       group: 'block', atom: true, selectable: true,
       attrs: { text: {}, messageId: {}, start: {}, end: {}, comment: { default: '' } },
       leafText: node => node.attrs.text,
-      toDOM: node => ['div', { hidden: '', contenteditable: 'false', 'data-response-quote': node.attrs.messageId }, node.attrs.text],
+      toDOM: node => ['div', { 'data-legacy-response-quote': '', contenteditable: 'false' },
+        ['span', {}, `❝ ${node.attrs.text}`], String(node.attrs.comment || '')],
     },
     blockquote: { group: 'block', content: 'block+', defining: true, parseDOM: [{ tag: 'blockquote' }], toDOM: () => ['blockquote', 0] },
     code_block: { group: 'block', content: 'text*', marks: '', code: true, defining: true,
@@ -124,7 +135,28 @@ function referenceFromNode(node: Node): ComposerReference {
   return { kind: node.attrs.kind, label: node.attrs.label, path: node.attrs.path,
     ...(node.attrs.hostId ? { hostId: node.attrs.hostId } : {}) };
 }
+export function insertResponseQuote(view: EditorView | null, quote: ResponseQuote) {
+  if (!view || view.isDestroyed || !view.editable || view.composing || !quote.text.trim()) return;
+  // Selecting the source blurs the editor. Use its retained selection, not the DOM selection.
+  const { state } = view;
+  const $to = state.selection instanceof AllSelection ? Selection.atEnd(state.doc).$to : state.selection.$to;
+  const node = $to.parent.type.spec.code ? schema.text(`“${quote.text}”`) : schema.node('inlineResponseQuote', quote);
+  const tr = closeHistory(state.tr);
+  if ($to.parent.inlineContent) {
+    tr.insert($to.pos, node);
+    tr.setSelection(TextSelection.create(tr.doc, $to.pos + node.nodeSize));
+  } else {
+    // A selected legacy block has no inline position at its trailing boundary.
+    tr.insert($to.pos, schema.node('paragraph', null, node));
+    tr.setSelection(TextSelection.create(tr.doc, $to.pos + 1 + node.nodeSize));
+  }
+  view.dispatch(tr.scrollIntoView());
+  view.dispatch(closeHistory(view.state.tr));
+  view.focus();
+}
+
 export type PromptEditorOptions = {
+  nodeViews?: DirectEditorProps['nodeViews'];
   hostId?: string;
   spans?: readonly PromptTextSpan[];
   onTab?: (view: EditorView, event: KeyboardEvent) => boolean;
@@ -410,6 +442,7 @@ export function mountPromptEditor(mount: HTMLElement, text: string, label: strin
   options: PromptEditorOptions = {}) {
   let selection: { index: number; text: string } | undefined;
   const editor = new EditorView(mount, {
+    nodeViews: options.nodeViews,
     state: EditorState.create({ doc: checkedPromptDocument(text, savedDocument, options), schema,
       plugins: [placeholder(label), ...(options.spans?.length ? [new Plugin({
         filterTransaction(transaction) {
@@ -428,6 +461,21 @@ export function mountPromptEditor(mount: HTMLElement, text: string, label: strin
     attributes: { enterkeyhint: 'send', spellcheck: 'false', ...attributes, 'aria-label': label, 'aria-multiline': 'true',
       'aria-placeholder': label, role: 'textbox', tabindex: '0', dir: 'auto' },
     handleDOMEvents: {
+      keyup(view, event) {
+        // The browser can defer selectionchange until after a click in the transcript
+        // blurs the editor. Retain the last keyboard caret for the next quote.
+        if (!options.nodeViews || !/^(Home|End|ArrowLeft|ArrowRight|ArrowUp|ArrowDown)$/.test(event.key) ||
+            event.isComposing || view.composing || !(view.state.selection instanceof TextSelection)) return false;
+        const dom = view.dom.ownerDocument.getSelection();
+        if (!dom?.anchorNode || !dom.focusNode || !view.dom.contains(dom.anchorNode) || !view.dom.contains(dom.focusNode)) return false;
+        const anchor = view.posAtDOM(dom.anchorNode, dom.anchorOffset, 1), head = view.posAtDOM(dom.focusNode, dom.focusOffset, 1);
+        const { state } = view;
+        if (anchor !== state.selection.anchor || head !== state.selection.head) {
+          const selection = TextSelection.between(state.doc.resolve(anchor), state.doc.resolve(head));
+          view.dispatch(state.tr.setSelection(selection).scrollIntoView());
+        }
+        return false;
+      },
       keydown(view, event) {
         if (suggestions?.keyDown(view, event)) { event.preventDefault(); event.stopPropagation(); return true; }
         if (event.key === 'Tab' && !event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey && options.onTab) {

@@ -38,10 +38,11 @@ import { referenceMarkup, referenceSegments, type ComposerReference } from './co
 import { composerReferenceMime, readDroppedComposerReference } from './composer-context.tsx';
 import { appendDictatedText, DictationButton } from './dictation.tsx';
 import { createDictationBuffer } from './dictation-buffer.ts';
-import { QuoteSummary } from './quote-summary.tsx';
+import { useQuoteViews } from './quote-view.tsx';
 import {
   draftKey,
   richDraftKey,
+  insertResponseQuote,
   mountPromptEditor,
   promptContent as content,
   promptSchema as schema,
@@ -249,6 +250,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
   const toolbar = useRef<ComposerToolbarHandle>(null);
   const [commandDialog, setCommandDialog] = useState<'status' | 'mcp'>();
   const view = useRef<EditorView | null>(null);
+  const { nodeViews, quoteStatus } = useQuoteViews(view);
   const dictationBuffer = useRef<ReturnType<typeof createDictationBuffer> | null>(null);
   const recoveredFiles = useRef<PromptAttachment[]>([]);
   const preparing = useRef<{ id: string; doc: Node; text: string; files: readonly PromptAttachment[] } | undefined>(undefined);
@@ -275,24 +277,6 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
   const unknownDelivery = preparations.find(message => message.deliveryUnknown);
   const status = unknownDelivery ? 'uncertain' : draftSource && preparations.length ? 'sending' : operationStatus;
   const [failure, setFailure] = useState<string>();
-  const [quotes, setQuotes] = useState<Node[]>([]);
-  function syncQuotes(editor: EditorView) {
-    const next = editor.state.doc.children.filter(node => node.type === schema.nodes.responseQuote);
-    setQuotes(before => before.length === next.length && before.every((node, i) => node === next[i]) ? before : next);
-  }
-  function changeQuote(target?: Node, comment?: string) {
-    const editor = view.current;
-    if (!editor || editor.composing) return;
-    const tr = closeHistory(editor.state.tr);
-    editor.state.doc.forEach((node, offset) => {
-      if (node.type !== schema.nodes.responseQuote || target && target !== node) return;
-      const start = tr.mapping.map(offset);
-      if (comment === undefined) tr.delete(start, start + node.nodeSize);
-      else tr.setNodeMarkup(start, undefined, { ...node.attrs, comment: comment.trim() });
-    });
-    if (tr.docChanged) editor.dispatch(tr);
-    editor.focus();
-  }
   const commandDisabled = status !== 'idle' || !!blocked || options.pending || !destinationKnown;
   const settingsDisabled = !options.settings || !!draftSource && !stream;
   const commandItems: ComposerCommand[] = [
@@ -390,20 +374,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
   }
   useImperativeHandle(ref, () => ({
     focus() { view.current?.focus(); },
-    addQuote(quote) {
-      const editor = view.current;
-      if (!editor || editor.composing || !editor.editable) return;
-      const { state } = editor;
-      const end = state.doc.content.size;
-      const last = state.doc.lastChild;
-      const from = last?.type === schema.nodes.paragraph && !last.content.size ? end - last.nodeSize : end;
-      const transaction = closeHistory(state.tr).replaceWith(from, end, [
-        schema.node('responseQuote', quote), schema.node('paragraph'),
-      ]);
-      transaction.setSelection(Selection.atEnd(transaction.doc));
-      editor.dispatch(transaction.scrollIntoView());
-      editor.focus();
-    },
+    addQuote(quote) { insertResponseQuote(view.current, quote); },
     appendPrompt(text, kind) {
       const editor = view.current;
       if (kind === 'followup' && (!editor || editor.composing || !editor.editable || !editor.dom.getClientRects().length ||
@@ -492,15 +463,13 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
   useLayoutEffect(() => {
     const saved = drafts()[scope];
     const editor = mountPromptEditor(mount.current!, typeof saved === 'string' ? saved : '', label, text => {
-      if (view.current) syncQuotes(view.current);
       setPopulated(!!text.trim());
       if (!text.trim()) setExpanded(false);
       persistDraft(text);
     }, { 'data-codex-composer': 'true', 'data-composer-markdown': '' }, historyScope, event => enterKey.current(event), {
       keyDown: (view, event) => suggestions.current.keyDown(view, event), update: view => suggestions.current.update(view),
-    }, drafts()[richDraftKey(scope)], { hostId });
+    }, drafts()[richDraftKey(scope)], { hostId, nodeViews });
     view.current = editor;
-    syncQuotes(editor);
     const buffer = createDictationBuffer(editor, text => {
       if (view.current !== editor || editor.isDestroyed) return;
       try {
@@ -909,6 +878,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
       showProposal={options.settings?.values.collaborationMode !== 'default'}
       onImplement={text => respondToPlan('Implement the following plan:\n' + text, 'default')}
       onFeedback={text => respondToPlan(text, 'plan')} onDismiss={() => respondToPlan()} />}
+    {quoteStatus}
     {attachments.items.some(row => row.file?.audio) && <p className="text-xs text-token-text-secondary" role="status">
       Audio files require a model that supports audio input. Use Dictate for speech to text.
     </p>}
@@ -960,8 +930,7 @@ export function Composer({ ref, scope, label, projectId, projects, stream, draft
       data-composer-radius-variant="default" data-composer-density="default" data-composer-surface-overflow="visible"
       data-composer-surface-variant="default" data-composer-utility-bar-variant={home ? 'home' : undefined}>
       <div className="_ComposerLayoutBody_5est5_2" data-composer-layout={layout} data-composer-body="">
-        {(!!quotes.length || !!attachments.items.length) && <div className="yard-source-attachment-row" data-composer-attachments="" data-composer-spacing="default" data-visible-attachments="">
-          {!!quotes.length && <QuoteSummary quotes={quotes} change={changeQuote} />}
+        {!!attachments.items.length && <div className="yard-source-attachment-row" data-composer-attachments="" data-composer-spacing="default" data-visible-attachments="">
           {attachments.items.map(row => <AttachmentCard key={row.id} name={row.name} file={row.file} hostId={hostId}
             source={row.source}
             error={row.error} retry={() => attachments.retry(row.id)}

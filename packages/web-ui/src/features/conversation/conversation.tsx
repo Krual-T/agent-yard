@@ -1,4 +1,4 @@
-import { ResponseSelection, type ResponseQuote } from './response-selection.tsx';
+import { quotedAnswer, ResponseSelection, type ResponseQuote } from './response-selection.tsx';
 import { hostClient } from '../../platform/host-transport-browser.ts';
 import { resumeDelay } from './thread-subscriptions.ts';
 import { CircleAlert, Pencil, Split, Terminal } from 'lucide-react';
@@ -548,7 +548,7 @@ export function Transcript({ positions, page, stream, more, branch, openChanges,
     onScrollStateChange={setCanScrollToEnd}
     rail={navigation.rail}
     status={navigation.status}
-    beforeContent={onQuote && <ResponseSelection key={stream.threadId} root={scroller} add={onQuote} side={onSideQuote} />}
+    beforeContent={onQuote && <ResponseSelection key={stream.threadId} navigation={navigation} root={scroller} add={onQuote} side={onSideQuote} />}
     afterContent={!editInPlace && inlineEdit}
   >
     {turns.map((summary, index) => {
@@ -581,9 +581,11 @@ export function Transcript({ positions, page, stream, more, branch, openChanges,
       const targetSection = targetEntry?.kind === 'row' ? targetEntry.sectionKey : undefined;
       // Navigating to a message inside a collapsed section reveals that section in place.
       const targetHidden = targetSection != null && sectionCollapsed(transcript.sections, targetSection);
+      const quoteTarget = quotedAnswer(navigation.target?.jump, turn, projection.blocks);
       const sectionExpanded = (sectionKey: string | undefined) => {
         const section = sectionKey ? transcript.sections.get(sectionKey) : undefined;
         if (!section || section.kind !== 'disclosure') return true;
+        if (quoteTarget?.restore || sectionKey === quoteTarget?.sectionKey) return true;
         const override = expandedFor(sectionKey);
         if (override !== undefined) return override;
         if (targetHidden && sectionKey === targetSection) return true;
@@ -623,11 +625,14 @@ export function Transcript({ positions, page, stream, more, branch, openChanges,
           lastActivity={lastActivity}
           sectionExpanded={sectionExpanded}
           inlineExpanded={expandedFor(undefined) ?? true}
-          changeWork={(key, next) => setWorkOpen(previous => {
-            const updated = new Map(previous).set(key, next);
-            if (restoreFull && key !== turn.id + ':inline') updated.set(turn.id, next);
-            return updated;
-          })}
+          changeWork={(key, next) => {
+            if (quoteTarget) navigation.clearTarget();
+            setWorkOpen(previous => {
+              const updated = new Map(previous).set(key, next);
+              if (restoreFull && key !== turn.id + ':inline') updated.set(turn.id, next);
+              return updated;
+            });
+          }}
           restorePrompts={restoreFull}
           toolInspected={inspectedTurnId === turn.id}
           pendingRequest={!!waiting}

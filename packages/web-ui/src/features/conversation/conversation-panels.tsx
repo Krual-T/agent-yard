@@ -162,7 +162,8 @@ function AcpDraftSidechat({
     setError(undefined);
   }, [parentId]);
 
-  useLayoutEffect(() => {
+  // AcpComposer mounts its editor in a passive effect. Insert only after it exists.
+  useEffect(() => {
     if (quote && quote !== applied.current && composer.current) {
       applied.current = quote;
       composer.current.addQuote(quote);

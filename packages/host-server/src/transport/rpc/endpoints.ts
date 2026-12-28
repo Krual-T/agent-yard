@@ -451,8 +451,20 @@ export function createEndpoints({
       case 'codex-command-keymap-state': return { bindings: [], keymapPath: null, supported: false,
         primaryNumberShortcutTarget: settings['primary-number-shortcut-target'] ?? 'tabs' };
       case 'get-setting': return { value: settings[String(params.key)] };
-      case 'set-setting': settings[String(params.key)] = params.value; await persist(); petOverlay.settingChanged(String(params.key));
-        broadcast({ type: 'settings-updated', key: String(params.key) }); return { success: true };
+      case 'set-setting': {
+        const key = String(params.key), previous = settings[key];
+        settings[key] = params.value;
+        try { await persist(); }
+        catch (error) {
+          // A reload after a failed save must not pick up the rejected preference.
+          if (settings[key] === params.value) {
+            if (previous === undefined) delete settings[key]; else settings[key] = previous;
+          }
+          throw error;
+        }
+        petOverlay.settingChanged(key);
+        broadcast({ type: 'settings-updated', key }); return { success: true };
+      }
       case 'get-global-state': await sidebar.ensureHost('local'); return { value: globals[String(params.key)] };
       case 'set-global-state': {
         const key = String(params.key);

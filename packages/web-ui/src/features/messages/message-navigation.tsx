@@ -3,13 +3,23 @@ import { createPortal } from 'react-dom';
 import { Lightbulb } from 'lucide-react';
 import type { AppServerTurn } from '@agent-yard/protocol';
 import { onConversationHistoryChanged, request } from '../../platform/host.ts';
+import type { QuoteJump } from '../composer/composer-context.tsx';
+import { useQuoteLabels } from '../composer/quote-view.tsx';
 import { messageNavigationHistory, NavigationTargetChanged, messageMarkers, turnMessageMarkers, type MessageMarker, type NavigationWindow } from './message-navigation-history.ts';
 import './message-navigation.css';
 
+export type MessageDestination = Pick<MessageMarker, 'id' | 'turnId'> & { jump?: QuoteJump };
+type Target = { id: string; instant: boolean; jump?: QuoteJump };
 type Elements = { scroller: RefObject<HTMLDivElement | null>; content: RefObject<HTMLDivElement | null> };
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const anchorFor = (root: Element | null, id: string) => Array.from(root?.querySelectorAll<HTMLElement>('[data-message-navigation-id]') ?? [])
   .find(node => node.dataset.messageNavigationId === id);
+
+function mounted(content: HTMLElement | null, marker: MessageDestination) {
+  if (!marker.jump) return !!anchorFor(content, marker.id);
+  return Array.from(content?.querySelectorAll<HTMLElement>('[data-message-navigation-turn]') ?? [])
+    .some(turn => turn.dataset.messageNavigationTurn === marker.turnId);
+}
 
 export function useMessageNavigation({ threadId, hostId, recent, scroller, content, follow, onRevealLocalTurn }: Elements & {
   threadId: string; hostId: string; recent: readonly AppServerTurn[]; follow: RefObject<boolean>;
@@ -20,8 +30,9 @@ export function useMessageNavigation({ threadId, hostId, recent, scroller, conte
   }, { hostId })), [threadId, hostId]);
   const [revision, update] = useState(0);
   const [past, setPast] = useState<NavigationWindow>();
-  const [target, setTarget] = useState<{ id: string; instant: boolean }>();
-  const [busy, setBusy] = useState(false);
+  const [target, setTarget] = useState<Target>();
+  const labels = useQuoteLabels();
+  const [busy, setBusy] = useState<false | 'quote' | 'message'>(false);
   const [error, setError] = useState('');
   const navigation = useRef<AbortController | null>(null);
   const retry = useRef<() => void>(() => {});
@@ -70,21 +81,28 @@ export function useMessageNavigation({ threadId, hostId, recent, scroller, conte
     if (!lifetime.current.signal.aborted) update(value => value + 1);
   }, [history, known]);
 
-  const reveal = useCallback(async (marker: MessageMarker, smooth = true) => {
+  const reveal = useCallback(async (marker: MessageDestination, smooth = true) => {
     navigation.current?.abort();
     const controller = navigation.current = new AbortController();
-    retry.current = () => { void reveal(marker); };
+    if (!marker.jump) retry.current = () => { void reveal(marker); };
     setError('');
     follow.current = false;
-    if (anchorFor(content.current, marker.id)) {
-      setBusy(false); setTarget({ id: marker.id, instant: !smooth }); return;
+    if (mounted(content.current, marker)) {
+      setBusy(false); setTarget({ id: marker.id, jump: marker.jump, instant: !smooth }); return;
     }
     if (recent.some(turn => turn.id === marker.turnId)) {
       setPast(undefined);
       onRevealLocalTurn?.(marker.turnId);
-      setBusy(false); setTarget({ id: marker.id, instant: true }); return;
+      setBusy(false); setTarget({ id: marker.id, jump: marker.jump, instant: true }); return;
     }
-    setBusy(true);
+    setBusy(marker.jump ? 'quote' : 'message');
+    const cancel = () => { controller.abort(); setBusy(false); };
+    const node = scroller.current;
+    if (marker.jump) {
+      setTarget(undefined);
+      node?.addEventListener('wheel', cancel, { passive: true, signal: controller.signal });
+      node?.addEventListener('touchmove', cancel, { passive: true, signal: controller.signal });
+    }
     try {
       let window: NavigationWindow;
       try { window = await history.around(marker.turnId, controller.signal); }
@@ -94,11 +112,17 @@ export function useMessageNavigation({ threadId, hostId, recent, scroller, conte
         window = await history.around(marker.turnId, controller.signal);
       }
       controller.signal.throwIfAborted();
-      setPast(window); setTarget({ id: marker.id, instant: true }); update(value => value + 1);
+      setPast(window); setTarget({ id: marker.id, jump: marker.jump, instant: true }); update(value => value + 1);
     } catch (error) {
-      if (!controller.signal.aborted) setError(error instanceof Error ? error.message : String(error));
-    } finally { if (navigation.current === controller && !controller.signal.aborted) setBusy(false); }
-  }, [history, recent, content, follow, onRevealLocalTurn]);
+      if (controller.signal.aborted) return;
+      if (marker.jump) marker.jump.unavailable();
+      else setError(error instanceof Error ? error.message : String(error));
+    } finally {
+      node?.removeEventListener('wheel', cancel);
+      node?.removeEventListener('touchmove', cancel);
+      if (navigation.current === controller && !controller.signal.aborted) setBusy(false);
+    }
+  }, [history, recent, content, scroller, follow, onRevealLocalTurn]);
 
   const latest = useCallback(() => {
     navigation.current?.abort(); setPast(undefined); setTarget(undefined); setBusy(false); setError('');
@@ -113,7 +137,7 @@ export function useMessageNavigation({ threadId, hostId, recent, scroller, conte
     retry.current = () => { void extend(direction); };
     const node = scroller.current, first = content.current?.querySelector<HTMLElement>('[data-message-navigation-turn]');
     const top = first?.getBoundingClientRect().top;
-    follow.current = false; setBusy(true); setError('');
+    follow.current = false; setBusy('message'); setError('');
     try {
       const window = await history.extend(past, direction, controller.signal);
       controller.signal.throwIfAborted(); setPast(window);
@@ -127,6 +151,7 @@ export function useMessageNavigation({ threadId, hostId, recent, scroller, conte
   };
 
   useLayoutEffect(() => {
+    if (target?.jump) return;
     const node = scroller.current, anchor = target && anchorFor(content.current, target.id);
     if (!node || !anchor) return;
     const scale = node.getBoundingClientRect().width / node.offsetWidth || 1;
@@ -138,11 +163,13 @@ export function useMessageNavigation({ threadId, hostId, recent, scroller, conte
     return () => { clearTimeout(timer); delete anchor.dataset.messageNavigationFlash; };
   }, [target, scroller, content, follow]);
 
-  return { turns: rendered, past, target, busy, extend, latest,
+  const clearTarget = useCallback(() => setTarget(undefined), []);
+  return { turns: rendered, past, target, busy: !!busy, extend, latest, reveal, clearTarget, scope: JSON.stringify(['codex', hostId, threadId]),
     rail: <MessageNavigationRail scope={JSON.stringify([hostId, threadId])} markers={markers}
       scroller={scroller} content={content} preview={preview} reveal={reveal} />,
     status: (busy || error) ? <div className="yard-source-message-navigation-status" role={error ? 'alert' : 'status'}>
-      {error ? <>Could not open this message. <button type="button" onClick={() => retry.current()}>Retry</button></> : 'Opening message…'}
+      {error ? <>Could not open this message. <button type="button" onClick={() => retry.current()}>Retry</button></>
+        : busy === 'quote' ? labels.opening : 'Opening message…'}
     </div> : null };
 }
 
@@ -163,7 +190,7 @@ export function useLocalMessageNavigation({
   follow: RefObject<boolean>;
   ensureTurnMounted(turnId: string): boolean;
 }) {
-  const [target, setTarget] = useState<{ id: string; instant: boolean }>();
+  const [target, setTarget] = useState<Target>();
   const markers = useMemo(
     () => turns.filter(turn => !turn.id.startsWith('preparing:')).flatMap(turnMessageMarkers),
     [turns],
@@ -175,14 +202,14 @@ export function useLocalMessageNavigation({
 
   const preview = useCallback(async () => {}, []);
 
-  const reveal = useCallback(async (marker: MessageMarker, smooth = true) => {
+  const reveal = useCallback(async (marker: MessageDestination, smooth = true) => {
     follow.current = false;
-    if (anchorFor(content.current, marker.id)) {
-      setTarget({ id: marker.id, instant: !smooth });
+    if (mounted(content.current, marker)) {
+      setTarget({ id: marker.id, jump: marker.jump, instant: !smooth });
       return;
     }
-    ensureTurnMounted(marker.turnId);
-    setTarget({ id: marker.id, instant: true });
+    if (!ensureTurnMounted(marker.turnId) && marker.jump) { setTarget(undefined); marker.jump.unavailable(); return; }
+    setTarget({ id: marker.id, jump: marker.jump, instant: true });
   }, [content, follow, ensureTurnMounted]);
 
   const clearTarget = useCallback(() => {
@@ -190,6 +217,7 @@ export function useLocalMessageNavigation({
   }, []);
 
   useLayoutEffect(() => {
+    if (target?.jump) return;
     const node = scroller.current;
     const anchor = target && anchorFor(content.current, target.id);
     if (!node || !anchor) return;
@@ -205,7 +233,7 @@ export function useLocalMessageNavigation({
   }, [target, scroller, content, follow]);
 
   return {
-    target,
+    target, scope, reveal,
     clearTarget,
     rail: <MessageNavigationRail scope={scope} markers={markers} scroller={scroller} content={content} preview={preview} reveal={reveal} />,
   };

@@ -1,4 +1,5 @@
 import { resolve as resolvePath } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import {
   acpSidechatInstructions,
   adaptAcpTurnFull,
@@ -157,6 +158,24 @@ export interface CreateAcpSessionInput {
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
+}
+
+// ACP replays have no persistent message IDs. Keep the generated turn anchor
+// (also used by draft quotes) only for a prefix of completely identical turns.
+// A changed reply, insertion or deletion must not rebind a quote by its text.
+function retainReplayAnchors(previous: readonly AcpTranscriptEvent[], incoming: AcpTranscriptEvent[]) {
+  let prompt = -1;
+  for (let i = 0; i <= previous.length; i++) {
+    const before = previous[i], after = incoming[i];
+    if (prompt >= 0 && (!before || before.kind === 'user_message') && (!after || after.kind === 'user_message')) {
+      incoming[prompt] = previous[prompt]!;
+    }
+    if (!before || !after) return;
+    if (before.kind === 'user_message' && after.kind === 'user_message') {
+      if (!before.replayed || !after.replayed || !isDeepStrictEqual(before, { ...after, id: before.id })) return;
+      prompt = i;
+    } else if (!isDeepStrictEqual(before, after)) return;
+  }
 }
 
 function parseTimestampMs(iso: string | null | undefined): number | null {
@@ -1489,6 +1508,7 @@ export class AcpService<Extra extends 'answered' = 'answered'> {
           updatedAt: record.updatedAt,
         });
         if (!record.running) {
+          retainReplayAnchors(record.events, finalEvents);
           record.events = finalEvents;
           record.eventSeq = Math.max(record.eventSeq, finalEvents.length);
           record.turnCache = undefined;

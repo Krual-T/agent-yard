@@ -64,10 +64,11 @@ import { composerTrigger, type ComposerTrigger } from '../composer/composer-trig
 import { appendDictatedText, DictationButton } from '../composer/dictation.tsx';
 import { FullAccessBanner } from '../composer/composer-options.tsx';
 import { PastedTextCard } from '../composer/composer-attachments.tsx';
-import { QuoteSummary } from '../composer/quote-summary.tsx';
+import { useQuoteViews } from '../composer/quote-view.tsx';
 import { pastedTextRestoreLimit, pastedTextThreshold, type PastedText } from '../composer/composer-input.ts';
 import { composerReferenceMime, readDroppedComposerReference } from '../composer/composer-context.tsx';
 import {
+  insertResponseQuote,
   mountPromptEditor,
   promptContent,
   promptSchema,
@@ -344,6 +345,7 @@ export function AcpComposer({
   const shellRef = useRef<HTMLDivElement>(null);
   const mountRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<EditorView | null>(null);
+  const { nodeViews, quoteStatus } = useQuoteViews(editorRef);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const permissionTriggerRef = useRef<HTMLButtonElement>(null);
   const modelTriggerRef = useRef<HTMLButtonElement>(null);
@@ -563,7 +565,7 @@ export function AcpComposer({
       { keyDown: (view, event) => suggestionControllerRef.current.keyDown(view, event), update: view => updateSuggestionsRef.current(view) },
       readRichDraft(scope),
       {
-        hostId: 'local',
+        hostId: 'local', nodeViews,
         onTab: () => {
           if (!runningRef.current || !canFollowUpRef.current || !hasContentRef.current) return false;
           void submitRef.current?.(followUpModeRef.current === 'queue' ? 'steer' : 'queue');
@@ -695,39 +697,7 @@ export function AcpComposer({
     editor.focus();
   }, []);
 
-  const addQuote = useCallback((quote: ResponseQuote) => {
-    const editor = editorRef.current;
-    if (!editor || !quote.text.trim()) return;
-    const state = editor.state;
-    const last = state.doc.lastChild;
-    const end = state.doc.content.size;
-    const from = last?.type === promptSchema.nodes.paragraph && !last.content.size ? end - last.nodeSize : end;
-    const quoteNode = promptSchema.node('responseQuote', { ...quote, comment: '' });
-    const transaction = closeHistory(state.tr).replaceWith(from, end, [quoteNode, promptSchema.node('paragraph')]);
-    transaction.setSelection(Selection.atEnd(transaction.doc));
-    editor.dispatch(transaction.scrollIntoView());
-    editor.focus();
-  }, []);
-
-  const changeQuote = useCallback((target?: ProseMirrorNode, comment?: string) => {
-    const editor = editorRef.current;
-    if (!editor) return;
-    const state = editor.state;
-    const matches: Array<{ node: ProseMirrorNode; pos: number }> = [];
-    state.doc.descendants((node, pos) => {
-      if (node.type === promptSchema.nodes.responseQuote && (!target || node.eq(target))) matches.push({ node, pos });
-    });
-    if (!matches.length) return;
-    let transaction = closeHistory(state.tr);
-    const ordered = comment === undefined ? [...matches].sort((a, b) => b.pos - a.pos) : matches;
-    for (const { node, pos } of ordered) {
-      if (target && comment !== undefined) transaction = transaction.setNodeMarkup(pos, undefined, { ...node.attrs, comment });
-      else transaction = transaction.delete(pos, pos + node.nodeSize);
-    }
-    if (!transaction.doc.childCount) transaction = transaction.insert(0, promptSchema.node('paragraph'));
-    editor.dispatch(transaction.setSelection(Selection.atEnd(transaction.doc)).scrollIntoView());
-    editor.focus();
-  }, []);
+  const addQuote = useCallback((quote: ResponseQuote) => insertResponseQuote(editorRef.current, quote), []);
 
   const restorePastedText = useCallback((id: string) => {
     const row = attachments.find(item => item.id === id);
@@ -890,12 +860,6 @@ export function AcpComposer({
     void addFiles(files);
   };
 
-  const quotes = useMemo(() => {
-    const result: ProseMirrorNode[] = [];
-    editorRef.current?.state.doc.descendants(node => { if (node.type === promptSchema.nodes.responseQuote) result.push(node); });
-    return result;
-  }, [docRevision]);
-
   return (
     <form
       className="min-w-0 w-full yard-acp-composer-wrap"
@@ -934,9 +898,8 @@ export function AcpComposer({
         data-composer-surface-variant="default" data-composer-utility-bar-variant={projects ? 'home' : undefined}>
         <div ref={shellRef} className="_ComposerLayoutBody_5est5_2 yard-acp-composer-shell" data-composer-layout="multiline"
           data-composer-body="" data-drag-over={dragOver ? 'true' : undefined}>
-          {(quotes.length > 0 || attachments.length > 0) && (
+          {attachments.length > 0 && (
             <div className="yard-source-attachment-row yard-acp-attachment-strip" data-composer-attachments="" data-visible-attachments="">
-              {quotes.length > 0 && <QuoteSummary quotes={quotes} change={changeQuote} />}
               {attachments.map(att => att.pastedText ? (
                 <PastedTextCard key={att.id} name={att.name} text={att.pastedText}
                   restore={() => { restorePastedText(att.id); return Promise.resolve(); }}
@@ -1025,6 +988,7 @@ export function AcpComposer({
         <p>Mode: {configOptions.find(o => o.id === 'mode' || o.category === 'mode')?.currentValue ?? (planMode ? 'plan' : permissionPolicy === 'ask' ? 'default' : 'accept-edits')}</p>
         <p>Context usage: {contextUsage.percent == null ? 'Not available yet' : Math.round(contextUsage.percent) + '%'}</p>
       </PageDialog>}
+      {quoteStatus}
       {attachError && <p className="yard-source-composer-error" role="alert">{attachError}</p>}
     </form>
   );

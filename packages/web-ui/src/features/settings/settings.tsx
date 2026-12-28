@@ -242,7 +242,12 @@ function GeneralSettings({ hostId }: { hostId: string }) {
       throw Error('Agent Yard did not finish restarting. Reload the page to check.');
     } catch (error) { setUpdate(current => ({ ...current, updateError: (error as Error).message })); }
   }
-  return <><PageSection title="Composer">
+  return <><PageSection title="Interface">
+    <PreferenceRow label="Language" setting="localeOverride" fallback=""
+      description="Applies to supported areas, including quotes and Usage. Default keeps Yard’s existing language settings."
+      options={[['', 'Default'], ['en-US', 'English'], ['zh-CN', '简体中文']]} />
+  </PageSection>
+  <PageSection title="Composer">
     <PreferenceRow label="Enter behavior" setting="composerEnterBehavior" fallback="enter" options={[
       ['enter', 'Enter to send'], ['cmdIfMultiline', 'Ctrl/Cmd+Enter for multiline messages'], ['cmdAlways', 'Ctrl/Cmd+Enter to send'],
     ]} />

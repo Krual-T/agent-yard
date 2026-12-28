@@ -1,0 +1,104 @@
+import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { closeHistory } from 'prosemirror-history';
+import type { EditorView, NodeViewConstructor } from 'prosemirror-view';
+import { usePreference } from '../../platform/preferences.ts';
+import type { ResponseQuote } from '../conversation/response-selection.tsx';
+import { useComposerContext } from './composer-context.tsx';
+
+const english = { quote: 'Quote', side: 'Side Question', jump: 'Jump to source: ', remove: 'Remove quote', opening: 'Finding original passage…',
+  missing: 'The original passage is unavailable. Your quote is still intact.' };
+const chinese = { quote: '引用', side: '侧边提问', jump: '跳转到原文：', remove: '移除引用', opening: '正在定位原文…',
+  missing: '暂时找不到对应原文，已保留引用。' };
+
+export function useQuoteLabels() {
+  const locale = usePreference<string>('localeOverride', '');
+  return typeof locale === 'string' && /^zh/i.test(locale.trim()) ? chinese : english;
+}
+
+const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+function previewText(text: string, limit: number) {
+  let result = '', length = 0;
+  for (const { segment } of graphemes.segment(text.trim().replace(/\s+/gu, ' '))) {
+    if (length++ === limit) return result + '…';
+    result += segment;
+  }
+  return result;
+}
+
+/** Keep display-only truncation, focus and navigation out of the saved document. */
+export function useQuoteViews(editor: RefObject<EditorView | null>) {
+  const labels = useQuoteLabels(), context = useComposerContext();
+  const [missing, setMissing] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
+  const nodeViews = useMemo<Record<string, NodeViewConstructor>>(() => ({
+    inlineResponseQuote(node, view, getPos) {
+      const quote = node.attrs as ResponseQuote;
+      const dom = document.createElement('span');
+      dom.contentEditable = 'false';
+      dom.dataset.responseQuote = quote.messageId;
+      const link = document.createElement('span');
+      link.setAttribute('role', 'link');
+      link.tabIndex = 0;
+      const preview = document.createElement('span');
+      preview.dataset.quotePreview = '';
+      link.append(preview);
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.dataset.removeQuote = '';
+      remove.setAttribute('aria-label', labels.remove);
+      dom.append(link, remove);
+      let limit = 0;
+      function paint() {
+        const next = view.dom.clientWidth < 420 ? 12 : 24;
+        if (next === limit) return;
+        limit = next;
+        preview.textContent = previewText(quote.text, limit);
+        link.setAttribute('aria-label', labels.jump + preview.textContent);
+      }
+      paint();
+      const resize = new ResizeObserver(paint);
+      resize.observe(view.dom);
+      function unavailable() {
+        if (!dom.isConnected) return;
+        setMissing(true);
+        clearTimeout(timer.current);
+        timer.current = window.setTimeout(() => setMissing(false), 3200);
+      }
+      function jump(event: Event) {
+        event.preventDefault();
+        event.stopPropagation();
+        setMissing(false);
+        if (context && quote.sourceScope && quote.turnId) context.jumpToQuote({ quote, unavailable });
+        else unavailable();
+      }
+      function erase(event: Event) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (view.isDestroyed || !view.editable || view.composing) return;
+        const pos = getPos();
+        if (pos == null) return;
+        view.dispatch(closeHistory(view.state.tr).delete(pos, pos + node.nodeSize));
+        view.focus();
+      }
+      dom.onmousedown = event => { if (event.button === 0) event.preventDefault(); };
+      link.onclick = jump;
+      link.onkeydown = event => {
+        if (event.isComposing) return;
+        if (event.key === 'Enter' || event.key === ' ') jump(event);
+        else if (event.key === 'Backspace' || event.key === 'Delete') erase(event);
+      };
+      remove.onclick = erase;
+      return { dom, stopEvent: event => /^(mouse|pointer|touch|click|key)/.test(event.type),
+        destroy() { resize.disconnect(); } };
+    },
+  }), [context, labels]);
+  useLayoutEffect(() => {
+    const view = editor.current;
+    if (view && view.props.nodeViews !== nodeViews) view.setProps({ nodeViews });
+  }, [editor, nodeViews]);
+  useLayoutEffect(() => {
+    setMissing(false);
+    return () => clearTimeout(timer.current);
+  }, [context]);
+  return { nodeViews, quoteStatus: missing && <p className="text-xs text-token-text-secondary" role="status">{labels.missing}</p> };
+}
