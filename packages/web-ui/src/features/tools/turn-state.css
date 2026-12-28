@@ -21,7 +21,7 @@
 .yard-source-plan-steps li > span { min-width: 0; overflow-wrap: anywhere; }
 .yard-source-plan-steps li[data-status="pending"] { color: var(--color-text-tertiary); }
 .yard-source-plan-steps li[data-status="inProgress"] { color: var(--color-text-primary); }
-.yard-source-plan-implementation { width: min(100%, 736px); margin: 0 auto 8px; }
+.yard-source-plan-implementation { width: min(100%, var(--yard-chat-width, 736px)); margin: 0 auto 8px; }
 .yard-source-plan-implementation[hidden] { display: none; }
 .yard-source-plan-implementation-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .yard-source-plan-implementation-heading h3 { margin: 0; }
@@ -67,7 +67,7 @@
 }
 @media (prefers-reduced-motion: reduce) { .yard-source-state-spinner { animation: none; } }
 
-.yard-source-todo-list { width: min(100%, 736px); margin: 8px auto 0; padding: 12px 14px; border: 1px solid var(--color-border); border-radius: 14px; color: var(--color-text-secondary); font-size: 13px; }
+.yard-source-todo-list { width: min(100%, var(--yard-chat-width, 736px)); margin: 8px auto 0; padding: 12px 14px; border: 1px solid var(--color-border); border-radius: 14px; color: var(--color-text-secondary); font-size: 13px; }
 .yard-source-todo-list > header { display: flex; align-items: center; gap: 7px; margin-block-end: 8px; color: var(--color-text-primary); font-weight: 500; }
 .yard-source-todo-list ol { list-style: none; display: grid; gap: 7px; margin: 0; padding: 0; }
 .yard-source-todo-list li { display: flex; align-items: flex-start; gap: 8px; }

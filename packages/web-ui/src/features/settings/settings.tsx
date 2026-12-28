@@ -13,7 +13,11 @@ import { newerVersion } from '../../platform/version.ts';
 import { request, sendHostMessage, writeAtom } from '../../platform/host.ts';
 import { failureText, fetchHost, PageDialog, PageError, PageSection, SettingRow, Toggle, usePageData, type WorkspacePageProps } from '../../app/page-controls.tsx';
 import { HooksSettings, McpSettings, PluginInventory, TextFileDialog } from './plugins.tsx';
-import { defaultTheme, fontFamilyValue, themePalette, themeSetting, usePreference, writePreference,
+import {
+  CHAT_WIDTH_DEFAULT, CHAT_WIDTH_FULL_SLIDER, CHAT_WIDTH_MIN, CHAT_WIDTH_STEP, chatWidthPreviewRatio,
+  chatWidthToSlider, formatChatWidthLabel, normalizeChatWidth, sliderToChatWidth, type ChatWidthSetting,
+} from '../../platform/chat-width.ts';
+import { defaultTheme, fontFamilyValue, previewChatWidth, themePalette, themeSetting, usePreference, writePreference,
   type ThemePalette, type ThemeVariant } from '../../platform/preferences.ts';
 import { threadDisplayTitle } from '../composer/composer-input.ts';
 import { FeishuSettings } from '../integrations/feishu/feishu-settings.tsx';
@@ -304,6 +308,7 @@ function AppearanceSettings() {
     <PageError error={error} />
     <ThemeEditor key={active} theme={active} />
     <FontLibrary />
+    <ChatWidthEditor />
     <div className="yard-motion">Reduce motion
       <div role="group" aria-label="Reduce motion">
         {([['system','System'],['on','On'],['off','Off']] as const).map(([key,name]) =>
@@ -349,6 +354,116 @@ function ThemeEditor({ theme }: { theme: ThemeVariant }) {
     </div>)}
     <PageError error={error} />
   </fieldset>;
+}
+
+const DEFAULT_CHAT_WIDTH_FRACTION =
+  (CHAT_WIDTH_DEFAULT - CHAT_WIDTH_MIN) / (CHAT_WIDTH_FULL_SLIDER - CHAT_WIDTH_MIN);
+
+function ChatWidthEditor() {
+  const saved = normalizeChatWidth(usePreference<unknown>('chatWidth', CHAT_WIDTH_DEFAULT));
+  const [draft, setDraft] = useState<ChatWidthSetting | null>(null);
+  const [draggingUi, setDraggingUi] = useState(false);
+  const [error, setError] = useState('');
+  const dragging = React.useRef(false);
+  const latestDraft = React.useRef<ChatWidthSetting>(saved);
+  const commitSeq = React.useRef(0);
+  const current = draft ?? saved;
+  const sliderValue = chatWidthToSlider(current);
+  const progress = ((sliderValue - CHAT_WIDTH_MIN) / (CHAT_WIDTH_FULL_SLIDER - CHAT_WIDTH_MIN)) * 100;
+  const previewPercent = Math.round(chatWidthPreviewRatio(current) * 100);
+
+  React.useEffect(() => () => { previewChatWidth(null); }, []);
+
+  async function commit(next: ChatWidthSetting) {
+    if (next === saved) {
+      setDraft(null);
+      previewChatWidth(null);
+      return;
+    }
+    const seq = ++commitSeq.current;
+    setError('');
+    try {
+      await writePreference('chatWidth', next);
+      if (commitSeq.current === seq) setDraft(null);
+    } catch (cause) {
+      if (commitSeq.current === seq) {
+        setDraft(null);
+        previewChatWidth(null);
+        setError(failureText(cause));
+      }
+    }
+  }
+
+  function startDrag() {
+    if (dragging.current) return;
+    dragging.current = true;
+    setDraggingUi(true);
+    latestDraft.current = current;
+    const finish = () => {
+      if (!dragging.current) return;
+      dragging.current = false;
+      setDraggingUi(false);
+      window.removeEventListener('pointerup', finish);
+      window.removeEventListener('pointercancel', finish);
+      void commit(latestDraft.current);
+    };
+    window.addEventListener('pointerup', finish);
+    window.addEventListener('pointercancel', finish);
+  }
+
+  function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const next = sliderToChatWidth(Number(event.currentTarget.value));
+    latestDraft.current = next;
+    setDraft(next);
+    previewChatWidth(next);
+    if (!dragging.current) void commit(next);
+  }
+
+  function reset() {
+    latestDraft.current = CHAT_WIDTH_DEFAULT;
+    setDraft(CHAT_WIDTH_DEFAULT);
+    previewChatWidth(CHAT_WIDTH_DEFAULT);
+    void commit(CHAT_WIDTH_DEFAULT);
+  }
+
+  const defaultMarkLeft = `calc(9px + (100% - 18px) * ${DEFAULT_CHAT_WIDTH_FRACTION})`;
+
+  return <section className="yard-chat-width" aria-label="Conversation width">
+    <div className="yard-chat-width-header">
+      <div>
+        <strong>Conversation width</strong>
+        <small>Drag to adjust the reading column and composer width.</small>
+      </div>
+      <div className="yard-chat-width-actions">
+        <output className="yard-chat-width-value" aria-live="polite">{formatChatWidthLabel(current)}</output>
+        <button type="button" aria-label="Reset conversation width" disabled={current === CHAT_WIDTH_DEFAULT}
+          onClick={reset}>Reset</button>
+      </div>
+    </div>
+    <div className="yard-chat-width-preview" aria-hidden="true" data-dragging={draggingUi ? 'true' : undefined}>
+      <div className="yard-chat-width-preview-column" style={{ width: `${previewPercent}%` }}>
+        <span className="yard-chat-width-preview-user" />
+        <span className="yard-chat-width-preview-assistant" />
+        <span className="yard-chat-width-preview-assistant short" />
+        <span className="yard-chat-width-preview-composer"><i /></span>
+      </div>
+    </div>
+    <div className="yard-chat-width-slider-wrap">
+      <div className="yard-chat-width-track" style={{ '--yard-slider-progress': `${progress}%` } as React.CSSProperties}>
+        <span className="yard-chat-width-default-mark" style={{ left: defaultMarkLeft }} aria-hidden="true" />
+        <input className="yard-chat-width-slider" type="range" aria-label="Conversation width"
+          aria-valuetext={formatChatWidthLabel(current)}
+          min={CHAT_WIDTH_MIN} max={CHAT_WIDTH_FULL_SLIDER} step={CHAT_WIDTH_STEP}
+          value={sliderValue} onPointerDown={startDrag} onChange={handleChange} />
+      </div>
+      <div className="yard-chat-width-ticks" aria-hidden="true">
+        <span>{CHAT_WIDTH_MIN} px</span>
+        <span className="yard-chat-width-tick-default" style={{ left: defaultMarkLeft }}>Default ({CHAT_WIDTH_DEFAULT} px)</span>
+        <span>Full</span>
+      </div>
+    </div>
+    <PageError error={error} />
+  </section>;
 }
 
 function ConfigurationSettings({ hostId, cwd }: { hostId: string; cwd?: string }) {

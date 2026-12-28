@@ -1,3 +1,4 @@
+import { CHAT_WIDTH_DEFAULT, chatWidthToCss, normalizeChatWidth, type ChatWidthSetting } from './chat-width.ts';
 import { refreshFonts } from './fonts.ts';
 import { hostClient as events } from './host-transport-browser.ts';
 import { useSyncExternalStore } from 'react';
@@ -5,6 +6,7 @@ import { requestHostFetch } from './host-transport-browser.ts';
 import { sendHostMessage } from './host.ts';
 
 let values: Record<string, unknown> = {};
+let chatWidthPreview: ChatWidthSetting | null = null;
 const listeners = new Set<() => void>();
 const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
 export function preference<T>(key: string, fallback: T): T { return values[key] == null ? fallback : values[key] as T; }
@@ -18,7 +20,13 @@ function changed(next: Record<string, unknown>) {
 }
 export async function writePreference(key: string, value: unknown) {
   await requestHostFetch('set-setting', { key, value });
+  if (key === 'chatWidth') chatWidthPreview = null;
   changed({ ...values, [key]: value });
+}
+export function previewChatWidth(value: ChatWidthSetting | null) {
+  chatWidthPreview = value;
+  const effective = value ?? normalizeChatWidth(preference<unknown>('chatWidth', CHAT_WIDTH_DEFAULT));
+  document.documentElement.style.setProperty('--yard-chat-width', chatWidthToCss(effective));
 }
 const systemTheme = matchMedia('(prefers-color-scheme: dark)');
 const systemMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -70,6 +78,8 @@ function applyAppearance() {
   html.style.setProperty('--text-base', size + 'px');
   html.style.setProperty('--text-sm', size - 1 + 'px');
   html.style.setProperty('--yard-code-size', codeSize + 'px');
+  const chatWidth = chatWidthPreview ?? normalizeChatWidth(preference<unknown>('chatWidth', CHAT_WIDTH_DEFAULT));
+  html.style.setProperty('--yard-chat-width', chatWidthToCss(chatWidth));
 }
 export function startWorkspacePreferences() {
   void refreshFonts().catch(console.error);

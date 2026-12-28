@@ -56,7 +56,7 @@
   margin-inline: -16px calc(-16px - var(--yard-thread-overlay, 0px));
   padding-inline: var(--yard-thread-inset) calc(var(--yard-thread-inset) + var(--yard-thread-overlay, 0px));
 }
-.yard-source-main > .yard-source-transcript > .yard-source-transcript-content { max-width: 736px; margin-inline: auto; }
+.yard-source-main > .yard-source-transcript > .yard-source-transcript-content { max-width: var(--yard-chat-width, 736px); margin-inline: auto; }
 @container workspace (width >= 768px) {
   .yard-source-workspace .yard-source-main:has(~ .yard-source-sidechat[data-panel-open="true"]) > .yard-source-transcript {
     --yard-thread-inset: 27px;

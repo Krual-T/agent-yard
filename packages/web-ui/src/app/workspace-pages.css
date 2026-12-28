@@ -6,7 +6,7 @@
 .yard-workspace-page p { margin:10px 0; line-height:1.65; }
 .yard-workspace-page > header p,.yard-page-muted,.yard-page-path { color:var(--color-text-secondary); font-size:13px; overflow-wrap:anywhere; }
 :is(.yard-workspace-page,.yard-page-dialog) :is(button,select,input,textarea) { font:inherit; }
-:is(.yard-workspace-page,.yard-page-dialog) :is(button,select,input:not([type=checkbox]),textarea) { color:inherit; border:1px solid var(--color-border-heavy); border-radius:7px; background:var(--color-surface); padding:7px 11px; min-height:34px; }
+:is(.yard-workspace-page,.yard-page-dialog) :is(button,select,input:not([type=checkbox]):not([type=range]),textarea) { color:inherit; border:1px solid var(--color-border-heavy); border-radius:7px; background:var(--color-surface); padding:7px 11px; min-height:34px; }
 :is(.yard-workspace-page,.yard-page-dialog) button { display:inline-flex; align-items:center; justify-content:center; gap:6px; cursor:pointer; white-space:nowrap; }
 :is(.yard-workspace-page,.yard-page-dialog) button:hover:not(:disabled) { background:#8881; }
 :is(.yard-workspace-page,.yard-page-dialog) :disabled { opacity:.5; cursor:default; }
@@ -348,7 +348,7 @@
 .yard-settings-layout .yard-setting-row { display:flex; align-items:center; justify-content:space-between; gap:24px; min-height:65px; margin:0; padding:12px 16px; border-bottom:1px solid var(--color-border-light); }
 .yard-settings-layout .yard-setting-row > :first-child > :first-child { font-size:14px; font-weight:500; line-height:1.4; }
 .yard-settings-layout .yard-setting-row p { margin:2px 0 0; font-size:12px; line-height:1.5; color:var(--color-text-secondary); }
-.yard-settings-layout .yard-setting-row :is(select,input:not([type=checkbox]):not([type=color]),button) { border-color:var(--color-border-light); border-radius:10px; }
+.yard-settings-layout .yard-setting-row :is(select,input:not([type=checkbox]):not([type=color]):not([type=range]),button) { border-color:var(--color-border-light); border-radius:10px; }
 .yard-settings-layout .yard-page-section-heading { align-items:center; gap:16px; margin:0; padding:12px 16px; }
 .yard-settings-layout .yard-page-section-heading p { flex:1; margin:0; font-size:13px; line-height:1.5; color:var(--color-text-secondary); }
 .yard-settings-layout .yard-page-section > p { margin:12px 16px; font-size:13px; line-height:1.5; color:var(--color-text-secondary); }
@@ -438,6 +438,35 @@ dialog.yard-font-dialog { margin:auto; padding:16px; width:min(400px,94vw); max-
 .yard-font-library details > div { display:grid; grid-template-columns:1fr 22% 70px; align-items:center; min-height:42px; overflow-wrap:anywhere; gap:8px; }
 .yard-font-library details > div > :last-child { justify-self:end; }
 .yard-motion { border-top:1px solid var(--color-border); padding-block:20px; }
+.yard-chat-width { border-top:1px solid var(--color-border); padding-block:20px; display:grid; gap:14px; }
+.yard-chat-width-header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.yard-chat-width-header strong { display:block; font-weight:550; }
+.yard-chat-width-header small { display:block; margin-top:2px; font-size:12px; color:var(--color-text-secondary); }
+.yard-chat-width-actions { display:flex; align-items:center; gap:10px; flex:none; }
+.yard-chat-width-value { font-size:13px; font-weight:500; font-variant-numeric:tabular-nums; color:var(--color-text-primary); }
+.yard-appearance .yard-chat-width-actions button { background:none; border:0; font-size:13px; color:var(--color-text-secondary); padding-inline:10px; }
+.yard-chat-width-preview { position:relative; height:74px; padding:10px 14px; border-radius:12px; border:1px solid var(--color-border); background:color-mix(in srgb,var(--color-surface-secondary) 72%,transparent); overflow:hidden; }
+.yard-chat-width-preview-column { height:100%; margin-inline:auto; padding-inline:8px; border-inline:1px dashed color-mix(in srgb,var(--app-color-text-accent) 42%,transparent); display:flex; flex-direction:column; gap:6px; transition:width 150ms ease; }
+.yard-chat-width-preview[data-dragging="true"] .yard-chat-width-preview-column { transition:none; }
+.yard-chat-width-preview-user { align-self:flex-end; width:34%; height:8px; border-radius:999px; background:color-mix(in srgb,var(--color-text-primary) 16%,transparent); }
+.yard-chat-width-preview-assistant { width:72%; height:6px; border-radius:999px; background:color-mix(in srgb,var(--color-text-primary) 12%,transparent); }
+.yard-chat-width-preview-assistant.short { width:48%; }
+.yard-chat-width-preview-composer { margin-top:auto; height:16px; border-radius:999px; border:1px solid color-mix(in srgb,var(--color-text-primary) 18%,transparent); background:var(--color-surface); display:flex; align-items:center; justify-content:flex-end; padding-inline:4px; }
+.yard-chat-width-preview-composer i { display:block; width:9px; height:9px; border-radius:50%; background:var(--app-color-text-accent); }
+.yard-chat-width-slider-wrap { display:grid; gap:6px; }
+.yard-chat-width-track { position:relative; display:flex; align-items:center; height:24px; }
+.yard-chat-width-default-mark { position:absolute; top:50%; width:2px; height:10px; transform:translate(-50%,-50%); border-radius:999px; background:color-mix(in srgb,var(--color-text-primary) 28%,transparent); pointer-events:none; }
+.yard-chat-width-slider { appearance:none; -webkit-appearance:none; width:100%; height:24px; margin:0; padding:0; border:0; background:transparent; cursor:ew-resize; position:relative; z-index:1; touch-action:none; }
+.yard-chat-width-slider::-webkit-slider-runnable-track { height:5px; border-radius:999px; background:linear-gradient(to right,var(--app-color-text-accent) 0%,var(--app-color-text-accent) var(--yard-slider-progress,0%),color-mix(in srgb,var(--color-text-primary) 14%,transparent) var(--yard-slider-progress,0%),color-mix(in srgb,var(--color-text-primary) 14%,transparent) 100%); }
+.yard-chat-width-slider::-webkit-slider-thumb { appearance:none; -webkit-appearance:none; width:18px; height:18px; margin-top:-6.5px; border-radius:50%; border:1.5px solid var(--app-color-text-accent); background:var(--color-surface); box-shadow:0 1px 4px rgb(0 0 0 / .22); cursor:grab; }
+.yard-chat-width-slider:active::-webkit-slider-thumb { cursor:grabbing; transform:scale(1.08); }
+.yard-chat-width-slider::-moz-range-track { height:5px; border-radius:999px; background:color-mix(in srgb,var(--color-text-primary) 14%,transparent); }
+.yard-chat-width-slider::-moz-range-progress { height:5px; border-radius:999px; background:var(--app-color-text-accent); }
+.yard-chat-width-slider::-moz-range-thumb { width:18px; height:18px; border-radius:50%; border:1.5px solid var(--app-color-text-accent); background:var(--color-surface); box-shadow:0 1px 4px rgb(0 0 0 / .22); cursor:grab; }
+.yard-chat-width-slider:active::-moz-range-thumb { cursor:grabbing; transform:scale(1.08); }
+.yard-chat-width-ticks { position:relative; display:flex; align-items:center; justify-content:space-between; font-size:11px; color:var(--color-text-tertiary); font-variant-numeric:tabular-nums; }
+.yard-chat-width-tick-default { position:absolute; transform:translateX(-50%); white-space:nowrap; }
+@media(pointer:coarse) { .yard-chat-width-track,.yard-chat-width-slider { height:34px; } .yard-chat-width-slider::-webkit-slider-thumb { width:22px; height:22px; margin-top:-8.5px; } .yard-chat-width-slider::-moz-range-thumb { width:22px; height:22px; } }
 .yard-motion > div { display:flex; border-radius:9px; padding:3px; background:#8882; }
 .yard-appearance .yard-motion button { font-size:13px; border:none; background:none; min-height:29px; padding:4px 13px; }
 .yard-appearance .yard-motion button[aria-pressed=true] { background:var(--color-surface); box-shadow:0 1px 4px #0002; font-weight:500; }
@@ -447,6 +476,7 @@ dialog.yard-font-dialog { margin:auto; padding:16px; width:min(400px,94vw); max-
   .yard-theme-palette .yard-font-row { grid-template-columns:1fr minmax(0,46%) 56px; gap:6px; font-size:13px; }
   .yard-appearance .yard-motion button { padding-inline:8px; }
   .yard-motion { flex-wrap:wrap; gap:8px; }
+  .yard-chat-width-tick-default { display:none; }
 }
 .yard-stack-preview { font-size:18px; line-height:1.5; text-align:center; background:#8881; padding:14px 6px; border-radius:10px; }
 .yard-font-stack { overflow:auto; max-height:26dvh; flex-shrink:0; }

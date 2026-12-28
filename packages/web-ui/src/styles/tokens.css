@@ -237,6 +237,7 @@
   --yard-sidebar-width: var(--yard-source-sidebar-width);
   --yard-source-sidebar-width: 340px;
   --yard-thread-header-divider: light-dark(#e4e4e5, #3c3c3c);
+  --yard-chat-width: 736px;
   --yard-thread-inset: 16px;
   --yard-thread-overlay: 0px;
   --yard-title-overflow: 0px;
