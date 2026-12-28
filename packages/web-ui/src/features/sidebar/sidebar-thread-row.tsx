@@ -1,4 +1,4 @@
-import { AlertCircle, Bot } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { ProjectColor, SidebarLineageGroup, StartupThread } from '@agent-yard/agent-core';
 import { ThreadNameEditor } from './thread-title.tsx';
@@ -93,10 +93,6 @@ export function SidebarThreadRow({ thread, hostId, hostLabel, projectLabel, sele
           if (!pending) menu(trigger, box.x, box.bottom);
         }}>
         {pinnedSection && <span className="yard-sidebar-pinned-leading" aria-hidden="true"><WorkspaceIcon name="pinnedChat" size={16} /></span>}
-        {thread.engine === 'acp' && (() => {
-          const harnessLabel = formatAcpHarnessLabel(thread.harnessId);
-          return <span className="yard-sidebar-engine-badge" title={harnessLabel} aria-label={harnessLabel}><Bot size={13} aria-hidden="true" /></span>;
-        })()}
         <span ref={title} dir="auto" className="yard-sidebar-thread-title" data-overflow={overflow ? 'true' : undefined}><span>{thread.title}</span></span>
         <span className="yard-sidebar-status-rail">
           {needsApproval ? <span className="yard-source-approval-badge">Awaiting approval</span>

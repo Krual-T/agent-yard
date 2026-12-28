@@ -259,18 +259,6 @@
   color: var(--color-text-tertiary, #777);
 }
 
-.yard-sidebar-engine-badge {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
-  margin-inline-end: 4px;
-  color: var(--yard-sidebar-label, var(--color-text-tertiary));
-  opacity: 0.82;
-}
-
 .yard-acp-turn-schedules {
   display: flex;
   flex-direction: column;
