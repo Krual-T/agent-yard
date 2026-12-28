@@ -6,7 +6,7 @@ import { access, mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { chromium, type Browser, type Page } from 'playwright-core';
+import { chromium, type Browser, type Locator, type Page } from 'playwright-core';
 import type { ThreadResponse, ThreadSettingsResponse } from '@agent-yard/protocol';
 import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { createCliResponsesFixture } from '../../test/helpers/cli-responses-fixture.ts';
@@ -16,12 +16,20 @@ const evidence = resolve(process.env.AGENTS_COMPOSER_EVIDENCE ?? '.local/compose
 const skillName = 'composer-menu-fixture', skillDir = join(codexHome, 'skills', '中文 (fixture)');
 await Promise.all([mkdir(skillDir, { recursive: true }), mkdir(dataDir), mkdir(evidence, { recursive: true })]);
 await writeFile(join(skillDir, 'SKILL.md'), `---\nname: ${skillName}\ndescription: Exercise the composer skill menu\n---\nCOMPOSER_SKILL_FIXTURE_INSTRUCTION\n`);
-await writeFile(join(dataDir, 'projects.json'), JSON.stringify([{ name: 'Composer fixture', path: root }]));
+// Keep the home composer projectless. A legacy path-as-ID catalog entry cannot
+// be resolved by CLI project/read and would prevent the initial config/read.
+const title = 'Composer fixture response 1';
+const twelve = '一二三四五六七八九十甲👩🏽‍💻';
+const twentyFour = twelve + '一二三四五六七八九十乙👨‍👩‍👧‍👦';
+const quoteResponse = [title, '先 **刷新**，再 👩🏽‍💻 **刷新** 完成。', twentyFour, twentyFour + '末',
+  '多行 **完整尾句**。', '`<b>literal</b>`',
+  ...Array.from({ length: 26 }, (_, i) => `Context paragraph ${i + 1}.`)].join('\n\n');
 const bodies: string[] = [];
 let holdNext = false, releaseHeld: (() => void) | undefined;
 const provider = await createCliResponsesFixture(body => {
   bodies.push(body);
-  return { text: 'Composer fixture response ' + bodies.length,
+  const text = bodies.length === 1 ? quoteResponse : 'Composer fixture response ' + bodies.length + (bodies.length === 2 ? '\n\n刷新' : '');
+  return { text,
     ...(holdNext ? { wait: new Promise<void>(resolve => { holdNext = false; releaseHeld = resolve; }) } : {}) };
 });
 await writeFile(join(codexHome, 'config.toml'), `model = "gpt-5.2-codex"
@@ -51,6 +59,129 @@ async function waitFor(check: () => boolean | Promise<boolean>, label: string) {
   for (let attempt = 0; attempt < 200; attempt++) { if (await check()) return; await delay(100); }
   throw new Error('Timed out: ' + label);
 }
+
+async function selectBackwards(source: Locator, extent: 'exact' | 'two-paragraphs' | 'padded' = 'exact') {
+  const { text, backwards } = await source.evaluate(async (element, extent) => {
+    element.scrollIntoView({ block: 'center', behavior: 'instant' });
+    // Let the editor observe the keyboard selection first. Unlike a real drag
+    // into a reply, setBaseAndExtent alone doesn't blur the focused composer.
+    const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    await frame();
+    await frame();
+    document.querySelector<HTMLElement>('[data-codex-composer="true"]:focus')?.blur();
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    if (extent === 'two-paragraphs') {
+      const last = element.nextElementSibling!;
+      range.setEnd(last, last.childNodes.length);
+    } else if (extent === 'padded') {
+      const before = element.previousSibling as Text, after = element.nextSibling as Text;
+      range.setStart(before, before.length - 1);
+      range.setEnd(after, 1);
+    }
+    const selection = getSelection()!;
+    selection.setBaseAndExtent(range.endContainer, range.endOffset, range.startContainer, range.startOffset);
+    await frame();
+    return {
+      text: selection.toString(),
+      backwards: selection.anchorNode === range.endContainer && selection.anchorOffset === range.endOffset &&
+        selection.focusNode === range.startContainer && selection.focusOffset === range.startOffset,
+    };
+  }, extent);
+  assert.ok(backwards && text.trim(), `Expected a backward ${extent} reply selection, got ${JSON.stringify(text)}`);
+  return text;
+}
+
+async function checkAnchor(menu: Locator, last: Locator) {
+  await menu.waitFor({ timeout: 5000 });
+  const endpoint = await last.evaluate(element => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const rect = Array.from(range.getClientRects()).filter(r => r.width && r.height).at(-1)!;
+    return { x: rect.right, y: rect.bottom + 4 };
+  });
+  const box = await menu.boundingBox();
+  assert.ok(box && Math.abs(box.x - endpoint.x) <= 2 && Math.abs(box.y - endpoint.y) <= 2,
+    `Menu ${JSON.stringify(box)} must start just after the last line ${JSON.stringify(endpoint)}`);
+}
+
+// A wrapped inline's bounding-box center may be over unrelated text.
+async function clickPreview(page: Page, quote: Locator, wrapped = false) {
+  const hit = await quote.locator('[data-quote-preview]:visible').evaluate(element => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const lines = Array.from(range.getClientRects()).filter(r => r.width && r.height);
+    const last = lines.at(-1)!;
+    const x = last.left + last.width / 2, y = last.top + last.height / 2;
+    return { x, y, wrapped: last.top > lines[0]!.top + lines[0]!.height * .6,
+      matches: document.elementFromPoint(x, y)?.closest('[data-response-quote]') === element.closest('[data-response-quote]') };
+  });
+  assert.ok(hit.matches, 'Click must land on the requested quote');
+  if (wrapped) assert.ok(hit.wrapped, 'The long preview should wrap within the narrow sentence');
+  await page.mouse.click(hit.x, hit.y);
+}
+
+// Compare DOM text offsets, not range node identity: boundaries between two
+// inline text nodes have multiple equivalent Range representations.
+async function checkHighlight(page: Page, source: Locator, twoParagraphs = false) {
+  await waitFor(() => source.evaluate((target, twoParagraphs) => {
+    const selector = '[data-markdown-text-style="assistant-message"]';
+    const body = target.closest(selector)!;
+    const ranges = [...CSS.highlights.values()].flatMap(highlight => [...highlight]).filter(range =>
+      (range.startContainer instanceof Element ? range.startContainer : range.startContainer.parentElement)?.closest(selector));
+    const [actual] = ranges;
+    if (ranges.length !== 1 || !actual || !body.contains(actual.startContainer) || !body.contains(actual.endContainer)) return false;
+    const prefix = document.createRange();
+    prefix.selectNodeContents(body);
+    const offset = (node: Node, index: number) => {
+      prefix.setEnd(node, index);
+      return prefix.toString().length;
+    };
+    const last = twoParagraphs ? target.nextElementSibling! : target;
+    const viewport = target.closest('[role="region"]')!.getBoundingClientRect();
+    return offset(actual.startContainer, actual.startOffset) === offset(target, 0) &&
+      offset(actual.endContainer, actual.endOffset) === offset(last, last.childNodes.length) &&
+      target.getBoundingClientRect().top >= viewport.top - 1 && last.getBoundingClientRect().bottom <= viewport.bottom + 1;
+  }, twoParagraphs), 'only the exact original reply range is highlighted inside its conversation');
+  assert.equal(await page.locator('.yard-response-selection').count(), 0, 'Jumping must not re-select the source');
+}
+
+async function draftLines(editor: Locator) {
+  return editor.evaluate(element => Array.from(element.children, block => {
+    const copy = block.cloneNode(true) as Element;
+    for (const quote of copy.querySelectorAll('span[data-response-quote]')) quote.replaceWith('❝');
+    return copy.textContent;
+  }));
+}
+
+async function checkShortQuoteLine(preview: Locator, suffix: '' | 'x') {
+  const row = await preview.evaluate(element => {
+    const paragraph = element.closest('p')!, quote = element.closest('[data-response-quote]')!;
+    const selection = getSelection();
+    if (!selection?.isCollapsed || !selection.rangeCount || !paragraph.contains(selection.focusNode)) {
+      throw new Error('The side draft must have a caret in the quote paragraph');
+    }
+    const caret = selection.getRangeAt(0), after = document.createRange();
+    after.setStartAfter(quote);
+    if (after.comparePoint(caret.startContainer, caret.startOffset) < 0) throw new Error('Caret before the quote');
+    after.setEnd(caret.startContainer, caret.startOffset);
+    const box = paragraph.getBoundingClientRect(), text = element.getBoundingClientRect();
+    const style = getComputedStyle(paragraph);
+    const line = parseFloat(style.lineHeight) || Math.max(text.height, parseFloat(style.fontSize) * 1.2);
+    const delta = (rect?: DOMRect) => rect?.height ? Math.abs((text.top + text.bottom - rect.top - rect.bottom) / 2) : null;
+    // Chromium can return an empty collapsed Range at an element boundary.
+    // Measure the paragraph itself (the editor has a min-height) and the next real glyph too.
+    return { line, height: box.height, room: box.right - text.right, suffix: after.toString(),
+      caretDelta: delta(caret.getBoundingClientRect()), glyphDelta: delta([...after.getClientRects()].find(r => r.width && r.height)) };
+  });
+  assert.equal(row.suffix, suffix);
+  assert.ok(row.room > row.line, 'The short side quote must have room for another character without wrapping');
+  assert.ok(row.height < row.line * 1.5 && (row.caretDelta === null || row.caretDelta < row.line / 2),
+    `An inline quote must not put the caret on an empty next line: ${JSON.stringify(row)}`);
+  if (suffix) assert.ok(row.glyphDelta !== null && row.glyphDelta < row.line / 2, `Typing must stay on the quote line: ${JSON.stringify(row)}`);
+  return row;
+}
+
 try {
   if (process.env.AGENTS_TEST_MASKED_APP) {
     assert.deepEqual(await readdir(process.env.AGENTS_TEST_MASKED_APP), []);
@@ -89,6 +220,17 @@ try {
     await editor().press('ControlOrMeta+a'); await editor().press('Backspace');
     if (text) await page!.keyboard.insertText(text);
   };
+  const enterNarrowViewport = async () => {
+    // Collapse on desktop rather than racing the mobile drawer's first render.
+    await page!.getByRole('button', { name: 'Hide sidebar', exact: true, expanded: true }).click();
+    await page!.getByRole('button', { name: 'Show sidebar', exact: true, expanded: false }).waitFor();
+    await page!.setViewportSize({ width: 390, height: 844 });
+    await waitFor(() => editor().evaluate(node => {
+      const box = node.getBoundingClientRect();
+      return innerWidth === 390 && innerHeight === 844 && !node.closest('[inert]') &&
+        box.width > 0 && box.height > 0 && box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight;
+    }), 'narrow composer is interactive and fully inside the viewport');
+  };
   const verifyDraftHeight = async (label: string) => {
     const draft = Array.from({ length: 80 }, (_, index) => `第${index + 1}行：长草稿应在输入区内滚动。`).join('\n');
     const measure = () => editor().evaluate(element => {
@@ -109,7 +251,8 @@ try {
     assert.equal((await editor().locator('p').allTextContents()).join('\n'), draft);
     await editor().press('ControlOrMeta+End');
     await waitFor(async () => { const value = await measure(); return value.scrollTop + value.client >= value.content - 1; }, label + ': last line reachable');
-    const send = await page!.getByRole('button', { name: 'Send message', exact: true }).boundingBox();
+    const sendButton = page!.getByRole('button', { name: 'Send message', exact: true });
+    const send = await sendButton.boundingBox();
     assert.ok(send && send.y >= 0 && send.y + send.height <= long.viewport, label + ': send stays visible');
     await page!.screenshot({ path: join(evidence, label.toLowerCase().replaceAll(' ', '-') + '.png') });
     await editor().press('ControlOrMeta+Home');
@@ -125,9 +268,12 @@ try {
     await page!.screenshot({ path: join(evidence, label.toLowerCase().replaceAll(' ', '-') + '-expanded.png') });
     if (label === 'Desktop composer') {
       await page!.setViewportSize({ width: 1440, height: 460 });
-      await waitFor(async () => { const value = await measure(); return value.height <= 276 && value.top >= 46; }, 'expanded composer adapts to a reduced viewport');
-      const resizedSend = await page!.getByRole('button', { name: 'Send message', exact: true }).boundingBox();
-      assert.ok(resizedSend && resizedSend.y + resizedSend.height <= 460, 'expanded send remains visible after viewport resize');
+      await waitFor(async () => {
+        const [value, button] = await Promise.all([measure(), sendButton.boundingBox()]);
+        return value.height <= 276 && value.top >= 46 && !!button && button.y >= 0 && button.y + button.height <= 460;
+      }, 'expanded composer and send button adapt to a reduced viewport');
+      const resizedSend = await sendButton.boundingBox();
+      assert.ok(resizedSend && resizedSend.y >= 0 && resizedSend.y + resizedSend.height <= 460, 'expanded send remains visible after viewport resize');
       await page!.setViewportSize({ width: 1440, height: 1000 });
     }
     await collapse.press('Enter');
@@ -215,55 +361,216 @@ try {
   await page.getByText('Composer fixture response 1', { exact: true }).waitFor();
   checks.push('A real CLI loads the selected skill, including a path with spaces, parentheses and Chinese characters.');
 
-  const reply = page.locator('.yard-source-agent-message p').filter({ hasText: 'Composer fixture response 1' }).first();
+  const replyBody = page.locator('.yard-source-agent-message').filter({ hasText: title }).first();
+  const reply = replyBody.getByText(title, { exact: true });
+  const transcript = page.getByRole('region', { name: 'Conversation', exact: true }).first();
+  const selectionMenu = page.locator('.yard-response-selection');
+  const action = (name: string) => selectionMenu.getByRole('button', { name, exact: true });
+  const quote = editor().locator('p > span[data-response-quote]');
+  const previews = quote.locator('[data-quote-preview]:visible');
+  const exact = replyBody.getByText(twentyFour, { exact: true });
+  const long = replyBody.getByText(twentyFour + '末', { exact: true });
+  await replaceDraft('我能在和之间继续发消息吗？');
+  await editor().press('Home');
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
+  await reply.evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await reply.click({ clickCount: 3 });
-  await page.locator('.yard-response-selection').screenshot({ path: join(evidence, 'menu.png') });
-  await page.getByRole('button', { name: '添加到对话', exact: true }).click({ timeout: 5000 });
-  const quote = editor().locator('[data-response-quote]');
-  await quote.waitFor({ state: 'attached', timeout: 5000 });
-  assert.equal(await quote.textContent(), 'Composer fixture response 1');
-  await page.getByRole('button', { name: '1 条注释' }).waitFor();
-  await reply.dblclick({ position: { x: 20, y: 10 } });
-  await page.getByRole('button', { name: '添加到对话', exact: true }).click();
-  await page.getByRole('button', { name: '2 条注释' }).hover();
-  await page.locator('.yard-quote-popup').screenshot({ path: join(evidence, 'multiple.png') });
-  await page.getByRole('button', { name: '移除引用', exact: true }).last().click();
-  await page.keyboard.insertText('Follow-up text');
-  await page.getByRole('button', { name: '1 条注释' }).click();
-  await page.getByRole('textbox', { name: '用户评论' }).fill('Explain this');
-  await page.locator('.yard-quote-popup').screenshot({ path: join(evidence, 'comment.png') });
-  await page.getByRole('button', { name: '保存', exact: true }).click();
+  await checkAnchor(selectionMenu, reply);
+  await selectionMenu.screenshot({ path: join(evidence, 'menu.png') });
+  await action('Side Question').waitFor({ timeout: 5000 });
+  await action('Quote').click();
+  await quote.waitFor({ timeout: 5000 });
+  assert.equal(await quote.getAttribute('data-response-quote'), await replyBody.getAttribute('data-response-id'));
+  assert.deepEqual(await draftLines(editor()), ['我能在❝和之间继续发消息吗？']);
+  assert.equal(await previews.textContent(), title.slice(0, 24) + '…');
+  assert.ok(await previews.evaluate(node => {
+    const style = getComputedStyle(node), text = getComputedStyle(node.closest('p')!);
+    return style.fontSize === text.fontSize && style.color !== text.color;
+  }), 'The inline preview uses the surrounding text size and its own accent');
+
+  await page.keyboard.press('ArrowRight');
+  await selectBackwards(long);
+  await action('Quote').click();
+  assert.equal(await previews.nth(1).textContent(), twentyFour + '…', 'The 25th grapheme triggers truncation');
+  await page.keyboard.press('ControlOrMeta+z');
+  assert.deepEqual(await draftLines(editor()), ['我能在❝和之间继续发消息吗？']);
+  await selectBackwards(exact);
+  await action('Quote').click();
+  assert.deepEqual(await previews.allTextContents(), [title.slice(0, 24) + '…', twentyFour]);
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await selectBackwards(exact);
+  await action('Quote').click();
+  const three = ['我能在❝和❝之间❝继续发消息吗？'], two = ['我能在❝和❝之间继续发消息吗？'];
+  assert.deepEqual(await draftLines(editor()), three);
+  await editor().screenshot({ path: join(evidence, 'multiple.png') });
+  await page.keyboard.press('Backspace');
+  assert.deepEqual(await draftLines(editor()), two);
+  await page.keyboard.press('ControlOrMeta+z');
+  assert.deepEqual(await draftLines(editor()), three);
+  await page.keyboard.press('ControlOrMeta+Shift+z');
+  assert.deepEqual(await draftLines(editor()), two);
+  await transcript.evaluate(node => { node.scrollTop = node.scrollHeight; });
+  assert.ok(await reply.evaluate(node => node.getBoundingClientRect().bottom < node.closest('[role="region"]')!.getBoundingClientRect().top));
+  const height = await editor().evaluate(node => node.clientHeight);
+  await clickPreview(page, quote.first());
+  await checkHighlight(page, reply);
+  assert.equal(await editor().evaluate(node => node.clientHeight), height);
+  assert.equal(await page.locator('.yard-quote-popup').count(), 0);
+  await page.keyboard.insertText('正常');
+  assert.deepEqual(await draftLines(editor()), ['我能在❝和❝之间正常继续发消息吗？']);
+  await page.screenshot({ path: join(evidence, 'jump.png') });
+  await page.waitForFunction(() => [...CSS.highlights.values()].every(highlight => ![...highlight].some(range =>
+    range.startContainer.parentElement?.closest('[data-response-id]'))), undefined, { timeout: 4200 });
+  checks.push('Real cursor insertion, duplicate-only Backspace, undo/redo, scrolling to the selected text and typing at the unchanged cursor.');
+
+  await page.keyboard.press('End');
+  await page.keyboard.insertText(' Explain this');
+  await editor().screenshot({ path: join(evidence, 'comment.png') });
+  await page.keyboard.press('Shift+Enter');
+  const followup = 'Follow-up text 请再解释下面这句：';
+  await page.keyboard.insertText(followup);
+  const selected = (await selectBackwards(long, 'two-paragraphs')).trim();
+  assert.ok(selected.startsWith(twentyFour + '末\n') && selected.endsWith('多行 完整尾句。'));
+  await checkAnchor(selectionMenu, replyBody.locator('p').filter({ hasText: '完整尾句' }));
+  await action('Quote').click();
+  assert.equal(await previews.nth(2).textContent(), twentyFour + '…');
+  const richDraft = ['我能在❝和❝之间正常继续发消息吗？ Explain this', followup + '❝'];
+  assert.deepEqual(await draftLines(editor()), richDraft);
   await page.locator('main [data-composer-body]').first().screenshot({ path: join(evidence, 'response-quote.png') });
+  const settings = await context.newPage();
+  await settings.goto(app.url + '/?initialRoute=/settings/general-settings', { waitUntil: 'commit' });
+  const language = settings.getByRole('combobox', { name: /^(Language|语言)$/ });
+  await language.selectOption({ label: '简体中文' });
+  await page.bringToFront();
+  await selectBackwards(exact);
+  await action('引用').waitFor({ timeout: 5000 });
+  await action('侧边提问').waitFor({ timeout: 5000 });
+  await page.keyboard.press('Escape');
+  await selectionMenu.waitFor({ state: 'hidden' });
+  assert.deepEqual(await draftLines(editor()), richDraft);
   await page.reload();
-  await quote.waitFor({ state: 'attached', timeout: 5000 });
-  assert.match(await editor().innerText(), /Follow-up text/);
+  await quote.nth(2).waitFor({ timeout: 5000 });
+  assert.deepEqual(await draftLines(editor()), richDraft);
+  await reply.dblclick({ position: { x: 20, y: 10 } });
+  await action('引用').waitFor({ timeout: 5000 });
+  await settings.bringToFront();
+  await language.selectOption({ label: 'English' });
+  await action('Quote').waitFor({ timeout: 5000 });
+  await action('Side Question').waitFor({ timeout: 5000 });
+  await settings.close();
+  await page.bringToFront();
+  await transcript.evaluate(node => { node.scrollTop = node.scrollHeight; });
+  await selectionMenu.waitFor({ state: 'hidden' });
+  checks.push('Explicit language changes reach an existing menu; selection dismissal, locale and the rich draft survive reload without translating the content.');
+
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await enterNarrowViewport();
+  await waitFor(async () => (await previews.nth(2).textContent()) === twelve + '…', '12 intact graphemes on narrow screens');
+  assert.ok(await editor().evaluate(node => node.scrollWidth <= node.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth));
+  await clickPreview(page, quote.nth(2), true);
+  await checkHighlight(page, long, true);
+  await page.screenshot({ path: join(evidence, 'quote-mobile-dark.png') });
+  await selectBackwards(exact);
+  await selectionMenu.waitFor();
+  const menuBox = await selectionMenu.boundingBox();
+  assert.ok(menuBox && menuBox.x >= 7 && menuBox.y >= 7 && menuBox.x + menuBox.width <= 383 && menuBox.y + menuBox.height <= 837);
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
+  await waitFor(async () => (await previews.nth(2).textContent()) === twentyFour + '…', 'desktop preview restored');
+  assert.deepEqual(await draftLines(editor()), richDraft);
   await editor().press('Enter');
   await waitFor(() => bodies.length >= 2, 'quote request');
-  assert.match(bodies.at(-1)!, /> Composer fixture response 1/);
-  assert.match(bodies.at(-1)!, /Follow-up text/);
-  assert.match(bodies.at(-1)!, /Explain this/);
-  await page.getByText('Composer fixture response 2', { exact: true }).waitFor();
-  checks.push('Select a response, add to chat, continue typing and restore the rich draft after reload.');
+  const expected = `我能在“${title}”和“${twentyFour}”之间正常继续发消息吗？ Explain this\n${followup}“${selected}”`;
+  const inputs: { role: string; content: { type: string; text: string }[] }[] = JSON.parse(bodies.at(-1)!).input;
+  const lastUser = inputs.filter(item => item.role === 'user').at(-1)!;
+  assert.deepEqual(lastUser.content.filter(part => part.type === 'input_text').map(part => part.text), [expected]);
+  report.quoteRequest = expected;
+  const secondReply = page.getByText('Composer fixture response 2', { exact: true });
+  await secondReply.waitFor();
+  checks.push('A wrapped 390px dark preview jumps from its last line. The real CLI receives full quotes and the exact typed paragraphs.');
 
-  await reply.dblclick({ position: { x: 20, y: 10 } });
-  await page.getByRole('button', { name: '在侧边聊天中提问', exact: true }).click({ timeout: 5000 });
-  const sideQuote = page.locator('.yard-source-sidechat [data-response-quote]');
-  await sideQuote.waitFor({ state: 'attached', timeout: 5000 });
-  assert.ok((await sideQuote.textContent())?.trim());
+  const end = await secondReply.elementHandle();
+  assert.ok(end);
+  await replyBody.getByText('Context paragraph 26.', { exact: true }).evaluate(async (start, end) => {
+    start.scrollIntoView({ block: 'center', behavior: 'instant' });
+    getSelection()!.setBaseAndExtent(start, 0, end, end.childNodes.length);
+    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+  }, end);
+  assert.equal(await selectionMenu.count(), 0, 'Selections spanning two assistant replies must not offer a quote');
+  await replaceDraft('主聊草稿');
+  const repeated = replyBody.locator('strong').filter({ hasText: '刷新' });
+  assert.equal(await repeated.count(), 2);
+  assert.equal(await selectBackwards(repeated.last(), 'padded'), ' 刷新 ');
+  await action('Side Question').click({ timeout: 5000 });
+  const sideEditor = page.locator('.yard-source-sidechat [data-codex-composer="true"]');
+  const sideQuote = sideEditor.locator('p > span[data-response-quote]');
+  await sideQuote.waitFor({ timeout: 5000 });
+  assert.equal(await sideQuote.locator('[data-quote-preview]:visible').textContent(), '刷新');
+  assert.deepEqual(await draftLines(sideEditor), ['❝']);
+  assert.equal(await editor().textContent(), '主聊草稿');
   assert.equal(await quote.count(), 0);
-  await page.locator('.yard-source-sidechat [data-remove-quote]').click();
+  const sidePreview = sideQuote.locator('[data-quote-preview]:visible');
+  await waitFor(() => sideEditor.evaluate(node => node === document.activeElement), 'side composer focus after the first quote');
+  const alone = await checkShortQuoteLine(sidePreview, '');
+  await page.keyboard.press('x');
+  assert.deepEqual(await draftLines(sideEditor), ['❝x']);
+  report.sideQuoteLines = { alone, typed: await checkShortQuoteLine(sidePreview, 'x') };
+  await page.keyboard.press('Backspace');
+  assert.deepEqual(await draftLines(sideEditor), ['❝']);
+  checks.push('The first short side quote, trailing caret and the next typed glyph share one physical line.');
+  await sideQuote.evaluate(element => {
+    const link = element.tabIndex >= 0 ? element : element.querySelector<HTMLElement>('[tabindex="0"], a, button');
+    link?.focus();
+  });
+  assert.ok(await sideQuote.evaluate(element => element.contains(document.activeElement)));
+  await page.keyboard.press('Enter');
+  await checkHighlight(page, repeated.last());
+  assert.equal(bodies.length, 2, 'Keyboard navigation must not submit the side draft');
+  await page.screenshot({ path: join(evidence, 'side-quote.png') });
+  await sideEditor.press('End');
+  await page.keyboard.press('Backspace');
   await sideQuote.waitFor({ state: 'detached', timeout: 5000 });
-  checks.push('A partial response selection opens a separate side chat draft.');
+  assert.equal(await editor().textContent(), '主聊草稿');
+  checks.push('A padded reverse selection targets only the second matching word in the parent; side-chat Enter navigates and Backspace removes just that quote.');
+
+  await editor().press('Home');
+  await page.keyboard.press('Shift+ArrowRight');
+  assert.equal(await editor().evaluate(() => getSelection()?.toString()), '主');
+  const literal = replyBody.getByText('<b>literal</b>', { exact: true });
+  await selectBackwards(literal);
+  await action('Quote').click();
+  assert.deepEqual(await draftLines(editor()), ['主❝聊草稿']);
+  assert.equal(await previews.textContent(), '<b>literal</b>');
+  assert.equal(await previews.locator('b').count(), 0, 'Selected text is not HTML');
+  await replaceDraft('');
+  await page.keyboard.type('```');
+  const pre = editor().locator('pre');
+  const code = pre.locator('code');
+  await pre.waitFor({ state: 'visible' });
+  await code.waitFor({ state: 'attached' });
+  await page.keyboard.insertText('a+b');
+  await code.waitFor({ state: 'visible' });
+  assert.equal(await code.textContent(), 'a+b');
+  await page.keyboard.press('ArrowLeft');
+  await selectBackwards(exact);
+  await action('Quote').click();
+  assert.equal(await code.textContent(), `a+“${twentyFour}”b`);
+  assert.equal(await quote.count(), 0);
+  checks.push('A nonempty editor selection stays intact, HTML-looking text is literal, and code receives plain full quotes at the cursor.');
+
   deferConfig = true;
   await page.goto(app.url + '/', { waitUntil: 'commit' });
   await editor().waitFor();
   await waitFor(() => heldConfig.length > 0, 'delayed composer settings');
+  assert.ok(await page.locator('.yard-source-model-trigger-group button[aria-haspopup="menu"]').isDisabled());
   await replaceDraft('/status'); await option('Status').waitFor({ timeout: 5000 });
   deferConfig = false; heldConfig.splice(0).forEach(release => release()); configIds.clear();
   await waitFor(() => page!.locator('.yard-source-model-trigger-group button[aria-haspopup="menu"]').isEnabled(), 'loaded model settings');
   await option('Status').click();
   await page.getByRole('dialog', { name: 'Conversation status' }).getByRole('button', { name: 'Close' }).click();
-  checks.push('A slash menu opened before project settings load remains usable after the real config reply arrives.');
+  checks.push('A slash menu opened before new-chat settings load remains usable after the real config reply arrives.');
   await choose('plan', 'Plan mode');
   await page.getByRole('button', { name: 'Turn off plan mode', exact: true }).waitFor();
   await replaceDraft('Plan the composer fixture task.');
@@ -311,10 +618,8 @@ try {
 
   const dismissNotice = page.getByRole('button', { name: 'Dismiss Full access warning for this session', exact: true });
   if (await dismissNotice.isVisible()) await dismissNotice.click();
-  await page.emulateMedia({ colorScheme: 'dark' }); await page.setViewportSize({ width: 390, height: 844 });
-  if (await page.getByRole('button', { name: 'Close sidebar', exact: true }).isVisible()) {
-    await page.getByRole('button', { name: 'Close sidebar', exact: true }).click();
-  }
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await enterNarrowViewport();
   await verifyDraftHeight('Narrow composer');
   await page.setViewportSize({ width: 390, height: 460 });
   await verifyDraftHeight('Reduced viewport composer');

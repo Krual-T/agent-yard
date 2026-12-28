@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { homedir } from 'node:os';
 import { chromium } from 'playwright-core';
@@ -66,9 +66,14 @@ const browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
 const checks: string[] = [], errors: string[] = [], resources: string[] = [];
 const terminalOperations: string[] = [];
+const languageWrites: string[] = [];
 page.on('websocket', socket => socket.on('framesent', frame => {
   const message = JSON.parse(String(frame.payload)) as { type?: string; url?: string; body?: string };
   if (message.type === 'fetch' && message.url?.endsWith('/terminal') && message.body) terminalOperations.push(String(JSON.parse(message.body).operation));
+  if (message.type === 'fetch' && message.url?.endsWith('/set-setting') && message.body) {
+    const { key, value } = JSON.parse(message.body);
+    if (key === 'localeOverride') languageWrites.push(value);
+  }
 }));
 let documents = 0;
 page.on('pageerror', error => errors.push(error.message));
@@ -93,6 +98,56 @@ try {
   await page.keyboard.press('Control+,');
   await content.getByRole('heading', { name: 'General', exact: true }).waitFor();
   assert.equal(documents, 1);
+  const language = content.getByRole('combobox', { name: /^(Language|语言)$/ });
+  await language.waitFor();
+  assert.deepEqual(languageWrites, [], 'Opening General must not install a language override');
+  const savedLocale = async () => JSON.parse(await readFile(join(dataDir, 'yard-state.json'), 'utf8')).settings.localeOverride;
+  await language.selectOption({ label: '简体中文' });
+  await language.locator('option[value="zh-CN"]:checked').waitFor({ state: 'attached' });
+  assert.equal(await savedLocale(), 'zh-CN');
+  const usageUrl = app.url + '/?initialRoute=/usage';
+  const usage = await browser.newPage();
+  await usage.goto(usageUrl, { waitUntil: 'commit' });
+  await usage.getByRole('heading', { name: '用量', exact: true }).waitFor();
+  const usageDocument = await usage.locator('html').elementHandle();
+  assert.ok(usageDocument);
+
+  // Refuse the atomic write in this disposable host. Keep the real transport,
+  // preference store, error handling and previous on-disk state in the path.
+  const blocker = join(dataDir, 'yard-state.json.tmp');
+  await mkdir(blocker);
+  try {
+    await language.selectOption({ label: 'English' });
+    await content.getByRole('alert').waitFor();
+    assert.equal(await language.inputValue(), 'zh-CN');
+    assert.equal(await savedLocale(), 'zh-CN');
+    assert.ok(await usage.getByRole('heading', { name: '用量', exact: true }).isVisible());
+  } finally {
+    await rm(blocker, { recursive: true, force: true });
+  }
+  // An already open page can miss an unbroadcast host mutation. Check a fresh
+  // client, including the explicit preference since the HTML default is Chinese.
+  const afterFailure = await browser.newPage();
+  try {
+    await afterFailure.goto(usageUrl, { waitUntil: 'commit' });
+    await afterFailure.getByRole('heading', { name: '用量', exact: true }).waitFor();
+    assert.equal(await afterFailure.locator('html').getAttribute('lang'), 'zh-CN');
+    await afterFailure.keyboard.press('Control+,');
+    await afterFailure.getByRole('combobox', { name: /^(Language|语言)$/ })
+      .locator('option[value="zh-CN"]:checked').waitFor({ state: 'attached' });
+  } finally {
+    await afterFailure.close();
+  }
+  await language.selectOption({ label: 'English' });
+  await content.getByRole('alert').waitFor({ state: 'hidden' });
+  await usage.getByRole('heading', { name: 'Usage', exact: true }).waitFor();
+  assert.ok(await usageDocument.evaluate(root => root === document.documentElement), 'Broadcast switches Usage in place');
+  await usage.close();
+  assert.equal(await language.inputValue(), 'en-US');
+  assert.equal(await savedLocale(), 'en-US');
+  assert.deepEqual(languageWrites, ['zh-CN', 'en-US', 'en-US']);
+  assert.equal(documents, 1, 'Changing language must not reload the composer');
+  checks.push('General keeps language opt-in, rolls back failed writes, persists retries and updates another open Usage page.');
   await settings.getByRole('link',{name:'Network',exact:true}).click();
   await content.getByLabel('Use system proxy for Feishu').check();
   await content.getByRole('button',{name:'Save routes'}).click();
@@ -185,10 +240,10 @@ try {
     await content.getByRole('heading', { name: label, exact: true }).first().waitFor();
     assert.equal(documents, 1, label + ' must use application navigation');
   }
-  checks.push('All 15 settings categories render in the same source document');
+  checks.push(`All ${links.length} settings categories render in the same source document`);
   await settings.getByRole('link', { name: 'Connections', exact: true }).click();
   await content.getByRole('button', { name: 'Add SSH host', exact: true }).click();
-  const ssh = page.getByRole('dialog', { name: 'SSH host', exact: true });
+  const ssh = page.getByRole('dialog', { name: 'Add SSH connection', exact: true });
   await ssh.getByLabel('Name', { exact: true }).fill('Fixture remote');
   await ssh.getByLabel('SSH host or alias', { exact: true }).fill('fixture.invalid');
   await ssh.getByRole('button', { name: 'Save SSH host', exact: true }).click();
@@ -250,6 +305,7 @@ try {
   await settings.getByRole('link', { name: 'Appearance', exact: true }).click();
   await page.reload({ waitUntil: 'commit' });
   await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark' && document.documentElement.dataset.reducedMotion === 'true');
+  assert.equal(await page.locator('html').getAttribute('lang'), 'en-US');
   assert.equal(await content.getByRole('spinbutton', { name: 'UI font size', exact: true }).inputValue(), '16');
   await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--font-code-family').includes('JetBrains Mono'));
   assert.equal(await ui.getAttribute('title'), 'Inter → JetBrains Mono');
