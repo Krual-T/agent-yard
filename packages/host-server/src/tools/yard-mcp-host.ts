@@ -1,3 +1,4 @@
+import {existsSync} from 'node:fs';
 import { chmod, rm } from 'node:fs/promises';
 import { createServer, type Socket } from 'node:net';
 import { resolve } from 'node:path';
@@ -466,6 +467,7 @@ export function yardMcpCodexConfig(stdioEntryPath: string, socketPath: string, o
 export async function createYardMcpHost(options: YardMcpHostOptions) {
   const socketPath = resolve(options.socketPath);
   const stdioEntryPath = resolve(options.stdioEntryPath);
+  const stableEntry = stdioEntryPath.replace(/\/releases\/[^/]+\/\.local\//, '/current/.local/');
   await preparePrivateSocket(socketPath, 'Yard MCP');
 
   const lineageStore = options.lineageStore ?? new ThreadLineageStore();
@@ -1315,7 +1317,7 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
       return [{
         name: 'yard',
         command: process.execPath,
-        args: [stdioEntryPath],
+        args: [existsSync(stableEntry)?stableEntry:stdioEntryPath],
         env: [
           { name: 'YARD_MCP_SOCKET', value: socketPath },
           { name: 'YARD_CALLER_ENGINE', value: 'acp' },

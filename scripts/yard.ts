@@ -69,8 +69,8 @@ async function main() {
   if (!readyForService(command, 'yard install')) return;
   const dry = args.includes('--dry-run');
   const cwd = read(join(root,'config-source')) || config;
-  if (!['status','check','doctor','versions','logs','install','start','stop','restart','update','download','apply','uninstall','rollback','prune'].includes(command))
-    throw Error('Expected yard status, check, install, download, apply, update, rollback, start, stop, restart, logs, doctor or uninstall');
+  if (!['status','check','doctor','versions','logs','install','start','stop','restart','update','download','apply','uninstall','rollback','prune','acp-status','acp-restart'].includes(command))
+    throw Error('Expected yard status, check, install, download, apply, update, rollback, start, stop, restart, logs, acp-status, acp-restart, doctor or uninstall');
   const current = join(root,'current');
   const version = JSON.parse(read(join(current,'.local/version.json')) || '{}').version;
   const env:NodeJS.ProcessEnv = {...process.env,YARD_CLIENT:'1'};

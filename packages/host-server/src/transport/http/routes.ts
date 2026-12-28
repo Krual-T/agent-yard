@@ -362,7 +362,7 @@ export function createHttpServer({
         response.end(JSON.stringify({ connected: control.connected, rendererVersion: 'yard-source', workspace, clients: clients.size,
           appServerVersion: serverVersion(control),
           executionMode: 'shared-daemon',
-          scheduler: automations.status(),
+          scheduler: automations.status(),acpDaemon:await acp.getDaemonStatus(),
           notifications: notifications.status(),
           hosts: [{ hostId: 'local', transport: 'websocket' }, ...catalog.hosts.map(host => ({ hostId: host.hostId, transport: 'ssh-websocket' }))],
           pendingRequests: chromeClients.pendingRequests + httpRequests.size + control.pending.size + [...fileConnections.values(), ...[...clients.values()].flatMap(connections => [...connections.values()])].reduce((sum, connection) => sum + connection.pending.size, 0),

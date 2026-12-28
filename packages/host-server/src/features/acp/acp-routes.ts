@@ -118,7 +118,7 @@ export async function handleAcpHttp(
       const status = await service.status();
       if (target instanceof AcpHarnessRegistry) {
         sendJson(response, 200, {
-          ...status,
+          ...status,acpDaemon:await target.getDaemonStatus(),
           defaultHarnessId: target.defaultHarnessId,
           harnesses: target.listHarnesses(),
         });
@@ -169,7 +169,7 @@ export async function handleAcpHttp(
       if (itemSegment === 'reorder' && !queueSubAction && method === 'POST') {
         const body = await readJsonBody(request);
         const ids = Array.isArray(body.ids) ? body.ids.filter((id): id is string => typeof id === 'string') : [];
-        sendJson(response, 200, service.reorderQueuedPrompts(sessionId, ids));
+        sendJson(response, 200, await service.reorderQueuedPrompts(sessionId, ids));
         return;
       }
       if (itemSegment && queueSubAction === 'send' && method === 'POST') {
@@ -177,7 +177,7 @@ export async function handleAcpHttp(
         return;
       }
       if (itemSegment && !queueSubAction && method === 'DELETE') {
-        sendJson(response, 200, service.deleteQueuedPrompt(sessionId, itemSegment));
+        sendJson(response, 200, await service.deleteQueuedPrompt(sessionId, itemSegment));
         return;
       }
       sendJson(response, 404, { error: 'Not found.' });
@@ -250,7 +250,7 @@ export async function handleAcpHttp(
         if (!response.writableEnded) {
           response.write(`data: ${JSON.stringify(payload)}\n\n`);
         }
-      }, { skipInitialSnapshot });
+      }, { skipInitialSnapshot,afterSeq:url.searchParams.has('afterSeq')?Number(url.searchParams.get('afterSeq')):undefined });
       const heartbeat = setInterval(() => {
         if (!response.writableEnded) response.write(': ping\n\n');
       }, 20_000);
@@ -433,7 +433,7 @@ export async function handleAcpHttp(
       const requestId = typeof body.requestId === 'string' ? body.requestId : '';
       const optionId = typeof body.optionId === 'string' ? body.optionId : null;
       if (!requestId) { sendJson(response, 400, { error: 'requestId is required.' }); return; }
-      sendJson(response, 200, service.respondPermission(sessionId, requestId, optionId));
+      sendJson(response, 200, await service.respondPermission(sessionId, requestId, optionId));
       return;
     }
 

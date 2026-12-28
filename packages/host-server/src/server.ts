@@ -1,3 +1,4 @@
+import { RemoteAcpRuntime } from './features/acp/acp-remote-runtime.ts';
 import { createSuperAgentService } from './features/superagent/index.ts';
 import { ProviderBalanceCache, providerBalance } from './codex/provider-balance.ts';
 import { LiveReplies } from './transport/live-replies.ts';
@@ -71,7 +72,7 @@ import { createDispatch } from './transport/rpc/dispatch.ts';
 import { RateLimitsCache } from './codex/rate-limits-cache.ts';
 import { registerSessions } from './transport/websocket/sessions.ts';
 
-interface Options { renderer?: string; sourceWorkspace?: boolean; port?: number; socketPath?: string; codexHome?: string; dataDir?: string; geminiDir?: string; workspace?: string; adapterPath?: string; publicOrigin?: string; embeddingOrigins?: string[]; httpFetch?: typeof fetch; notificationFetch?: typeof fetch; notificationIntervalMs?: number; socketHeartbeatIntervalMs?: number; hostCatalog?: HostCatalog; sshConfigPath?: string; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand; chromeConnection?: ChromeConnection; feishu?: FeishuConfiguration | false; feishuFetch?: typeof fetch; codeupFetch?: typeof fetch; yardMcp?: boolean; codexAppMcp?: boolean; acpAutoSync?: boolean; acpSyncIntervalMs?: number }
+interface Options { acpSocketPath?:string; renderer?: string; sourceWorkspace?: boolean; port?: number; socketPath?: string; codexHome?: string; dataDir?: string; geminiDir?: string; workspace?: string; adapterPath?: string; publicOrigin?: string; embeddingOrigins?: string[]; httpFetch?: typeof fetch; notificationFetch?: typeof fetch; notificationIntervalMs?: number; socketHeartbeatIntervalMs?: number; hostCatalog?: HostCatalog; sshConfigPath?: string; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand; chromeConnection?: ChromeConnection; feishu?: FeishuConfiguration | false; feishuFetch?: typeof fetch; codeupFetch?: typeof fetch; yardMcp?: boolean; codexAppMcp?: boolean; acpAutoSync?: boolean; acpSyncIntervalMs?: number }
 const mime: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript',
   '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg',
@@ -165,7 +166,9 @@ async function createServices(options: Options, getServer: () => import('node:ht
   const feishu = await createFeishu({ dataDir, configuration: feishuConfiguration,
     fetch: options.feishuFetch ?? network.route('feishu') });
   const codeup = await createCodeup({ dataDir, fetch: options.codeupFetch ?? network.route('codeup') });
+  const acpSocketPath=process.env.AGENTS_ACP_EMBEDDED==='1'?undefined:options.acpSocketPath??process.env.AGENTS_ACP_SOCKET;
   const acp = createAcpHarnessRegistry({
+    runtime:acpSocketPath?new RemoteAcpRuntime({socketPath:acpSocketPath}):undefined,
     defaultCwd: workspace,
     dataDir,
     getProjectRoots: () => projectRoots('local'),
@@ -610,10 +613,10 @@ async function createServices(options: Options, getServer: () => import('node:ht
     const label = event.harnessLabel || 'Antigravity';
     const route = '/?initialRoute=' + encodeURIComponent('/acp/' + encodeURIComponent(event.sessionId));
     if (event.kind === 'turn_complete') {
-      void notifications.publish({ id: 'acp-done:' + event.sessionId + ':' + Date.now(), kind: 'completed',
+      void notifications.publish({ id: 'acp-done:' + event.sessionId + ':' + (event.timestampMs??Date.now()), kind: 'completed',
         title: `${label} · ${event.title}`, body: '回合已完成', url: route });
     } else if (event.kind === 'turn_error') {
-      void notifications.publish({ id: 'acp-err:' + event.sessionId + ':' + Date.now(), kind: 'failed',
+      void notifications.publish({ id: 'acp-err:' + event.sessionId + ':' + (event.timestampMs??Date.now()), kind: 'failed',
         title: `${label} · ${event.title}`, body: event.message.slice(0, 140), url: route });
     } else if (event.kind === 'permission_request') {
       void notifications.publish({ id: 'acp-perm:' + event.sessionId + ':' + event.requestId, kind: 'waiting',
@@ -686,7 +689,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
       await plugins.close();
       clearInterval(reconnectControl);
       lineageReconciler.close();
-      await Promise.all([portForwarding.close(), developmentPreviews.close(), feishu.close(), acp.close(), calendarTriggers.close()]);
+      await Promise.all([portForwarding.close(), developmentPreviews.close(), feishu.close(), acp.disconnect(), calendarTriggers.close()]);
       await superagent.close();
       await automations.close();
       await notifications.close();

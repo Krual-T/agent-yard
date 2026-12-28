@@ -67,58 +67,92 @@ export function resolveYardMcpSocket(argv: readonly string[] = process.argv.slic
   return candidates[0] ?? join(dataHome, 'agent-yard', 'yard-mcp.sock');
 }
 
-export function sendSocketRpc(socketPath: string, method: string, params: Record<string, unknown>, timeoutMs = 630_000): Promise<unknown> {
-  return new Promise((resolveRpc, rejectRpc) => {
-    const socket = createConnection({ path: socketPath });
-    let buffer = '';
-    let settled = false;
+export interface SocketRpcOptions {
+  timeoutMs?: number;
+  retryWindowMs?: number;
+}
+export function sendSocketRpc(
+  socketPath: string,
+  method: string,
+  params: Record<string, unknown>,
+  timeoutOrOptions?: number | SocketRpcOptions,
+): Promise<unknown> {
+  const { timeoutMs = 630_000, retryWindowMs = 5000 } =
+    typeof timeoutOrOptions === 'number' ? { timeoutMs: timeoutOrOptions } : (timeoutOrOptions ?? {});
+  const start = Date.now();
+  let delay = 100;
+  function attempt(): Promise<unknown> {
+    return new Promise((resolveRpc, rejectRpc) => {
+      const socket = createConnection({ path: socketPath });
+      let buffer = '';
+      let settled = false;
+      let connected = false;
 
-    const finish = (err: Error | null, value?: unknown) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      socket.destroy();
-      if (err) rejectRpc(err);
-      else resolveRpc(value);
-    };
+      const finish = (err: Error | null, value?: unknown) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        socket.destroy();
+        if (err) rejectRpc(err);
+        else resolveRpc(value);
+      };
 
-    const timer = setTimeout(() => {
-      finish(new Error(`Timed out waiting for Agent Yard host (${socketPath}).`));
-    }, timeoutMs);
+      const timer = setTimeout(
+        () => {
+          finish(new Error(`Timed out waiting for Agent Yard host (${socketPath}).`));
+        },
+        Math.max(0, timeoutMs - (Date.now() - start)),
+      );
 
-    socket.once('error', err => {
-      const code = (err as NodeJS.ErrnoException).code;
-      if (code === 'ENOENT' || code === 'ECONNREFUSED') {
-        finish(new Error(`Agent Yard daemon is not running or yard-mcp.sock is unavailable at ${socketPath}. Start agent-yard.service or pass --socket.`));
-      } else {
-        finish(err);
-      }
+      socket.once('error', (err) => {
+        const code = (err as NodeJS.ErrnoException).code;
+        if (!connected && !settled && (code === 'ENOENT' || code === 'ECONNREFUSED')) {
+          const remaining = Math.min(timeoutMs, retryWindowMs) - (Date.now() - start);
+          if (remaining > 0) {
+            settled = true;
+            clearTimeout(timer);
+            socket.destroy();
+            setTimeout(() => resolveRpc(attempt()), Math.min(delay, remaining));
+            delay = Math.min(1000, delay * 2);
+            return;
+          }
+          finish(
+            new Error(
+              `Agent Yard daemon is not running or yard-mcp.sock is unavailable at ${socketPath}. Start agent-yard.service or pass --socket.`,
+            ),
+          );
+        } else {
+          finish(err);
+        }
+      });
+
+      socket.once('connect', () => {
+        connected = true;
+        socket.write(JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) + '\n');
+      });
+
+      socket.setEncoding('utf8');
+      socket.on('data', (chunk: string) => {
+        buffer += chunk;
+        const idx = buffer.indexOf('\n');
+        if (idx < 0) return;
+        const line = buffer.slice(0, idx).trim();
+        if (!line) return;
+        try {
+          const msg = JSON.parse(line) as { result?: unknown; error?: { code?: number; message?: string } };
+          if (msg.error) finish(new Error(msg.error.message || 'Yard MCP host returned an error.'));
+          else finish(null, msg.result);
+        } catch (err) {
+          finish(err instanceof Error ? err : new Error(String(err)));
+        }
+      });
+
+      socket.once('close', () => {
+        if (!settled) finish(new Error('Connection to Agent Yard closed before returning a response.'));
+      });
     });
-
-    socket.once('connect', () => {
-      socket.write(JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) + '\n');
-    });
-
-    socket.setEncoding('utf8');
-    socket.on('data', (chunk: string) => {
-      buffer += chunk;
-      const idx = buffer.indexOf('\n');
-      if (idx < 0) return;
-      const line = buffer.slice(0, idx).trim();
-      if (!line) return;
-      try {
-        const msg = JSON.parse(line) as { result?: unknown; error?: { code?: number; message?: string } };
-        if (msg.error) finish(new Error(msg.error.message || 'Yard MCP host returned an error.'));
-        else finish(null, msg.result);
-      } catch (err) {
-        finish(err instanceof Error ? err : new Error(String(err)));
-      }
-    });
-
-    socket.once('close', () => {
-      if (!settled) finish(new Error('Connection to Agent Yard closed before returning a response.'));
-    });
-  });
+  }
+  return attempt();
 }
 
 export function resolveStdioCaller(env: NodeJS.ProcessEnv = process.env): YardMcpCaller {

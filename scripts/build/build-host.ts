@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import { build } from 'esbuild';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -5,6 +6,26 @@ import { chmod, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 const project = fileURLToPath(new URL('../..', import.meta.url));
 const workspaceNodeModules = join(project, 'node_modules');
+await build({
+  absWorkingDir: project,
+  entryPoints: ['packages/host-server/src/features/acp/acp-daemon.ts'],
+  outfile: '.local/acp-daemon.mjs',
+  bundle: true,
+  platform: 'node',
+  format: 'esm',
+  target: 'node22',
+  banner: { js: '#!/usr/bin/env node' },
+  logLevel: 'info',
+});
+const daemon = join(project, '.local/acp-daemon.mjs');
+await chmod(daemon, 0o755);
+await writeFile(
+  join(project, '.local/acp-daemon.sha256'),
+  createHash('sha256')
+    .update(await readFile(daemon))
+    .digest('hex') + '\n',
+);
+
 await build({
   absWorkingDir: project, nodePaths: [workspaceNodeModules],
   entryPoints: ['packages/web-ui/src/workers/visualization-sandbox.ts'], outfile: '.local/visualization-sandbox.js',

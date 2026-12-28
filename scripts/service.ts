@@ -1,3 +1,4 @@
+import {createConnection} from 'node:net';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, readdirSync, statSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir, userInfo } from 'node:os';
@@ -37,8 +38,14 @@ function installed() {
 }
 function prune(preview: boolean) {
   const keep = new Set([current,previous].filter(p => existsSync(p)).map(p => realpathSync(p)));
+  const pid=daemonPid();
+  // A deferred daemon may predate both current and previous. Preserve it in
+  // addition to the normal retention window; fail closed if /proc is unavailable.
+  let activeDir:string|undefined;
+  if(pid>0){try{activeDir=realpathSync(`/proc/${pid}/cwd`);}catch{return;}}
   for (const {dir} of installed()) {
     if (keep.size < 3) keep.add(dir);
+    if (activeDir===realpathSync(dir)) keep.add(dir);
     if (keep.has(dir) || data === dir || data.startsWith(dir + '/')) continue;
     console.log('Prune',dir);
     if (!preview) rmSync(dir,{recursive:true});
@@ -74,21 +81,150 @@ export function servicePath(home: string = homedir(), executable: string = proce
   ])].join(':');
 }
 
-export function definition() {
+const acpName = 'agent-yard-acp.service';
+const acpUnit = join(dirname(unit), acpName);
+const acpSocketPath = join(data, 'acp-daemon.sock');
+export interface AcpDaemonUpgradeDecision {
+  action: 'start' | 'skip' | 'restart' | 'defer';
+  reason: string;
+}
+export function decideAcpDaemonUpgrade(input: {
+  running: boolean;
+  runningSha256: string | null;
+  targetSha256: string | null;
+  activeTurns: number;
+  pendingApprovals: number;
+  force?: boolean;
+}): AcpDaemonUpgradeDecision {
+  if (!input.running) return { action: 'start', reason: 'ACP daemon not running' };
+  if (!input.force && input.runningSha256 && input.runningSha256 === input.targetSha256)
+    return { action: 'skip', reason: 'ACP daemon SHA-256 unchanged' };
+  if (input.force || (input.activeTurns === 0 && input.pendingApprovals === 0))
+    return { action: 'restart', reason: input.force ? 'Forced ACP restart' : 'ACP daemon idle' };
+  return {
+    action: 'defer',
+    reason: `ACP upgrade deferred: ${input.activeTurns} active turns, ${input.pendingApprovals} pending approvals. Run yard acp-restart when idle.`,
+  };
+}
+export function acpDaemonDefinition(
+  options: {
+    currentDir?: string;
+    sourceDir?: string;
+    dataDir?: string;
+    socketPath?: string;
+    nodeExecutable?: string;
+    path?: string;
+  } = {},
+) {
   const quote = (s: string) => JSON.stringify(s.replaceAll('%', '%%'));
-  const args = [process.execPath, '--env-file-if-exists=' + join(source, '.env'),
-    '--env-file-if-exists=' + join(source, '.local/chrome.env'), 'packages/host-server/src/server.ts'];
+  const dir = options.dataDir ?? data;
+  const node = options.nodeExecutable ?? process.execPath;
+  const args = [node, '--env-file-if-exists=' + join(options.sourceDir ?? source, '.env'), '.local/acp-daemon.mjs'];
+  return (
+    marker +
+    `[Unit]
+Description=Agent Yard ACP daemon
+
+[Service]
+WorkingDirectory=${(options.currentDir ?? current).replaceAll('%', '%%')}
+Environment=${quote('PATH=' + (options.path ?? servicePath(homedir(), node)))}
+Environment=${quote('AGENTS_DATA_DIR=' + dir)}
+Environment=${quote('AGENTS_ACP_SOCKET=' + (options.socketPath ?? join(dir, 'acp-daemon.sock')))}
+ExecStart=:${args.map(quote).join(' ')}
+Restart=on-failure
+RestartSec=3
+UMask=0077
+
+[Install]
+WantedBy=default.target
+`
+  );
+}
+function daemonPid() {
+  try {
+    return Number(ctl('show', acpName, '-p', 'MainPID', '--value')) || 0;
+  } catch {
+    return 0;
+  }
+}
+type DaemonInfo = { pid: number; bundleSha256: string | null; activeTurns: number; pendingApprovals: number };
+function daemonInfo(timeoutMs = 750): Promise<DaemonInfo | null> {
+  return new Promise((resolve) => {
+    const socket = createConnection(acpSocketPath);
+    let buffer = '';
+    const finish = (value: DaemonInfo | null) => {
+      clearTimeout(timer);
+      socket.destroy();
+      resolve(value);
+    };
+    const timer = setTimeout(() => finish(null), timeoutMs);
+    socket.on('error', () => finish(null));
+    socket.once('close', () => finish(null));
+    socket.on('connect', () => socket.write('{"jsonrpc":"2.0","id":1,"method":"daemon/info","params":{}}\n'));
+    socket.setEncoding('utf8');
+    socket.on('data', (chunk) => {
+      buffer += chunk;
+      if (!buffer.includes('\n')) return;
+      try {
+        finish(JSON.parse(buffer.split('\n')[0]!).result ?? null);
+      } catch {
+        finish(null);
+      }
+    });
+  });
+}
+async function upgradeDaemon(manual = false, force = false, dry = false) {
+  const info = await daemonInfo();
+  const pid = daemonPid();
+  if (pid && !info && !force) {
+    if (manual) throw Error('Cannot verify active ACP turns; refusing restart');
+    console.log('ACP: defer ACP daemon status unavailable; keeping running daemon');
+    return;
+  }
+  if (manual && !force && info && (info.activeTurns || info.pendingApprovals))
+    throw Error(
+      `ACP restart refused: ${info.activeTurns} active turns, ${info.pendingApprovals} pending approvals. Use --force to interrupt.`,
+    );
+  const decision = decideAcpDaemonUpgrade({
+    running: !!info || !!pid,
+    runningSha256: info?.bundleSha256 ?? null,
+    targetSha256: read(join(current, '.local/acp-daemon.sha256')).trim() || null,
+    activeTurns: info?.activeTurns ?? 0,
+    pendingApprovals: info?.pendingApprovals ?? 0,
+    force: manual,
+  });
+  console.log('ACP:', decision.action, decision.reason);
+  if (dry || decision.action === 'skip' || decision.action === 'defer') return;
+  ctl(decision.action, acpName);
+  const deadline = Date.now() + 15000;
+  while (Date.now() < deadline) {
+    if (await daemonInfo(Math.min(750, deadline - Date.now()))) return;
+    await wait(Math.min(150, deadline - Date.now()));
+  }
+  throw Error('ACP daemon did not become ready within 15s');
+}
+
+export function definition(options: { acpSocketPath?: string } = {}) {
+  const quote = (s: string) => JSON.stringify(s.replaceAll('%', '%%'));
+  const args = [
+    process.execPath,
+    '--env-file-if-exists=' + join(source, '.env'),
+    '--env-file-if-exists=' + join(source, '.local/chrome.env'),
+    'packages/host-server/src/server.ts',
+  ];
   const path = servicePath();
-  return marker + `[Unit]
+  return (
+    marker +
+    `[Unit]
 Description=Agent Yard
-StartLimitIntervalSec=60
+${options.acpSocketPath ? 'Wants=agent-yard-acp.service\nAfter=agent-yard-acp.service\n' : ''}StartLimitIntervalSec=60
 StartLimitBurst=5
 
 [Service]
 WorkingDirectory=${current.replaceAll('%', '%%')}
 Environment=${quote('PATH=' + path)}
 Environment=${quote('AGENTS_DATA_DIR=' + data)}
-Environment=PORT=${port}
+${options.acpSocketPath ? 'Environment=' + quote('AGENTS_ACP_SOCKET=' + options.acpSocketPath) + '\n' : ''}Environment=PORT=${port}
 ExecStart=:${args.map(quote).join(' ')}
 Restart=on-failure
 RestartSec=5
@@ -96,8 +232,10 @@ UMask=0077
 
 [Install]
 WantedBy=default.target
-`;
+`
+  );
 }
+
 function link(path: string, dest: string) {
   const tmp = path + '.next';
   rmSync(tmp, { force: true });
@@ -114,7 +252,7 @@ function build(commit: string, target: string, tag: string) {
     run('npm', ['ci', '--no-audit'], stage);
     execFileSync('npm',['run','build'],{cwd:stage,stdio:'inherit',env:{...process.env,YARD_RELEASE_BUILD:'1'}});
     if (!tag) writeFileSync(join(stage,'.local/version.json'),JSON.stringify({version:plan().display}));
-    writeFileSync(join(stage, 'manifest.json'), JSON.stringify({ tag, commit, node: process.version }));
+    writeFileSync(join(stage, 'manifest.json'), JSON.stringify({ tag, commit, node: process.version, acpDaemonSha256:read(join(stage,'.local/acp-daemon.sha256')).trim()||undefined }));
     renameSync(stage, target);
   } finally { rmSync(stage, { force: true, recursive: true }); }
 }
@@ -144,6 +282,7 @@ async function main() {
   const dry = opts['dry-run'];
   if (positionals.length > 1 || [opts.head, opts.tag !== undefined, opts.latest].filter(Boolean).length > 1)
     throw Error('Choose a single target');
+  if(action==='acp-status')return console.log(await daemonInfo()??'ACP daemon unavailable');
   if (action === 'versions') return console.log({available:process.env.YARD_CLIENT ? [] : tags(),installed:installed()});
   if (action === 'logs') return run('journalctl', ['--user', '-u', name, '-n', '80']);
   const info = () => ({ unit: show('FragmentPath'), state: show('ActiveState'), enabled: show('UnitFileState'),
@@ -169,6 +308,7 @@ async function main() {
     process.exitCode = result.status ?? 1;
     return;
   }
+  if(action==='acp-restart'){if(!read(acpUnit).startsWith(marker))throw Error('Install a managed ACP service first');return upgradeDaemon(true,!!opts.force,!!dry);}
   if (action === 'prune') return prune(Boolean(dry));
   const oldUnit = read(unit);
   const fragment = show('FragmentPath');
@@ -185,7 +325,10 @@ async function main() {
       ctl(action, name);
     } else {
       configureWsl(mode, true);
-      if (oldUnit) { ctl('disable', '--now', name); rmSync(unit); ctl('daemon-reload'); }
+      let removed = false;
+      if (oldUnit) { ctl('disable', '--now', name); rmSync(unit); removed = true; }
+      if (read(acpUnit).startsWith(marker)) { ctl('disable', '--now', acpName); rmSync(acpUnit); removed = true; }
+      if (removed) ctl('daemon-reload');
     }
     return;
   }
@@ -216,9 +359,10 @@ async function main() {
     const saved = read(join(target, 'manifest.json'));
     if (saved && JSON.parse(saved).commit !== commit) throw Error('Tag moved: ' + tag);
   }
-  const desired = definition();
-  const changed = oldUnit !== desired;
-  const restart = changed || target !== old || !(await healthy(target));
+  const hasDaemon=()=>existsSync(join(target,'.local/acp-daemon.mjs'));
+  let desired = definition(hasDaemon()?{acpSocketPath}:{});
+  let changed = oldUnit !== desired;
+  let restart = changed || target !== old || !(await healthy(target));
   console.log({ target, build: !existsSync(target), updateUnit: changed, restart, mode });
   if (dry) return;
   if (process.platform !== 'linux') throw Error('Use Linux or WSL2 with systemd');
@@ -227,12 +371,26 @@ async function main() {
   if (!existsSync(target)) build(commit, target, tag);
   if (!existsSync(join(target, '.local/source-workspace.js'))) throw Error('Incomplete release');
   if (action === 'prepare') return;
+  const oldAcpUnit=read(acpUnit);
+  if(hasDaemon()){
+    if(existsSync(acpUnit)&&!oldAcpUnit.startsWith(marker))throw Error('Unmanaged ACP unit');
+    desired=definition({acpSocketPath});changed=oldUnit!==desired;restart=restart||changed;
+  }
   configureWsl(mode);
   if (process.env.WSL_DISTRO_NAME) writeFileSync(modeFile, mode);
   if (execFileSync('loginctl', ['show-user', userInfo().username, '-p', 'Linger', '--value'], { encoding:'utf8' }).trim() !== 'yes')
     run('loginctl', ['enable-linger', userInfo().username]);
   try {
     if (target !== old) link(current, target);
+    if(hasDaemon()){
+      const next=acpDaemonDefinition();
+      if(next!==oldAcpUnit){
+        mkdirSync(dirname(acpUnit),{recursive:true});
+        writeFileSync(acpUnit+'.next',next);renameSync(acpUnit+'.next',acpUnit);ctl('daemon-reload');
+      }
+      if (ctl('show', acpName, '-p', 'UnitFileState', '--value') !== 'enabled') ctl('enable', acpName);
+      await upgradeDaemon();
+    }
     if (changed) {
       mkdirSync(dirname(unit), { recursive: true });
       writeFileSync(unit + '.next', desired);
@@ -256,6 +414,10 @@ async function main() {
   } catch (err) {
     if (old) link(current, old);
     else rmSync(current, { force: true });
+    if(hasDaemon()&&read(acpUnit)!==oldAcpUnit){
+      if(oldAcpUnit)writeFileSync(acpUnit,oldAcpUnit);else rmSync(acpUnit,{force:true});
+      ctl('daemon-reload');
+    }
     if (oldUnit) {
       writeFileSync(unit, oldUnit);
       ctl('daemon-reload');

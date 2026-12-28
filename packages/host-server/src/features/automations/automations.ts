@@ -401,6 +401,7 @@ export function createAutomations(options: Options) {
       const service = acpService(run.harness ?? undefined);
       const snapshot = service.getSession(run.threadId) ?? await service.loadSession(run.threadId, run.sourceCwd ?? undefined);
       applyAcpSnapshot(run, snapshot);
+      if(snapshot.running&&!acpSubscriptions.has(run.id))subscribeAcp(run,service);
       return;
     }
     const connection = await options.connectionFor(run.hostId);

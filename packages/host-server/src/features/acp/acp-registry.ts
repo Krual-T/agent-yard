@@ -1,126 +1,21 @@
-import { existsSync, readFileSync } from 'node:fs';
+import type { AcpRuntime } from './acp-runtime-types.ts';
+import { LocalAcpRuntime } from './acp-local-runtime.ts';
+import { readFileSync } from 'node:fs';
+import { loadAcpHarnessConfigs } from './acp-harness-config.ts';
+export { loadAcpHarnessConfigs } from './acp-harness-config.ts';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import {
-  DEFAULT_ACP_HARNESS_ID,
-  type AcpHarnessConfig,
-  type AcpHarnessSummary,
-} from '@agent-yard/agent-core';
+import { DEFAULT_ACP_HARNESS_ID, type AcpHarnessConfig, type AcpHarnessSummary } from '@agent-yard/agent-core';
 import type { StartupThread } from '@agent-yard/protocol';
-import {
-  AcpService,
-  type AcpChangeEvent,
-  type AcpMcpServerSpec,
-} from './acp-service.ts';
+import { AcpService, type AcpChangeEvent, type AcpMcpServerSpec } from './acp-service.ts';
 import { AcpStore, type LocalProjectRoot } from './acp-store.ts';
 import type { ThreadLineageStore } from '../sidebar/thread-lineage-store.ts';
 import { isExecutableAvailable } from './executable.ts';
 
 export { isExecutableAvailable } from './executable.ts';
 
-const HARNESS_ID_RE = /^[a-z0-9][a-z0-9_-]{0,31}$/;
-const RESERVED_HARNESS_IDS = new Set(['codex', 'all']);
-
-function asRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
-}
-
-function normalizeHarnessEntry(raw: unknown): AcpHarnessConfig | null {
-  const obj = asRecord(raw);
-  const id = typeof obj.id === 'string' ? obj.id.trim().toLowerCase() : '';
-  if (!id || !HARNESS_ID_RE.test(id) || RESERVED_HARNESS_IDS.has(id)) return null;
-  const bin = typeof obj.bin === 'string' ? obj.bin.trim() : '';
-  if (!bin) return null;
-  const label = typeof obj.label === 'string' && obj.label.trim() ? obj.label.trim() : id;
-  const args = Array.isArray(obj.args)
-    ? obj.args.filter((a): a is string => typeof a === 'string')
-    : [];
-  let env: Record<string, string> | undefined;
-  if (obj.env && typeof obj.env === 'object' && !Array.isArray(obj.env)) {
-    env = {};
-    for (const [k, v] of Object.entries(obj.env as Record<string, unknown>)) {
-      if (typeof v === 'string') env[k] = v;
-    }
-  }
-  const enabled = obj.enabled !== false;
-  return { id, label, bin, args, ...(env ? { env } : {}), enabled };
-}
-
-function parseRawHarnessList(parsed: unknown): AcpHarnessConfig[] {
-  const list = Array.isArray(parsed)
-    ? parsed
-    : Array.isArray(asRecord(parsed).harnesses)
-      ? asRecord(parsed).harnesses as unknown[]
-      : [];
-  const out: AcpHarnessConfig[] = [];
-  for (const entry of list) {
-    const normalized = normalizeHarnessEntry(entry);
-    if (normalized) out.push(normalized);
-  }
-  return out;
-}
-
-/**
- * Load configured ACP harnesses in deterministic precedence order:
- * 1. Built-in default `antigravity` (`AGENTS_ACP_BIN` or `agy acp`)
- * 2. Optional `${dataDir}/acp-harnesses.json` (may add new harnesses or override `antigravity`)
- * 3. Optional `AGENTS_ACP_HARNESSES` JSON env var (highest precedence, handy for CI/tests)
- */
-export function loadAcpHarnessConfigs(
-  dataDir?: string,
-  env: NodeJS.ProcessEnv = process.env,
-  explicit?: readonly AcpHarnessConfig[],
-): AcpHarnessConfig[] {
-  const byId = new Map<string, AcpHarnessConfig>();
-  byId.set(DEFAULT_ACP_HARNESS_ID, {
-    id: DEFAULT_ACP_HARNESS_ID,
-    label: 'Antigravity',
-    bin: env.AGENTS_ACP_BIN?.trim() || 'agy',
-    args: ['acp'],
-    enabled: true,
-    builtIn: true,
-  });
-
-  if (dataDir) {
-    const filePath = join(dataDir, 'acp-harnesses.json');
-    if (existsSync(filePath)) {
-      try {
-        const raw = JSON.parse(readFileSync(filePath, 'utf8'));
-        for (const item of parseRawHarnessList(raw)) {
-          const prev = byId.get(item.id);
-          byId.set(item.id, { ...prev, ...item, builtIn: prev?.builtIn });
-        }
-      } catch {
-        // Ignore malformed optional config file rather than blocking host startup.
-      }
-    }
-  }
-
-  if (env.AGENTS_ACP_HARNESSES?.trim()) {
-    try {
-      const raw = JSON.parse(env.AGENTS_ACP_HARNESSES);
-      for (const item of parseRawHarnessList(raw)) {
-        const prev = byId.get(item.id);
-        byId.set(item.id, { ...prev, ...item, builtIn: prev?.builtIn });
-      }
-    } catch {
-      // Ignore malformed env JSON.
-    }
-  }
-
-  if (explicit?.length) {
-    for (const item of explicit) {
-      const normalized = normalizeHarnessEntry(item);
-      if (!normalized) continue;
-      const prev = byId.get(normalized.id);
-      byId.set(normalized.id, { ...prev, ...normalized, builtIn: prev?.builtIn ?? item.builtIn });
-    }
-  }
-
-  return [...byId.values()].filter(h => h.enabled !== false);
-}
-
 export interface AcpHarnessRegistryOptions {
+  runtime?: AcpRuntime;
   defaultCwd?: string;
   dataDir?: string;
   env?: NodeJS.ProcessEnv;
@@ -138,11 +33,13 @@ export interface AcpHarnessRegistryOptions {
  * a single atomic `AcpStore` (`acp-state.json`).
  */
 export class AcpHarnessRegistry {
+  readonly runtime: AcpRuntime;
   readonly store: AcpStore;
   readonly defaultCwd: string;
   readonly defaultHarnessId: string;
   private readonly env: NodeJS.ProcessEnv;
   private readonly entries = new Map<string, { config: AcpHarnessConfig; service: AcpService }>();
+  private readonly startupChanges: AcpChangeEvent[] = [];
   private readonly changeListeners = new Set<(event: AcpChangeEvent) => void>();
 
   constructor(options: AcpHarnessRegistryOptions = {}) {
@@ -160,13 +57,15 @@ export class AcpHarnessRegistry {
         builtIn: true,
       });
     }
-    this.defaultHarnessId = configs.some(c => c.id === DEFAULT_ACP_HARNESS_ID)
+    this.runtime = options.runtime ?? new LocalAcpRuntime({ ...options, harnesses: configs });
+    this.defaultHarnessId = configs.some((c) => c.id === DEFAULT_ACP_HARNESS_ID)
       ? DEFAULT_ACP_HARNESS_ID
       : configs[0]!.id;
 
     for (const config of configs) {
       const mergedEnv = config.env ? { ...this.env, ...config.env } : this.env;
       const service = new AcpService({
+        runtime: this.runtime,
         harnessId: config.id,
         harnessLabel: config.label,
         bin: config.bin,
@@ -175,16 +74,24 @@ export class AcpHarnessRegistry {
         defaultCwd: this.defaultCwd,
         store: this.store,
         getProjectRoots: options.getProjectRoots,
-        getMcpServers: options.getMcpServers
-          ? sessionId => options.getMcpServers!(sessionId, config.id)
-          : undefined,
+        getMcpServers: options.getMcpServers ? (sessionId) => options.getMcpServers!(sessionId, config.id) : undefined,
         lineageStore: options.lineageStore,
         geminiDir: options.geminiDir,
-        homeDir: options.homeDir ?? (options.geminiDir === undefined ? (options.env ? mergedEnv.HOME : homedir()) : undefined),
+        homeDir:
+          options.homeDir ?? (options.geminiDir === undefined ? (options.env ? mergedEnv.HOME : homedir()) : undefined),
       });
-      service.onChange(event => {
+      service.onChange((event) => {
+        // The daemon handshake may finish before browser notifications are ready.
+        if (this.runtime.mode === 'remote' && !this.changeListeners.size && event.kind !== 'sidebar') {
+          this.startupChanges.push(event);
+          if (this.startupChanges.length > 512) this.startupChanges.shift();
+        }
         for (const listener of this.changeListeners) {
-          try { listener(event); } catch { /* Listener errors must not break ACP event dispatch. */ }
+          try {
+            listener(event);
+          } catch {
+            /* Listener errors must not break ACP event dispatch. */
+          }
         }
       });
       this.entries.set(config.id, { config, service });
@@ -217,9 +124,10 @@ export class AcpHarnessRegistry {
   /** Lightweight non-spawning list of registered harnesses + cached capabilities. */
   listHarnesses(): AcpHarnessSummary[] {
     const out: AcpHarnessSummary[] = [];
-    for (const { config, service } of this.entries.values()) {
+    for (const { config } of this.entries.values()) {
       const catalog = this.store.getCatalog(config.id);
-      const running = service.process.isRunning;
+      const state = this.runtime.listHarnessStatuses().find((s) => s.id === config.id);
+      const running = state?.running ?? false;
       const available = running || isExecutableAvailable(config.bin, this.env);
       out.push({
         id: config.id,
@@ -229,7 +137,7 @@ export class AcpHarnessRegistry {
         available,
         running,
         ...(config.builtIn ? { builtIn: true } : {}),
-        agentInfo: service.process.initializeResult?.agentInfo ?? null,
+        agentInfo: state?.agentInfo ?? null,
         models: catalog?.models ?? [],
         defaultModelId: catalog?.defaultModelId ?? null,
         modes: catalog?.modes ?? [],
@@ -272,13 +180,16 @@ export class AcpHarnessRegistry {
 
   setMcpServersProvider(provider: (sessionId?: string, harnessId?: string) => AcpMcpServerSpec[]) {
     for (const [id, { service }] of this.entries) {
-      service.setMcpServersProvider(sessionId => provider(sessionId, id));
+      service.setMcpServersProvider((sessionId) => provider(sessionId, id));
     }
   }
 
   onChange(listener: (event: AcpChangeEvent) => void): () => void {
     this.changeListeners.add(listener);
-    return () => { this.changeListeners.delete(listener); };
+    for (const event of this.startupChanges.splice(0)) listener(event);
+    return () => {
+      this.changeListeners.delete(listener);
+    };
   }
 
   markSessionsRead(options: { sessionIds?: readonly string[]; harnessId?: string } = {}): {
@@ -311,7 +222,10 @@ export class AcpHarnessRegistry {
     return { updated: sessionIds.length, sessionIds };
   }
 
-  listSidebarThreads(projects: readonly LocalProjectRoot[], searchTerm = ''): { threads: StartupThread[]; pinnedIds: string[] } {
+  listSidebarThreads(
+    projects: readonly LocalProjectRoot[],
+    searchTerm = '',
+  ): { threads: StartupThread[]; pinnedIds: string[] } {
     const threads: StartupThread[] = [];
     const seen = new Set<string>();
     const pinnedIds = new Set<string>();
@@ -336,17 +250,50 @@ export class AcpHarnessRegistry {
   syncAvailableInBackground(minIntervalMs = 10_000): Promise<void> {
     const tasks: Promise<void>[] = [];
     for (const [id, { config, service }] of this.entries) {
-      const shouldSync = service.process.isRunning
-        || (id === this.defaultHarnessId && isExecutableAvailable(config.bin, this.env));
+      const shouldSync =
+        this.runtime.listHarnessStatuses().some((s) => s.id === id && s.running) ||
+        (id === this.defaultHarnessId && isExecutableAvailable(config.bin, this.env));
       if (!shouldSync) continue;
       tasks.push(service.syncSessionsIfStale(minIntervalMs).catch(() => {}));
     }
     return Promise.all(tasks).then(() => {});
   }
 
-  async close() {
+  async getDaemonStatus() {
+    const { mode } = this.runtime;
+    const info = this.runtime.connected
+      ? await this.runtime.getInfo().catch(() => this.runtime.info)
+      : this.runtime.info;
+    const connected = this.runtime.connected;
+    if (!info)
+      return { mode, connected, socketPath: 'socketPath' in this.runtime ? this.runtime.socketPath : undefined };
+    const { socketPath, pid, startedAt, protocolVersion, activeTurns, pendingApprovals, loadedSessions } = info;
+    let upgradePending = false;
+    if (mode === 'remote')
+      try {
+        upgradePending =
+          readFileSync(join(process.cwd(), '.local/acp-daemon.sha256'), 'utf8').trim() !== info.bundleSha256;
+      } catch {}
+    return {
+      mode,
+      connected,
+      socketPath,
+      pid,
+      startedAt,
+      protocolVersion,
+      activeTurns,
+      pendingApprovals,
+      loadedSessions,
+      upgradePending,
+    };
+  }
+  close() {
+    return this.disconnect();
+  }
+  async disconnect() {
     this.changeListeners.clear();
     await Promise.all([...this.entries.values()].map(({ service }) => service.close()));
+    await this.runtime.disconnect();
   }
 }
 
