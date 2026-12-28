@@ -1251,6 +1251,7 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
           engine: callerRaw.engine === 'codex' || callerRaw.engine === 'acp' || callerRaw.engine === 'external' ? callerRaw.engine : undefined,
           threadId: typeof callerRaw.threadId === 'string' && callerRaw.threadId ? callerRaw.threadId : undefined,
           hostId: typeof callerRaw.hostId === 'string' && callerRaw.hostId ? callerRaw.hostId : undefined,
+          superagentToken: typeof callerRaw.superagentToken === 'string' && callerRaw.superagentToken ? callerRaw.superagentToken : undefined,
         } : undefined;
         const controller = new AbortController();
         if (id !== null) pending.set(id, controller);
