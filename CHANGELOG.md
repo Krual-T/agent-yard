@@ -1,3 +1,7 @@
+## v0.57.0
+
+- feat(acp): show context compaction lifecycle for Antigravity /compact
+
 ## v0.56.0
 
 - fix(yard-mcp): preserve superagentToken when parsing socket caller
