@@ -1,9 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chmod, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { register } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import {
   acpEventsToTurns,
   adaptAcpTurnFull,
@@ -794,7 +797,8 @@ test('C3 live schedule turn produces scheduled state, fire time, and matching sc
   assert.deepEqual(extracted, adapted.schedules);
 });
 
-test('C4 adaptAcpTurnSummary folds scheduled work while preserving schedules for the UI', () => {
+test('C4 inline schedule summary retains a standalone item and schedule metadata without empty Work', t => {
+  t.mock.timers.enable({ apis: ['Date'], now: 406_000 });
   const events = liveScheduleEvents();
   const [slice] = splitAcpEventTurns(events);
   assert.ok(slice);
@@ -802,23 +806,22 @@ test('C4 adaptAcpTurnSummary folds scheduled work while preserving schedules for
   const summary = adaptAcpTurnSummary(slice, { isLast: true, running: false, cwd: '/workspace', harnessId: 'antigravity' });
 
   assert.equal(summary.turn.id, full.turn.id);
-  assert.equal(summary.turn.itemsView, 'summary');
-  assert.deepEqual(summary.turn.items.map(item => item.type), ['userMessage', 'agentMessage']);
+  assert.deepEqual(summary.turn.items.map(item => item.type), ['userMessage', 'sleep', 'agentMessage']);
+  assert.deepEqual(summary.turn.items.map(item => item.id), full.turn.items.map(item => item.id));
   assert.equal(summary.turn.plan, undefined);
   assert.ok(summary.schedules?.length === 1);
   assert.deepEqual(summary.schedules, full.schedules);
   assert.equal(summary.schedules[0]!.state, 'scheduled');
   assert.equal(summary.schedules[0]!.fireAtMs, 902_000);
 
-  const projection = turnTranscriptBlocks(summary.turn.items, false, true, {
+  const projection = turnTranscriptBlocks(summary.turn.items, false, summary.turn.itemsView !== 'full', {
     streaming: false,
     turnStatus: summary.turn.status,
   });
-  const header = projection.blocks.find(
-    (block): block is Extract<typeof block, { kind: 'activity' }> => block.kind === 'activity' && block.headerOnly === true,
-  );
-  assert.ok(header, 'scheduled summary turn still renders a collapsed work header');
-  assert.equal(header.headerKind, 'disclosure');
+  const cards = projection.blocks.filter(block => block.kind === 'activity' && block.itemIds?.includes('acp-tool-sched-live'));
+  assert.equal(cards.length, 1);
+  assert.equal(cards[0]!.sectionKey, undefined);
+  assert.equal(projection.blocks.some(block => block.kind === 'activity' && block.headerOnly), false);
 });
 
 test('C5 a later tool call fires a timer while trailing chunks and tool updates do not', () => {
@@ -1734,28 +1737,61 @@ test('F3 web-ui ACP surfaces use dialect and harness label primitives instead of
   assert.match(conversation, /harnessId=\{\s*session\?\.harnessId\s*\?\?\s*harnessId\s*\}/);
 });
 
-test('F4 schedule UI primitives and SSE schedule metadata are wired for the web client', async () => {
-  const activity = stripSourceComments(
-    await readFile(join(REPO_ROOT, 'packages/web-ui/src/features/tools/turn-activity.tsx'), 'utf8'),
-  );
-  assert.match(activity, /item\.mode\s*===\s*'scheduled'/);
-  assert.match(activity, /item\.scheduleState/);
-  assert.match(activity, /item\.fireAtMs/);
-  assert.match(activity, /data-sleep-status/);
-  assert.match(activity, /item\.commandSummary/);
-
-  const acpDir = join(REPO_ROOT, 'packages/web-ui/src/features/acp');
-  const entries = await readdir(acpDir, { withFileTypes: true });
-  const sources = new Map<string, string>();
-  for (const entry of entries) {
-    if (!entry.isFile() || !/\.(?:ts|tsx|css)$/.test(entry.name)) continue;
-    sources.set(entry.name, await readFile(join(acpDir, entry.name), 'utf8'));
-  }
-  const combined = [...sources.values()].join('\n');
-  assert.match(combined, /data-acp-active-schedules/);
-  assert.match(combined, /data-acp-turn-schedules/);
-  assert.match(combined, /activeSchedules/);
-
-  const client = sources.get('acp-client.ts') ?? '';
+test('F4 web client retains SSE schedule metadata without mounting composer schedules', async () => {
+  // E7/E8 exercise the actual service/SSE transport. Keep its client type check
+  // without requiring the retired composer schedule list or a duplicate strip.
+  const client = await readFile(join(REPO_ROOT, 'packages/web-ui/src/features/acp/acp-client.ts'), 'utf8');
   assert.match(client, /schedules\?:\s*AcpScheduleInfo\[\]/);
+  const conversation = stripSourceComments(
+    await readFile(join(REPO_ROOT, 'packages/web-ui/src/features/acp/acp-conversation.tsx'), 'utf8'),
+  );
+  assert.equal(/\bdata-acp-active-schedules\b/.test(conversation), false, 'retired composer schedule container must stay absent');
+  assert.equal(/<AcpActiveSchedules\b/.test(conversation), false, 'retired composer schedule component must not mount');
+});
+
+test('F5 inline schedule summary preserves rendered Step 2 / 5 and an independent timer block', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: 406_000 });
+  // Transform real TSX and ignore style imports only. No Yard component, hook,
+  // adapter, store or service is replaced.
+  const loader = `
+    import { readFile } from 'node:fs/promises';
+    import { fileURLToPath } from 'node:url';
+    import { transform } from ${JSON.stringify(import.meta.resolve('esbuild'))};
+    export async function load(url, context, nextLoad) {
+      if (url.endsWith('.css')) return { format: 'module', source: '', shortCircuit: true };
+      if (!url.endsWith('.tsx')) return nextLoad(url, context);
+      const sourcefile = fileURLToPath(url);
+      const { code } = await transform(await readFile(sourcefile, 'utf8'), {
+        loader: 'tsx', format: 'esm', jsx: 'automatic', sourcefile,
+      });
+      return { format: 'module', source: code, shortCircuit: true };
+    }
+  `;
+  register(`data:text/javascript,${encodeURIComponent(loader)}`, { parentURL: import.meta.url });
+  const { PlanProgress } = await import('../../packages/web-ui/src/features/tools/turn-plan.tsx');
+  const events = liveScheduleEvents();
+  events.splice(1, 0, {
+    kind: 'tool_call', toolCallId: 'inline-steps', toolName: 'update_steps', title: 'Run update_steps',
+    toolKind: 'other', status: 'completed', timestampMs: 1_500,
+    rawInput: { steps: [
+      { title: 'First', status: 'completed' }, { title: 'Second', status: 'in_progress' },
+      { title: 'Third', status: 'pending' }, { title: 'Fourth', status: 'pending' },
+      { title: 'Fifth', status: 'pending' },
+    ] },
+  });
+  const [slice] = splitAcpEventTurns(events);
+  assert.ok(slice);
+  const options = { isLast: true, running: false, harnessId: 'antigravity' };
+  const full = adaptAcpTurnFull(slice, options);
+  const summary = adaptAcpTurnSummary(slice, options);
+  assert.deepEqual(summary.turn.plan, full.turn.plan);
+  assert.ok(summary.turn.plan);
+  const html = renderToStaticMarkup(createElement(PlanProgress, { plan: summary.turn.plan }));
+  assert.match(html, /aria-live="polite">Step 2 \/ 5</);
+  assert.match(html, /aria-label="20% completed"/);
+
+  const { blocks } = turnTranscriptBlocks(summary.turn.items, false, summary.turn.itemsView !== 'full');
+  const timer = blocks.filter(block => block.kind === 'activity' && block.itemIds?.includes('acp-tool-sched-live'));
+  assert.equal(timer.length, 1);
+  assert.equal(timer[0]!.sectionKey, undefined);
 });

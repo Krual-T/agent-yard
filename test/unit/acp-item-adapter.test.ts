@@ -16,6 +16,7 @@ import {
   splitAcpEventTurns,
   turnChanges,
   turnTranscriptBlocks,
+  type AcpAdaptedTurn,
   type AcpTranscriptEvent,
 } from '@agent-yard/agent-core';
 
@@ -615,4 +616,170 @@ test('extractAcpSubagents and extractAcpSubagentsFromEvents surface spawned suba
   const turns = acpEventsToTurns(events, { running: false }).map(a => a.turn);
   const fromTurns = extractAcpSubagents(turns);
   assert.deepEqual(fromTurns, fromEvents);
+});
+
+const inlineStartMs = Date.parse('2026-12-28T00:00:00Z');
+const inlineInput = { DurationSeconds: 600, Prompt: 'Synthetic timer', TimerCondition: 'never' };
+const inlineOptions = { isLast: true, running: false, cwd: '/fixture', harnessId: 'antigravity' };
+
+function inlineTimerEvents(overrides: Record<string, unknown> = {}): AcpTranscriptEvent[] {
+  return [
+    { kind: 'user_message', id: 'inline-turn', text: 'A', timestampMs: inlineStartMs - 1_000 },
+    {
+      kind: 'tool_call', toolCallId: 'inline-timer', toolName: 'schedule', title: 'Run schedule',
+      toolKind: 'other', status: 'in_progress', rawInput: { ...inlineInput, ...overrides }, timestampMs: inlineStartMs,
+    },
+    { kind: 'tool_call_update', toolCallId: 'inline-timer', status: 'completed', timestampMs: inlineStartMs + 2_000 },
+    { kind: 'agent_message_chunk', text: 'B', timestampMs: inlineStartMs + 3_000 },
+    { kind: 'turn_complete', stopReason: 'end_turn', timestampMs: inlineStartMs + 4_000 },
+  ];
+}
+
+function inlineTimerFields(adapted: AcpAdaptedTurn) {
+  return adapted.turn.items.filter(item => item.type === 'sleep').map(item => ({
+    id: item.id,
+    type: item.type,
+    mode: item.mode,
+    scheduleState: item.scheduleState,
+    status: item.status,
+    durationMs: item.durationMs,
+    startedAtMs: item.startedAtMs,
+    fireAtMs: item.fireAtMs,
+    cronExpression: item.cronExpression,
+    prompt: item.prompt,
+    timerCondition: item.timerCondition,
+  }));
+}
+
+test('inline schedule summary preserves the full adapter identity, deadline, and message position', () => {
+  const [slice] = splitAcpEventTurns(inlineTimerEvents());
+  assert.ok(slice);
+  const full = adaptAcpTurnFull(slice, inlineOptions);
+  const summary = adaptAcpTurnSummary(slice, inlineOptions);
+  const expected = [{
+    id: 'acp-tool-inline-timer', type: 'sleep', mode: 'scheduled', scheduleState: 'scheduled',
+    status: 'completed', durationMs: 600_000, startedAtMs: inlineStartMs, fireAtMs: inlineStartMs + 600_000,
+    cronExpression: undefined, prompt: inlineInput.Prompt, timerCondition: 'never',
+  }];
+  assert.deepEqual(inlineTimerFields(full), expected);
+  assert.deepEqual(inlineTimerFields(summary), expected);
+  assert.deepEqual(inlineTimerFields(summary), inlineTimerFields(full));
+  assert.deepEqual(summary.schedules, full.schedules);
+  assert.deepEqual(summary.turn.items.map(item => item.id), full.turn.items.map(item => item.id));
+  assert.deepEqual(summary.turn.items.map(item => item.type), ['userMessage', 'sleep', 'agentMessage']);
+});
+
+test('inline schedule repeated updates replace one summary item without restarting its deadline or retaining raw output', () => {
+  const events = inlineTimerEvents();
+  const largeOutput = 'synthetic-output-'.repeat(10_000);
+  events.splice(3, 0,
+    { kind: 'tool_call_update', toolCallId: 'inline-timer', status: 'completed', rawOutput: largeOutput, timestampMs: inlineStartMs + 2_500 },
+    { kind: 'tool_call_update', toolCallId: 'inline-timer', status: 'completed', timestampMs: inlineStartMs + 2_800 });
+  const [slice] = splitAcpEventTurns(events);
+  assert.ok(slice);
+  const summary = adaptAcpTurnSummary(slice, inlineOptions);
+  const full = adaptAcpTurnFull(slice, inlineOptions);
+  assert.equal(inlineTimerFields(full).length, 1);
+  assert.equal(inlineTimerFields(full)[0]!.fireAtMs, inlineStartMs + 600_000);
+  const sleeps = summary.turn.items.filter(item => item.id === 'acp-tool-inline-timer');
+  assert.equal(sleeps.length, 1);
+  assert.deepEqual(inlineTimerFields(summary), inlineTimerFields(full));
+  assert.equal(sleeps[0]!.fireAtMs, inlineStartMs + 600_000);
+  assert.equal(summary.schedules?.length, 1);
+  assert.equal(summary.schedules[0]!.fireAtMs, inlineStartMs + 600_000);
+  assert.equal(JSON.stringify(summary).includes(largeOutput), false);
+});
+
+test('inline schedule summary and full agree on later-tool firing while retaining both distinct IDs', () => {
+  const events = inlineTimerEvents();
+  events.splice(3, 0, {
+    kind: 'tool_call', toolCallId: 'second-timer', toolName: 'schedule', title: 'Run schedule',
+    toolKind: 'other', status: 'completed', rawInput: inlineInput, timestampMs: inlineStartMs + 2_500,
+  });
+  const [slice] = splitAcpEventTurns(events);
+  assert.ok(slice);
+  const full = adaptAcpTurnFull(slice, inlineOptions);
+  const summary = adaptAcpTurnSummary(slice, inlineOptions);
+  assert.deepEqual(inlineTimerFields(full).map(item => [item.id, item.scheduleState]),
+    [['acp-tool-inline-timer', 'fired'], ['acp-tool-second-timer', 'scheduled']]);
+  assert.deepEqual(inlineTimerFields(summary), inlineTimerFields(full));
+  assert.deepEqual(summary.schedules, full.schedules);
+});
+
+test('inline schedule identical cron content stays distinct within and across turns', () => {
+  const events: AcpTranscriptEvent[] = [];
+  for (const turn of ['first', 'second']) {
+    events.push(
+      { kind: 'user_message', id: `${turn}-turn`, text: 'A', timestampMs: inlineStartMs },
+      ...['a', 'b'].map((suffix): AcpTranscriptEvent => ({
+        kind: 'tool_call', toolCallId: `${turn}-${suffix}`, toolName: 'schedule', title: 'Run schedule',
+        toolKind: 'other', status: 'completed',
+        rawInput: { CronExpression: '*/5 * * * *', Prompt: 'Identical synthetic cron' },
+        timestampMs: inlineStartMs,
+      })),
+      { kind: 'agent_message_chunk', text: 'B', timestampMs: inlineStartMs + 1_000 },
+      { kind: 'turn_complete', stopReason: 'end_turn', timestampMs: inlineStartMs + 2_000 },
+    );
+  }
+  const slices = splitAcpEventTurns(events);
+  assert.equal(slices.length, 2);
+  const seen: string[] = [];
+  for (const [index, slice] of slices.entries()) {
+    const options = { ...inlineOptions, isLast: index === slices.length - 1 };
+    const full = adaptAcpTurnFull(slice, options);
+    const summary = adaptAcpTurnSummary(slice, options);
+    const sleeps = inlineTimerFields(summary);
+    assert.equal(inlineTimerFields(full).length, 2);
+    assert.deepEqual(inlineTimerFields(full).map(item => item.scheduleState), ['scheduled', 'scheduled']);
+    assert.equal(sleeps.length, 2);
+    assert.deepEqual(sleeps, inlineTimerFields(full));
+    assert.deepEqual(summary.schedules, full.schedules);
+    assert.deepEqual(sleeps.map(item => item.scheduleState), ['scheduled', 'scheduled']);
+    seen.push(...sleeps.map(item => item.id));
+  }
+  assert.deepEqual(seen, ['acp-tool-first-a', 'acp-tool-first-b', 'acp-tool-second-a', 'acp-tool-second-b']);
+});
+
+for (const cron of [false, true]) {
+  test(`inline schedule ${cron ? 'cron' : 'timer'} failure remains cancelled through summary restore`, () => {
+    const events = inlineTimerEvents(cron ? { CronExpression: '*/5 * * * *' } : {});
+    events[2] = { kind: 'tool_call_update', toolCallId: 'inline-timer', status: 'failed', timestampMs: inlineStartMs + 2_000 };
+    const [slice] = splitAcpEventTurns(events);
+    assert.ok(slice);
+    const summary = adaptAcpTurnSummary(slice, inlineOptions);
+    const full = adaptAcpTurnFull(slice, inlineOptions);
+    assert.equal(inlineTimerFields(full)[0]?.scheduleState, 'cancelled');
+    assert.equal(inlineTimerFields(full)[0]?.status, 'failed');
+    assert.deepEqual(inlineTimerFields(summary), inlineTimerFields(full));
+    assert.equal(inlineTimerFields(summary)[0]?.scheduleState, 'cancelled');
+    assert.equal(inlineTimerFields(summary)[0]?.status, 'failed');
+    assert.deepEqual(summary.schedules, full.schedules);
+  });
+}
+
+test('inline schedule replay without timestamps never invents a fresh deadline', () => {
+  const events = inlineTimerEvents().map(event => ({ ...event, timestampMs: undefined, replayed: true }));
+  const [slice] = splitAcpEventTurns(events);
+  assert.ok(slice);
+  const full = adaptAcpTurnFull(slice, inlineOptions);
+  const summary = adaptAcpTurnSummary(slice, inlineOptions);
+  assert.equal(inlineTimerFields(full)[0]?.fireAtMs, undefined);
+  assert.equal(inlineTimerFields(full)[0]?.startedAtMs, undefined);
+  assert.equal(inlineTimerFields(full)[0]?.scheduleState, 'fired');
+  assert.deepEqual(inlineTimerFields(summary), inlineTimerFields(full));
+  assert.equal(inlineTimerFields(summary)[0]?.fireAtMs, undefined);
+  assert.equal(inlineTimerFields(summary)[0]?.startedAtMs, undefined);
+  assert.equal(inlineTimerFields(summary)[0]?.scheduleState, 'fired');
+});
+
+test('inline schedule with no reliable deadline remains a static summary record', () => {
+  const [slice] = splitAcpEventTurns(inlineTimerEvents({ DurationSeconds: 0 }));
+  assert.ok(slice);
+  const summary = adaptAcpTurnSummary(slice, inlineOptions);
+  const full = adaptAcpTurnFull(slice, inlineOptions);
+  assert.equal(inlineTimerFields(full)[0]?.fireAtMs, undefined);
+  assert.equal(inlineTimerFields(full)[0]?.scheduleState, 'scheduled');
+  assert.deepEqual(inlineTimerFields(summary), inlineTimerFields(full));
+  assert.equal(inlineTimerFields(summary)[0]?.fireAtMs, undefined);
+  assert.equal(inlineTimerFields(summary)[0]?.scheduleState, 'scheduled');
 });

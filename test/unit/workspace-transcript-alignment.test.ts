@@ -263,3 +263,136 @@ test('immediate activities resist steering direction while other live activities
   const directed = transcriptResponse([nonImmediate], 'working', { direction: 'Updating plan' }).response;
   assert.equal(directed.kind === 'label' && (directed.status as Record<string, unknown>).label, 'Updating plan');
 });
+
+const scheduleStartMs = Date.parse('2026-12-28T00:00:00Z');
+const scheduleDeadlineMs = scheduleStartMs + 600_000;
+const scheduledSleep = (id = 'acp-tool-inline', fields: Record<string, unknown> = {}) => item(id, 'sleep', {
+  mode: 'scheduled',
+  scheduleState: 'scheduled',
+  status: 'completed',
+  durationMs: 600_000,
+  startedAtMs: scheduleStartMs,
+  fireAtMs: scheduleDeadlineMs,
+  prompt: 'Synthetic timer',
+  ...fields,
+});
+const scheduleMessages = (sleep: AppServerItem) => [
+  prompt('A'),
+  sleep,
+  item('B', 'agentMessage', { text: 'B', phase: 'final_answer', status: 'completed' }),
+];
+
+test('inline schedule stays between messages outside Work in active and completed turns', t => {
+  t.mock.timers.enable({ apis: ['Date'], now: scheduleStartMs + 406_000 });
+  const items = scheduleMessages(scheduledSleep());
+  const original = structuredClone(items);
+
+  for (const active of [false, true]) {
+    for (const collapsed of [false, true]) {
+      const options = { streaming: active, turnStatus: active ? 'inProgress' : 'completed', collapsed };
+      const rows = buildTurnTranscriptRows(items, options);
+      assert.deepEqual(rows.map(row => row.item.id), ['A', 'acp-tool-inline', 'B']);
+      assert.equal(rows[1]!.role, 'keep', `active=${active}, collapsed=${collapsed}`);
+      const { blocks } = turnTranscriptBlocks(items, active, false, options);
+      assert.deepEqual(blocks.map(block => block.kind), ['prompt', 'activity', 'answer']);
+      const card = blocks[1]!;
+      assert.equal(card.kind, 'activity');
+      if (card.kind !== 'activity') assert.fail('expected an inline activity');
+      assert.deepEqual(card.itemIds, ['acp-tool-inline']);
+      assert.equal(card.sectionKey, undefined);
+      assert.notEqual(card.headerOnly, true);
+    }
+  }
+  assert.deepEqual(items, original, 'projection must not reorder or mutate raw items');
+});
+
+test('inline schedule releases keep at the exact deadline without events or a fabricated fired state', t => {
+  t.mock.timers.enable({ apis: ['Date'], now: scheduleDeadlineMs - 1 });
+  const sleep = scheduledSleep();
+  const items = scheduleMessages(sleep);
+  assert.equal(buildTurnTranscriptRows(items)[1]!.role, 'keep');
+
+  for (const now of [scheduleDeadlineMs, scheduleDeadlineMs + 1, scheduleDeadlineMs + 86_400_000]) {
+    t.mock.timers.setTime(now);
+    assert.equal(buildTurnTranscriptRows(items)[1]!.role, 'work', `deadline offset ${now - scheduleDeadlineMs}`);
+    const { blocks } = turnTranscriptBlocks(items, false);
+    const historical = blocks.filter(block => block.kind === 'activity' && block.itemIds?.includes(sleep.id));
+    assert.equal(historical.length, 1, 'expired timer must remain available in ordinary Work');
+    assert.equal(historical[0]!.sectionKey != null, true);
+    assert.equal(sleep.scheduleState, 'scheduled', 'UI expiry does not acknowledge a backend firing');
+    assert.equal(sleep.fireAtMs, scheduleDeadlineMs);
+  }
+});
+
+const scheduleEligibilityCases: Array<{ name: string; fields: Record<string, unknown>; role: 'keep' | 'work' }> = [
+  { name: 'completed tool with an outstanding timer', fields: {}, role: 'keep' },
+  { name: 'in-progress tool with an outstanding timer', fields: { status: 'inProgress' }, role: 'keep' },
+  { name: 'cron without a one-shot deadline', fields: { fireAtMs: undefined, cronExpression: '*/5 * * * *' }, role: 'keep' },
+  { name: 'cron ignores a stale one-shot deadline', fields: { fireAtMs: scheduleStartMs, cronExpression: '*/5 * * * *' }, role: 'keep' },
+  { name: 'fired timer', fields: { scheduleState: 'fired' }, role: 'work' },
+  { name: 'cancelled timer', fields: { scheduleState: 'cancelled' }, role: 'work' },
+  { name: 'failed tool despite a scheduled state', fields: { status: 'failed' }, role: 'work' },
+  { name: 'failed cron despite a scheduled state', fields: { status: 'failed', cronExpression: '*/5 * * * *' }, role: 'work' },
+  { name: 'fired cron', fields: { scheduleState: 'fired', cronExpression: '*/5 * * * *' }, role: 'work' },
+  { name: 'cancelled cron', fields: { scheduleState: 'cancelled', cronExpression: '*/5 * * * *' }, role: 'work' },
+  { name: 'missing deadline', fields: { fireAtMs: undefined }, role: 'work' },
+  { name: 'NaN deadline', fields: { fireAtMs: Number.NaN }, role: 'work' },
+  { name: 'infinite deadline', fields: { fireAtMs: Number.POSITIVE_INFINITY }, role: 'work' },
+  { name: 'whitespace cron without a deadline', fields: { fireAtMs: undefined, cronExpression: '   ' }, role: 'work' },
+  { name: 'missing schedule state', fields: { scheduleState: undefined }, role: 'work' },
+  { name: 'ordinary native sleep', fields: { mode: undefined, scheduleState: undefined, status: 'inProgress' }, role: 'work' },
+];
+
+for (const { name, fields, role } of scheduleEligibilityCases) {
+  test(`inline schedule eligibility: ${name}`, t => {
+    t.mock.timers.enable({ apis: ['Date'], now: scheduleStartMs + 406_000 });
+    const sleep = scheduledSleep('acp-tool-eligibility', fields);
+    const items = scheduleMessages(sleep);
+    const rows = buildTurnTranscriptRows(items, { turnStatus: 'completed' });
+    assert.equal(rows[1]!.role, role);
+    const { blocks } = turnTranscriptBlocks(items, false, false, { turnStatus: 'completed' });
+    const cards = blocks.filter(block => block.kind === 'activity' && block.itemIds?.includes(sleep.id));
+    assert.equal(cards.length, 1);
+    assert.equal(cards[0]!.sectionKey == null, role === 'keep');
+  });
+}
+
+test('inline schedules with identical content and distinct IDs remain separate without empty Work groups', t => {
+  t.mock.timers.enable({ apis: ['Date'], now: scheduleStartMs + 406_000 });
+  const items = [
+    prompt('A'),
+    scheduledSleep('acp-tool-first'),
+    scheduledSleep('acp-tool-second'),
+    item('B', 'agentMessage', { text: 'B', phase: 'final_answer' }),
+  ];
+  const { blocks } = turnTranscriptBlocks(items, false);
+  assert.deepEqual(blocks.map(block => block.kind), ['prompt', 'activity', 'activity', 'answer']);
+  assert.deepEqual(blocks.filter(block => block.kind === 'activity').map(block => block.itemIds),
+    [['acp-tool-first'], ['acp-tool-second']]);
+  assert.equal(blocks.some(block => block.kind === 'activity' && block.headerOnly), false);
+});
+
+test('inactive inline schedule follows the existing live activity exception after a finished final', t => {
+  t.mock.timers.enable({ apis: ['Date'], now: scheduleDeadlineMs + 1 });
+  const final = item('finished', 'agentMessage', { text: 'Finished', phase: 'final_answer', completed: true });
+  const expired = scheduledSleep();
+  const nativeSleep = item('native', 'sleep', { status: 'inProgress', durationMs: 600_000 });
+  for (const sleep of [expired, nativeSleep]) {
+    const rows = buildTurnTranscriptRows([
+      prompt(), final, sleep, item('later-work', 'commandExecution', { status: 'completed', command: 'true' }),
+    ], { streaming: true, turnStatus: 'inProgress' });
+    assert.equal(rows.find(row => row.item.id === sleep.id)!.role, 'keep');
+  }
+  assert.equal(expired.scheduleState, 'scheduled');
+});
+
+test('inline schedule policy preserves native sleep folding and Codex Plan blocks', t => {
+  t.mock.timers.enable({ apis: ['Date'], now: scheduleStartMs + 406_000 });
+  const native = item('native', 'sleep', { status: 'inProgress', durationMs: 600_000, startedAtMs: scheduleStartMs });
+  const plan = item('codex-plan', 'plan', { text: 'Synthetic plan' });
+  const items = [prompt(), native, plan, item('answer', 'agentMessage', { text: 'Done', phase: 'final_answer' })];
+  assert.equal(buildTurnTranscriptRows(items)[1]!.role, 'work');
+  const { blocks } = turnTranscriptBlocks(items, false);
+  assert.equal(blocks.filter(block => block.kind === 'plan' && block.item.id === plan.id).length, 1);
+  assert.equal(blocks.filter(block => block.kind === 'activity' && block.itemIds?.includes(native.id)).length, 1);
+});
