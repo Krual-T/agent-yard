@@ -26,9 +26,10 @@ import { activityRange } from '@agent-yard/agent-core';
 import { ApprovalReviewActivity } from './turn-state-notices.tsx';
 import { fileFromLink } from '../outputs/output-types.ts';
 import {
-  activityLabel, formatActivityDuration, groupImageViews, imageViewCount, imageViewPaths, isImageView, isPythonExecution,
-  isStandaloneSummaryTool, pythonExecutionLabel, pythonExecutionOutput, shouldExpandToolContentOnly, userInputQuestions,
-  workingActivityLabel, workingElapsedMs,
+  activityGroupOpenBucket, activityLabel, formatActivityDuration, formatStepDuration, groupImageViews, imageViewCount, imageViewPaths,
+  isFailedToolItem, isImageView, isPythonExecution, isRunningToolItem, isStandaloneSummaryTool, itemElapsedMs, pythonExecutionLabel,
+  pythonExecutionOutput, resolveActivityGroupOpen, shouldExpandToolContentOnly, userInputQuestions, workingActivityLabel, workingElapsedMs,
+  type ActivityGroupOpenOverride, type ActivityGroupPhase,
 } from './turn-activity-model.ts';
 
 function WorkingLabel({ turn }: { turn: WorkspaceTurn }) {
@@ -53,20 +54,25 @@ function WorkingLabel({ turn }: { turn: WorkspaceTurn }) {
 }
 
 type ActivityHeading = { title: ReactNode; openTitle?: string; icon?: ReactNode; status?: unknown; description?: ReactNode; headerAction?: ReactNode };
-function ActivityDetails({ title, openTitle, icon, status, description, headerAction, grouped, onOpen, children }: ActivityHeading & {
-  grouped?: boolean; onOpen?(): void; children(): ReactNode;
+function ActivityDetails({ title, openTitle, icon, status, description, headerAction, grouped, open: controlledOpen, onToggle, onOpen, children }: ActivityHeading & {
+  grouped?: boolean; open?: boolean; onToggle?(next: boolean): void; onOpen?(): void; children(): ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
+  const [localOpen, setLocalOpen] = useState(false);
+  const open = controlledOpen ?? localOpen;
   const detailId = useId();
+  const running = status === 'inProgress' || status === 'running' || status === 'in_progress';
+  const dataStatus = running ? 'running' : status === 'failed' ? 'failed' : undefined;
   return <div className="yard-source-activity-item">
-    <button type="button" className="yard-source-activity-summary" data-activity-status={status === 'inProgress' ? 'running' : undefined}
+    <button type="button" className="yard-source-activity-summary" data-activity-status={dataStatus}
       data-grouped={grouped ? '' : undefined}
       title={typeof title === 'string' ? title : undefined}
       data-source-inspect aria-expanded={open} aria-controls={open ? detailId : undefined} onClick={() => {
-        if (!open) onOpen?.();
-        setOpen(!open);
+        const next = !open;
+        if (next) onOpen?.();
+        if (onToggle) onToggle(next);
+        else setLocalOpen(next);
       }}>
-      {icon}<span>{open && openTitle ? openTitle : status === 'inProgress' && typeof title === 'string'
+      {icon}<span>{open && openTitle ? openTitle : running && typeof title === 'string'
         ? <ActivityShimmer text={title} /> : title}</span>{description}{headerAction}<WorkspaceIcon name="toolChevron" className="yard-source-activity-caret" size={14} />
     </button>
     {open && <div id={detailId} className="yard-source-activity-detail">{children()}</div>}
@@ -653,15 +659,42 @@ function ToolDetailsBody({ item, openSubagent }: { item: AppServerItem; openSuba
   </>;
 }
 
+function StepDuration({ item }: { item: AppServerItem }) {
+  const running = isRunningToolItem(item);
+  const hasStart = typeof item.startedAtMs === 'number' && Number.isFinite(item.startedAtMs);
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    if (!running || !hasStart) return;
+    let timer: number | undefined;
+    const update = () => setNow(Date.now());
+    const syncVisibility = () => {
+      window.clearInterval(timer);
+      if (document.hidden) return;
+      update();
+      timer = window.setInterval(update, 1_000);
+    };
+    syncVisibility();
+    document.addEventListener('visibilitychange', syncVisibility);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', syncVisibility);
+    };
+  }, [running, hasStart]);
+  const label = formatStepDuration(itemElapsedMs(item, now));
+  return label ? <span className="yard-source-activity-duration">{label}</span> : null;
+}
+
 function ActivityTool({ item, onInspect, openSubagent }: { item: AppServerItem; onInspect(): void; openSubagent?: OpenSubagent }) {
   const heading = toolHeading(item);
   const action = item.type === 'commandExecution' ? commandAction(item) : undefined;
-  if (item.status === 'completed' && action?.type === 'read' && typeof action.name === 'string' && typeof action.path === 'string') {
+  if (item.status === 'completed' && !isFailedToolItem(item) && action?.type === 'read' && typeof action.name === 'string' && typeof action.path === 'string') {
     return <ReadFileRow name={action.name} path={action.path} cwd={typeof item.cwd === 'string' ? item.cwd : undefined} />;
   }
   if (item.type === 'webSearch' || item.type === 'web-search') return <div className="yard-source-activity-search">{heading.icon}<span>{heading.title}</span></div>;
   const inspectable = item.type === 'commandExecution' || item.type === 'exec' || item.type === 'mcpToolCall' || item.type === 'mcp-tool-call';
-  return <ActivityDetails {...heading} onOpen={inspectable ? onInspect : undefined}>
+  const status = isFailedToolItem(item) ? 'failed' : heading.status;
+  const description = <>{heading.description}<StepDuration item={item} /></>;
+  return <ActivityDetails {...heading} status={status} description={description} onOpen={inspectable ? onInspect : undefined}>
     {() => <ToolDetailsBody item={item} openSubagent={openSubagent} />}
   </ActivityDetails>;
 }
@@ -701,8 +734,27 @@ function ActivityToolRows({ items, onInspect, openSubagent }: { items: AppServer
   });
 }
 
+function useStickToBottom(active: boolean, trigger: string) {
+  const ref = useRef<HTMLDivElement>(null);
+  const stuck = useRef(true);
+  const previousActive = useRef(false);
+  const onScroll = useCallback(() => {
+    const element = ref.current;
+    if (!element) return;
+    stuck.current = element.scrollHeight - element.scrollTop - element.clientHeight < 24;
+  }, []);
+  useLayoutEffect(() => {
+    if (active && !previousActive.current) stuck.current = true;
+    previousActive.current = active;
+    if (!active || !stuck.current) return;
+    const element = ref.current;
+    if (element) element.scrollTop = element.scrollHeight;
+  }, [active, trigger]);
+  return { ref, onScroll };
+}
+
 function ActivityGroup({ items, phase, thinkingCaption, onInspect, openSubagent }: {
-  items: AppServerItem[]; phase: 'active' | 'thinking' | 'summary'; thinkingCaption?: AppServerItem; onInspect(): void; openSubagent?: OpenSubagent;
+  items: AppServerItem[]; phase: ActivityGroupPhase; thinkingCaption?: AppServerItem; onInspect(): void; openSubagent?: OpenSubagent;
 }) {
   const first = items[0]!;
   let running: AppServerItem | undefined;
@@ -711,16 +763,25 @@ function ActivityGroup({ items, phase, thinkingCaption, onInspect, openSubagent 
   }
   const [lastRunningId, setLastRunningId] = useState<string>();
   if (running && running.id !== lastRunningId) setLastRunningId(running.id);
+  const [override, setOverride] = useState<ActivityGroupOpenOverride>();
+  const [childInspected, setChildInspected] = useState(false);
+  const contentOnly = shouldExpandToolContentOnly(items, phase);
+  const open = resolveActivityGroupOpen({ items, phase, override, childInspected });
+  const bucket = activityGroupOpenBucket(phase);
+  const liveGroupOpen = phase !== 'summary' && items.length > 1 && !contentOnly && open;
+  const last = items.at(-1);
+  const tailKey = `${items.length}:${last?.id ?? ''}:${String(last?.status ?? '')}:${thinkingCaption?.id ?? ''}:${phase}`;
+  const scroll = useStickToBottom(liveGroupOpen, tailKey);
   // Keep the last shell caption while its result settles. The expanded tool
   // still shows the actual outcome, even while the group is waiting for text.
-  const last = items.at(-1);
   const settled = phase === 'active' && !running && last?.id === lastRunningId &&
     last?.type === 'commandExecution' && last.status === 'completed' ? last : undefined;
   // Pinned Xe/Ze keeps the final read/search/list caption while exploration
   // continues. Other live groups use the public thinking caption or Thinking.
   const exploration = phase === 'active' && last?.type === 'commandExecution' && last.status === 'completed' &&
     isExplorationCommand(last) ? last : undefined;
-  const heading: ActivityHeading = running ? toolHeading(running)
+  const baseHeading: ActivityHeading = liveGroupOpen ? groupHeading(items)
+    : running ? toolHeading(running)
     : exploration ? toolHeading(exploration, 'inProgress')
     : phase === 'active' && thinkingCaption ? {
         title: <SummaryCaption item={thinkingCaption} />,
@@ -730,19 +791,37 @@ function ActivityGroup({ items, phase, thinkingCaption, onInspect, openSubagent 
     : settled ? toolHeading(settled, 'inProgress')
     : phase === 'active' ? { title: <ActivityShimmer text="Thinking" /> }
     : items.length === 1 ? toolHeading(first) : groupHeading(items);
+  const stepBadge = items.length > 1
+    ? <span className="yard-source-activity-count">· {items.length} steps</span>
+    : undefined;
+  const heading: ActivityHeading = stepBadge
+    ? { ...baseHeading, description: <>{baseHeading.description}{stepBadge}</> }
+    : baseHeading;
   if (isStandaloneSummaryTool(items, phase)) {
     return <ActivityTool item={first} onInspect={onInspect} openSubagent={openSubagent} />;
   }
-  const contentOnly = shouldExpandToolContentOnly(items, phase);
   const inspectableSingle = contentOnly && (
     first.type === 'commandExecution' || first.type === 'exec' || first.type === 'mcpToolCall' || first.type === 'mcp-tool-call'
   );
+  const handleChildInspect = () => {
+    setChildInspected(true);
+    onInspect();
+  };
   return <ActivityDetails {...heading} openTitle={undefined} grouped={items.length > 1 && phase === 'summary'}
+    open={open} onToggle={next => setOverride({ bucket, open: next })}
     onOpen={inspectableSingle ? onInspect : undefined}>
     {() => contentOnly
       ? <ToolDetailsBody item={first} openSubagent={openSubagent} />
-      : <MessageActions className="yard-source-live-activity vertical-scroll-fade-mask" tooltipClassName="yard-source-path-tooltip">
-          <ActivityToolRows items={items} onInspect={onInspect} openSubagent={openSubagent} />
+      : <MessageActions containerRef={scroll.ref} onScroll={scroll.onScroll} liveGroup={liveGroupOpen}
+          className="yard-source-live-activity vertical-scroll-fade-mask" tooltipClassName="yard-source-path-tooltip">
+          <ActivityToolRows items={items} onInspect={handleChildInspect} openSubagent={openSubagent} />
+          {liveGroupOpen && !running && (
+            <div className="yard-source-live-activity-tail" role="status">
+              {thinkingCaption
+                ? <><ReasoningToolIcons item={thinkingCaption} active /><SummaryCaption item={thinkingCaption} /></>
+                : <ActivityShimmer text="Thinking" />}
+            </div>
+          )}
         </MessageActions>}
   </ActivityDetails>;
 }

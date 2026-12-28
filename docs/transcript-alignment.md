@@ -298,6 +298,7 @@ node --test --test-reporter=spec \
 
 仍存在的数据/UI 差异：
 
+- **刻意交互增强（实时多工具滚动窗）**：与 Codex App 默认将连续工具组折叠为单行不同，Yard 在多工具组处于运行态（`phase !== 'summary'` 且 `items.length >= 2`）时默认展开 `.yard-source-live-activity`（224px 限高、顶部渐隐、贴底自动滚动、组头显示汇总与 `· N steps` 计数，失败工具标红且长步骤显示耗时），在该组切入 `summary` 时自动收拢；运行中手动折叠仅作用于当次 live 阶段，若用户点开了子工具详情则收拢时保留展开，不改变 `agent-core` 原始行序与单工具 `contentOnly` 契约；
 - `I3PO` 的 live group 逻辑尚未完整移植：`I3PO.L` 的 live header 选择（`summary` / `active` / `between-tools`）、`I3PO.I` 的 completed/pending 拆分、`I3PO.C` / `I3PO.$` 的单工具 standalone 折叠，以及 `I3PO.Y` 的 `mcp-tool-call` / process / chat scope 合并目前还是 Yard 的简化版；
 - `mcpServerElicitation`、`worktreeInit`、`browserCard`、`dotForward`、`realtimeTranscript`、`historyGap`、`streamError`、`systemError`、`strictReviewNotice`、`autoReviewInterruptionWarning`、`externalEvent`、`dilReasoning` 在数据层会按 `Usao.k` 成为 unit / work 或 keep，但 Yard 的 `TurnActivity` 还没有对应的视觉节点；其中 `mcpServerElicitation` 完成后的行在原版会显示在 Work 内；
 - `handoff_thread` 在原版是 `standaloneInConversation` 的 dynamic tool，Yard 目前仍把它和普通工具一起放进 `ActivityGroup`；

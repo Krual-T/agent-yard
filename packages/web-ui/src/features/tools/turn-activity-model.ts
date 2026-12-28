@@ -205,8 +205,39 @@ function patchVisualizationCount(item: AppServerItem) {
   return Array.isArray(item.visualizationActivities) ? item.visualizationActivities.length : 0;
 }
 
-function isRunningToolItem(item: AppServerItem) {
+export type ActivityGroupPhase = 'active' | 'thinking' | 'summary';
+export type ActivityGroupOpenBucket = 'live' | 'summary';
+export type ActivityGroupOpenOverride = { bucket: ActivityGroupOpenBucket; open: boolean };
+
+export function isRunningToolItem(item: AppServerItem) {
   return item.status === 'inProgress' || item.status === 'running' || item.status === 'in_progress';
+}
+
+export function isFailedToolItem(item: AppServerItem) {
+  if (item.status === 'failed' || item.status === 'error') return true;
+  if ((item.type === 'commandExecution' || item.type === 'exec') && item.status === 'completed'
+    && typeof item.exitCode === 'number' && item.exitCode !== 0) {
+    return true;
+  }
+  if (item.type === 'mcpToolCall' || item.type === 'mcp-tool-call') {
+    const result = record(item.result);
+    if (item.error != null || result.isError === true) return true;
+  }
+  return false;
+}
+
+export function itemElapsedMs(item: AppServerItem, nowMs: number): number | null {
+  if (isRunningToolItem(item)) {
+    const started = item.startedAtMs;
+    return typeof started === 'number' && Number.isFinite(started) ? Math.max(nowMs - started, 0) : null;
+  }
+  const duration = item.durationMs;
+  return typeof duration === 'number' && Number.isFinite(duration) && duration >= 0 ? duration : null;
+}
+
+export function formatStepDuration(elapsedMs: number | null, minMs = 3_000): string | null {
+  if (elapsedMs == null || !Number.isFinite(elapsedMs) || elapsedMs < minMs) return null;
+  return formatActivityDuration(elapsedMs);
 }
 
 /** I3PO.P: in summary state, a single finished tool degrades to a standalone
@@ -214,7 +245,7 @@ function isRunningToolItem(item: AppServerItem) {
  * multi-file or visualization patches. Web searches are always standalone. */
 export function isStandaloneSummaryTool(
   items: readonly AppServerItem[],
-  phase: 'active' | 'thinking' | 'summary',
+  phase: ActivityGroupPhase,
 ): boolean {
   if (items.length !== 1) return false;
   const first = items[0]!;
@@ -233,10 +264,43 @@ export function isStandaloneSummaryTool(
  * identical collapsible row inside it. */
 export function shouldExpandToolContentOnly(
   items: readonly AppServerItem[],
-  phase: 'active' | 'thinking' | 'summary',
+  phase: ActivityGroupPhase,
 ): boolean {
   if (items.length !== 1) return false;
   if (isStandaloneSummaryTool(items, phase)) return false;
   const first = items[0]!;
   return first.type !== 'webSearch' && first.type !== 'web-search';
+}
+
+export function activityGroupOpenBucket(phase: ActivityGroupPhase): ActivityGroupOpenBucket {
+  return phase === 'summary' ? 'summary' : 'live';
+}
+
+/** Yard live-activity rolling window: auto-expand multi-tool groups while live
+ * (both active and between-tool thinking) and auto-collapse once the group
+ * settles into summary. Single-tool content-only groups remain collapsed so raw
+ * command/JSON outputs do not pop open unrequested. */
+export function shouldAutoExpandActivityGroup(
+  items: readonly AppServerItem[],
+  phase: ActivityGroupPhase,
+): boolean {
+  if (phase === 'summary' || items.length < 2) return false;
+  return !shouldExpandToolContentOnly(items, phase);
+}
+
+export function resolveActivityGroupOpen({
+  items,
+  phase,
+  override,
+  childInspected = false,
+}: {
+  items: readonly AppServerItem[];
+  phase: ActivityGroupPhase;
+  override?: ActivityGroupOpenOverride;
+  childInspected?: boolean;
+}): boolean {
+  const bucket = activityGroupOpenBucket(phase);
+  if (override?.bucket === bucket) return override.open;
+  if (bucket === 'summary' && childInspected) return true;
+  return shouldAutoExpandActivityGroup(items, phase);
 }

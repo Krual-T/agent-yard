@@ -484,8 +484,12 @@ button.yard-source-turn-activity-toggle:focus-visible { outline: 2px solid var(-
 .yard-source-activity-summary svg { flex: none; }
 .yard-source-activity-summary:is(:hover, :focus-visible) { color: var(--color-text-primary); }
 .yard-source-activity-summary[data-activity-status="running"] { color: var(--yard-workspace-muted); }
+.yard-source-activity-summary[data-activity-status="failed"] { color: var(--color-text-danger); }
 .yard-source-activity-summary span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.yard-source-activity-host { flex: none; color: var(--color-text-tertiary); white-space: nowrap; }
+.yard-source-activity-host, .yard-source-activity-count, .yard-source-activity-duration {
+  flex: none; color: var(--color-text-tertiary); white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.yard-source-activity-duration { font-size: 12px; }
 .yard-source-activity-caret { opacity: 0; }
 .yard-source-activity-summary[aria-expanded="true"] .yard-source-activity-caret { transform: rotate(90deg); opacity: 1; }
 .yard-source-activity-summary:is(:hover, :focus-visible) .yard-source-activity-caret { opacity: 1; }
@@ -534,7 +538,20 @@ button.yard-source-turn-activity-toggle:focus-visible { outline: 2px solid var(-
 .yard-source-live-activity {
   --edge-fade-distance: 1.5rem;
   display: flex; flex-direction: column; gap: 4px; min-width: 0; max-height: 224px;
-  margin-inline-start: -8px; padding-inline-start: 8px; overflow: hidden auto;
+  margin-inline-start: 6px; padding-inline-start: 10px;
+  border-inline-start: 1px solid color-mix(in srgb, var(--color-border) 75%, transparent);
+  overflow: hidden auto;
+}
+.yard-source-live-activity[data-live-group="true"] .yard-source-activity-summary:not([data-activity-status="running"]):not([data-activity-status="failed"]):not(:hover):not(:focus-visible),
+.yard-source-live-activity[data-live-group="true"] .yard-source-activity-search {
+  color: var(--color-text-tertiary);
+}
+.yard-source-live-activity[data-live-group="true"] .yard-source-activity-summary[data-activity-status="running"] {
+  color: var(--color-text-primary);
+}
+.yard-source-live-activity-tail {
+  display: flex; align-items: center; gap: 6px; min-width: 0; line-height: 1.5;
+  color: var(--yard-workspace-muted);
 }
 .yard-source-activity-summary:has(.yard-source-repeat-tool):focus-visible {
   outline: 2px solid var(--color-ring, #1b91ff); outline-offset: -1px;

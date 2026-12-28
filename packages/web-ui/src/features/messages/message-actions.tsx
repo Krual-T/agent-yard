@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type Ref, type UIEventHandler } from 'react';
 import './message-actions.css';
 
-export function MessageActions({ children, className = 'yard-source-message-actions', tooltipClassName = '' }: {
+export function MessageActions({ children, className = 'yard-source-message-actions', tooltipClassName = '', containerRef, onScroll, liveGroup }: {
   children: ReactNode; className?: string; tooltipClassName?: string;
+  containerRef?: Ref<HTMLDivElement>; onScroll?: UIEventHandler<HTMLDivElement>; liveGroup?: boolean;
 }) {
   const timer = useRef<number | undefined>(undefined);
   const current = useRef<HTMLButtonElement | undefined>(undefined);
@@ -50,7 +51,7 @@ export function MessageActions({ children, className = 'yard-source-message-acti
     };
   }, [anchor]);
 
-  return <div className={className}
+  return <div ref={containerRef} className={className} data-live-group={liveGroup ? 'true' : undefined} onScroll={onScroll}
     onPointerOver={event => { if (event.pointerType === 'mouse') queueHint(event.target); }}
     onPointerOut={event => {
       if (current.current && !(event.relatedTarget instanceof Node && current.current.contains(event.relatedTarget))) clearHint();
