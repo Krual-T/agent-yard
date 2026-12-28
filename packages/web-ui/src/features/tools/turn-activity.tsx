@@ -14,7 +14,7 @@ import { citationFile } from '../messages/message-directives.ts';
 import { useFileContextMenu } from '../files/file-context-menu.tsx';
 import { AgentLink, collectTurnAgents, emptySubagents, receivers, subagentTitle, type OpenSubagent } from './turn-agents.tsx';
 import type { Elicitation } from './turn-elicitation.tsx';
-import { activityIconsForItem, activityIconsForToolIcons, displayItemEntries, extractAcpSubagentFromItem, formatCommandSemantics, hasDisplayContent, insertRequestActivity, isActivity, isDisplayBubble, isDisplayReadableReply, isHiddenDynamicTool, isPendingActivity, isRequestActivity, keepsMcpItem, parseCommandSemantics, readRequestActivity, semanticActionCategory, sshCommandDetails, subscribeRequestActivity, transcriptActivityLabel, unwrapCommandWrapper } from '@agent-yard/agent-core';
+import { activityIconsForItem, activityIconsForToolIcons, displayItemEntries, extractAcpSubagentFromItem, formatCommandSemantics, hasDisplayContent, insertRequestActivity, isActiveScheduledSleep, isActivity, isDisplayBubble, isDisplayReadableReply, isHiddenDynamicTool, isPendingActivity, isRequestActivity, keepsMcpItem, parseCommandSemantics, readRequestActivity, semanticActionCategory, sshCommandDetails, subscribeRequestActivity, transcriptActivityLabel, unwrapCommandWrapper } from '@agent-yard/agent-core';
 import type { DisplayItemEntry, TurnStream, WorkspaceTurn } from '@agent-yard/agent-core';
 import { ActivityShimmer } from '../../ui/activity-shimmer.tsx';
 import { ActivityGlyph } from '../../ui/activity-glyph.tsx';
@@ -287,16 +287,17 @@ function ToolContent({ item }: { item: AppServerItem }) {
   return item.type === 'mcpToolCall' ? <McpCallOutput item={item} /> : <ToolResult item={item} />;
 }
 
-function SleepActivityItem({ item, live }: { item: AppServerItem; live: boolean }) {
+function SleepActivityItem({ item, live, nowMs }: { item: AppServerItem; live: boolean; nowMs?: number }) {
   const running = live && (item.status === 'inProgress' || item.status === 'in_progress' || item.status === 'running');
   const isScheduled = item.mode === 'scheduled';
   const scheduleState = typeof item.scheduleState === 'string' ? item.scheduleState : undefined;
   const fireAtMs = typeof item.fireAtMs === 'number' && Number.isFinite(item.fireAtMs) ? item.fireAtMs : undefined;
-  const [now, setNow] = useState(Date.now);
-  const scheduledCancelled = isScheduled && (scheduleState === 'cancelled' || item.status === 'failed');
+  const [clock, setNow] = useState(Date.now);
+  const now = Math.max(clock, nowMs ?? Date.now());
+  const scheduledActive = isActiveScheduledSleep(item, now);
+  const scheduledCancelled = isScheduled && (scheduleState === 'cancelled' || item.status === 'failed' || item.status === 'error');
   const rawCron = typeof item.cronExpression === 'string' && item.cronExpression.trim() ? item.cronExpression.trim() : undefined;
-  const hasScheduledCountdown = isScheduled && !scheduledCancelled && scheduleState === 'scheduled'
-    && fireAtMs != null && !rawCron;
+  const hasScheduledCountdown = scheduledActive && fireAtMs != null && !rawCron;
   const ticking = isScheduled ? (hasScheduledCountdown && now < fireAtMs!) : running;
   useEffect(() => {
     if (!ticking) return;
@@ -336,7 +337,7 @@ function SleepActivityItem({ item, live }: { item: AppServerItem; live: boolean 
     : undefined;
 
   const scheduledCountdownActive = hasScheduledCountdown && now < fireAtMs!;
-  const scheduledCronActive = isScheduled && !scheduledCancelled && !!cron && scheduleState !== 'fired';
+  const scheduledCronActive = scheduledActive && !!cron;
   const scheduledBaseTitle = durationLabel ? `Scheduled ${durationLabel} timer` : 'Scheduled timer';
   const scheduledProgressPct = scheduledCountdownActive && durationMs > 0
     ? Math.max(2, Math.min(100, Math.round(((durationMs - Math.max(0, fireAtMs! - now)) / durationMs) * 100)))
@@ -464,9 +465,9 @@ function SleepActivityItem({ item, live }: { item: AppServerItem; live: boolean 
   );
 }
 
-function ActivityItem({ item, live, threadId, hostId, subagents, openSubagent, displayText }: {
+function ActivityItem({ item, live, threadId, hostId, subagents, openSubagent, displayText, nowMs }: {
   item: AppServerItem; live: boolean; threadId: string; hostId: string;
-  subagents: ReadonlyMap<string, AppServerThread>; openSubagent?: OpenSubagent; displayText?: string;
+  subagents: ReadonlyMap<string, AppServerThread>; openSubagent?: OpenSubagent; displayText?: string; nowMs?: number;
 }) {
   if (isImageView(item)) {
     const paths = imageViewPaths(item);
@@ -545,7 +546,7 @@ function ActivityItem({ item, live, threadId, hostId, subagents, openSubagent, d
     </p>;
   }
   if (item.type === 'sleep') {
-    return <SleepActivityItem item={item} live={live} />;
+    return <SleepActivityItem item={item} live={live} nowMs={nowMs} />;
   }
   if (item.type === 'automaticApprovalReview' || item.type === 'automatic-approval-review') return <ApprovalReviewActivity item={item} active={live} />;
   if (item.type === 'collabAgentToolCall' || item.type === 'multi-agent-action') {
@@ -838,9 +839,10 @@ function activityStatusLabel(status: unknown) {
 }
 
 export function TurnActivity({ stream, turn, range, restorePrompts, loadActivity = readTurnActivity, disclosure, showHeader = true, toolInspected, awaitingEdit, pendingRequest, waitingForInput, externalInput,
-  displayProjection, renderedAnswerIds, headerOnly = false, headerKind, recapLabel, recapDescription, recapHeaderAction, responseStatus, subagents = emptySubagents, openSubagent }: {
+  displayProjection, nowMs, renderedAnswerIds, headerOnly = false, headerKind, recapLabel, recapDescription, recapHeaderAction, responseStatus, subagents = emptySubagents, openSubagent }: {
   stream: TurnStream; turn: WorkspaceTurn; toolInspected: boolean; awaitingEdit?: string; pendingRequest?: boolean;
   displayProjection?: readonly DisplayItemEntry[];
+  nowMs?: number;
   renderedAnswerIds?: ReadonlySet<string>;
   headerOnly?: boolean;
   headerKind?: 'disclosure' | 'inline-recap';
@@ -850,7 +852,7 @@ export function TurnActivity({ stream, turn, range, restorePrompts, loadActivity
   responseStatus?: unknown;
   restorePrompts?(items: AppServerItem[]): void;
   loadActivity?: (threadId: string, turnId: string, hostId: string) => Promise<AppServerItem[]>;
-  range?: { after?: string; before?: string; itemIds?: string[]; sectionKey?: string; sectionHeader?: boolean; headerOnly?: boolean };
+  range?: { key?: string; after?: string; before?: string; itemIds?: string[]; sectionKey?: string; sectionHeader?: boolean; headerOnly?: boolean };
   disclosure?: { expanded?: boolean; change(expanded: boolean): void }; showHeader?: boolean;
   waitingForInput?: boolean; externalInput?: Elicitation; subagents?: ReadonlyMap<string, AppServerThread>; openSubagent?: OpenSubagent;
 }) {
@@ -864,6 +866,11 @@ export function TurnActivity({ stream, turn, range, restorePrompts, loadActivity
   const loading = useRef(false);
   const ongoing = turn.status === 'inProgress';
   const live = ongoing && range?.before === undefined, full = turn.itemsView === 'full';
+  // Keep blocks use the retained item's own key. Work groups use `work:...`
+  // and may still need a full read when opened.
+  const standaloneSchedule = !headerOnly && !range?.sectionKey && range?.itemIds?.length === 1
+    && range.key === range.itemIds[0]
+    && turn.items.some(item => item.id === range.itemIds![0] && item.type === 'sleep' && item.mode === 'scheduled');
   useEffect(() => { if (live) void loadMessageReader().catch(() => {}); }, [live]);
   const receipts = useSyncExternalStore(subscribeRequestActivity, () => readRequestActivity({ hostId: stream.hostId, threadId, turnId: turn.id }));
   const knownSources = useSyncExternalStore(stream.subscribe, () => stream.readSources().get(turn.id));
@@ -877,21 +884,21 @@ export function TurnActivity({ stream, turn, range, restorePrompts, loadActivity
   }
   const ordered = insertRequestActivity(turnItems, receipts);
   const ranged = range ? headerOnly ? []
-    : range.itemIds && (full || snapshot)
+    : range.itemIds && (full || snapshot || standaloneSchedule)
       ? (() => {
           const ids = new Set(range.itemIds);
           return ordered.filter((item, index) => ids.has(item.id) ||
-            (isRequestActivity(item) && (ids.has(String(item.afterItemId ?? '')) || (index > 0 && ids.has(ordered[index - 1]!.id)))));
+            (!standaloneSchedule && isRequestActivity(item) && (ids.has(String(item.afterItemId ?? '')) || (index > 0 && ids.has(ordered[index - 1]!.id)))));
         })()
       : activityRange(ordered, range.after, range.before) : ordered;
   const sourceItems = groupImageViews(ranged);
   const agents = collectTurnAgents(sourceItems, threadId);
   // Reuse the transcript projection for the turn; only a full Work read that
   // differs from turn.items needs its own projection.
-  const baseEntries = displayProjection ?? displayItemEntries(turn.items, { streaming: ongoing, turnStatus: turn.status });
+  const baseEntries = displayProjection ?? displayItemEntries(turn.items, { streaming: ongoing, turnStatus: turn.status, nowMs });
   const displayEntries = turnItems === turn.items
     ? new Map(baseEntries.map(entry => [entry.item.id, entry]))
-    : new Map(displayItemEntries(turnItems, { streaming: ongoing, turnStatus: turn.status }).map(entry => [entry.item.id, entry]));
+    : new Map(displayItemEntries(turnItems, { streaming: ongoing, turnStatus: turn.status, nowMs }).map(entry => [entry.item.id, entry]));
   // The transcript renders from turn.items (a summary until restored), so a
   // full Work read can surface earlier answers that the summary omitted.
   const displayedMessages = renderedAnswerIds ?? new Set(baseEntries
@@ -980,7 +987,7 @@ export function TurnActivity({ stream, turn, range, restorePrompts, loadActivity
   // activity yet.
   const thinking = live && hasPrompt && !hasActivity && !pendingRequest;
   const load = useCallback(async () => {
-    if (loading.current || snapshot || full || ongoing) return;
+    if (standaloneSchedule || loading.current || snapshot || full || ongoing) return;
     if (headerOnly && !restorePrompts) return;
     loading.current = true;
     setPending(true); setError(undefined);
@@ -993,8 +1000,10 @@ export function TurnActivity({ stream, turn, range, restorePrompts, loadActivity
     }
     catch (error) { setError(error instanceof Error ? error.message : String(error)); }
     finally { loading.current = false; setPending(false); }
-  }, [headerOnly, snapshot, full, ongoing, stream, turn.id, turn.items, restorePrompts, loadActivity]);
-  useEffect(() => { if (open && !error && (!headerOnly || restorePrompts)) void load(); }, [open, error, headerOnly, restorePrompts, load]);
+  }, [standaloneSchedule, headerOnly, snapshot, full, ongoing, stream, turn.id, turn.items, restorePrompts, loadActivity]);
+  useEffect(() => {
+    if (!standaloneSchedule && open && !error && (!headerOnly || restorePrompts)) void load();
+  }, [standaloneSchedule, open, error, headerOnly, restorePrompts, load]);
   const retry = range?.before === undefined && turn.retryMessage && <p className="yard-source-waiting-activity" dir="auto">
     <WorkspaceIcon name="toolRetry" />{turn.retryMessage}
   </p>;
@@ -1014,7 +1023,7 @@ export function TurnActivity({ stream, turn, range, restorePrompts, loadActivity
           onInspect={inspectTool} openSubagent={openSubagent} phase={toolFollowup && index === lastToolIndex ? 'thinking' :
           live && !hasAnswer && index === blocks.length - 1 ? 'active' : 'summary'} /> :
         <ActivityItem key={block.key} item={block.item} live={live} threadId={threadId} hostId={stream.hostId}
-          subagents={subagents} openSubagent={openSubagent} displayText={displayEntries.get(block.item.id)?.displayText} />;
+          subagents={subagents} openSubagent={openSubagent} displayText={displayEntries.get(block.item.id)?.displayText} nowMs={nowMs} />;
     })}
     {open && agents.size > 0 && <div className="yard-source-agent-task">
       {[...agents].map(([id, status]) => <AgentLink key={id} id={id} name={subagentTitle(subagents.get(id))}

@@ -271,19 +271,6 @@
   opacity: 0.82;
 }
 
-.yard-acp-active-schedules {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  width: 100%;
-  box-sizing: border-box;
-  margin-bottom: 8px;
-}
-
-.yard-acp-active-schedules .yard-sleep-live-card {
-  margin-block: 0;
-}
-
 .yard-acp-turn-schedules {
   display: flex;
   flex-direction: column;

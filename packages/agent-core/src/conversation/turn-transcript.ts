@@ -242,9 +242,10 @@ export function isRunningWorkItem(item: AppServerItem, sourceIndex: number, live
 /** Translate raw items into the App's transcript rows without applying any
  * collapse, so layout and phase decisions see the original positions. */
 export function buildTurnTranscriptRows(items: readonly AppServerItem[], options: DisplayItemEntryOptions = {}): TurnTranscriptRow[] {
+  const nowMs = options.nowMs ?? Date.now();
   const baseOptions: DisplayItemEntryOptions = options.hasBrowserActivity === undefined
-    ? { ...options, hasBrowserActivity: hasBrowserToolActivity(items) }
-    : options;
+    ? { ...options, nowMs, hasBrowserActivity: hasBrowserToolActivity(items) }
+    : { ...options, nowMs };
   const streaming = baseOptions.streaming === true;
   const liveTailIndex = streaming ? streamingTailIndex(items) : -1;
   const agentTailIndex = streaming ? streamingTailIndex(items, false) : -1;
@@ -323,6 +324,7 @@ export function buildTurnTranscriptRows(items: readonly AppServerItem[], options
       completed,
       isTurnInProgress,
       afterFinishedFinal: lastCompletedFinalIndex >= 0 && sourceIndex > lastCompletedFinalIndex,
+      nowMs,
     });
     const normalized = item.type === 'agentMessage' || item.type === 'assistant-message'
       ? normalizedAgentMessage(item, itemOptions) : undefined;

@@ -30,6 +30,7 @@ export interface TranscriptTurnBlocksProps {
   stream: TurnStream;
   displayProjection: readonly DisplayItemEntry[];
   active: boolean;
+  nowMs?: number;
   renderedAnswerIds: ReadonlySet<string>;
   lastActivity?: TurnBlock;
   sectionExpanded(sectionKey: string | undefined): boolean;
@@ -56,6 +57,7 @@ export function TranscriptTurnBlocks({
   stream,
   displayProjection,
   active,
+  nowMs,
   renderedAnswerIds,
   lastActivity,
   sectionExpanded,
@@ -102,6 +104,7 @@ export function TranscriptTurnBlocks({
             turn={turn}
             range={block}
             displayProjection={displayProjection}
+            nowMs={nowMs}
             headerOnly={block.headerOnly === true}
             headerKind={block.headerKind}
             recapLabel={block.recapLabel}

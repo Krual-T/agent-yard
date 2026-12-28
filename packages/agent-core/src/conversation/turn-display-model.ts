@@ -28,6 +28,7 @@ export interface DisplaySlice {
 export interface DisplayItemEntryOptions {
   streaming?: boolean;
   turnStatus?: string;
+  nowMs?: number;
   locale?: string;
   automationKind?: 'cron' | 'heartbeat' | null;
   heartbeatAutomationRequest?: boolean;
@@ -205,6 +206,15 @@ export function transcriptKeepException(item: AppServerItem, completed: boolean)
   }
 }
 
+/** Scheduled waits outlive their tool calls; only a reliable deadline or cron
+ * keeps the timer visible outside folded Work. */
+export function isActiveScheduledSleep(item: AppServerItem, nowMs = Date.now()): boolean {
+  if (item.type !== 'sleep' || item.mode !== 'scheduled' || item.scheduleState !== 'scheduled'
+      || item.status === 'failed' || item.status === 'error') return false;
+  if (typeof item.cronExpression === 'string' && item.cronExpression.trim()) return true;
+  return typeof item.fireAtMs === 'number' && Number.isFinite(item.fireAtMs) && item.fireAtMs > nowMs;
+}
+
 /** Item types that the App turns into activity units (NQNw.c): the standalone
  * list `dz1I.L` plus the switch cases that emit a groupable or standalone
  * unit. Retained markers (`dz1I.Q`), reasoning, messages and unknown items
@@ -292,10 +302,12 @@ export function transcriptItemRole(item: AppServerItem, options: {
   completed: boolean;
   isTurnInProgress: boolean;
   afterFinishedFinal: boolean;
+  nowMs?: number;
 }): TurnDisplayRole {
   const { baseRole, completed, isTurnInProgress, afterFinishedFinal } = options;
   if (isMessageItem(item)) return baseRole;
   if (!isTranscriptActivityItem(item, completed)) return baseRole;
+  if (isActiveScheduledSleep(item, options.nowMs)) return 'keep';
   if (transcriptKeepException(item, completed)) return 'keep';
   return isTurnInProgress && afterFinishedFinal ? 'keep' : 'work';
 }
@@ -394,7 +406,7 @@ export function appServerItemRole(item: AppServerItem, options: DisplayItemEntry
     return 'work';
   }
   if (item.type === 'sleep') {
-    return 'work';
+    return isActiveScheduledSleep(item, options.nowMs) ? 'keep' : 'work';
   }
   if (item.type === 'reasoning' || item.type === 'dilReasoning' || item.type === 'dil-reasoning') {
     if (item.hasPersistentSkip === true) return 'keep';

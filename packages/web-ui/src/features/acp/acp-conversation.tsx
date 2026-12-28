@@ -1,5 +1,6 @@
 import {
   displayItemEntries,
+  isActiveScheduledSleep,
   sectionCollapsed,
   turnTranscriptBlocks,
   type AcpFollowUpMode,
@@ -239,78 +240,6 @@ function scheduleSummaryLabel(schedule: AcpScheduleInfo): string {
   return duration ? `Scheduled ${duration} timer` : 'Scheduled timer';
 }
 
-function AcpActiveSchedules({ schedules }: { schedules: readonly AcpScheduleInfo[] }) {
-  const [now, setNow] = useState(Date.now);
-  const hasSchedules = schedules.length > 0;
-  useEffect(() => {
-    if (!hasSchedules) return;
-    let timer: number | undefined;
-    const update = () => setNow(Date.now());
-    const syncVisibility = () => {
-      window.clearInterval(timer);
-      if (document.hidden) return;
-      update();
-      timer = window.setInterval(update, 1_000);
-    };
-    syncVisibility();
-    document.addEventListener('visibilitychange', syncVisibility);
-    return () => {
-      window.clearInterval(timer);
-      document.removeEventListener('visibilitychange', syncVisibility);
-    };
-  }, [hasSchedules]);
-
-  const visible = schedules.filter(schedule => {
-    const cron = typeof schedule.cronExpression === 'string' && schedule.cronExpression.trim().length > 0;
-    if (cron) return true;
-    const fireAtMs = schedule.fireAtMs;
-    return typeof fireAtMs === 'number' && Number.isFinite(fireAtMs) && fireAtMs + 60_000 > now;
-  });
-  if (!visible.length) return null;
-
-  return (
-    <div className="yard-acp-active-schedules" data-acp-active-schedules="">
-      {visible.map(schedule => {
-        const cron = typeof schedule.cronExpression === 'string' && schedule.cronExpression.trim() ? schedule.cronExpression.trim() : undefined;
-        const condition = typeof schedule.timerCondition === 'string' && schedule.timerCondition.trim() ? schedule.timerCondition.trim() : undefined;
-        const prompt = typeof schedule.prompt === 'string' && schedule.prompt.trim() ? schedule.prompt.trim() : undefined;
-        const fireAtMs = typeof schedule.fireAtMs === 'number' && Number.isFinite(schedule.fireAtMs) ? schedule.fireAtMs : undefined;
-        const durationMs = Number.isFinite(schedule.durationMs) && schedule.durationMs > 0 ? schedule.durationMs : 0;
-        const durationLabel = durationMs > 0 ? formatActivityDuration(durationMs) : undefined;
-        const base = durationLabel ? `Scheduled ${durationLabel} timer` : 'Scheduled timer';
-        const remainingMs = fireAtMs != null ? Math.max(0, fireAtMs - now) : undefined;
-        const countdownActive = !cron && fireAtMs != null && remainingMs! > 0;
-        const wakingUp = !cron && fireAtMs != null && remainingMs === 0;
-        const label = cron
-          ? `Scheduled cron ${cron}`
-          : countdownActive
-            ? `${base} · ${formatActivityDuration(remainingMs!)} left`
-            : wakingUp
-              ? `${base} · Waking up…`
-              : base;
-        const progressPct = countdownActive && durationMs > 0
-          ? Math.max(2, Math.min(100, Math.round(((durationMs - remainingMs!) / durationMs) * 100)))
-          : undefined;
-        return (
-          <div className="yard-sleep-live-card yard-acp-active-schedule" key={schedule.id} role="status" data-schedule-state={schedule.state}>
-            <div className="yard-sleep-live-head">
-              <Clock size={14} className="yard-sleep-icon-live" aria-hidden="true" />
-              <ActivityShimmer text={label} active={countdownActive} />
-              {condition && condition !== 'never' && <span className="yard-sleep-badge">until {condition}</span>}
-            </div>
-            {progressPct !== undefined && (
-              <div className="yard-sleep-progress-track" aria-hidden="true">
-                <span className="yard-sleep-progress-fill" style={{ width: `${progressPct}%` }} />
-              </div>
-            )}
-            {prompt && <p className="yard-sleep-live-prompt" dir="auto">{prompt}</p>}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
 function TurnScheduleStrip({ schedules }: { schedules?: readonly AcpScheduleInfo[] }) {
   const [expanded, setExpanded] = useState(false);
   if (!schedules?.length) return null;
@@ -381,7 +310,7 @@ export function AcpConversation({
 }: AcpConversationProps) {
   const {
     session, restoredTurns, setRestoredTurns, loading, syncing, localError, workOpen, setWorkOpen, followUpMode, setFollowUpMode,
-    latestTurn, activePlan, activeSchedules,
+    latestTurn, activePlan,
     queuePending, localComposerRef, scroller, content, follow, localStream, loadAcpTurnActivity,
     externalRunning, allAdaptedTurns, allWorkspaceTurns, turnWindow, navigation, manualRefreshRef,
     handleSend, handleEditQueued, handleDiscardQueued, handleReorderQueued, handleSendQueued,
@@ -394,6 +323,44 @@ export function AcpConversation({
     planMode: session?.planMode === true,
     resolvedTurnIds,
   });
+  const [, refreshScheduleProjection] = useState(0);
+  const nowMs = Date.now();
+  const visibleTurns = turnWindow.visibleTurns.map(({ adapted }) => {
+    const summaryTurn = adapted.turn;
+    const restored = summaryTurn.itemsView !== 'full' && summaryTurn.status !== 'inProgress' && restoredTurns.get(summaryTurn.id);
+    const turn = restored ? { ...summaryTurn, itemsView: 'full' as const, items: restored } : summaryTurn;
+    return { adapted, turn };
+  });
+  let nextScheduleDeadline: number | undefined;
+  for (const { turn } of visibleTurns) {
+    for (const item of turn.items) {
+      if (!isActiveScheduledSleep(item, nowMs)
+          || (typeof item.cronExpression === 'string' && item.cronExpression.trim())) continue;
+      const deadline = item.fireAtMs;
+      if (typeof deadline === 'number' && (nextScheduleDeadline === undefined || deadline < nextScheduleDeadline)) {
+        nextScheduleDeadline = deadline;
+      }
+    }
+  }
+  useEffect(() => {
+    if (nextScheduleDeadline === undefined) return;
+    let timer: number | undefined;
+    const syncVisibility = () => {
+      window.clearTimeout(timer);
+      if (document.hidden) return;
+      refreshScheduleProjection(value => value + 1);
+      const remainingMs = nextScheduleDeadline - Date.now();
+      if (remainingMs > 0) {
+        timer = window.setTimeout(syncVisibility, Math.min(remainingMs, 2_147_483_647));
+      }
+    };
+    syncVisibility();
+    document.addEventListener('visibilitychange', syncVisibility);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', syncVisibility);
+    };
+  }, [sessionId, nextScheduleDeadline]);
 
   useImperativeHandle(composerRef, () => ({
     focus() { localComposerRef.current?.focus(); },
@@ -448,17 +415,16 @@ export function AcpConversation({
           <div className="yard-acp-loading-state">已连接 {harnessLabel}，发送消息即可开始。</div>
         )}
 
-        {turnWindow.visibleTurns.map(({ adapted }, index) => {
-          const { turn: summaryTurn, permissions, errors } = adapted;
-          const restored = summaryTurn.itemsView !== 'full' && summaryTurn.status !== 'inProgress' && restoredTurns.get(summaryTurn.id);
-          const turn = restored ? { ...summaryTurn, itemsView: 'full' as const, items: restored } : summaryTurn;
+        {visibleTurns.map(({ adapted, turn }, index) => {
+          const { permissions, errors } = adapted;
           const active = turn.status === 'inProgress';
-          const displayEntries = displayItemEntries(turn.items, { streaming: active, turnStatus: turn.status });
+          const displayEntries = displayItemEntries(turn.items, { streaming: active, turnStatus: turn.status, nowMs });
           const locale = typeof document !== 'undefined' ? document.documentElement.lang : undefined;
           const projection = turnTranscriptBlocks(turn.items, active, turn.itemsView !== 'full', {
             streaming: active,
             turnStatus: turn.status,
             locale,
+            nowMs,
           });
           const transcript = projection.transcript;
           const expandedFor = (sectionKey: string | undefined) =>
@@ -498,7 +464,12 @@ export function AcpConversation({
             : undefined;
           const hasPendingPermission = permissions.some(p => !p.resolvedOptionId);
           const nonTerminalErrors = turn.status === 'failed' ? errors.slice(0, -1) : errors;
-          const turnSchedules = turn.itemsView !== 'full' && !active ? adapted.schedules : undefined;
+          const inlineScheduleIds = new Set(turn.items
+            .filter(item => item.type === 'sleep' && item.mode === 'scheduled')
+            .map(item => item.id));
+          const turnSchedules = turn.itemsView !== 'full' && !active
+            ? adapted.schedules?.filter(schedule => !inlineScheduleIds.has(`acp-tool-${schedule.id}`))
+            : undefined;
 
           return (
             <div
@@ -515,6 +486,7 @@ export function AcpConversation({
                 stream={localStream}
                 displayProjection={displayEntries}
                 active={active}
+                nowMs={nowMs}
                 renderedAnswerIds={renderedAnswerIds}
                 lastActivity={lastActivity}
                 sectionExpanded={sectionExpanded}
@@ -619,7 +591,6 @@ export function AcpConversation({
 
       <div className="yard-source-composer">
         {activePlan && <PlanProgress key={latestTurn!.id} plan={activePlan} />}
-        <AcpActiveSchedules schedules={activeSchedules} />
         <AcpQueuedMessages
           items={session?.queuedPrompts ?? []}
           mode={followUpMode}

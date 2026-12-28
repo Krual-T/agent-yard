@@ -76,6 +76,8 @@ function isRenderableKeepItem(item: AppServerItem) {
     case 'mcpToolCall':
     case 'mcp-tool-call':
       return true;
+    case 'sleep':
+      return item.mode === 'scheduled';
     case 'dynamicToolCall':
     case 'dynamic-tool-call':
       return !isHiddenDynamicTool(item);

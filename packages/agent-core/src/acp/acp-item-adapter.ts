@@ -1209,7 +1209,8 @@ export function adaptAcpTurnFull(
  * Fast summary projection for a completed/interrupted ACP turn slice (Codex `itemsView: 'summary'` parity).
  * Skips heavy tool-call translation (diffs, shell classification, stdout/output serialization) for folded
  * work items while retaining user prompts, the final visible assistant answer, visible `imageView` / `todo-list`
- * items, unresolved permissions, and exact turn timing metadata. Active or failed turns fall back to full items.
+ * and scheduled sleep items, unresolved permissions, and exact turn timing metadata.
+ * Active or failed turns fall back to full items.
  */
 export function adaptAcpTurnSummary(
   slice: AcpEventTurnSlice,
@@ -1236,24 +1237,20 @@ export function adaptAcpTurnSummary(
   let hasFoldedWork = false;
   let hasWorkAfterLastMessage = false;
 
-  // Track the latest visible assistant message segment; earlier non-empty segments are folded when superseded.
-  let activeMessage: { id: string; text: string; completedAtMs?: number } | null = null;
-  let lastVisibleMessage: { id: string; text: string; completedAtMs?: number } | null = null;
+  // Retain message boundaries around scheduled tools without retaining folded tool output.
+  interface SummaryMessage {
+    id: string;
+    text: string;
+    completedAtMs?: number;
+    itemIndex: number;
+  }
+  let activeMessage: SummaryMessage | null = null;
+  let lastVisibleMessage: SummaryMessage | null = null;
+  const retainedMessages = new Map<string, SummaryMessage>();
 
   // Lightweight per-tool classification tracker (avoids translating folded tool outputs/diffs).
-  interface SummaryToolTracker {
+  interface SummaryToolTracker extends AcpToolCallState {
     folded: boolean;
-    title: string;
-    toolName?: string;
-    toolKind?: string;
-    status?: string;
-    rawInput?: unknown;
-    rawArgs?: unknown;
-    rawOutput?: unknown;
-    content?: AcpToolCallContent[];
-    locations?: Array<{ path: string; line?: number }>;
-    meta?: Record<string, unknown>;
-    startedAtMs?: number;
     imageViewIndex: number;
     itemIndex: number;
   }
@@ -1337,7 +1334,7 @@ export function adaptAcpTurnSummary(
           if (!event.replayed && typeof event.timestampMs === 'number') {
             finalAssistantAtMs = event.timestampMs;
           }
-          activeMessage = { id: `${turnId}:msg-${i}`, text: event.text };
+          activeMessage = { id: `${turnId}:msg-${i}`, text: event.text, itemIndex: items.length };
           lastVisibleMessage = activeMessage;
         }
         if (event.text.trim()) hasWorkAfterLastMessage = false;
@@ -1358,54 +1355,14 @@ export function adaptAcpTurnSummary(
           summaryDiffStates.set(event.toolCallId, mergedDiff);
         }
         const existing = tools.get(event.toolCallId);
-        const tracker: SummaryToolTracker = existing ?? {
-          folded: false,
-          title: event.title ?? 'Tool call',
-          toolName: event.toolName,
-          toolKind: event.toolKind,
-          status: event.status,
-          rawInput: event.rawInput,
-          rawArgs: event.rawArgs,
-          rawOutput: event.rawOutput,
-          content: event.content,
-          locations: event.locations,
-          meta: event.meta,
-          startedAtMs: !event.replayed && typeof event.timestampMs === 'number' ? event.timestampMs : undefined,
-          imageViewIndex: -1,
-          itemIndex: -1,
+        const state = mergeToolEvent(existing, event);
+        const tracker: SummaryToolTracker = {
+          ...state,
+          folded: existing?.folded ?? false,
+          imageViewIndex: existing?.imageViewIndex ?? -1,
+          itemIndex: existing?.itemIndex ?? -1,
         };
-        if (existing) {
-          if (event.title !== undefined) tracker.title = event.title;
-          if (event.toolName !== undefined) tracker.toolName = event.toolName;
-          if (event.toolKind !== undefined) tracker.toolKind = event.toolKind;
-          if (event.status !== undefined) tracker.status = event.status;
-          if (event.rawInput !== undefined) tracker.rawInput = event.rawInput;
-          if (event.rawArgs !== undefined) tracker.rawArgs = event.rawArgs;
-          if (event.rawOutput !== undefined) tracker.rawOutput = event.rawOutput;
-          if (event.content !== undefined) tracker.content = event.content;
-          if (event.locations !== undefined) tracker.locations = event.locations;
-          if (event.meta !== undefined) tracker.meta = event.meta;
-          if (tracker.startedAtMs === undefined && !event.replayed && typeof event.timestampMs === 'number') {
-            tracker.startedAtMs = event.timestampMs;
-          }
-        } else {
-          tools.set(event.toolCallId, tracker);
-        }
-
-        const state: AcpToolCallState = {
-          toolCallId: event.toolCallId,
-          title: tracker.title,
-          toolName: tracker.toolName,
-          toolKind: tracker.toolKind,
-          status: tracker.status,
-          rawInput: tracker.rawInput,
-          rawArgs: tracker.rawArgs,
-          rawOutput: tracker.rawOutput,
-          content: tracker.content,
-          locations: tracker.locations,
-          meta: tracker.meta,
-          startedAtMs: tracker.startedAtMs,
-        };
+        tools.set(event.toolCallId, tracker);
         const subsequentActivity = hasSubsequentActivity(event.toolCallId);
         const disposition = dialect.classifySummaryTool?.({
           ...state,
@@ -1444,7 +1401,6 @@ export function adaptAcpTurnSummary(
             items.push(artifactItem);
           }
           tracker.folded = true;
-          hasFoldedWork = true;
         }
         if (disposition) {
           if (disposition.kind === 'reasoning') {
@@ -1464,8 +1420,22 @@ export function adaptAcpTurnSummary(
             schedulesById.set(disposition.schedule.id, disposition.schedule);
             closeActiveMessage(event.timestampMs, event.replayed);
             finalAssistantAtMs = undefined;
-            tracker.folded = true;
-            hasFoldedWork = true;
+            const translated = translateToolCall(
+              { ...state, rawOutput: undefined, content: undefined },
+              options.cwd, options.harnessId, subsequentActivity,
+            ).item;
+            if (translated) {
+              const item = { ...translated };
+              delete item.output;
+              delete item.arguments;
+              if (tracker.itemIndex >= 0) items[tracker.itemIndex] = item;
+              else {
+                if (lastVisibleMessage) retainedMessages.set(lastVisibleMessage.id, lastVisibleMessage);
+                tracker.itemIndex = items.length;
+                items.push(item);
+              }
+            }
+            tracker.folded = false;
             break;
           }
           if (disposition.kind === 'keep') {
@@ -1528,7 +1498,6 @@ export function adaptAcpTurnSummary(
         closeActiveMessage(event.timestampMs, event.replayed);
         finalAssistantAtMs = undefined;
         tracker.folded = true;
-        hasFoldedWork = true;
         break;
       }
 
@@ -1611,12 +1580,16 @@ export function adaptAcpTurnSummary(
   }
 
   if (lastVisibleMessage && lastVisibleMessage.text.trim().length > 0) {
-    items.push({
-      id: lastVisibleMessage.id,
+    retainedMessages.set(lastVisibleMessage.id, lastVisibleMessage);
+  }
+  let insertedMessages = 0;
+  for (const message of [...retainedMessages.values()].sort((a, b) => a.itemIndex - b.itemIndex)) {
+    items.splice(message.itemIndex + insertedMessages++, 0, {
+      id: message.id,
       type: 'agentMessage',
-      phase: hasWorkAfterLastMessage ? 'commentary' : 'final_answer',
-      text: lastVisibleMessage.text,
-      ...(lastVisibleMessage.completedAtMs !== undefined ? { completedAtMs: lastVisibleMessage.completedAtMs } : {}),
+      phase: message === lastVisibleMessage && !hasWorkAfterLastMessage ? 'final_answer' : 'commentary',
+      text: message.text,
+      ...(message.completedAtMs !== undefined ? { completedAtMs: message.completedAtMs } : {}),
     } as AppServerItem);
   }
 
@@ -1648,7 +1621,7 @@ export function adaptAcpTurnSummary(
     id: turnId,
     status,
     items,
-    itemsView: hasFoldedWork ? 'summary' : 'full',
+    itemsView: hasFoldedWork || [...tools.values()].some(tool => tool.folded) ? 'summary' : 'full',
     error: null,
     ...(summaryDiff ? { diff: summaryDiff } : {}),
     ...(startedAt !== undefined ? { startedAt } : {}),
