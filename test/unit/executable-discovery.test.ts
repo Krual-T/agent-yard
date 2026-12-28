@@ -29,7 +29,7 @@ test('resolveExecutable finds a harness binary on PATH', async () => {
     await makeExecutable(join(pathDir, 'mock-harness'));
     const resolved = resolveExecutable('mock-harness', { PATH: pathDir }, homeDir);
     assert.equal(resolved, join(pathDir, 'mock-harness'));
-    assert.equal(isExecutableAvailable('mock-harness', { PATH: pathDir }), true);
+    assert.equal(isExecutableAvailable('mock-harness', { PATH: pathDir }, homeDir), true);
   });
 });
 
@@ -39,7 +39,8 @@ test('resolveExecutable falls back to ~/.local/bin when the service PATH omits i
     await makeExecutable(userBin);
     const env = { PATH: pathDir };
     assert.equal(resolveExecutable('agy', env, homeDir), userBin);
-    assert.equal(isExecutableAvailable('agy', env), true);
+    assert.equal(isExecutableAvailable('agy', env, homeDir), true);
+    assert.equal(isExecutableAvailable('agy', { PATH: pathDir, HOME: homeDir }), true);
   });
 });
 

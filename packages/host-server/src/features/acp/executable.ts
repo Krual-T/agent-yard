@@ -20,7 +20,7 @@ function isExecutableFile(path: string): boolean {
 export function resolveExecutable(
   bin: string,
   env: NodeJS.ProcessEnv = process.env,
-  home: string = homedir(),
+  home: string = env.HOME?.trim() || homedir(),
 ): string | null {
   if (!bin || !bin.trim()) return null;
   if (isAbsolute(bin) || bin.includes('/')) return isExecutableFile(bin) ? bin : null;
@@ -33,6 +33,10 @@ export function resolveExecutable(
   return null;
 }
 
-export function isExecutableAvailable(bin: string, env: NodeJS.ProcessEnv = process.env): boolean {
-  return resolveExecutable(bin, env) !== null;
+export function isExecutableAvailable(
+  bin: string,
+  env: NodeJS.ProcessEnv = process.env,
+  home?: string,
+): boolean {
+  return resolveExecutable(bin, env, home) !== null;
 }
