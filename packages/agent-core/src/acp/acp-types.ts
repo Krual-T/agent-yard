@@ -170,6 +170,7 @@ export type AcpSessionMetaSnapshot = Omit<AcpSessionStateSnapshot, 'events'>;
 
 export interface AcpQuestionOption {
   label: string;
+  value?: string;
   description?: string;
 }
 

@@ -779,7 +779,7 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
         for (const target of acpTargets) {
           const service = acpServiceForSession(target.threadId, target.harnessId);
           const unsub = service.subscribe(target.threadId, payload => {
-            if (payload.type === 'meta' && !payload.running) void refreshOne(target);
+            if (payload.type === 'meta' && (!payload.running || payload.pendingQuestion)) void refreshOne(target);
             else if (payload.type === 'event' && (payload.event.kind === 'permission_request' || payload.event.kind === 'turn_complete' || payload.event.kind === 'error')) {
               void refreshOne(target);
             }

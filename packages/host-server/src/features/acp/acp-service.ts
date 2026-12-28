@@ -4,7 +4,11 @@ import {
   adaptAcpTurnFull,
   adaptAcpTurnSummary,
   DEFAULT_ACP_HARNESS_ID,
+  encodeAcpElicitationContent,
   extractPendingAcpQuestion,
+  formatAcpElicitationAnswerSummary,
+  parseAcpElicitationForm,
+  type ParsedAcpElicitationForm,
   getAcpDialect,
   type AcpQuestionRequest,
   type AcpQuestionDelivery,
@@ -116,6 +120,7 @@ interface SessionRecord {
   usage: AcpContextUsage | null;
   events: AcpTranscriptEvent[];
   eventSeq: number;
+  pendingElicitation: { rpcId: number | string; parsed: ParsedAcpElicitationForm } | null;
   pendingPermissions: Map<string, PendingPermission>;
   turnCache?: SessionTurnCache;
   lastActivityAt: number;
@@ -544,6 +549,7 @@ export class AcpService<Extra extends 'answered' = 'answered'> {
           session.activePromptGen++;
           session.running = false;
           session.cancelling = false;
+          session.pendingElicitation = null;
           session.pendingPermissions.clear();
           if (session.queuedPrompts.length) session.queuePaused = true;
           const message = 'ACP process exited unexpectedly.';
@@ -1135,6 +1141,7 @@ export class AcpService<Extra extends 'answered' = 'answered'> {
       usage: early?.usage ?? null,
       events: [],
       eventSeq: 0,
+      pendingElicitation: null,
       pendingPermissions: new Map(),
       lastActivityAt: Date.now(),
       workerLoaded: true,
@@ -1399,6 +1406,7 @@ export class AcpService<Extra extends 'answered' = 'answered'> {
         usage: null,
         events: [],
         eventSeq: 0,
+        pendingElicitation: null,
         pendingPermissions: new Map(),
         lastActivityAt: Date.now(),
         workerLoaded: false,
@@ -1637,7 +1645,12 @@ export class AcpService<Extra extends 'answered' = 'answered'> {
   }
 
   private pendingQuestionOf(record: SessionRecord) {
-    return extractPendingAcpQuestion(record.events, { harnessId: this.harnessId });
+    return record.pendingElicitation?.parsed.request ?? extractPendingAcpQuestion(record.events, { harnessId: this.harnessId });
+  }
+
+  private broadcastQuestion(record: SessionRecord) {
+    this.broadcastMeta(record);
+    this.emitChange({ kind: 'sidebar', sessionId: record.sessionId });
   }
 
   private beginPrompt(record: SessionRecord) {
@@ -1658,36 +1671,51 @@ export class AcpService<Extra extends 'answered' = 'answered'> {
     return myGen;
   }
 
-  private dispatchAnswer(record: SessionRecord, toolCallId: string, answerText: string, promptBlocks: Array<Record<string, unknown>>) {
-    const myGen = this.beginPrompt(record);
+  private pushAnswerEvent(record: SessionRecord, toolCallId: string, answerText: string) {
     const questionEvent: AcpToolCallUpdateEvent = {
       kind: 'tool_call_update', toolCallId, status: 'in_progress', rawOutput: answerText, timestampMs: Date.now(),
     };
     this.pushEvent(record, questionEvent);
-    const eventSeq = record.eventSeq;
-    this.broadcastMeta(record);
-    this.emitChange({ kind: 'sidebar', sessionId: record.sessionId });
+    return { questionEvent, eventSeq: record.eventSeq };
+  }
+
+  private dispatchAnswer(record: SessionRecord, toolCallId: string, answerText: string, promptBlocks: Array<Record<string, unknown>>) {
+    const myGen = this.beginPrompt(record);
+    const update = this.pushAnswerEvent(record, toolCallId, answerText);
+    this.broadcastQuestion(record);
     this.dispatchPromptRpc(record, promptBlocks, myGen, false);
-    return { accepted: true, delivery: 'answered', toolCallId, answerText, questionEvent, eventSeq } as const;
+    return { accepted: true, delivery: 'answered', toolCallId, answerText, ...update } as const;
   }
 
   async answerQuestion(sessionId: string, toolCallId: string, answers: Readonly<Record<string, readonly string[] | { answers: readonly string[] }>>) {
     const record = this.sessions.get(sessionId);
     if (!record) throw new Error('ACP session not found.');
+    const elicit = record.pendingElicitation;
     const pending = this.pendingQuestionOf(record);
     const dialect = getAcpDialect(this.harnessId);
-    if (!pending || pending.toolCallId !== toolCallId || !dialect.formatQuestionAnswers) {
+    if (!pending || pending.toolCallId !== toolCallId || (!elicit && !dialect.formatQuestionAnswers)) {
       throw new Error('Pending question not found.');
     }
-    const normalized: Record<string, string[]> = {};
+    const normalized: Record<string, string[]> = Object.create(null);
     for (const { id } of pending.questions) {
+      if (!Object.hasOwn(answers, id)) continue;
       const value = answers[id];
       if (value === undefined) continue;
       const values = Array.isArray(value) ? value : asRecord(value).answers;
       if (!Array.isArray(values) || values.some(item => typeof item !== 'string')) throw new Error('Invalid question answers.');
       normalized[id] = values;
     }
-    const answerText = dialect.formatQuestionAnswers(pending, normalized);
+    const answerText = dialect.formatQuestionAnswers?.(pending, normalized)
+      ?? formatAcpElicitationAnswerSummary(pending, normalized);
+    if (elicit) {
+      // The original prompt is still running; resume its RPC instead of starting a turn.
+      const content = encodeAcpElicitationContent(elicit.parsed, normalized);
+      record.pendingElicitation = null;
+      this.processForSession(record).respond(elicit.rpcId, { action: 'accept', content });
+      const update = elicit.parsed.hasToolCall ? this.pushAnswerEvent(record, toolCallId, answerText) : {};
+      this.broadcastQuestion(record);
+      return { accepted: true, delivery: 'answered', toolCallId, answerText, ...update } as const;
+    }
     return this.dispatchAnswer(record, toolCallId, answerText, [{ type: 'text', text: answerText }]);
   }
 
@@ -1722,6 +1750,16 @@ export class AcpService<Extra extends 'answered' = 'answered'> {
 
     record = await this.ensureWritableSession(sessionId);
     await this.ensureReady(this.processForSession(record));
+    const elicit = record.pendingElicitation;
+    if (options.mode !== 'queue' && elicit) {
+      const { toolCallId, questions } = elicit.parsed.request;
+      if (questions.length === 1 && !attachments.length && questions[0]!.allowCustom !== false) {
+        return this.answerQuestion(sessionId, toolCallId, { [questions[0]!.id]: [trimmed] });
+      }
+      record.pendingElicitation = null;
+      this.processForSession(record).respond(elicit.rpcId, { action: 'decline' });
+      this.broadcastMeta(record);
+    }
     const wasRunning = record.running;
     const meta = this.store.get(sessionId);
     if (record.events.length === 0 && !meta?.customTitle) {
@@ -1744,7 +1782,7 @@ export class AcpService<Extra extends 'answered' = 'answered'> {
     }
     if (trimmed) promptBlocks.push({ type: 'text', text: trimmed });
 
-    const pending = !record.running && options.mode !== 'queue' ? this.pendingQuestionOf(record) : null;
+    const pending = !elicit && !record.running && options.mode !== 'queue' ? this.pendingQuestionOf(record) : null;
     if (pending) {
       const answerText = trimmed || attachments.map(attachment => attachment.name).join(', ');
       return this.dispatchAnswer(record, pending.toolCallId, answerText, promptBlocks);
@@ -1782,6 +1820,7 @@ export class AcpService<Extra extends 'answered' = 'answered'> {
     const message = this.hostAdapter.formatPromptError?.(rawMessage) ?? rawMessage;
     record.running = false;
     record.cancelling = false;
+    record.pendingElicitation = null;
     record.pendingPermissions.clear();
     if (record.queuedPrompts.length > 0) record.queuePaused = true;
     record.updatedAt = new Date().toISOString();
@@ -1814,6 +1853,7 @@ export class AcpService<Extra extends 'answered' = 'answered'> {
       const interrupted = record.cancelling || stopReason === 'cancelled' || stopReason === 'interrupted';
       record.running = false;
       record.cancelling = false;
+      record.pendingElicitation = null;
       record.pendingPermissions.clear();
       record.updatedAt = new Date().toISOString();
       this.store.upsert(sessionId, { updatedAt: record.updatedAt });
@@ -1871,6 +1911,12 @@ export class AcpService<Extra extends 'answered' = 'answered'> {
     }
     const acpProcess = this.processForSession(record);
     await this.ensureReady(acpProcess);
+    if (record.pendingElicitation) {
+      const { rpcId } = record.pendingElicitation;
+      record.pendingElicitation = null;
+      acpProcess.respond(rpcId, { action: 'cancel' });
+      this.broadcastQuestion(record);
+    }
     acpProcess.notify('session/cancel', { sessionId });
     return { cancelled: true };
   }
@@ -2170,10 +2216,31 @@ export class AcpService<Extra extends 'answered' = 'answered'> {
     if (event) {
       if (!record.replaying) record.updatedAt = new Date().toISOString();
       this.pushEvent(record, event);
+      const parsed = record.pendingElicitation?.parsed;
+      if (event.kind === 'tool_call_update' && parsed?.hasToolCall && parsed.request.toolCallId === event.toolCallId
+        && (event.status === 'completed' || event.status === 'failed' || event.status === 'error')) {
+        record.pendingElicitation = null;
+        if (!record.replaying) this.broadcastQuestion(record);
+      }
     }
   }
 
   private handleServerRequest(req: JsonRpcRequest, acpProcess: AcpProcess) {
+    if (req.method === 'elicitation/create') {
+      const params = asRecord(req.params);
+      const sessionId = typeof params.sessionId === 'string' ? params.sessionId : '';
+      const record = this.sessions.get(sessionId);
+      if (!record) return acpProcess.respond(req.id, { action: 'cancel' });
+      const parsed = parseAcpElicitationForm(req.params, `elicit-${++this.seq}`);
+      if (!parsed) return acpProcess.respondError(req.id, -32601, 'Unsupported elicitation request.');
+      if (record.pendingElicitation) {
+        this.processForSession(record).respond(record.pendingElicitation.rpcId, { action: 'cancel' });
+      }
+      record.pendingElicitation = { rpcId: req.id, parsed };
+      this.touch(record);
+      this.broadcastQuestion(record);
+      return;
+    }
     if (req.method === 'session/request_permission') {
       const params = asRecord(req.params);
       const sessionId = typeof params.sessionId === 'string' ? params.sessionId : '';
@@ -2419,10 +2486,17 @@ export class AcpService<Extra extends 'answered' = 'answered'> {
     clearInterval(this.evictionTimer);
     this.listeners.clear();
     this.changeListeners.clear();
-    await this.store.flush();
+    for (const session of this.sessions.values()) {
+      session.activePromptGen++;
+      session.running = false;
+      session.cancelling = false;
+      session.pendingElicitation = null;
+      session.pendingPermissions.clear();
+    }
     await Promise.all([...this.processPool.values()].map(acpProcess => acpProcess.close()));
     this.processPool.clear();
     this.sessionProcesses.clear();
+    await this.store.flush();
   }
 }
 

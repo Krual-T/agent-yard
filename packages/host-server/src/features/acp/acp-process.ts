@@ -135,7 +135,7 @@ export class AcpProcess extends EventEmitter<{
       spawnError,
       this.request<AcpInitializeResult>('initialize', {
         protocolVersion: 1,
-        clientCapabilities: {},
+        clientCapabilities: { elicitation: { form: {} } },
         clientInfo: { name: 'agent-yard', version: '0.1.0' },
       }, 20_000),
     ]);

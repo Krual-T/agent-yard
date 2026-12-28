@@ -410,8 +410,8 @@ export function useAcpConversation({ sessionId, harnessId, cwd, onSnapshot, onTu
     return () => window.clearInterval(timer);
   }, [externalRunning, sessionId]);
 
-  const pendingQuestion = useMemo(() => extractPendingAcpQuestion(liveEvents, { harnessId: session?.harnessId ?? harnessId })
-    ?? session?.pendingQuestion ?? null, [liveEvents, session?.pendingQuestion, session?.harnessId, harnessId]);
+  const pendingQuestion = useMemo(() => session?.pendingQuestion
+    ?? extractPendingAcpQuestion(liveEvents, { harnessId: session?.harnessId ?? harnessId }), [liveEvents, session?.pendingQuestion, session?.harnessId, harnessId]);
   const sessionRunning = session?.running ?? false;
   const sessionCwd = session?.cwd;
   const liveAdaptedTurns = useMemo(
@@ -479,7 +479,11 @@ export function useAcpConversation({ sessionId, harnessId, cwd, onSnapshot, onTu
   const handleAnswerQuestion = useCallback(async (toolCallId: string, answers: Record<string, { answers: string[] }>) => {
     const cursor = streamCursorRef.current;
     const result = await answerAcpQuestion(sessionId, toolCallId, answers, harnessIdRef.current);
-    applyDelivery(cursor, result);
+    if (result.questionEvent) applyDelivery(cursor, result);
+    else if (streamCursorRef.current === cursor) {
+      setSession(prev => prev?.sessionId === sessionId && prev.pendingQuestion?.toolCallId === toolCallId
+        ? { ...prev, pendingQuestion: null } : prev);
+    }
   }, [sessionId, applyDelivery]);
 
   const handleSend = useCallback(async (text: string, attachments: AcpPromptAttachment[], mode?: AcpFollowUpMode) => {

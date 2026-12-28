@@ -31,6 +31,7 @@ export * from './sidebar/thread-priority.ts';
 export * from './initial-route.ts';
 export * from './conversation/turn-streams.ts';
 export * from './acp/acp-types.ts';
+export * from './acp/acp-elicitation.ts';
 export * from './acp/acp-item-adapter.ts';
 export * from './acp/acp-stream-state.ts';
 export * from './acp/acp-plan-proposal.ts';

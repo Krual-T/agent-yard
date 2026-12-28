@@ -290,8 +290,8 @@ export function answerAcpQuestion(
     delivery: 'answered';
     toolCallId: string;
     answerText: string;
-    questionEvent: AcpToolCallUpdateEvent;
-    eventSeq: number;
+    questionEvent?: AcpToolCallUpdateEvent;
+    eventSeq?: number;
   }>(`/api/acp/sessions/${encodeURIComponent(sessionId)}/question${query}`, {
     method: 'POST', body: JSON.stringify({ toolCallId, answers }),
   });
