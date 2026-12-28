@@ -306,6 +306,21 @@ export async function handleAcpHttp(
       return;
     }
 
+    if (action === 'question' && method === 'POST') {
+      try {
+        const body = await readJsonBody(request);
+        const harnessId = typeof body.harnessId === 'string' ? body.harnessId.trim() || queryHarnessId : queryHarnessId;
+        const service = resolveSessionService(target, sessionId, harnessId);
+        const toolCallId = typeof body.toolCallId === 'string' ? body.toolCallId.trim() : '';
+        if (!toolCallId) throw new Error('toolCallId is required.');
+        if (!body.answers || typeof body.answers !== 'object' || Array.isArray(body.answers)) throw new Error('answers is required.');
+        sendJson(response, 200, await service.answerQuestion(sessionId, toolCallId, body.answers as Record<string, string[] | { answers: string[] }>));
+      } catch (error) {
+        sendJson(response, 400, { error: error instanceof Error ? error.message : String(error) });
+      }
+      return;
+    }
+
     if (action === 'read' && method === 'POST') {
       const body = await readJsonBody(request);
       const bodyHarnessId = typeof body.harnessId === 'string' && body.harnessId.trim() ? body.harnessId.trim() : queryHarnessId;

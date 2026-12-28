@@ -2,7 +2,7 @@ import type { AppServerItem } from '@agent-yard/protocol';
 import { unwrapCommandWrapper } from '../conversation/command-semantics.ts';
 import { displayItemEntries, type DisplayItemEntry } from '../conversation/turn-display-model.ts';
 import type { PlanStepStatus, TurnPlan, WorkspaceTurn } from '../conversation/turn-types.ts';
-import type { AcpPermissionRequestEvent, AcpScheduleInfo, AcpSessionMetaSnapshot, AcpSubagentInfo, AcpToolCallContent, AcpToolCallEvent, AcpToolCallUpdateEvent, AcpTranscriptEvent } from './acp-types.ts';
+import type { AcpQuestionRequest, AcpPermissionRequestEvent, AcpScheduleInfo, AcpSessionMetaSnapshot, AcpSubagentInfo, AcpToolCallContent, AcpToolCallEvent, AcpToolCallUpdateEvent, AcpTranscriptEvent } from './acp-types.ts';
 import { getAcpDialect } from './dialects/index.ts';
 
 export type AcpCommandAction =
@@ -590,6 +590,41 @@ function extractReadPath(state: AcpToolCallState): string | null {
   return stripped || null;
 }
 
+export function extractPendingAcpQuestion(
+  events: readonly AcpTranscriptEvent[], options?: { harnessId?: string },
+): AcpQuestionRequest | null {
+  const dialect = getAcpDialect(options?.harnessId);
+  if (!dialect.extractQuestionRequest) return null;
+  const states = new Map<string, AcpToolCallState>();
+  let pending: AcpQuestionRequest | null = null;
+  let start = events.length - 1;
+  while (start >= 0 && events[start]!.kind !== 'user_message' && events[start]!.kind !== 'error') start--;
+  for (let i = start + 1; i < events.length; i++) {
+    const event = events[i]!;
+    if (event.kind !== 'tool_call' && event.kind !== 'tool_call_update') continue;
+    const state = mergeToolEvent(states.get(event.toolCallId), event);
+    states.set(event.toolCallId, state);
+    const request = dialect.extractQuestionRequest(state);
+    if (request || pending?.toolCallId === state.toolCallId) {
+      pending = request?.status === 'pending' && request.questions.length ? request : null;
+    }
+  }
+  return pending;
+}
+
+// Match the entire adjacent message before projecting any of its chunks into rows.
+function questionFallbackEnd(
+  events: readonly AcpTranscriptEvent[], start: number, state: AcpToolCallState, dialect: ReturnType<typeof getAcpDialect>,
+): number {
+  if (events[start]?.kind !== 'agent_message_chunk') return start;
+  const request = dialect.extractQuestionRequest?.(state);
+  if (!request || !dialect.isQuestionFallbackMessage) return start;
+  let end = start;
+  let text = '';
+  for (let chunk = events[end]; chunk?.kind === 'agent_message_chunk'; chunk = events[++end]) text += chunk.text;
+  return dialect.isQuestionFallbackMessage(text, request) ? end : start;
+}
+
 function mergeToolEvent(
   prev: AcpToolCallState | undefined,
   event: AcpToolCallEvent | AcpToolCallUpdateEvent,
@@ -992,6 +1027,11 @@ export function adaptAcpTurnFull(
 
   for (let i = 0; i < slice.events.length; i++) {
     const event = slice.events[i]!;
+    if (event.kind === 'tool_call' || event.kind === 'tool_call_update' || event.kind === 'agent_thought_chunk'
+      || event.kind === 'agent_message_chunk' || event.kind === 'error') {
+      stopReason = undefined;
+      completedAtMs = undefined;
+    }
     switch (event.kind) {
       case 'user_message': {
         items.push({
@@ -1050,6 +1090,7 @@ export function adaptAcpTurnFull(
         markWorkStart(event.timestampMs, event.replayed);
         const existing = toolStates.get(event.toolCallId);
         const merged = mergeToolEvent(existing?.state, event);
+        i = questionFallbackEnd(slice.events, i + 1, merged, dialect) - 1;
         const subsequentActivity = hasSubsequentActivity(event.toolCallId);
         const schedule = dialect.extractSchedule?.({
           ...merged,
@@ -1163,7 +1204,7 @@ export function adaptAcpTurnFull(
     }
   }
 
-  const active = options.isLast === true && options.running === true;
+  const active = options.isLast === true && (options.running === true || Boolean(extractPendingAcpQuestion(slice.events, options)));
   if (!active && finalAgentMsgIndex >= 0) {
     items[finalAgentMsgIndex] = { ...items[finalAgentMsgIndex]!, phase: 'final_answer' };
   }
@@ -1305,6 +1346,11 @@ export function adaptAcpTurnSummary(
 
   for (let i = 0; i < slice.events.length; i++) {
     const event = slice.events[i]!;
+    if (event.kind === 'tool_call' || event.kind === 'tool_call_update' || event.kind === 'agent_thought_chunk'
+      || event.kind === 'agent_message_chunk' || event.kind === 'error') {
+      stopReason = undefined;
+      completedAtMs = undefined;
+    }
     switch (event.kind) {
       case 'user_message': {
         items.push({
@@ -1356,6 +1402,7 @@ export function adaptAcpTurnSummary(
         }
         const existing = tools.get(event.toolCallId);
         const state = mergeToolEvent(existing, event);
+        i = questionFallbackEnd(slice.events, i + 1, state, dialect) - 1;
         const tracker: SummaryToolTracker = {
           ...state,
           folded: existing?.folded ?? false,

@@ -964,7 +964,8 @@ export function TurnActivity({ stream, turn, range, restorePrompts, loadActivity
     live && sourceItems.some(item => item.type === 'imageGeneration' && (item.status === 'inProgress' || item.status === 'in_progress'));
   const hasPrompt = turn.items.some(isDisplayBubble);
   const pendingActivity = sourceItems.filter(isRequestActivity).filter(isPendingActivity);
-  const hasPendingInput = pendingActivity.some(item => item.type === 'yardInputRequest');
+  const hasPendingInput = pendingActivity.some(item => item.type === 'yardInputRequest')
+    || sourceItems.some(item => (item.type === 'userInputResponse' || item.type === 'user-input-response') && item.completed === false);
   const hasPendingMcp = pendingActivity.some(item => item.type === 'yardMcpRequest' && item.serverName === externalInput?.serverName);
   const explicitOpen = disclosure?.expanded;
   const open = headerOnly

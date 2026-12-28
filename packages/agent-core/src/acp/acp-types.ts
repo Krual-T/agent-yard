@@ -168,7 +168,28 @@ export interface AcpPromptAttachment {
 
 export type AcpSessionMetaSnapshot = Omit<AcpSessionStateSnapshot, 'events'>;
 
+export interface AcpQuestionOption {
+  label: string;
+  description?: string;
+}
+
+export interface AcpQuestionItem {
+  id: string;
+  question: string;
+  options: AcpQuestionOption[];
+  multiSelect?: boolean;
+  allowCustom?: boolean;
+  secret?: boolean;
+}
+
+export interface AcpQuestionRequest {
+  toolCallId: string;
+  questions: AcpQuestionItem[];
+  status: 'pending' | 'inProgress' | 'completed' | 'failed';
+}
+
 export interface AcpSessionStateSnapshot {
+  pendingQuestion?: AcpQuestionRequest | null;
   sessionId: string;
   harnessId?: string;
   harnessLabel?: string;

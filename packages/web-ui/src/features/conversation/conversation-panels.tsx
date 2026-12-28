@@ -624,7 +624,7 @@ export function ConversationPanels({
   const [floatingState, setFloatingState] = useState(() => readFloatingChat(floatingScope));
   const floatingRequest = useTurnRequest(isAcp ? undefined : parentId, hostId);
   const forceFloatingExpanded = isAcp
-    ? Boolean(acpSnapshot?.pendingPermissions?.length)
+    ? Boolean(acpSnapshot?.pendingPermissions?.length) || Boolean(acpSnapshot?.pendingQuestion)
     : (!!floatingRequest && isBlockingRequest(floatingRequest));
   const floatingMinimized = !forceFloatingExpanded && floatingState.minimized;
   const showFloatingTranscript = rightOpen && keepMainComposer && !floatingMinimized && (forceFloatingExpanded || floatingState.presentation === 'expanded');

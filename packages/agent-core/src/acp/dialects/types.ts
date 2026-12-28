@@ -1,6 +1,6 @@
 import type { AppServerItem } from '@agent-yard/protocol';
 import type { PlanStepStatus, TurnPlan } from '../../conversation/turn-types.ts';
-import type { AcpScheduleInfo, AcpSubagentInfo, AcpToolCallContent } from '../acp-types.ts';
+import type { AcpQuestionRequest, AcpScheduleInfo, AcpSubagentInfo, AcpToolCallContent } from '../acp-types.ts';
 
 export interface AcpDialectToolContext {
   toolCallId: string;
@@ -54,6 +54,9 @@ export interface AcpDialectCommandDisplay {
 }
 
 export interface AcpDialect {
+  extractQuestionRequest?(context: AcpDialectToolContext): AcpQuestionRequest | null;
+  isQuestionFallbackMessage?(text: string, request: AcpQuestionRequest): boolean;
+  formatQuestionAnswers?(request: AcpQuestionRequest, answers: Readonly<Record<string, readonly string[]>>): string;
   id: string;
   aliases?: readonly string[];
   builtinSlashCommands?: readonly string[];

@@ -1,6 +1,6 @@
 import type { AppServerItem } from '@agent-yard/protocol';
 import type { PlanStepStatus, TurnPlan } from '../../conversation/turn-types.ts';
-import type { AcpScheduleInfo, AcpSubagentInfo } from '../acp-types.ts';
+import type { AcpQuestionItem, AcpQuestionRequest, AcpScheduleInfo, AcpSubagentInfo } from '../acp-types.ts';
 import type {
   AcpArtifactInfo,
   AcpDialect,
@@ -209,40 +209,78 @@ function isManageTask(context: AcpDialectToolContext): boolean {
   return context.toolName === 'manage_task' || /^(?:Run\s+)?manage_task$/i.test(context.title.trim());
 }
 
-type ParsedQuestion = { question: string; options?: unknown; is_multi_select?: unknown };
-
-function parseQuestions(value: unknown): ParsedQuestion[] {
+function parseQuestions(value: unknown): AcpQuestionItem[] {
   const parsed = parseJsonValue(value);
   if (!Array.isArray(parsed)) return [];
-  return parsed.flatMap(entry => {
+  const questions: AcpQuestionItem[] = [];
+  for (const entry of parsed) {
     const item = parsedRecord(entry);
     const question = firstString(item, ['question', 'Question', 'text', 'Text']);
-    if (!question) return [];
-    return [{
-      question,
-      ...(item.options !== undefined ? { options: item.options } : item.Options !== undefined ? { options: item.Options } : {}),
-      ...(item.is_multi_select !== undefined ? { is_multi_select: item.is_multi_select } :
-        item.isMultiSelect !== undefined ? { is_multi_select: item.isMultiSelect } : {}),
-    }];
-  });
+    if (!question) continue;
+    const options = parseJsonValue(item.options ?? item.Options);
+    questions.push({
+      id: `q${questions.length + 1}`, question,
+      options: Array.isArray(options) ? options.flatMap(option => {
+        const obj = asRecord(option);
+        const label = typeof option === 'string' ? option.trim() : firstString(obj, ['label']);
+        const description = firstString(obj, ['description']);
+        return label ? [{ label, ...(description ? { description } : {}) }] : [];
+      }) : [],
+      multiSelect: Boolean(item.is_multi_select ?? item.isMultiSelect),
+      allowCustom: true,
+    });
+  }
+  return questions;
+}
+
+function extractQuestionRequest(context: AcpDialectToolContext): AcpQuestionRequest | null {
+  if (!isAskQuestion(context)) return null;
+  const input = resolveInput(context);
+  const questions = parseQuestions(input.questions ?? input.Questions);
+  if (!questions.length) return null;
+  return { toolCallId: context.toolCallId, questions, status: context.status === 'pending' ? 'pending' : mapStatus(context.status) };
+}
+
+function isQuestionFallbackMessage(text: string, request: AcpQuestionRequest): boolean {
+  const normalize = (line: string) => line.trim().replace(/[?？]$/, '').trimEnd();
+  const remaining = [...request.questions];
+  let current: AcpQuestionItem | undefined;
+  let option = 0;
+  for (const line of text.split(/\r?\n/).map(value => value.trim()).filter(Boolean)) {
+    const index = remaining.findIndex(item => normalize(item.question) === normalize(line));
+    if (index >= 0) {
+      [current] = remaining.splice(index, 1);
+      option = 0;
+      continue;
+    }
+    const match = /^-\s+\[(\d+)\]\s+(.+)$/.exec(line);
+    if (!match || Number(match[1]) !== option + 1 || current?.options[option]?.label !== match[2]) return false;
+    option++;
+  }
+  return request.questions.length > 0 && !remaining.length;
 }
 
 function parseQuestionAnswers(text: string, count: number): Map<number, string[]> {
-  const answers = new Map<number, string[]>();
   const cleaned = text.split(/\r?\n/).filter(line => !/^\s*(?:Created At|Completed At|Duration):/i.test(line)).join('\n').trim();
-  const matches = [...cleaned.matchAll(/(?:^|\n)\s*A(\d+)\s*:\s*/gi)];
-  if (matches.length) {
-    for (let index = 0; index < matches.length; index++) {
-      const match = matches[index]!;
-      const next = matches[index + 1];
-      const body = cleaned.slice((match.index ?? 0) + match[0].length, next?.index ?? cleaned.length).trim();
-      const answerIndex = Number(match[1]);
-      if (Number.isInteger(answerIndex) && answerIndex > 0 && answerIndex <= count && body) {
-        answers.set(answerIndex, [body]);
-      }
+  function split(source: string, pattern: RegExp) {
+    const result = new Map<number, string[]>();
+    const matches = [...source.matchAll(pattern)];
+    matches.forEach((match, i) => {
+      const body = source.slice(match.index + match[0].length, matches[i + 1]?.index).trim();
+      const number = Number(match[1]);
+      if (number > 0 && number <= count && body) result.set(number, [body]);
+    });
+    return result;
+  }
+  const answers = split(cleaned, /(?:^|\n)\s*A(\d+)\s*:[ \t]*/gi);
+  if (count === 1 && !answers.size && cleaned) answers.set(1, [cleaned]);
+  if (count > 1) {
+    const shared = answers.get(1)?.[0];
+    const broadcast = answers.size === count && [...answers.values()].every(([value]) => value === shared);
+    if (!answers.size || broadcast) {
+      const numbered = split(shared ?? cleaned, /(?:^|\n)\s*Q(\d+)\s*:[ \t]*/gi);
+      if (!answers.size || numbered.size > 0) return numbered;
     }
-  } else if (count === 1 && cleaned) {
-    answers.set(1, [cleaned]);
   }
   return answers;
 }
@@ -488,9 +526,18 @@ function normalizeExecuteOutput(rawText: string, exitCode: number | null): { out
   };
 }
 
-export const antigravityDialect: AcpDialect = {
-  id: 'antigravity',
-  aliases: ['agy'],
+const questionHarness = { id: 'antigravity', aliases: ['agy'] } as const;
+
+export const antigravityDialect: AcpDialect & typeof questionHarness = {
+  extractQuestionRequest,
+  isQuestionFallbackMessage,
+  formatQuestionAnswers(request, answers) {
+    return request.questions.flatMap(({ id }, index) => {
+      const text = (answers[id] ?? []).map(value => value.trim()).filter(Boolean).join(', ');
+      return text ? [request.questions.length === 1 ? text : `Q${index + 1}: ${text}`] : [];
+    }).join('\n') || 'Skip';
+  },
+  ...questionHarness,
   builtinSlashCommands: BUILTIN_SLASH_COMMANDS,
   translateToolCall(context): AcpDialectTranslation {
     const id = `acp-tool-${context.toolCallId}`;

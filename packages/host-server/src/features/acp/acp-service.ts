@@ -4,6 +4,11 @@ import {
   adaptAcpTurnFull,
   adaptAcpTurnSummary,
   DEFAULT_ACP_HARNESS_ID,
+  extractPendingAcpQuestion,
+  getAcpDialect,
+  type AcpQuestionRequest,
+  type AcpQuestionDelivery,
+  type AcpToolCallUpdateEvent,
   extractAcpSchedulesFromEvents,
   extractAcpSubagentsFromEvents,
   parseAcpSessionUpdate,
@@ -60,6 +65,7 @@ export type AcpStreamPayload =
     configOptions: AcpConfigOption[];
     commands: AcpCommandInfo[];
     usage: AcpContextUsage | null;
+    pendingQuestion?: AcpQuestionRequest | null;
     queuedPrompts: AcpQueuedPrompt[];
     queuePaused: boolean;
     schedules?: AcpScheduleInfo[];
@@ -336,7 +342,16 @@ export interface AcpServiceOptions extends AcpProcessOptions {
   homeDir?: string;
 }
 
-export class AcpService {
+type PromptDelivery<Extra extends 'answered' = 'answered'> = {
+  accepted: true;
+  delivery: 'sent' | 'steered' | 'queued' | Extra;
+  queueId?: string;
+  questionEvent?: AcpToolCallUpdateEvent;
+  userEvent?: AcpUserMessageEvent;
+  eventSeq?: number;
+};
+
+export class AcpService<Extra extends 'answered' = 'answered'> {
   readonly harnessId: string;
   readonly harnessLabel: string;
   readonly process: AcpProcess;
@@ -525,7 +540,7 @@ export class AcpService {
         if (session.process !== childProcess) continue;
         session.workerLoaded = false;
         this.sessionProcesses.delete(session.sessionId);
-        if (session.running) {
+        if (session.running || this.pendingQuestionOf(session)) {
           session.activePromptGen++;
           session.running = false;
           session.cancelling = false;
@@ -575,6 +590,7 @@ export class AcpService {
         && !record.running
         && !this.isExternallyRunning(record.sessionId)
         && record.queuedPrompts.length === 0
+        && !this.pendingQuestionOf(record)
         && record.pendingPermissions.size === 0
         && !this.listeners.has(record.sessionId));
     const victims = new Set<string>();
@@ -598,7 +614,8 @@ export class AcpService {
     for (const [cwd, acpProcess] of this.processPool) {
       if (cwd === this.normalizeCwd(this.defaultCwd)) continue;
       const hasLiveSession = [...this.sessions.values()].some(record =>
-        record.process === acpProcess && (record.workerLoaded || record.running || record.queuedPrompts.length > 0 || record.pendingPermissions.size > 0));
+        record.process === acpProcess && (record.workerLoaded || record.running || record.queuedPrompts.length > 0 || record.pendingPermissions.size > 0
+          || this.pendingQuestionOf(record)));
       if (hasLiveSession) {
         this.processEmptySince.delete(cwd);
         continue;
@@ -832,7 +849,7 @@ export class AcpService {
       projectId: meta?.projectId,
       running: live?.running ?? false,
       ...(externalRunning ? { externalRunning: true } : {}),
-      awaitingApproval: (live?.pendingPermissions.size ?? 0) > 0,
+      awaitingApproval: (live?.pendingPermissions.size ?? 0) > 0 || Boolean(live && this.pendingQuestionOf(live)),
     };
   }
 
@@ -872,7 +889,7 @@ export class AcpService {
       const projectId = meta?.projectId !== undefined ? meta.projectId : matchProjectForCwd(cwd, projects);
       const updatedAt = latestIsoTimestamp(live?.updatedAt, meta?.updatedAt, remote?.updatedAt);
       const recencyAt = parseTimestampSeconds(updatedAt);
-      const awaitingApproval = (live?.pendingPermissions.size ?? 0) > 0;
+      const awaitingApproval = (live?.pendingPermissions.size ?? 0) > 0 || Boolean(live && this.pendingQuestionOf(live));
       const isRunning = Boolean(live?.running) || this.isExternallyRunning(sessionId);
       const unread = this.isSessionUnread(sessionId);
       const lastEvent = live?.events.at(-1);
@@ -1338,7 +1355,7 @@ export class AcpService {
       if (existing.running) return existing;
       // Sending `session/load` to an already-loaded active session triggers
       // `ForceStopCascadeTree(..., kill_background_tasks=true)` in `agy acp`.
-      if (existing.workerLoaded && this.isExternallyRunning(sessionId)) return existing;
+      if (existing.workerLoaded && (this.pendingQuestionOf(existing) || this.isExternallyRunning(sessionId))) return existing;
       const remote = this.remoteCache.get(sessionId);
       const needsReload = options.refresh === true
         || !existing.workerLoaded
@@ -1619,47 +1636,12 @@ export class AcpService {
     return { deleted: true, sessionId };
   }
 
-  async sendPrompt(
-    sessionId: string,
-    text: string,
-    rawAttachments?: AcpPromptAttachment[],
-    options: { mode?: AcpFollowUpMode } = {},
-  ): Promise<{
-    accepted: true;
-    delivery: 'sent' | 'steered' | 'queued';
-    queueId?: string;
-    userEvent?: AcpUserMessageEvent;
-    eventSeq?: number;
-  }> {
-    let record = this.sessions.get(sessionId);
-    if (!record) {
-      if (!this.isKnownSession(sessionId)) throw new Error('ACP session not found.');
-      record = await this.ensureSessionLoaded(sessionId);
-    }
-    const trimmed = text.trim();
-    const attachments = sanitizeAttachments(rawAttachments);
-    if (!trimmed && attachments.length === 0) throw new Error('Prompt text or attachments cannot be empty.');
+  private pendingQuestionOf(record: SessionRecord) {
+    return extractPendingAcpQuestion(record.events, { harnessId: this.harnessId });
+  }
 
-    if (record.running && options.mode === 'queue') {
-      const queued: AcpQueuedPrompt = {
-        id: `acp-q-${++this.seq}`,
-        text: trimmed,
-        ...(attachments.length ? { attachments } : {}),
-        createdAtMs: Date.now(),
-      };
-      record.queuedPrompts.push(queued);
-      this.broadcastMeta(record);
-      return { accepted: true, delivery: 'queued', queueId: queued.id };
-    }
-
-    const writable = await this.ensureWritableSession(sessionId);
-    const wasRunning = writable.running;
-    const acpProcess = this.processForSession(writable);
-    await this.ensureReady(acpProcess);
-    const meta = this.store.get(sessionId);
-    if (record.events.length === 0 && !meta?.customTitle) {
-      record.title = trimmed ? trimmed.split('\n')[0]!.slice(0, 60) : attachments[0]!.name.slice(0, 60);
-    }
+  private beginPrompt(record: SessionRecord) {
+    const { sessionId, running: wasRunning } = record;
     const myGen = ++record.activePromptGen;
     record.running = true;
     record.cancelling = false;
@@ -1673,7 +1655,101 @@ export class AcpService {
       manualUnread: false,
       archived: false,
     });
+    return myGen;
+  }
 
+  private dispatchAnswer(record: SessionRecord, toolCallId: string, answerText: string, promptBlocks: Array<Record<string, unknown>>) {
+    const myGen = this.beginPrompt(record);
+    const questionEvent: AcpToolCallUpdateEvent = {
+      kind: 'tool_call_update', toolCallId, status: 'in_progress', rawOutput: answerText, timestampMs: Date.now(),
+    };
+    this.pushEvent(record, questionEvent);
+    const eventSeq = record.eventSeq;
+    this.broadcastMeta(record);
+    this.emitChange({ kind: 'sidebar', sessionId: record.sessionId });
+    this.dispatchPromptRpc(record, promptBlocks, myGen, false);
+    return { accepted: true, delivery: 'answered', toolCallId, answerText, questionEvent, eventSeq } as const;
+  }
+
+  async answerQuestion(sessionId: string, toolCallId: string, answers: Readonly<Record<string, readonly string[] | { answers: readonly string[] }>>) {
+    const record = this.sessions.get(sessionId);
+    if (!record) throw new Error('ACP session not found.');
+    const pending = this.pendingQuestionOf(record);
+    const dialect = getAcpDialect(this.harnessId);
+    if (!pending || pending.toolCallId !== toolCallId || !dialect.formatQuestionAnswers) {
+      throw new Error('Pending question not found.');
+    }
+    const normalized: Record<string, string[]> = {};
+    for (const { id } of pending.questions) {
+      const value = answers[id];
+      if (value === undefined) continue;
+      const values = Array.isArray(value) ? value : asRecord(value).answers;
+      if (!Array.isArray(values) || values.some(item => typeof item !== 'string')) throw new Error('Invalid question answers.');
+      normalized[id] = values;
+    }
+    const answerText = dialect.formatQuestionAnswers(pending, normalized);
+    return this.dispatchAnswer(record, toolCallId, answerText, [{ type: 'text', text: answerText }]);
+  }
+
+  sendPrompt(sessionId: string, text: string, rawAttachments?: AcpPromptAttachment[],
+    options?: { mode?: AcpFollowUpMode }): Promise<PromptDelivery<Extra>>;
+  async sendPrompt(
+    sessionId: string,
+    text: string,
+    rawAttachments?: AcpPromptAttachment[],
+    options: { mode?: AcpFollowUpMode } = {},
+  ): Promise<PromptDelivery> {
+    let record = this.sessions.get(sessionId);
+    if (!record) {
+      if (!this.isKnownSession(sessionId)) throw new Error('ACP session not found.');
+      record = await this.ensureSessionLoaded(sessionId);
+    }
+    const trimmed = text.trim();
+    const attachments = sanitizeAttachments(rawAttachments);
+    if (!trimmed && attachments.length === 0) throw new Error('Prompt text or attachments cannot be empty.');
+
+    if (options.mode === 'queue' && (record.running || this.pendingQuestionOf(record))) {
+      const queued: AcpQueuedPrompt = {
+        id: `acp-q-${++this.seq}`,
+        text: trimmed,
+        ...(attachments.length ? { attachments } : {}),
+        createdAtMs: Date.now(),
+      };
+      record.queuedPrompts.push(queued);
+      this.broadcastMeta(record);
+      return { accepted: true, delivery: 'queued', queueId: queued.id };
+    }
+
+    record = await this.ensureWritableSession(sessionId);
+    await this.ensureReady(this.processForSession(record));
+    const wasRunning = record.running;
+    const meta = this.store.get(sessionId);
+    if (record.events.length === 0 && !meta?.customTitle) {
+      record.title = trimmed ? trimmed.split('\n')[0]!.slice(0, 60) : attachments[0]!.name.slice(0, 60);
+    }
+    const promptBlocks: Array<Record<string, unknown>> = [];
+    for (const att of attachments) {
+      if (att.kind === 'image') {
+        promptBlocks.push({ type: 'image', data: att.data, mimeType: att.mimeType });
+      } else {
+        promptBlocks.push({
+          type: 'resource',
+          resource: {
+            uri: `file:///${encodeURIComponent(att.name)}`,
+            mimeType: att.mimeType || 'text/plain',
+            text: att.data,
+          },
+        });
+      }
+    }
+    if (trimmed) promptBlocks.push({ type: 'text', text: trimmed });
+
+    const pending = !record.running && options.mode !== 'queue' ? this.pendingQuestionOf(record) : null;
+    if (pending) {
+      const answerText = trimmed || attachments.map(attachment => attachment.name).join(', ');
+      return this.dispatchAnswer(record, pending.toolCallId, answerText, promptBlocks);
+    }
+    const myGen = this.beginPrompt(record);
     const eventAttachments = attachments.map(att => ({
       kind: att.kind,
       name: att.name,
@@ -1692,23 +1768,6 @@ export class AcpService {
     const eventSeq = record.eventSeq;
     this.broadcastMeta(record);
     this.emitChange({ kind: 'sidebar', sessionId });
-
-    const promptBlocks: Array<Record<string, unknown>> = [];
-    for (const att of attachments) {
-      if (att.kind === 'image') {
-        promptBlocks.push({ type: 'image', data: att.data, mimeType: att.mimeType });
-      } else {
-        promptBlocks.push({
-          type: 'resource',
-          resource: {
-            uri: `file:///${encodeURIComponent(att.name)}`,
-            mimeType: att.mimeType || 'text/plain',
-            text: att.data,
-          },
-        });
-      }
-    }
-    if (trimmed) promptBlocks.push({ type: 'text', text: trimmed });
 
     // Run turn asynchronously so the HTTP POST returns immediately while SSE streams updates.
     // Sending a second `session/prompt` while one is active steers the session natively;
@@ -1771,7 +1830,7 @@ export class AcpService {
       this.emitChange({ kind: 'turn_complete', sessionId, title: record.title, stopReason });
       this.emitChange({ kind: 'sidebar', sessionId });
 
-      if (!interrupted && !record.queuePaused && record.queuedPrompts.length > 0) {
+      if (!interrupted && !record.queuePaused && record.queuedPrompts.length > 0 && !this.pendingQuestionOf(record)) {
         const next = record.queuedPrompts.shift()!;
         this.broadcastMeta(record);
         void this.sendPrompt(sessionId, next.text, next.attachments, { mode: 'steer' }).catch(err => {
@@ -1848,7 +1907,7 @@ export class AcpService {
     return { queuedPrompts: [...record.queuedPrompts] };
   }
 
-  async sendQueuedPrompt(sessionId: string, itemId: string): Promise<{ accepted: true; delivery: 'sent' | 'steered' | 'queued' }> {
+  async sendQueuedPrompt(sessionId: string, itemId: string): Promise<{ accepted: true; delivery: 'sent' | 'steered' | 'queued' | 'answered' }> {
     const record = this.sessions.get(sessionId);
     if (!record) throw new Error('ACP session not found.');
     const index = record.queuedPrompts.findIndex(item => item.id === itemId);
@@ -2230,6 +2289,7 @@ export class AcpService {
       configOptions: record.configOptions,
       commands: record.commands,
       usage: record.usage,
+      pendingQuestion: this.pendingQuestionOf(record),
       queuedPrompts: [...record.queuedPrompts],
       queuePaused: record.queuePaused,
       schedules: extractAcpSchedulesFromEvents(record.events, { harnessId: this.harnessId }),
@@ -2309,6 +2369,7 @@ export class AcpService {
       commands: record.commands,
       usage: record.usage,
       pendingPermissions: [...record.pendingPermissions.values()].map(p => p.event),
+      pendingQuestion: this.pendingQuestionOf(record),
       queuedPrompts: [...record.queuedPrompts],
       queuePaused: record.queuePaused,
       subagents: extractAcpSubagentsFromEvents(record.events, { harnessId: this.harnessId }),
@@ -2319,7 +2380,8 @@ export class AcpService {
   private viewSnapshotOf(record: SessionRecord): AcpSessionViewSnapshot {
     record.eventSeq = Math.max(record.eventSeq, record.events.length);
     const cache = this.ensureTurnCache(record);
-    const hasLiveTail = record.running && cache.slices.length > 0;
+    const meta = this.metaOf(record);
+    const hasLiveTail = (record.running || Boolean(meta.pendingQuestion)) && cache.slices.length > 0;
     const completedSlices = hasLiveTail ? cache.slices.slice(0, -1) : cache.slices;
     const turns = completedSlices.map((slice, index) => {
       const cached = cache.summaryById.get(slice.id);
@@ -2338,7 +2400,7 @@ export class AcpService {
       ? record.events.slice(cache.slices.at(-1)!.startIndex)
       : [];
     return {
-      ...this.metaOf(record),
+      ...meta,
       turns,
       liveEvents,
       eventSeq: record.eventSeq,
@@ -2364,6 +2426,6 @@ export class AcpService {
   }
 }
 
-export function createAcpService(options: AcpServiceOptions = {}) {
-  return new AcpService(options);
+export function createAcpService<Id extends string = string>(options: AcpServiceOptions & { harnessId?: Id } = {}) {
+  return new AcpService<AcpQuestionDelivery<Id>>(options);
 }

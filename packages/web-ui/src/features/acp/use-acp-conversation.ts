@@ -2,12 +2,14 @@ import {
   acpEventsToTurns,
   DEFAULT_ACP_HARNESS_ID,
   mergeAcpLiveEvent,
+  extractPendingAcpQuestion,
   shouldAcceptAcpViewSnapshot,
   TurnStream,
   type AcpAdaptedTurn,
   type AcpFollowUpMode,
   type AcpPermissionPolicy,
   type AcpPromptAttachment,
+  type AcpQuestionRequest,
   type AcpQueuedPrompt,
   type AcpSessionMetaSnapshot,
   type AcpSessionViewSnapshot,
@@ -20,6 +22,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type 
 import { useLocalMessageNavigation } from '../messages/message-navigation.tsx';
 import { useTurnWindow } from '../conversation/transcript-viewport.tsx';
 import {
+  answerAcpQuestion,
   cancelAcpTurn,
   deleteAcpQueuedPrompt,
   fetchAcpSessions,
@@ -101,6 +104,8 @@ export interface UseAcpConversationResult {
   turnWindow: ReturnType<typeof useTurnWindow<{ id: string; adapted: AcpAdaptedTurn }>>;
   navigation: ReturnType<typeof useLocalMessageNavigation>;
   manualRefreshRef: React.MutableRefObject<(() => Promise<void>) | null>;
+  pendingQuestion: AcpQuestionRequest | null;
+  handleAnswerQuestion(toolCallId: string, answers: Record<string, { answers: string[] }>): Promise<void>;
   handleSend(text: string, attachments: AcpPromptAttachment[], mode?: AcpFollowUpMode): Promise<void>;
   handleEditQueued(item: AcpQueuedPrompt): void;
   handleDiscardQueued(item: AcpQueuedPrompt): void;
@@ -335,6 +340,7 @@ export function useAcpConversation({ sessionId, harnessId, cwd, onSnapshot, onTu
           const updated: AcpSessionMetaSnapshot = {
             ...prev,
             running: payload.running,
+            pendingQuestion: payload.pendingQuestion ?? null,
             ...(payload.externalRunning !== undefined ? { externalRunning: payload.externalRunning } : {}),
             currentModelId: payload.currentModelId,
             currentModeId: payload.currentModeId,
@@ -404,6 +410,8 @@ export function useAcpConversation({ sessionId, harnessId, cwd, onSnapshot, onTu
     return () => window.clearInterval(timer);
   }, [externalRunning, sessionId]);
 
+  const pendingQuestion = useMemo(() => extractPendingAcpQuestion(liveEvents, { harnessId: session?.harnessId ?? harnessId })
+    ?? session?.pendingQuestion ?? null, [liveEvents, session?.pendingQuestion, session?.harnessId, harnessId]);
   const sessionRunning = session?.running ?? false;
   const sessionCwd = session?.cwd;
   const liveAdaptedTurns = useMemo(
@@ -454,6 +462,26 @@ export function useAcpConversation({ sessionId, harnessId, cwd, onSnapshot, onTu
     onErrorRef.current?.(message);
   }, []);
 
+  const applyDelivery = useCallback((cursor: AcpStreamCursorState | null, result: Awaited<ReturnType<typeof sendAcpPrompt>>) => {
+    const event = result.questionEvent ?? result.userEvent;
+    if (!event || !cursor || streamCursorRef.current !== cursor) return;
+    // SSE may already have delivered this update and even the completion that follows it.
+    if (result.eventSeq !== undefined && result.eventSeq <= cursor.appliedSeq) return;
+    const nextLive = mergeAcpLiveEvent(cursor.liveEvents, event);
+    cursor.liveEvents = nextLive;
+    cursor.appliedSeq = result.eventSeq ?? cursor.appliedSeq;
+    cursor.running = true;
+    sessionRunningRef.current = true;
+    setLiveEvents(nextLive);
+    setSession(prev => prev?.sessionId === sessionId ? { ...prev, running: true, pendingQuestion: null } : prev);
+  }, [sessionId]);
+
+  const handleAnswerQuestion = useCallback(async (toolCallId: string, answers: Record<string, { answers: string[] }>) => {
+    const cursor = streamCursorRef.current;
+    const result = await answerAcpQuestion(sessionId, toolCallId, answers, harnessIdRef.current);
+    applyDelivery(cursor, result);
+  }, [sessionId, applyDelivery]);
+
   const handleSend = useCallback(async (text: string, attachments: AcpPromptAttachment[], mode?: AcpFollowUpMode) => {
     setLocalError(undefined);
     onErrorRef.current?.(undefined);
@@ -465,20 +493,12 @@ export function useAcpConversation({ sessionId, harnessId, cwd, onSnapshot, onTu
     try {
       const cursor = streamCursorRef.current;
       const result = await sendAcpPrompt(sessionId, text, attachments, mode, harnessIdRef.current);
-      if (result.userEvent && cursor && streamCursorRef.current === cursor) {
-        const nextLive = mergeAcpLiveEvent(cursor.liveEvents, result.userEvent);
-        cursor.liveEvents = nextLive;
-        cursor.appliedSeq = Math.max(cursor.appliedSeq, result.eventSeq ?? 0);
-        cursor.running = true;
-        sessionRunningRef.current = true;
-        setLiveEvents(nextLive);
-        setSession(prev => prev?.sessionId === sessionId && !prev.running ? { ...prev, running: true } : prev);
-      }
+      applyDelivery(cursor, result);
     } catch (cause) {
       reportError(cause);
       throw cause;
     }
-  }, [sessionId, session?.running, reportError, navigation, turnWindow]);
+  }, [sessionId, session?.running, reportError, navigation, turnWindow, applyDelivery]);
 
   const handleEditQueued = useCallback((item: AcpQueuedPrompt) => {
     setQueuePending(true);
@@ -559,7 +579,7 @@ export function useAcpConversation({ sessionId, harnessId, cwd, onSnapshot, onTu
     session, historyTurns, liveEvents, restoredTurns, loading, syncing, localError, workOpen, setWorkOpen, setRestoredTurns,
     followUpMode, setFollowUpMode, queuePending, localComposerRef, scroller, content, follow, localStream,
     loadAcpTurnActivity, externalRunning, allAdaptedTurns, allWorkspaceTurns, turnWindow, navigation, manualRefreshRef,
-    handleSend, handleEditQueued, handleDiscardQueued, handleReorderQueued, handleSendQueued, handleCancel,
+    pendingQuestion, handleAnswerQuestion, handleSend, handleEditQueued, handleDiscardQueued, handleReorderQueued, handleSendQueued, handleCancel,
     handleSelectModel, handleSelectThoughtLevel, handleSelectPermissionPolicy, handleTogglePlanMode, handlePermission,
     latestTurn, activePlan, harnessLabel,
   };

@@ -3,6 +3,7 @@ import {
   isActiveScheduledSleep,
   sectionCollapsed,
   turnTranscriptBlocks,
+  type AcpQuestionRequest,
   type AcpFollowUpMode,
   type AcpPermissionOption,
   type AcpPermissionRequestEvent,
@@ -21,6 +22,7 @@ import { ToolMenu, ToolMenuItem } from '../../ui/new-tab-tools.tsx';
 import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
 import { ResponseSelection, type ResponseQuote } from '../conversation/response-selection.tsx';
 import { TranscriptViewport, useTurnWindow } from '../conversation/transcript-viewport.tsx';
+import { InputRequestCard, type Answers } from '../tools/turn-input.tsx';
 import { TranscriptTurnBlocks } from '../conversation/transcript-turn-blocks.tsx';
 import { MessageActions } from '../messages/message-actions.tsx';
 import { MessageBody } from '../messages/message-body.tsx';
@@ -295,6 +297,36 @@ export interface AcpConversationProps {
   openQueuedSidechat?(item: AcpQueuedPrompt): Promise<void>;
 }
 
+function AcpQuestionCard({ request, onAnswer, onDismiss }: {
+  request: AcpQuestionRequest;
+  onAnswer(toolCallId: string, answers: Answers): Promise<void>;
+  onDismiss(): void;
+}) {
+  const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState<string>();
+  return <InputRequestCard autoFocus
+    questions={request.questions.map(item => ({
+      ...item, custom: item.allowCustom !== false, secret: !!item.secret,
+      options: item.options.map(option => ({ ...option, description: option.description ?? '' })),
+    }))}
+    customPlaceholder="Type your answer"
+    submitted={submitted}
+    error={error}
+    onDismiss={onDismiss}
+    onAnswer={async answers => {
+      if (submitted) return;
+      setSubmitted(true);
+      setError(undefined);
+      try {
+        await onAnswer(request.toolCallId, answers);
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : String(cause));
+        setSubmitted(false);
+      }
+    }}
+  />;
+}
+
 export function AcpConversation({
   sessionId,
   harnessId,
@@ -313,10 +345,13 @@ export function AcpConversation({
     latestTurn, activePlan,
     queuePending, localComposerRef, scroller, content, follow, localStream, loadAcpTurnActivity,
     externalRunning, allAdaptedTurns, allWorkspaceTurns, turnWindow, navigation, manualRefreshRef,
-    handleSend, handleEditQueued, handleDiscardQueued, handleReorderQueued, handleSendQueued,
+    pendingQuestion, handleAnswerQuestion, handleSend, handleEditQueued, handleDiscardQueued, handleReorderQueued, handleSendQueued,
     handleCancel, handleSelectModel, handleSelectThoughtLevel, handleSelectPermissionPolicy,
     handleTogglePlanMode, handlePermission, harnessLabel,
   } = useAcpConversation({ sessionId, harnessId, cwd, onSnapshot, onTurnsChange, onError });
+  const [dismissedQuestionId, setDismissedQuestionId] = useState<string | null>(null);
+  useEffect(() => setDismissedQuestionId(null), [sessionId, pendingQuestion?.toolCallId]);
+  const showQuestion = !!pendingQuestion && dismissedQuestionId !== pendingQuestion.toolCallId;
   const [, refreshPlanProposal] = useState(0);
   const resolvedTurnIds = resolvedPlanTurnsBySession.get(sessionId);
   const planProposal = latestAcpPlanProposal(allWorkspaceTurns, {
@@ -480,6 +515,7 @@ export function AcpConversation({
               data-source-earlier-turn={index < turnWindow.visibleTurns.length - 1 || turnWindow.hasLater || undefined}
             >
               <TranscriptTurnBlocks
+                waitingForInput={Boolean(pendingQuestion) && index === visibleTurns.length - 1 && !turnWindow.hasLater}
                 turn={turn}
                 blocks={blocks}
                 transcript={transcript}
@@ -604,7 +640,7 @@ export function AcpConversation({
           reorder={handleReorderQueued}
           openSidechat={openQueuedSidechat ? item => { void openQueuedSidechat(item); } : undefined}
         />
-        {!session?.running && planProposal && (
+        {!pendingQuestion && !session?.running && planProposal && (
           <PlanProposalBar
             proposalKey={planProposal.turnId + ':' + planProposal.itemId}
             blocked={!session || loading}
@@ -627,42 +663,52 @@ export function AcpConversation({
             feedbackPlaceholder={`No, and tell ${harnessLabel} what to do differently`}
           />
         )}
-        <AcpComposer
-          ref={localComposerRef}
-          scope={`acp:${sessionId}`}
-          sessionId={sessionId}
-          cwd={session?.cwd ?? cwd}
-          harnessId={session?.harnessId ?? harnessId}
-          harnessLabel={harnessLabel}
-          placeholder={session?.running
-            ? (followUpMode === 'queue' ? 'Queue a follow-up message…' : `Steer ${harnessLabel}…`)
-            : `Work with ${harnessLabel}`}
-          running={session?.running ?? false}
-          disabled={!session}
-          canFollowUp={!!session}
-          followUpMode={followUpMode}
-          onSetFollowUpMode={setFollowUpMode}
-          canResumeQueue={!session?.running && !!session?.queuePaused && (session?.queuedPrompts?.length ?? 0) > 0}
-          onResumeQueue={() => {
-            const first = session?.queuedPrompts?.[0];
-            if (first) handleSendQueued(first);
-          }}
-          configOptions={session?.configOptions ?? []}
-          fallbackModels={session?.models ?? []}
-          fallbackModelId={session?.currentModelId ?? null}
-          permissionPolicy={session?.permissionPolicy ?? 'ask'}
-          planMode={session?.planMode ?? false}
-          commands={session?.commands ?? []}
-          usage={session?.usage ?? null}
-          onSelectModel={handleSelectModel}
-          onSelectThoughtLevel={handleSelectThoughtLevel}
-          onSelectPermissionPolicy={handleSelectPermissionPolicy}
-          onTogglePlanMode={handleTogglePlanMode}
-          onSend={handleSend}
-          onCancel={handleCancel}
-          onSync={() => void manualRefreshRef.current?.()}
-          syncing={syncing}
-        />
+        {pendingQuestion && (showQuestion ? (
+          <AcpQuestionCard key={pendingQuestion.toolCallId} request={pendingQuestion}
+            onAnswer={handleAnswerQuestion} onDismiss={() => setDismissedQuestionId(pendingQuestion.toolCallId)} />
+        ) : (
+          <button type="button" className="yard-acp-restore-question" onClick={() => setDismissedQuestionId(null)}>
+            Answer question
+          </button>
+        ))}
+        <div hidden={showQuestion} className="yard-acp-composer-slot">
+          <AcpComposer
+            ref={localComposerRef}
+            scope={`acp:${sessionId}`}
+            sessionId={sessionId}
+            cwd={session?.cwd ?? cwd}
+            harnessId={session?.harnessId ?? harnessId}
+            harnessLabel={harnessLabel}
+            placeholder={session?.running
+              ? (followUpMode === 'queue' ? 'Queue a follow-up message…' : `Steer ${harnessLabel}…`)
+              : `Work with ${harnessLabel}`}
+            running={session?.running ?? false}
+            disabled={!session}
+            canFollowUp={!!session}
+            followUpMode={followUpMode}
+            onSetFollowUpMode={setFollowUpMode}
+            canResumeQueue={!session?.running && !!session?.queuePaused && (session?.queuedPrompts?.length ?? 0) > 0}
+            onResumeQueue={() => {
+              const first = session?.queuedPrompts?.[0];
+              if (first) handleSendQueued(first);
+            }}
+            configOptions={session?.configOptions ?? []}
+            fallbackModels={session?.models ?? []}
+            fallbackModelId={session?.currentModelId ?? null}
+            permissionPolicy={session?.permissionPolicy ?? 'ask'}
+            planMode={session?.planMode ?? false}
+            commands={session?.commands ?? []}
+            usage={session?.usage ?? null}
+            onSelectModel={handleSelectModel}
+            onSelectThoughtLevel={handleSelectThoughtLevel}
+            onSelectPermissionPolicy={handleSelectPermissionPolicy}
+            onTogglePlanMode={handleTogglePlanMode}
+            onSend={handleSend}
+            onCancel={handleCancel}
+            onSync={() => void manualRefreshRef.current?.()}
+            syncing={syncing}
+          />
+        </div>
       </div>
     </>
   );

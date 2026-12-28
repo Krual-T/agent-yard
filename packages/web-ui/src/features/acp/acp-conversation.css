@@ -333,3 +333,13 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+.yard-acp-composer-slot:not([hidden]) { display: contents; }
+.yard-acp-restore-question {
+  margin: 0 12px 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  font-size: 13px;
+}
+.yard-acp-restore-question:hover { background: var(--color-background-primary-ghost-hover); }

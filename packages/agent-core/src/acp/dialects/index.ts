@@ -20,6 +20,13 @@ export const standardDialect: AcpDialect = {
 
 const dialects: readonly AcpDialect[] = [antigravityDialect];
 
+// Literal standard harness IDs keep the original prompt-delivery contract.
+// Dynamic IDs and registered question dialects can also answer in place.
+type QuestionId = typeof antigravityDialect.id | typeof antigravityDialect.aliases[number];
+type Whitespace = ' ' | '\t' | '\r' | '\n';
+export type AcpQuestionDelivery<Id extends string> = Id extends '' | `${Whitespace}${string}` | `${string}${Whitespace}`
+  ? 'answered' : Extract<QuestionId, Lowercase<Id>> extends never ? never : 'answered';
+
 export function parseAcpSessionLink(href: string, harnessId?: string): AcpSessionLinkTarget | null {
   if (typeof href !== 'string' || !href) return null;
   if (harnessId !== undefined) {

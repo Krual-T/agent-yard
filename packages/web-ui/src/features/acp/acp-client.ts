@@ -1,4 +1,6 @@
 import type {
+  AcpQuestionRequest,
+  AcpToolCallUpdateEvent,
   AcpCommandInfo,
   AcpConfigOption,
   AcpContextUsage,
@@ -68,6 +70,7 @@ export type AcpStreamPayload =
   | { type: 'reload'; sessionId: string; updatedAt?: string; externalRunning?: boolean }
   | {
     type: 'meta';
+    pendingQuestion?: AcpQuestionRequest | null;
     sessionId: string;
     running: boolean;
     externalRunning?: boolean;
@@ -277,6 +280,23 @@ export async function fetchAcpTurnItems(sessionId: string, turnId: string, harne
   return items;
 }
 
+export function answerAcpQuestion(
+  sessionId: string, toolCallId: string,
+  answers: Record<string, string[] | { answers: string[] }>, harnessId?: string,
+) {
+  const query = harnessId ? `?harnessId=${encodeURIComponent(harnessId)}` : '';
+  return requestJson<{
+    accepted: true;
+    delivery: 'answered';
+    toolCallId: string;
+    answerText: string;
+    questionEvent: AcpToolCallUpdateEvent;
+    eventSeq: number;
+  }>(`/api/acp/sessions/${encodeURIComponent(sessionId)}/question${query}`, {
+    method: 'POST', body: JSON.stringify({ toolCallId, answers }),
+  });
+}
+
 export function sendAcpPrompt(
   sessionId: string,
   text: string,
@@ -287,9 +307,10 @@ export function sendAcpPrompt(
   const query = harnessId ? `?harnessId=${encodeURIComponent(harnessId)}` : '';
   return requestJson<{
     accepted: true;
-    delivery?: 'sent' | 'steered' | 'queued';
+    delivery?: 'sent' | 'steered' | 'queued' | 'answered';
     queueId?: string;
     userEvent?: AcpUserMessageEvent;
+    questionEvent?: AcpToolCallUpdateEvent;
     eventSeq?: number;
   }>(
     `/api/acp/sessions/${encodeURIComponent(sessionId)}/prompt${query}`,
@@ -320,7 +341,7 @@ export function reorderAcpQueuedPrompts(sessionId: string, ids: readonly string[
 }
 
 export function sendAcpQueuedPrompt(sessionId: string, itemId: string) {
-  return requestJson<{ accepted: true; delivery?: 'sent' | 'steered' | 'queued' }>(
+  return requestJson<{ accepted: true; delivery?: 'sent' | 'steered' | 'queued' | 'answered' }>(
     `/api/acp/sessions/${encodeURIComponent(sessionId)}/queue/${encodeURIComponent(itemId)}/send`,
     { method: 'POST', body: '{}' },
   );
