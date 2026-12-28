@@ -1,3 +1,14 @@
+## v0.55.0
+
+- test(acp): cover native elicitation/create question form lifecycle
+- feat(acp): support native elicitation/create question forms
+- fix(host-server): make server, yard-mcp and superagent close() idempotent
+- test(superagent): add unit and integration suite for super-agent runtime
+- feat(superagent): add native event-driven super-agent runtime
+- fix(ui): remove ACP engine badge icon from sidebar thread rows
+- feat(ui): add draggable conversation width setting in Appearance
+- refactor(yard): rename legacy native-* modules by domain responsibility
+
 ## v0.54.0
 
 - test(acp): cover interactive question card and cross-turn lifecycle
