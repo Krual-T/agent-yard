@@ -6,7 +6,7 @@ import type { AppServerThread } from '@agent-yard/protocol';
 import { errorMessage, record } from '@agent-yard/protocol';
 import type { FeishuEvent } from '../../integrations/feishu.ts';
 import type { CodexConnection } from '../../codex/codex.ts';
-import type { NativeProject } from '../../tools/native-app-tools.ts';
+import type { NativeProject } from '../../tools/codex-app-tools.ts';
 import { AcpHarnessRegistry } from '../acp/acp-registry.ts';
 import type { AcpService } from '../acp/acp-service.ts';
 

@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 import { chromium, type Locator } from 'playwright-core';
 import type { AppServerItem } from '@agent-yard/protocol';
 import { questionReplies } from '@agent-yard/agent-core';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { agentItem, commandItem, createFakeCodex, fixtureThread, fixtureTurn } from '../../test/helpers/fake-codex.ts';
 
 const source = process.argv.includes('--source');
@@ -71,7 +71,7 @@ fake.handlers.set('thread/fork', params => {
   child.name = 'A very long side chat title for checking the intrinsic width of a selected tab '.repeat(5);
   return { ...result, thread: { ...child, turns: [] } };
 });
-const app = await createNativeWorkbench({ port: 0, dataDir, workspace: root, socketPath: fake.socketPath,
+const app = await createYardServer({ port: 0, dataDir, workspace: root, socketPath: fake.socketPath,
   codexHome: join(root, 'codex'), sourceWorkspace: source, hostCatalog: { hosts: [], projects: [], assignments: {} },
   httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
 const browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM ??

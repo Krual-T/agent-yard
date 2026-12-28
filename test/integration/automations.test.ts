@@ -10,8 +10,8 @@ import { nextOccurrence } from '../../packages/host-server/src/features/automati
 import { CodexConnection } from '../../packages/host-server/src/codex/codex.ts';
 import type { ThreadReadState } from '@agent-yard/protocol';
 import { createFakeCodex, NO_REPLY, fixtureTurn, agentItem } from '../helpers/fake-codex.ts';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
-import { nativeFixture } from '../helpers/native-fixture.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
+import { yardFixture } from '../helpers/yard-fixture.ts';
 
 async function fixture(t: import('node:test').TestContext) {
   const root = await mkdtemp('/tmp/yard-schedule-');
@@ -140,7 +140,7 @@ test('Yard ProjectStore migrates legacy projects.json and preserves a saved sche
   await h.service.close();
   h.fake.handlers.set('initialize', () => ({ userAgent: 'codex-tui/0.164.0 (Linux)' }));
   await writeFile(join(h.dataDir, 'projects.json'), JSON.stringify([{ name: 'Fixture', path: h.root }]));
-  const app = await createNativeWorkbench({ ...await nativeFixture(h.root), port: 0,
+  const app = await createYardServer({ ...await yardFixture(h.root), port: 0,
     dataDir: h.dataDir, workspace: h.root, socketPath: h.fake.socketPath, codexHome: join(h.root, 'codex'),
     hostCatalog: { hosts: [], projects: [], assignments: {} } });
   let projectId = '';
@@ -434,13 +434,13 @@ test('marking an empty starting run read does not acknowledge its future backend
 
 test('native workbench starts its own scheduler and refuses a second owner before replacing tools', async t => {
   const root = await mkdtemp('/tmp/yard-schedule-host-');
-  const fake = await createFakeCodex(root), native = await nativeFixture(root);
+  const fake = await createFakeCodex(root), native = await yardFixture(root);
   const options = { ...native, dataDir: join(root, 'data'), socketPath: fake.socketPath, codexHome: join(root, 'absent-desktop'), workspace: root, port: 0 };
-  let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined;
+  let app: Awaited<ReturnType<typeof createYardServer>> | undefined;
   t.after(async () => { await app?.close(); await fake.close(); await rm(root, { recursive: true, force: true }); });
-  app = await createNativeWorkbench(options);
+  app = await createYardServer(options);
   const status = await fetch(app.url + '/api/status').then(r => r.json()) as { clients: number; scheduler: { running: boolean } };
   assert.equal(status.clients, 0); assert.equal(status.scheduler.running, true);
-  await assert.rejects(createNativeWorkbench(options), /已有 Yard/);
+  await assert.rejects(createYardServer(options), /已有 Yard/);
   assert.equal((await fetch(app.url + '/api/status')).status, 200);
 });

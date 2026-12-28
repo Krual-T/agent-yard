@@ -14,7 +14,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
 import type { Browser, Download, FrameLocator, Locator, Page } from 'playwright-core';
 import type { Page as RpcPage, AppServerTurn } from '@agent-yard/protocol';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { networkScopeKey } from '../../packages/web-ui/src/features/document-network/document-network-model.ts';
 
 const root = await mkdtemp('/tmp/yard-file-preview-');
@@ -159,7 +159,7 @@ const socketPath = join(root, 'backend.sock');
 const child = spawn(process.env.AGENTS_TEST_CODEX_BIN ?? 'codex', ['app-server', '--listen', 'unix://' + socketPath], { env: { PATH: process.env.PATH, CODEX_HOME: codexHome, LANG: 'C.UTF-8' }, stdio: ['ignore', 'pipe', 'pipe'] });
 let backendLog = ''; child.stdout.on('data', chunk => { backendLog += chunk; }); child.stderr.on('data', chunk => { backendLog += chunk; });
 let startupError: Error | undefined; child.on('error', error => { startupError = error; });
-let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined, browser: Browser | undefined, page: Page | undefined;
+let app: Awaited<ReturnType<typeof createYardServer>> | undefined, browser: Browser | undefined, page: Page | undefined;
 const errors: string[] = [], consoleErrors: string[] = [], checks: string[] = [];
 const report: Record<string, unknown> = { renderer: sourceWorkspace ? 'React/TypeScript (reference 26.1013.40934)' : '26.1013.40934', hostId, checks, errors, consoleErrors };
 async function waitUntil(read: () => Promise<boolean>) {
@@ -170,7 +170,7 @@ async function waitUntil(read: () => Promise<boolean>) {
 try {
   if (process.env.AGENTS_TEST_MASKED_APP) { assert.deepEqual(await readdir(process.env.AGENTS_TEST_MASKED_APP), []); report.desktopInstallationUnavailable = true; }
   await waitUntil(async () => { if (startupError) throw startupError; try { await access(socketPath); return true; } catch { if (child.exitCode != null) throw new Error(backendLog); return false; } });
-  app = await createNativeWorkbench({ port: 0, dataDir, workspace: files, socketPath, codexHome, sourceWorkspace,
+  app = await createYardServer({ port: 0, dataDir, workspace: files, socketPath, codexHome, sourceWorkspace,
     hostCatalog: { hosts: sshFixture ? [{ hostId, displayName: 'Preview SSH fixture', sshAlias: 'preview-fixture', sshHost: 'preview-fixture', sshPort: null, identity: null }] : [], projects: [], assignments: {} },
     sshStream: (_host, onPaths) => { onPaths?.({ homeDirectory: root, codexHome }); return createConnection(socketPath); },
     remoteFileCommand: async (host, command, maxBytes, signal) => {

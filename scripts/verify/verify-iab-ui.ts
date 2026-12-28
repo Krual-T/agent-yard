@@ -11,7 +11,7 @@ import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import WebSocket from 'ws';
 import { chromium, type Browser, type Page } from 'playwright-core';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { record } from '@agent-yard/protocol';
 import { projectRoot } from '../../packages/host-server/src/infrastructure/app-resources.ts';
 
@@ -67,7 +67,7 @@ const oldExecutable = process.env.YARD_BROWSER_EXECUTABLE, oldHeadless = process
 const oldCodex = process.env.AGENTS_CODEX_BIN;
 const codex = process.env.AGENTS_TEST_CODEX_BIN || oldCodex || 'codex';
 let child: ReturnType<typeof spawn> | undefined, exited: Promise<void> | undefined;
-let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined, web: WebSocket | undefined, browser: Browser | undefined, page: Page | undefined;
+let app: Awaited<ReturnType<typeof createYardServer>> | undefined, web: WebSocket | undefined, browser: Browser | undefined, page: Page | undefined;
 async function until(predicate: () => boolean | Promise<boolean>, label: string, timeout = 30_000) {
   const deadline = Date.now() + timeout;
   while (!(await predicate())) { if (Date.now() >= deadline) throw new Error(label + ': ' + stderr); await delay(40); }
@@ -113,7 +113,7 @@ plugins=true
   exited = new Promise(resolve => child!.once('close', () => resolve())); child.once('error', error => { launchError = error; });
   child.stderr!.on('data', chunk => { stderr = (stderr + String(chunk)).slice(-12000); });
   await until(async () => { if (launchError) throw launchError; try { await access(socketPath); return true; } catch { return false; } }, 'CLI startup');
-  app = await createNativeWorkbench({ port: 0, codexHome, workspace, socketPath, dataDir, sourceWorkspace: true,
+  app = await createYardServer({ port: 0, codexHome, workspace, socketPath, dataDir, sourceWorkspace: true,
     hostCatalog: { hosts: [], projects: [], assignments: {} }, httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
   report.cli = app.control.server?.userAgent;
   web = new WebSocket(app.url.replace('http', 'ws') + '/native-host', { origin: app.url });

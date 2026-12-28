@@ -15,7 +15,7 @@ UI testing and migration of production conversations remain release checks.
 The unmodified official adapter, copied to
 `runtimes/app-tools/26.1013.40934/server.mjs`, connects to the private
 `${dataDir}/app-tools.sock` pipe supplied by `packages/host-server/src/tools/app-tools.ts`. The permanent
-`packages/host-server/src/tools/native-app-tools.ts` host routes business I/O through existing
+`packages/host-server/src/tools/codex-app-tools.ts` host routes business I/O through existing
 `CodexConnection` transports and Yard project/state services. Browser pages do
 not own tool calls.
 

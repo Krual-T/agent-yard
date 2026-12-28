@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../../test/helpers/fake-codex.ts';
 
 const reference = process.argv.includes('--reference');
@@ -45,7 +45,7 @@ fake.handlers.set('initialize', () => ({ userAgent: 'codex-tui/0.169.1 (Linux fi
 fake.handlers.set('getAuthStatus', () => ({ authMethod: 'apikey', authToken: null, requiresOpenaiAuth: false }));
 fake.handlers.set('account/read', () => ({ account: { type: 'apiKey' }, requiresOpenaiAuth: false }));
 fake.handlers.set('account/gatewayOAuth/read', () => ({ providerId: 'fixture', providerName: 'Fixture', required: false, status: null, error: null }));
-const app = await createNativeWorkbench({ port: 0, dataDir: join(root, 'data'), workspace: root, socketPath: fake.socketPath,
+const app = await createYardServer({ port: 0, dataDir: join(root, 'data'), workspace: root, socketPath: fake.socketPath,
   codexHome: join(root, 'codex'), sourceWorkspace: !reference, hostCatalog: { hosts: [], projects: [], assignments: {} },
   httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
 const browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM ??

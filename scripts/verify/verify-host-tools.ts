@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import WebSocket from 'ws';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { record } from '@agent-yard/protocol';
 import { appToolCatalog } from '../../packages/host-server/src/tools/host-tools.ts';
 
@@ -21,7 +21,7 @@ const root = await mkdtemp('/tmp/aw-tools-');
 const workspace = join(root, 'workspace'), dataDir = join(root, 'data');
 const socketPath = process.env.AGENTS_CODEX_SOCKET ?? join(homedir(), '.codex/app-server-control/app-server-control.sock');
 const projects = [{ path: workspace, name: 'Isolated App Tools acceptance' }];
-let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined;
+let app: Awaited<ReturnType<typeof createYardServer>> | undefined;
 let client: WebSocket | undefined;
 let threadId: string | undefined;
 let createdEmpty = false;
@@ -65,7 +65,7 @@ try {
   await mkdir(workspace);
   await mkdir(dataDir, { mode: 0o700 });
   await writeFile(join(dataDir, 'projects.json'), JSON.stringify(projects));
-  app = await createNativeWorkbench({ port: 0, dataDir, workspace, socketPath,
+  app = await createYardServer({ port: 0, dataDir, workspace, socketPath,
     codexHome: join(root, 'codex'), hostCatalog: { hosts: [], projects: [], assignments: {} } });
   client = new WebSocket(app.url.replace('http:', 'ws:') + '/native-host', { origin: app.url });
   client.on('message', bytes => {

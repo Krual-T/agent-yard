@@ -5,7 +5,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { record } from '@agent-yard/protocol';
 import { agentItem, commandItem, createFakeCodex, fixtureThread, fixtureTurn } from '../../test/helpers/fake-codex.ts';
 
@@ -59,7 +59,7 @@ fake.handlers.set('model/list', async params => { await models.promise; return f
 for (const method of ['thread/goal/get', 'thread/queue/list', 'account/rateLimits/read']) {
   fake.handlers.set(method, async params => { await auxiliary.promise; return fake.defaultResult(method, params); });
 }
-const app = await createNativeWorkbench({ port: 0, sourceWorkspace: true, dataDir: join(root, 'data'),
+const app = await createYardServer({ port: 0, sourceWorkspace: true, dataDir: join(root, 'data'),
   workspace: root, codexHome: join(root, 'codex'), socketPath: fake.socketPath,
   hostCatalog: { hosts: [], projects: [], assignments: {} }, httpFetch: async () => new Response('', { status: 503 }) });
 const browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM ??

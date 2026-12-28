@@ -8,7 +8,7 @@ import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium, type Locator } from 'playwright-core';
 import type { FeishuAuthorization } from '../../packages/host-server/src/integrations/feishu.ts';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { createFakeCodex } from '../../test/helpers/fake-codex.ts';
 import { createCliResponsesFixture } from '../../test/helpers/cli-responses-fixture.ts';
 
@@ -286,7 +286,7 @@ const codeupFetch: typeof fetch = async (input, init) => {
     { ...entry(9, 'yard', 'Already reviewed', 'fix/keyboard-nav', he), reviewers: [{ userId, hasReviewed: true }] },
   ], { headers: { 'x-next-page': '2' } });
 };
-const app = await createNativeWorkbench({ port: 0, dataDir, codexHome, workspace: root, socketPath: backend.socketPath,
+const app = await createYardServer({ port: 0, dataDir, codexHome, workspace: root, socketPath: backend.socketPath,
   sourceWorkspace: true, publicOrigin: '', hostCatalog: { hosts: [], projects: [], assignments: {} },
   feishu: { appId: 'cli_feishu_fixture', appSecret: 'feishu-fixture-secret', organization: 'Example workspace' },
   feishuFetch, codeupFetch, httpFetch: async () => new Response('Offline fixture', { status: 503 }) });

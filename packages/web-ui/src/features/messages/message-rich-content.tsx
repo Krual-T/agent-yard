@@ -13,7 +13,7 @@ import { Visualization } from '../conversation/visualization.tsx';
 import { useFileContextMenu } from '../files/file-context-menu.tsx';
 import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
 import { resolveSessionLinkTarget } from './session-links.ts';
-import './message-native-content.css';
+import './message-rich-content.css';
 
 export const WorkspaceMessageActions = createContext<{ navigate(route: string): void; suggestTask(prompt: string): void } | null>(null);
 const ResourceDetails = lazy(() => import('./message-resource-details.tsx'));

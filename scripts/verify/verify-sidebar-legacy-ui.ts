@@ -8,7 +8,7 @@ import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
 import type { Browser, Page } from 'playwright-core';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { record } from '@agent-yard/protocol';
 import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../../test/helpers/fake-codex.ts';
 
@@ -28,7 +28,7 @@ const key = (id: string) => 'codex:thread:local:' + id;
 const errors: string[] = [], checks: string[] = [], consoleMessages: string[] = [];
 const report: Record<string, unknown> = { renderer: '26.1013.40934', localVersion: '0.164.0', sshVersion: '0.147.0',
   transport: 'disposable protocol fixtures with loopback SSH stream', realDaemonUsed: false, errors, checks, consoleMessages };
-let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined;
+let app: Awaited<ReturnType<typeof createYardServer>> | undefined;
 let browser: Browser | undefined, page: Page | undefined;
 const dataDir = join(root, 'data');
 async function capture(name: string) {
@@ -79,7 +79,7 @@ try {
   await writeFile(join(dataDir, 'yard-state.json'), JSON.stringify({ globals: {
     'remote-connection-auto-connect-by-host-id': { [oldHost]: true },
   } }));
-  app = await createNativeWorkbench({ port: 0, dataDir, workspace: root, socketPath: local.socketPath, codexHome: join(root, 'codex'),
+  app = await createYardServer({ port: 0, dataDir, workspace: root, socketPath: local.socketPath, codexHome: join(root, 'codex'),
     hostCatalog: { hosts: [{ hostId: oldHost, displayName: 'Legacy fixture 0.147', sshAlias: 'legacy-fixture',
       sshHost: 'fixture.invalid', sshPort: null, identity: null }], projects: [], assignments: {} },
     sshStream: (_host, onPaths) => { onPaths?.({ homeDirectory: root, codexHome: join(root, 'old-codex') }); return createConnection(old.socketPath); },

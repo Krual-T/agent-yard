@@ -9,7 +9,7 @@ import type { Page } from 'playwright-core';
 import { CodexConnection } from '../../packages/host-server/src/codex/codex.ts';
 import type { AppServerRpcMessage } from '../../packages/host-server/src/codex/codex.ts';
 import { record } from '@agent-yard/protocol';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { projectRoot } from '../../packages/host-server/src/infrastructure/app-resources.ts';
 
 interface LogoFrame { at: number; present: boolean; visible: boolean; editor: boolean; transform?: string; animations: string[] }
@@ -21,7 +21,7 @@ const socketPath = process.env.AGENTS_CODEX_SOCKET || join(process.env.CODEX_HOM
 const native = new CodexConnection(socketPath, { cwd: dataDir });
 const errors: string[] = [], assetErrors: string[] = [];
 const results: Record<string, unknown> = { dataDir, errors, assetErrors };
-let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined;
+let app: Awaited<ReturnType<typeof createYardServer>> | undefined;
 let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 let page: Page | undefined;
 let threadId: string | undefined, turnId: string | undefined;
@@ -91,7 +91,7 @@ try {
   const historyReady = waitForCompletion('Test history', 120000);
   await native.request('turn/start', { threadId, input: [{ type: 'text', text: 'Reply with exactly VISUAL_SESSION_READY. Do not use tools.' }] });
   await historyReady;
-  app = await createNativeWorkbench({ port: 0, dataDir, workspace: dataDir, socketPath, hostCatalog: { hosts: [], projects: [], assignments: {} } });
+  app = await createYardServer({ port: 0, dataDir, workspace: dataDir, socketPath, hostCatalog: { hosts: [], projects: [], assignments: {} } });
   results.url = app.url;
   browser = await chromium.launch({ executablePath: process.env.AGENTS_BROWSER_EXECUTABLE, headless: true, args: ['--no-sandbox'],
     env: { ...process.env, XDG_CONFIG_HOME: join(dataDir, 'browser-config'), XDG_CACHE_HOME: join(dataDir, 'browser-cache') } });

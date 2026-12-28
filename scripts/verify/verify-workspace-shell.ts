@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium, type Locator } from 'playwright-core';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../../test/helpers/fake-codex.ts';
 
 const reference = process.argv.includes('--reference');
@@ -39,7 +39,7 @@ fake.handlers.set('thread/goal/get', () => ({ goal: {
   createdAt: Math.floor(Date.now() / 1_000), updatedAt: Math.floor(Date.now() / 1_000),
 } }));
 fake.handlers.set('account/gatewayOAuth/read', () => ({ providerId: 'fixture', providerName: 'Fixture', required: false, status: null, error: null }));
-const app = await createNativeWorkbench({ port: 0, dataDir: join(root, 'data'), workspace: root,
+const app = await createYardServer({ port: 0, dataDir: join(root, 'data'), workspace: root,
   socketPath: fake.socketPath, codexHome: join(root, 'codex'), sourceWorkspace: !reference,
   hostCatalog: { hosts: [], projects: [], assignments: {} },
   httpFetch: async () => new Response('Offline fixture', { status: 503 }) });

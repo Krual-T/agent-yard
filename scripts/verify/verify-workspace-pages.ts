@@ -7,7 +7,7 @@ import { createFakeCodex, fixtureThread, fixtureTurn, agentItem } from '../../te
 
 const root = await mkdtemp('/tmp/yard-workspace-pages-');
 process.env.XDG_DATA_HOME = join(root,'xdg');
-const {createNativeWorkbench} = await import('../../packages/host-server/src/server.ts');
+const {createYardServer} = await import('../../packages/host-server/src/server.ts');
 const output = resolve(process.env.AGENTS_WORKSPACE_PAGES_EVIDENCE ?? '.local/workspace-pages');
 await mkdir(output, { recursive: true });
 const dataDir = join(root, 'data'), codexHome = join(root, 'codex');
@@ -59,7 +59,7 @@ fake.handlers.set('process/writeStdin', () => ({}));
 fake.handlers.set('process/kill', (params, { send }) => { send({ method: 'process/exited', params: { processHandle: params.processHandle, exitCode: 137, stdout: '', stderr: '', stdoutCapReached: false, stderrCapReached: false } }); return {}; });
 const threadId = '00000000-0000-4000-8000-000000000001';
 fake.threads.set(threadId, fixtureThread(threadId, root, { name: 'Fixture chat', turns: [fixtureTurn('before', [agentItem('answer', 'Fixture response')])] }));
-const app = await createNativeWorkbench({ port: 0, dataDir, codexHome, workspace: root, socketPath: fake.socketPath,
+const app = await createYardServer({ port: 0, dataDir, codexHome, workspace: root, socketPath: fake.socketPath,
   sourceWorkspace: true, hostCatalog: { hosts: [], projects: [], assignments: {} }, httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
 const browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM ?? join(homedir(), '.cache/ms-playwright/chromium-1228/chrome-linux64/chrome'),
   headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });

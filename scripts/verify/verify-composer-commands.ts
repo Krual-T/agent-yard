@@ -8,7 +8,7 @@ import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium, type Browser, type Page } from 'playwright-core';
 import type { ThreadResponse, ThreadSettingsResponse } from '@agent-yard/protocol';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { createCliResponsesFixture } from '../../test/helpers/cli-responses-fixture.ts';
 
 const root = await mkdtemp('/tmp/yard-commands-'), codexHome = join(root, 'codex'), dataDir = join(root, 'data');
@@ -43,7 +43,7 @@ const cli = spawn(process.env.AGENTS_TEST_CODEX_BIN ?? 'codex', ['app-server', '
 let cliLog = '';
 cli.stdout.on('data', value => { cliLog = (cliLog + value).slice(-32000); });
 cli.stderr.on('data', value => { cliLog = (cliLog + value).slice(-32000); });
-let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined, browser: Browser | undefined, page: Page | undefined;
+let app: Awaited<ReturnType<typeof createYardServer>> | undefined, browser: Browser | undefined, page: Page | undefined;
 const checks: string[] = [], errors: string[] = [];
 const draftHeights: Record<string, unknown>[] = [];
 const report: Record<string, unknown> = { reference: '26.1013.40934', checks, errors, draftHeights };
@@ -57,7 +57,7 @@ try {
     report.desktopInstallationUnavailable = true;
   }
   await waitFor(async () => { try { await access(socketPath); return true; } catch { return false; } }, 'CLI socket');
-  app = await createNativeWorkbench({ port: 0, dataDir, codexHome, workspace: root, socketPath, sourceWorkspace: true,
+  app = await createYardServer({ port: 0, dataDir, codexHome, workspace: root, socketPath, sourceWorkspace: true,
     hostCatalog: { hosts: [], projects: [], assignments: {} }, httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
   report.cli = app.control.server?.userAgent;
   const { thread } = await app.control.request<ThreadResponse>('thread/start', { cwd: root, historyMode: 'paginated' }, { mutating: true });

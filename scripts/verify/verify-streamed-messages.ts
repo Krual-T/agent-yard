@@ -12,7 +12,7 @@ import type { Browser, Page as BrowserPage } from 'playwright-core';
 import { CodexConnection } from '../../packages/host-server/src/codex/codex.ts';
 import type { Page, AppServerRpcMessage, AppServerItem, AppServerThread, AppServerTurn } from '@agent-yard/protocol';
 import { record } from '@agent-yard/protocol';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { createCliResponsesFixture } from '../../test/helpers/cli-responses-fixture.ts';
 
 const first = 'STREAM_FIRST_REPLY: the first assistant block remains readable.';
@@ -70,7 +70,7 @@ const child = spawn(process.env.AGENTS_TEST_CODEX_BIN ?? 'codex', ['app-server',
 let log = '', spawnError: Error | undefined;
 child.on('error', error => { spawnError = error; });
 for (const stream of [child.stdout, child.stderr]) stream.on('data', chunk => { log = (log + String(chunk)).slice(-64000); });
-let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined, browser: Browser | undefined, page: BrowserPage | undefined;
+let app: Awaited<ReturnType<typeof createYardServer>> | undefined, browser: Browser | undefined, page: BrowserPage | undefined;
 let threadId = '', turnId = '';
 const cliEvents: AppServerRpcMessage[] = [], browserRequests: { method: string; params: Record<string, unknown>; at: number; phase: unknown }[] = [];
 const browserNotifications: unknown[] = [], checks: string[] = [], errors: string[] = [];
@@ -222,7 +222,7 @@ try {
     try { await access(socketPath); break; }
     catch { if (attempt >= 200 || spawnError || child.exitCode !== null) throw spawnError ?? new Error(log || 'CLI listener timed out'); await delay(100); }
   }
-  app = await createNativeWorkbench({ port: 0, publicOrigin: '', dataDir, codexHome, workspace: root, socketPath, sourceWorkspace: true,
+  app = await createYardServer({ port: 0, publicOrigin: '', dataDir, codexHome, workspace: root, socketPath, sourceWorkspace: true,
     hostCatalog: { hosts: [], projects: [], assignments: {} }, httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
   assert.ok(app.control instanceof CodexConnection);
   report.cli = app.control.server?.userAgent;

@@ -4,21 +4,21 @@ import assert from 'node:assert/strict';
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 
 const socketPath = process.env.AGENTS_MINI_SOCKET;
 const snapshot = process.env.AGENTS_MINI_SNAPSHOT;
 assert.ok(socketPath && snapshot, 'Set AGENTS_MINI_SOCKET and AGENTS_MINI_SNAPSHOT explicitly');
 const output = resolve(process.env.AGENTS_PET_EVIDENCE || '.local/mini-evidence');
 const root = await mkdtemp('/tmp/aw-mini-menu-');
-let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined;
+let app: Awaited<ReturnType<typeof createYardServer>> | undefined;
 let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 const errors: string[] = [], checks: string[] = [];
 let failure: string | undefined;
 try {
   await mkdir(output, { recursive: true });
   await cp(snapshot, join(root, 'data/configuration-snapshot'), { recursive: true });
-  app = await createNativeWorkbench({ port: 0, dataDir: join(root, 'data'), codexHome: join(root, 'home'), workspace: root,
+  app = await createYardServer({ port: 0, dataDir: join(root, 'data'), codexHome: join(root, 'home'), workspace: root,
     hostCatalog: { hosts: [], projects: [], assignments: {} }, socketPath });
   browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM, headless: true, args: ['--no-sandbox'] });
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });

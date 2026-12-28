@@ -19,8 +19,8 @@ import { installedPluginIds, nodeReplConfig, nodeReplOverrides, standalonePlugin
 import { startIabHost } from './tools/browser/browser-iab.ts';
 import { startWindowsChromeBridge } from './tools/browser/browser-windows-pipe.ts';
 import { createHostToolHandler } from './tools/host-tools.ts';
-import { createNativeAppToolHost } from './tools/native-app-tools.ts';
-import type { NativeProject } from './tools/native-app-tools.ts';
+import { createNativeAppToolHost } from './tools/codex-app-tools.ts';
+import type { NativeProject } from './tools/codex-app-tools.ts';
 import { createYardMcpHost } from './tools/yard-mcp-host.ts';
 import { sidebarProjectRoots } from '@agent-yard/agent-core';
 import { projectRoot } from './infrastructure/app-resources.ts';
@@ -78,7 +78,7 @@ const mime: Record<string, string> = {
   '.wasm': 'application/wasm', '.json': 'application/json', '.mp3': 'audio/mpeg',
 };
 const compress = promisify(gzip);
-const sourceChunkPath = /^\/source-chunks\/(?:(?:office-reader|pdf-reader|pdf-worker|output-files|document-network-worker|markdown-file-worker|native-file-tree|feishu-week)-[a-z0-9]+\.js|terminal-runtime-[a-z0-9]+\.(?:js|css)|project-emojis-[a-f0-9]{12}\.json)$/i;
+const sourceChunkPath = /^\/source-chunks\/(?:(?:office-reader|pdf-reader|pdf-worker|output-files|document-network-worker|markdown-file-worker|file-tree|feishu-week)-[a-z0-9]+\.js|terminal-runtime-[a-z0-9]+\.(?:js|css)|project-emojis-[a-f0-9]{12}\.json)$/i;
 const markdownAssetPath = /^\/source-markdown\/(?:(?:code-highlight|mermaid|katex|chunk)-[a-z0-9]+\.js|katex-style-[a-z0-9]+\.css|fonts\/KaTeX_[\w-]+-[a-z0-9]+\.(?:woff2?|ttf))$/i;
 const defaultAppLocale = 'zh-CN';
 function workspaceLocale(override: unknown) {
@@ -701,7 +701,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
   };
 }
 
-export async function createNativeWorkbench(options: Options = {}) {
+export async function createYardServer(options: Options = {}) {
   const host = await createServices(options, () => server);
   const { services, control, automations, notifications } = host;
   const { server, allowed } = createHttpServer(services);
@@ -747,7 +747,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     if (!daemon.socketPath) throw new Error('Codex CLI did not return a daemon socket. Check the supported CLI versions in README.md.');
     socketPath = daemon.socketPath;
   }
-  const app = await createNativeWorkbench({ socketPath, feishu, acpAutoSync: process.env.AGENTS_ACP_AUTO_SYNC !== 'false' });
+  const app = await createYardServer({ socketPath, feishu, acpAutoSync: process.env.AGENTS_ACP_AUTO_SYNC !== 'false' });
   console.log(JSON.stringify({ url: app.url, rendererVersion: 'yard-source', mode: 'Codex CLI daemon' }));
   for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => { void app.close().then(() => process.exit(0)); });
 }

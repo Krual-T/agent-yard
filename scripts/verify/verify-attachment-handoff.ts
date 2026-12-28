@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../../test/helpers/fake-codex.ts';
 
 const root = await mkdtemp('/tmp/yard-attachment-ui-');
@@ -27,7 +27,7 @@ fake.handlers.set('fs/getMetadata', async params => {
   return { isFile: info.isFile(), isDirectory: info.isDirectory(), isSymlink: false,
     createdAtMs: info.birthtimeMs, modifiedAtMs: info.mtimeMs };
 });
-const app = await createNativeWorkbench({ port: 0, sourceWorkspace: true, dataDir: join(root, 'data'),
+const app = await createYardServer({ port: 0, sourceWorkspace: true, dataDir: join(root, 'data'),
   workspace: root, codexHome: join(root, 'codex'), socketPath: fake.socketPath,
   hostCatalog: { hosts: [], projects: [], assignments: {} }, httpFetch: async () => new Response('', { status: 503 }) });
 const browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM ??

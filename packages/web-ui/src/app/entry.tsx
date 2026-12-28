@@ -40,7 +40,7 @@ import { type WorkspaceCommand } from '../features/search/workspace-search.tsx';
 import { WorkspaceIcon } from '../ui/workspace-icon.tsx';
 import { FileContextMenuProvider } from '../features/files/file-context-menu.tsx';
 import { ScopedComposerContext } from '../features/composer/composer-context.tsx';
-import { WorkspaceMessageActions } from '../features/messages/message-native-content.tsx';
+import { WorkspaceMessageActions } from '../features/messages/message-rich-content.tsx';
 import { SidebarSplitter } from '../features/sidebar/sidebar-splitter.tsx';
 import { useDesktopSidebar } from '../features/sidebar/sidebar-motion.ts';
 import { useSidebarGesture } from '../features/sidebar/sidebar-gesture.ts';

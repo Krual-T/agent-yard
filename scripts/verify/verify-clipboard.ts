@@ -10,7 +10,7 @@ import { inflateSync } from 'node:zlib';
 import { chromium } from 'playwright-core';
 import type { Browser, Page } from 'playwright-core';
 import { CodexConnection } from '../../packages/host-server/src/codex/codex.ts';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import type { SshHost } from '../../packages/host-server/src/hosts/ssh.ts';
 import type { ObjectValue } from '@agent-yard/protocol';
 
@@ -41,7 +41,7 @@ const targets = [{ hostId: 'local', cwd: localWorkspace, projectId: localWorkspa
 assert.ok(targets.length, 'No matching clipboard test host');
 const fixtures: { hostId: string; cwd: string; projectId: string; threadId: string; connection: CodexConnection }[] = [];
 const results: ObjectValue[] = [];
-let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined;
+let app: Awaited<ReturnType<typeof createYardServer>> | undefined;
 let browser: Browser | undefined;
 let passed = false;
 
@@ -215,7 +215,7 @@ try {
     projects: [{ id: remoteWorkspace, hostId: remoteId, remotePath: remoteWorkspace, label: 'Clipboard acceptance fixture' }],
     assignments: {},
   } : { hosts: [], projects: [], assignments: {} };
-  app = await createNativeWorkbench({ dataDir, workspace: localWorkspace, port: 0,
+  app = await createYardServer({ dataDir, workspace: localWorkspace, port: 0,
     codexHome: localBackend.home, socketPath: localBackend.socket, hostCatalog,
     remoteFileCommand: remoteBackend ? localRemoteFileCommand : undefined,
     sshStream: remoteBackend ? (_host, onPaths) => {

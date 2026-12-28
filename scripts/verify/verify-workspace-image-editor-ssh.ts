@@ -15,7 +15,7 @@ import { chromium, type Browser, type Locator, type Page } from 'playwright-core
 import type { AppServerItem } from '@agent-yard/protocol';
 import { workspaceThreadRoute, parseWorkspaceThreadRoute } from '../../packages/web-ui/src/platform/history-startup.ts';
 import { record, type ObjectValue } from '@agent-yard/protocol';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { sshArguments } from '../../packages/host-server/src/hosts/ssh.ts';
 import { attachedPrompt } from '../../packages/web-ui/src/features/composer/composer-input.ts';
 import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../../test/helpers/fake-codex.ts';
@@ -45,7 +45,7 @@ const backgroundPrompt = 'Remove the background from this image. Keep all foregr
 const removalPrompt = 'Remove the area marked in the second image from the first image';
 const originalPath = process.env.PATH;
 const execute = promisify(execFile);
-let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined;
+let app: Awaited<ReturnType<typeof createYardServer>> | undefined;
 let browser: Browser | undefined;
 let page: Page | undefined;
 let sshd: ChildProcess | undefined;
@@ -297,7 +297,7 @@ sys.exit(result.returncode)
   await writeFile(join(dataDir, 'yard-state.json'), JSON.stringify({ settings: { localeOverride: 'en-US' }, globals: {
     'remote-connection-auto-connect-by-host-id': { [hostId]: true },
   } }));
-  app = await createNativeWorkbench({ port: 0, sourceWorkspace: true, dataDir, workspace: localDir, codexHome: localDir, socketPath: local.socketPath,
+  app = await createYardServer({ port: 0, sourceWorkspace: true, dataDir, workspace: localDir, codexHome: localDir, socketPath: local.socketPath,
     hostCatalog: { hosts: [{ hostId, displayName: 'Image editor SSH fixture', sshAlias: null, sshHost: userInfo().username + '@127.0.0.1', sshPort: port, identity: clientKey }], projects: [], assignments: {} },
     sshStream: (host, onPaths) => {
       assert.equal(host.hostId, hostId); rpcTransports++; onPaths?.({ homeDirectory: remoteRoot, codexHome: remoteHome });

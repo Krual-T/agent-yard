@@ -5,7 +5,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import type { Browser, Page } from 'playwright-core';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { record } from '@agent-yard/protocol';
 import { composerInput } from '../../packages/web-ui/src/features/composer/composer-input.ts';
 import { createFakeCodex, fixtureThread, fixtureTurn, agentItem } from '../../test/helpers/fake-codex.ts';
@@ -16,7 +16,7 @@ const mobile = process.argv.includes('--mobile');
 const output = resolve(process.env.AGENTS_QUEUE_EVIDENCE ?? '.local/queue-verification');
 await mkdir(output, { recursive: true });
 const fake = await createFakeCodex(root);
-let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined;
+let app: Awaited<ReturnType<typeof createYardServer>> | undefined;
 let browser: Browser | undefined;
 let page: Page | undefined;
 const errors: string[] = [];
@@ -49,7 +49,7 @@ try {
   })));
   const dataDir = join(root, 'data');
   if (process.env.AGENTS_TEST_CONFIGURATION_SNAPSHOT) await cp(process.env.AGENTS_TEST_CONFIGURATION_SNAPSHOT, join(dataDir, 'configuration-snapshot'), { recursive: true });
-  app = await createNativeWorkbench({ port: 0, dataDir, workspace: root, socketPath: fake.socketPath, codexHome: join(root, 'codex'),
+  app = await createYardServer({ port: 0, dataDir, workspace: root, socketPath: fake.socketPath, codexHome: join(root, 'codex'),
     sourceWorkspace,
     hostCatalog: { hosts: [], projects: [], assignments: {} },
     httpFetch: async () => new Response('External telemetry disabled for queue fixture', { status: 503 }) });

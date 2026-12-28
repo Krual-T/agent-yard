@@ -11,7 +11,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
 import type { Page } from 'playwright-core';
 import WebSocket from 'ws';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { deepseekModels } from '../../packages/host-server/src/features/providers/deepseek-models.ts';
 import { modelIdentity } from '@agent-yard/agent-core';
 import { record } from '@agent-yard/protocol';
@@ -57,7 +57,7 @@ const child = spawn(process.env.AGENTS_TEST_CODEX_BIN ?? 'codex', ['app-server',
   env: { PATH: process.env.PATH, LANG: 'C.UTF-8', CODEX_HOME: codexHome, YARD_TEST_DEEPSEEK_KEY: process.env.YARD_TEST_DEEPSEEK_KEY ?? 'unused-test-key' }, stdio: ['ignore', 'pipe', 'pipe'],
 });
 let log = ''; child.stdout.on('data', chunk => { log += chunk; }); child.stderr.on('data', chunk => { log += chunk; });
-let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined;
+let app: Awaited<ReturnType<typeof createYardServer>> | undefined;
 let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined, page: Page | undefined, socket: WebSocket | undefined;
 const replies: Record<string, unknown>[] = []; let nextId = 0;
 async function rpc(method: string, params: Record<string, unknown>) {
@@ -95,7 +95,7 @@ async function picker() {
 try {
   if (process.env.AGENTS_TEST_MASKED_APP) { assert.deepEqual(await readdir(process.env.AGENTS_TEST_MASKED_APP), []); report.desktopInstallationUnavailable = true; }
   await until(async () => { try { await access(socketPath); return true; } catch { if (child.exitCode !== null) throw new Error(log); return false; } }, 'CLI socket did not start');
-  app = await createNativeWorkbench({ port: 0, dataDir, codexHome, workspace: root, socketPath, hostCatalog: { hosts: [], projects: [], assignments: {} },
+  app = await createYardServer({ port: 0, dataDir, codexHome, workspace: root, socketPath, hostCatalog: { hosts: [], projects: [], assignments: {} },
     httpFetch: async () => new Response('Offline telemetry', { status: 503 }) });
   report.cli = app.control.server?.userAgent;
   socket = new WebSocket(app.url.replace('http', 'ws') + '/native-host', { origin: app.url });

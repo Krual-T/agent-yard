@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import type { AppServerItem } from '@agent-yard/protocol';
 import { questionReplies } from '@agent-yard/agent-core';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../../test/helpers/fake-codex.ts';
 
 const output = resolve(process.env.AGENTS_ASYNC_QUESTIONS_EVIDENCE ?? '.local/workspace-async-questions');
@@ -39,7 +39,7 @@ fake.handlers.set('turn/steer', async params => {
   fake.broadcast({ method: 'item/completed', params: { threadId, turnId: turn.id, item } });
   return { turnId: turn.id };
 });
-const app = await createNativeWorkbench({ port: 0, dataDir, workspace: root, socketPath: fake.socketPath,
+const app = await createYardServer({ port: 0, dataDir, workspace: root, socketPath: fake.socketPath,
   codexHome: join(root, 'codex'), sourceWorkspace: true, hostCatalog: { hosts: [], projects: [], assignments: {} },
   httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
 const browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM ??

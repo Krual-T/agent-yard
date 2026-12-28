@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import WebSocket from 'ws';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { record, updatedAtom } from '@agent-yard/protocol';
 import { createThreadProjects } from '../../packages/host-server/src/features/sidebar/thread-projects.ts';
 import { PINNED_SECTION_ID, sidebarMetadata } from '../../packages/host-server/src/features/sidebar/backend-sidebar-state.ts';
@@ -43,7 +43,7 @@ async function fixture(t: import('node:test').TestContext, httpFetch?: typeof fe
     await writeFile(join(directory, 'initialize.json'), snapshot.data);
     await writeFile(join(directory, 'metadata.json'), JSON.stringify(snapshot.metadata));
   }
-  const app = await createNativeWorkbench({ socketPath: fake.socketPath, codexHome: join(root, 'codex'), dataDir: join(root, 'data'), workspace: root,
+  const app = await createYardServer({ socketPath: fake.socketPath, codexHome: join(root, 'codex'), dataDir: join(root, 'data'), workspace: root,
     renderer, adapterPath, port: 0, publicOrigin: 'https://workbench.example.ts.net:8765', httpFetch, ...remote });
   const sockets: WebSocket[] = [];
   t.after(async () => { for (const socket of sockets) socket.terminate(); await app.close(); await fake.close(); await rm(root, { recursive: true, force: true }); });
@@ -95,7 +95,7 @@ test('preview embedding permits only explicit parent origins and keeps APIs rest
 test('preview embedding rejects wildcards, URL paths, credentials and directive injection', async () => {
   for (const origin of ['*', 'https://*.example.com', 'https://example.com/path', 'https://user:password@example.com',
     "https://example.com; frame-ancestors *", 'data:text/html,test']) {
-    await assert.rejects(createNativeWorkbench({ workspace: '/tmp', embeddingOrigins: [origin] }), /AGENTS_EMBEDDING_ORIGINS/);
+    await assert.rejects(createYardServer({ workspace: '/tmp', embeddingOrigins: [origin] }), /AGENTS_EMBEDDING_ORIGINS/);
   }
 });
 
@@ -235,7 +235,7 @@ test('SSH settings save new hosts, publish them to other pages, route connection
   assert.ok((await first.rpc(92, 'thread/list', {}, profile.hostId)).error);
   await host('save-codex-managed-remote-ssh-connections', { remoteConnections: [profile] });
   await h.app.close();
-  const restarted = await createNativeWorkbench({ socketPath, codexHome: join(h.root, 'codex'), dataDir: join(h.root, 'data'),
+  const restarted = await createYardServer({ socketPath, codexHome: join(h.root, 'codex'), dataDir: join(h.root, 'data'),
     workspace: h.root, renderer: join(h.root, 'renderer'), adapterPath: join(h.root, 'renderer/renderer.json'), port: 0, sshStream,
     hostCatalog: { hosts: [], projects: [], assignments: {} } });
   try {

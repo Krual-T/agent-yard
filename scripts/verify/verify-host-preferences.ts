@@ -6,7 +6,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import type { Page } from 'playwright-core';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { CodexConnection } from '../../packages/host-server/src/codex/codex.ts';
 import type { createSshProxyStream } from '../../packages/host-server/src/hosts/ssh.ts';
 import { createFakeCodex, fixtureThread, fixtureTurn, agentItem } from '../../test/helpers/fake-codex.ts';
@@ -39,7 +39,7 @@ const sshStream: typeof createSshProxyStream = (host, onPaths) => {
   onPaths?.({ homeDirectory: root, codexHome: join(root, 'codex') });
   return createConnection(process.env.AGENTS_TEST_CODEX_SOCKET ?? fake.socketPath);
 };
-const app = await createNativeWorkbench({ port: 0, dataDir, workspace: root,
+const app = await createYardServer({ port: 0, dataDir, workspace: root,
   socketPath: process.env.AGENTS_TEST_CODEX_SOCKET ?? fake.socketPath,
   codexHome: process.env.AGENTS_TEST_CODEX_HOME ?? join(root, 'codex'),
   hostCatalog: { hosts: [], projects: [], assignments: {} }, sshConfigPath, sshStream,

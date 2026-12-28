@@ -6,7 +6,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import type { Browser, Page } from 'playwright-core';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../../test/helpers/fake-codex.ts';
 
 const root = await mkdtemp('/tmp/aw-tabs-');
@@ -15,7 +15,7 @@ await mkdir(output, { recursive: true });
 const fake = await createFakeCodex(root);
 const files = fileDaemonFixture();
 for (const method of ["fs/getMetadata","fs/readFile","fs/readDirectory","fs/writeFile"]) fake.handlers.set(method, params => files(method, params));
-let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined;
+let app: Awaited<ReturnType<typeof createYardServer>> | undefined;
 let browser: Browser | undefined;
 let page: Page | undefined;
 const errors: string[] = [];
@@ -56,7 +56,7 @@ try {
   });
   const dataDir = join(root, 'data');
   if (process.env.AGENTS_TEST_CONFIGURATION_SNAPSHOT) await cp(process.env.AGENTS_TEST_CONFIGURATION_SNAPSHOT, join(dataDir, 'configuration-snapshot'), { recursive: true });
-  app = await createNativeWorkbench({ port: 0, dataDir, workspace: root, socketPath: fake.socketPath, codexHome: join(root, 'codex'),
+  app = await createYardServer({ port: 0, dataDir, workspace: root, socketPath: fake.socketPath, codexHome: join(root, 'codex'),
     hostCatalog: { hosts: [], projects: [], assignments: {} },
     httpFetch: async () => new Response('External telemetry disabled for tabs fixture', { status: 503 }) });
   browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM ?? join(homedir(), '.cache/ms-playwright/chromium-1228/chrome-linux64/chrome'),

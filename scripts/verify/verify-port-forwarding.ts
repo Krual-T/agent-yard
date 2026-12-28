@@ -15,7 +15,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import type { Browser, Page } from 'playwright-core';
 import { PortForwarding } from '../../packages/host-server/src/hosts/port-forwarding.ts';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import type { SshHost } from '../../packages/host-server/src/hosts/ssh.ts';
 
 const execute = promisify(execFile), root = await mkdtemp('/tmp/yard-forward-cli-');
@@ -23,7 +23,7 @@ const output = resolve(process.env.AGENTS_PORT_FORWARDING_EVIDENCE ?? '.local/po
 const originalPath = process.env.PATH;
 const checks: string[] = [], errors: string[] = [], children: ChildProcess[] = [];
 const report: Record<string, unknown> = { checks, errors };
-let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined, browser: Browser | undefined, page: Page | undefined;
+let app: Awaited<ReturnType<typeof createYardServer>> | undefined, browser: Browser | undefined, page: Page | undefined;
 let manager: PortForwarding | undefined, sshLog = '', cliLog = '', providerRequests = 0;
 await mkdir(output, { recursive: true });
 async function listen(server: Server, port = 0) {
@@ -89,7 +89,7 @@ try {
   await waitFor(async () => { if (cli.exitCode !== null) throw new Error(cliLog); try { await access(socketPath); return true; } catch { return false; } });
   const appOptions = { port: 0, dataDir, workspace: root, socketPath, codexHome,
     hostCatalog: { hosts, projects: [], assignments: {} }, httpFetch: async () => new Response('Offline fixture', { status: 503 }) };
-  app = await createNativeWorkbench(appOptions); report.cli = app.control.server?.userAgent;
+  app = await createYardServer(appOptions); report.cli = app.control.server?.userAgent;
   browser = process.env.AGENTS_TEST_BROWSER_WS ? await chromium.connect(process.env.AGENTS_TEST_BROWSER_WS)
     : await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM ?? '/usr/bin/google-chrome', headless: true,
     args: ['--no-sandbox', '--disable-dev-shm-usage'] });
@@ -218,7 +218,7 @@ try {
   await page.screenshot({ path: join(output, 'tablet.png') });
   await page.keyboard.press('Escape'); assert.equal(await page.getByRole('dialog').count(), 0);
   const restartPort = Number(new URL(app.url).port);
-  await page.close(); await app.close(); app = await createNativeWorkbench({ ...appOptions, port: restartPort });
+  await page.close(); await app.close(); app = await createYardServer({ ...appOptions, port: restartPort });
   page = await newPage(laptopContext);
   await page.goto(app.url, { waitUntil: 'commit' }); await openManager();
   await page.getByText('已停止', { exact: true }).waitFor();

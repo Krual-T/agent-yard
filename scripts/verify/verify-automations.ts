@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { AutomationRun } from '../../packages/host-server/src/features/automations/automations.ts';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { createFakeCodex, fixtureThread, fixtureTurn, agentItem, NO_REPLY } from '../../test/helpers/fake-codex.ts';
 
 const root = await mkdtemp('/tmp/yard-schedule-ui-'), dataDir = join(root, 'data');
@@ -27,7 +27,7 @@ fake.handlers.set('turn/start', params => {
 });
 fake.threads.set('00000000-0000-4000-8000-000000000001', fixtureThread('00000000-0000-4000-8000-000000000001', root, { name: 'Schedule fixture',
   turns: [fixtureTurn('previous', [agentItem('previous-answer', 'Schedule fixture response')])] }));
-const app = await createNativeWorkbench({ port: 0, dataDir, workspace: root, socketPath: process.env.AGENTS_TEST_CODEX_SOCKET ?? fake.socketPath,
+const app = await createYardServer({ port: 0, dataDir, workspace: root, socketPath: process.env.AGENTS_TEST_CODEX_SOCKET ?? fake.socketPath,
   codexHome: process.env.AGENTS_TEST_CODEX_HOME ?? join(root, 'codex'), hostCatalog: { hosts: [], projects: [], assignments: {} },
   sourceWorkspace, httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
 const browser = process.env.AGENTS_TEST_BROWSER_WS ? await chromium.connect(process.env.AGENTS_TEST_BROWSER_WS)

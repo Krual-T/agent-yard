@@ -5,7 +5,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import type { Page } from 'playwright-core';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { record } from '@agent-yard/protocol';
 import { createFakeCodex, fixtureThread, fixtureTurn, agentItem } from '../../test/helpers/fake-codex.ts';
 
@@ -41,7 +41,7 @@ fake.handlers.set('config/batchWrite', params => {
   for (const edit of params.edits as { keyPath: string; value: string }[]) if (edit.keyPath === 'model') selectedModel = edit.value;
   return { status: 'ok', version: 'fixture', filePath: join(root, 'codex/config.toml'), overriddenMetadata: null };
 });
-const app = await createNativeWorkbench({ port: 0, dataDir, workspace: root, socketPath: fake.socketPath, codexHome: join(root, 'codex'),
+const app = await createYardServer({ port: 0, dataDir, workspace: root, socketPath: fake.socketPath, codexHome: join(root, 'codex'),
   hostCatalog: { hosts: [], projects: [], assignments: {} }, httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
 const browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM ?? join(homedir(), '.cache/ms-playwright/chromium-1228/chrome-linux64/chrome'),
   headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });

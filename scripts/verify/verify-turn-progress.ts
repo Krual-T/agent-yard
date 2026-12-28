@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
 import type { Page } from 'playwright-core';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../../test/helpers/fake-codex.ts';
 
 const root = await mkdtemp('/tmp/yard-turn-progress-');
@@ -54,7 +54,7 @@ fake.handlers.set('turn/interrupt', params => {
   });
   return result;
 });
-const app = await createNativeWorkbench({ port: 0, dataDir: join(root, 'data'), workspace: root,
+const app = await createYardServer({ port: 0, dataDir: join(root, 'data'), workspace: root,
   socketPath: fake.socketPath, codexHome: join(root, 'codex'),
   sourceWorkspace: source,
   hostCatalog: { hosts: [], projects: [], assignments: {} }, httpFetch: async () => new Response('Offline fixture', { status: 503 }) });

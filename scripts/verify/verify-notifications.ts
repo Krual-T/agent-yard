@@ -16,7 +16,7 @@ import { chromium } from 'playwright-core';
 import type { BrowserContext, CDPSession, Page } from 'playwright-core';
 import { CodexConnection } from '../../packages/host-server/src/codex/codex.ts';
 import type { Page as RpcPage, AppServerTurn } from '@agent-yard/protocol';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { deepseekModels } from '../../packages/host-server/src/features/providers/deepseek-models.ts';
 import type { BrowserNotification } from '../../packages/host-server/src/features/notifications/notifications.ts';
 
@@ -65,7 +65,7 @@ const child = spawn(process.env.AGENTS_TEST_CODEX_BIN ?? 'codex', ['app-server',
 });
 let backendLog = ''; child.stdout.on('data', chunk => { backendLog += chunk; }); child.stderr.on('data', chunk => { backendLog += chunk; });
 let startupError: Error | undefined; child.on('error', error => { startupError = error; });
-let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined, browserContext: BrowserContext | undefined, cdp: CDPSession | undefined, registrationId = '';
+let app: Awaited<ReturnType<typeof createYardServer>> | undefined, browserContext: BrowserContext | undefined, cdp: CDPSession | undefined, registrationId = '';
 let background: CodexConnection | undefined;
 const payloads: BrowserNotification[] = [], checks: string[] = [], errors: string[] = [];
 const report: Record<string, unknown> = { renderer: '26.1013.40934', checks, errors, pushTransport: 'local encrypted receiver + Chromium ServiceWorker.deliverPushMessage' };
@@ -77,7 +77,7 @@ async function waitUntil(read: () => Promise<boolean>, label: string) {
 try {
   if (process.env.AGENTS_TEST_MASKED_APP) { assert.deepEqual(await readdir(process.env.AGENTS_TEST_MASKED_APP), []); report.desktopInstallationUnavailable = true; }
   await waitUntil(async () => { if (startupError) throw startupError; try { await access(socketPath); return true; } catch { if (child.exitCode != null) throw new Error(backendLog); return false; } }, 'CLI startup');
-  app = await createNativeWorkbench({ port: 0, socketPath, codexHome, dataDir, workspace: root, hostCatalog: { hosts: [], projects: [], assignments: {} },
+  app = await createYardServer({ port: 0, socketPath, codexHome, dataDir, workspace: root, hostCatalog: { hosts: [], projects: [], assignments: {} },
     httpFetch: async () => new Response('Offline fixture', { status: 503 }), notificationFetch: async (_url, init) => {
       const payload = JSON.parse(ece.decrypt(Buffer.from(init!.body as Uint8Array), { version: 'aes128gcm', privateKey: receiver, authSecret: auth }).toString()) as BrowserNotification;
       payloads.push(payload);

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import type { CodexConnection } from '../../codex/codex.ts';
 import { errorMessage, isRecord } from '@agent-yard/protocol';
 import type { Page, AppServerRpcMessage, ThreadResponse, AppServerTurn } from '@agent-yard/protocol';
-import type { NativeAppToolsOptions, NativeProject } from '../../tools/native-app-tools.ts';
+import type { NativeAppToolsOptions, NativeProject } from '../../tools/codex-app-tools.ts';
 import { validateModel } from '../../../../../runtimes/app-tools/26.1013.40934/portable-tools.mjs';
 import type { AvailableModel } from '../../../../../runtimes/app-tools/26.1013.40934/portable-tools.mjs';
 import { nextOccurrence } from './automation-recurrence.ts';

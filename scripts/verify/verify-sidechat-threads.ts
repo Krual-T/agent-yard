@@ -9,7 +9,7 @@ import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
 import type { Browser, Page } from 'playwright-core';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { record } from '@agent-yard/protocol';
 import type { ObjectValue } from '@agent-yard/protocol';
 import type { Page as RpcPage, AppServerRpcMessage, AppServerThread } from '@agent-yard/protocol';
@@ -86,11 +86,11 @@ async function startBackend() {
 async function stopBackend() {
   backend.kill('SIGTERM'); if (backend.exitCode == null) await once(backend, 'exit');
 }
-let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined, browser: Browser | undefined, page: Page | undefined;
+let app: Awaited<ReturnType<typeof createYardServer>> | undefined, browser: Browser | undefined, page: Page | undefined;
 const checks: string[] = [], errors: string[] = [], requests: ObjectValue[] = [];
 const report: ObjectValue = { checks, errors, renderer: sourceWorkspace ? 'React workspace' : '26.1013.40934', provider: 'loopback scripted Responses' };
 async function startYard() {
-  app = await createNativeWorkbench({ port: 0, dataDir, codexHome, workspace: root, socketPath,
+  app = await createYardServer({ port: 0, dataDir, codexHome, workspace: root, socketPath,
     sourceWorkspace,
     hostCatalog: { hosts: [], projects: [], assignments: {} }, httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
 }

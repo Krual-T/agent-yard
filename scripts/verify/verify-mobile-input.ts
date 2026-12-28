@@ -5,7 +5,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import type { Page } from 'playwright-core';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { createFakeCodex, fixtureThread, fixtureTurn, agentItem } from '../../test/helpers/fake-codex.ts';
 
 interface ViewportMetrics { height: number; offsetTop: number; scale: number }
@@ -58,7 +58,7 @@ fake.handlers.set('turn/start', params => {
 async function createApp(name: string) {
   const caseData = join(root, name);
   await cp(dataDir, caseData, { recursive: true });
-  return createNativeWorkbench({ port: 0, dataDir: caseData, workspace: root,
+  return createYardServer({ port: 0, dataDir: caseData, workspace: root,
     socketPath: process.env.AGENTS_TEST_CODEX_SOCKET ?? fake.socketPath,
     codexHome: process.env.AGENTS_TEST_CODEX_HOME ?? join(root, 'codex'),
     hostCatalog: { hosts: [], projects: [], assignments: {} }, httpFetch: async () => new Response('Offline fixture', { status: 503 }) });

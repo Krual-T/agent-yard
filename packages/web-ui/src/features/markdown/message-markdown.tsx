@@ -8,7 +8,7 @@ import { MessageCopy } from '../messages/message-copy.tsx';
 import { fileFromLink, validPluginId } from '../outputs/output-types.ts';
 import type { MessageDirective } from '../messages/message-directives.ts';
 import { messageLinkTarget } from '../composer/composer-references.ts';
-import { NativeMessageDirective, NativeOutputCards, SpecialMessageLink } from '../messages/message-native-content.tsx';
+import { NativeMessageDirective, NativeOutputCards, SpecialMessageLink } from '../messages/message-rich-content.tsx';
 import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
 import './code-highlighting.css';
 import '../messages/message-links.css';

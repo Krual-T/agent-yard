@@ -7,7 +7,7 @@ import { isAbsolute, join, relative, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium, type Browser, type Locator, type Page } from 'playwright-core';
 import type { AppServerItem } from '@agent-yard/protocol';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { attachedPrompt } from '../../packages/web-ui/src/features/composer/composer-input.ts';
 import { attachmentUrl } from '../../packages/web-ui/src/features/outputs/output-types.ts';
 import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../../test/helpers/fake-codex.ts';
@@ -66,7 +66,7 @@ const screenshots: string[] = [];
 const errors: string[] = [];
 const report: Record<string, unknown> = { reference: 'Codex App 26.1013.40934', daemon: 'isolated fake 0.169.1',
   sourceWorkspace: true, realDaemonUsed: false, checks, screenshots, errors };
-let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined;
+let app: Awaited<ReturnType<typeof createYardServer>> | undefined;
 let browser: Browser | undefined;
 let page: Page | undefined;
 let activeCase = 'setup';
@@ -268,7 +268,7 @@ async function canvasPixels(canvas: Locator) {
 }
 
 try {
-  app = await createNativeWorkbench({ port: 0, dataDir, workspace: root, socketPath: fake.socketPath, codexHome: join(root, 'codex'),
+  app = await createYardServer({ port: 0, dataDir, workspace: root, socketPath: fake.socketPath, codexHome: join(root, 'codex'),
     sourceWorkspace: true, hostCatalog: { hosts: [], projects: [], assignments: {} },
     httpFetch: async () => new Response('Offline image-editor fixture', { status: 503 }) });
   browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM ??

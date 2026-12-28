@@ -5,7 +5,7 @@ import { createServer } from 'node:http';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../../test/helpers/fake-codex.ts';
 import { fileDaemonFixture } from '../../test/helpers/file-daemon-fixture.ts';
 import { composerReferenceMime } from '../../packages/web-ui/src/features/composer/composer-context-model.ts';
@@ -52,7 +52,7 @@ fake.threads.set(id, fixtureThread(id, root, { name: 'Workspace | 鏂囦欢棰勮鐩
   turns: [fixtureTurn('first', [{ ...agentItem('answer', '[Open report](./AGENTS.md) 路 [Open rich](./rich.md) 路 [Open large](./large.md) 路 [Jump to report line](./large.md#L161878) 路 [Removed report](./removed.md) 路 [Open web](' + websiteUrl + ')'), phase: 'final_answer' }])] }));
 fake.threads.set(otherId, fixtureThread(otherId, root, { name: 'Reference scope target',
   turns: [fixtureTurn('second', [{ ...agentItem('second-answer', 'Second conversation context fixture.'), phase: 'final_answer' }])] }));
-const app = await createNativeWorkbench({ port: 0, dataDir: join(root, 'data'), workspace: root, socketPath: fake.socketPath,
+const app = await createYardServer({ port: 0, dataDir: join(root, 'data'), workspace: root, socketPath: fake.socketPath,
   codexHome: join(root, 'codex'), sourceWorkspace: !reference,
   hostCatalog: { hosts: [], projects: [], assignments: {} }, httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
 const browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM ??

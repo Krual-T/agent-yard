@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import type { Browser, Page } from 'playwright-core';
 import { CodexConnection } from '../../packages/host-server/src/codex/codex.ts';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { remoteFileCommand } from '../../packages/host-server/src/features/files/files.ts';
 import { loadHostCatalog } from '../../packages/host-server/src/hosts/hosts.ts';
 import { createSshProxyStream } from '../../packages/host-server/src/hosts/ssh.ts';
@@ -29,7 +29,7 @@ const connections: CodexConnection[] = [];
 const fixtures: { hostId: string; path: string; name: string; text: string }[] = [];
 const attachments: { connection: CodexConnection; path: string }[] = [];
 const results: ObjectValue[] = [];
-let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined, browser: Browser | undefined;
+let app: Awaited<ReturnType<typeof createYardServer>> | undefined, browser: Browser | undefined;
 
 async function hostFetch(page: Page, endpoint: string, params: ObjectValue) {
   return page.evaluate(async ({ endpoint, params }) => {
@@ -99,7 +99,7 @@ try {
   await writeFile(join(dataDir, 'yard-state.json'), JSON.stringify({ globals: {
     'remote-connection-auto-connect-by-host-id': Object.fromEntries(catalog.hosts.map(host => [host.hostId, true])),
   } }));
-  app = await createNativeWorkbench({ port: 0, dataDir, workspace: fixtures[0]!.path,
+  app = await createYardServer({ port: 0, dataDir, workspace: fixtures[0]!.path,
     hostCatalog: { ...catalog, projects, assignments: {} } });
   browser = await chromium.launch({ headless: true, executablePath: process.env.AGENTS_TEST_CHROMIUM });
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, acceptDownloads: true });

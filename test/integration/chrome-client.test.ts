@@ -4,13 +4,13 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { WebSocket } from 'ws';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { BrowserChrome } from '../../packages/web-ui/src/features/browser/browser-bridge.ts';
 import { clientEndpoint } from '../../packages/host-server/src/tools/browser/client.ts';
 import type { ChromeConnections, ClientChromeMessage } from '@agent-yard/protocol';
 import type { ChromePanelState, ChromeRequest } from '@agent-yard/protocol';
 import { createFakeCodex } from '../helpers/fake-codex.ts';
-import { nativeFixture } from '../helpers/native-fixture.ts';
+import { yardFixture } from '../helpers/yard-fixture.ts';
 
 const target = { conversationId: 'same-thread', browserTabId: 'same-panel' };
 const keyA = 'a'.repeat(32), keyB = 'b'.repeat(32);
@@ -19,8 +19,8 @@ interface Reply { type: string; requestId?: string; responseType?: string; body?
 async function fixture(t: import('node:test').TestContext) {
   const root = await mkdtemp('/tmp/aw-client-test-');
   const fake = await createFakeCodex(root);
-  const app = await createNativeWorkbench({ port: 0, socketPath: fake.socketPath, codexHome: join(root, 'codex'),
-    ...await nativeFixture(root), dataDir: join(root, 'data'), workspace: root, hostCatalog: { hosts: [], projects: [], assignments: {} } });
+  const app = await createYardServer({ port: 0, socketPath: fake.socketPath, codexHome: join(root, 'codex'),
+    ...await yardFixture(root), dataDir: join(root, 'data'), workspace: root, hostCatalog: { hosts: [], projects: [], assignments: {} } });
   const sockets: WebSocket[] = [];
   t.after(async () => { for (const socket of sockets) socket.terminate(); await app.close(); await fake.close(); await rm(root, { recursive: true, force: true }); });
   async function page() {

@@ -8,7 +8,7 @@ import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium, type Browser, type Page } from 'playwright-core';
 import type { ThreadResponse } from '@agent-yard/protocol';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { referenceTextElements } from '../../packages/web-ui/src/features/composer/composer-references.ts';
 import { createCliResponsesFixture } from '../../test/helpers/cli-responses-fixture.ts';
 
@@ -38,7 +38,7 @@ const socketPath = join(root, 'backend.sock');
 const cli = spawn(process.env.AGENTS_TEST_CODEX_BIN ?? 'codex', ['app-server', '--listen', 'unix://' + socketPath], {
   cwd: root, env: { PATH: process.env.PATH, CODEX_HOME: codexHome, LANG: 'C.UTF-8' }, stdio: ['ignore', 'pipe', 'pipe'],
 });
-let cliLog = '', app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined, browser: Browser | undefined, page: Page | undefined;
+let cliLog = '', app: Awaited<ReturnType<typeof createYardServer>> | undefined, browser: Browser | undefined, page: Page | undefined;
 cli.stdout.on('data', data => { cliLog = (cliLog + data).slice(-24000); });
 cli.stderr.on('data', data => { cliLog = (cliLog + data).slice(-24000); });
 const checks: string[] = [], errors: string[] = [], sends: Record<string, unknown>[] = [];
@@ -49,7 +49,7 @@ async function until(check: () => boolean | Promise<boolean>, label: string) {
 }
 try {
   await until(async () => { try { await access(socketPath); return true; } catch { return false; } }, 'CLI');
-  app = await createNativeWorkbench({ port: 0, dataDir, codexHome, workspace: root, socketPath, sourceWorkspace: true,
+  app = await createYardServer({ port: 0, dataDir, codexHome, workspace: root, socketPath, sourceWorkspace: true,
     hostCatalog: { hosts: [], projects: [], assignments: {} }, httpFetch: async () => new Response('Offline', { status: 503 }) });
   report.cli = app.control.server?.userAgent;
   const start = async (name: string) => {

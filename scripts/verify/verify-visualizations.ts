@@ -5,7 +5,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import type { Browser, Page } from 'playwright-core';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../../test/helpers/fake-codex.ts';
 import { fileDaemonFixture } from '../../test/helpers/file-daemon-fixture.ts';
 
@@ -13,7 +13,7 @@ const root = await mkdtemp('/tmp/aw-viz-');
 const output = resolve(process.env.AGENTS_VISUALIZATION_EVIDENCE ?? '.local/visualization-verification');
 await mkdir(output, { recursive: true });
 const fake = await createFakeCodex(root);
-let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined;
+let app: Awaited<ReturnType<typeof createYardServer>> | undefined;
 let browser: Browser | undefined;
 let page: Page | undefined;
 const errors: string[] = [], consoleErrors: string[] = [], checks: string[] = [];
@@ -60,7 +60,7 @@ root.querySelector('#follow-up').addEventListener('click',()=>window.openai.send
     turns: [fixtureTurn('visualization-turn', [agentItem('visualization-answer', '可视化开始\n\nvisualize' + JSON.stringify({ path, mode: 'wide' }) + '\n\n可视化结束\n\n[Open embedded report](./notes/report.md)')])] }));
   const dataDir = join(root, 'data');
   if (process.env.AGENTS_TEST_CONFIGURATION_SNAPSHOT) await cp(process.env.AGENTS_TEST_CONFIGURATION_SNAPSHOT, join(dataDir, 'configuration-snapshot'), { recursive: true });
-  app = await createNativeWorkbench({ port: 0, dataDir, workspace: root, socketPath: fake.socketPath, codexHome: join(root, 'codex'), sourceWorkspace,
+  app = await createYardServer({ port: 0, dataDir, workspace: root, socketPath: fake.socketPath, codexHome: join(root, 'codex'), sourceWorkspace,
     hostCatalog: { hosts: [], projects: [], assignments: {} },
     httpFetch: async () => new Response('External telemetry disabled for fixture', { status: 503 }) });
   browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM ?? join(homedir(), '.cache/ms-playwright/chromium-1228/chrome-linux64/chrome'),

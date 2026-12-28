@@ -7,7 +7,7 @@ import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import type { Page } from 'playwright-core';
 import WebSocket from 'ws';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { record } from '@agent-yard/protocol';
 import { createFakeCodex, fixtureThread, fixtureTurn, agentItem, NO_REPLY } from '../../test/helpers/fake-codex.ts';
 
@@ -55,7 +55,7 @@ if (sourceWorkspace && !realDaemon) fake.handlers.set('turn/start', params => {
   fake.threads.get(String(params.threadId))!.preview = String(prompt);
   return result;
 });
-const app = await createNativeWorkbench({ port: 0, dataDir, workspace: root, socketPath: process.env.AGENTS_TEST_CODEX_SOCKET ?? fake.socketPath,
+const app = await createYardServer({ port: 0, dataDir, workspace: root, socketPath: process.env.AGENTS_TEST_CODEX_SOCKET ?? fake.socketPath,
   codexHome: process.env.AGENTS_TEST_CODEX_HOME ?? join(root, 'codex'),
   sourceWorkspace,
   hostCatalog: { hosts: [], projects: [], assignments: {} }, httpFetch: async () => new Response('Offline fixture', { status: 503 }) });

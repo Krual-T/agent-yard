@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import type { AppServerItem } from '@agent-yard/protocol';
 import { composerInput } from '../../packages/web-ui/src/features/composer/composer-input.ts';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { agentItem, commandItem, createFakeCodex, fixtureThread, fixtureTurn } from '../../test/helpers/fake-codex.ts';
 
 const webSource = 'packages/web-ui/src';
@@ -62,7 +62,7 @@ try {
     return { isFile: true, isDirectory: false, isSymlink: false, createdAtMs: 0, modifiedAtMs: 1 };
   });
   fake.handlers.set('account/read', () => ({ account: { type: 'apiKey' }, requiresOpenaiAuth: false }));
-  const app = await createNativeWorkbench({
+  const app = await createYardServer({
     port: 0, workspace: root, dataDir: join(root, 'data'), socketPath: fake.socketPath, codexHome: join(root, 'codex'),
     hostCatalog: { hosts: [], projects: [], assignments: {} }, feishu: false,
     httpFetch: async () => new Response('Offline fixture', { status: 503 }),

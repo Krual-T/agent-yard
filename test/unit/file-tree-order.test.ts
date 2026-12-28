@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { treePaths } from '../../packages/web-ui/src/features/files/native-file-tree-runtime.ts';
+import { treePaths } from '../../packages/web-ui/src/features/files/file-tree-runtime.ts';
 
 test('nested listings stay under their parent regardless of response order', () => {
   const root = ['b/', 'a/', 'z.md'];

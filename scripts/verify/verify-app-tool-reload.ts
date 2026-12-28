@@ -12,7 +12,7 @@ import { createAppTools } from '../../packages/host-server/src/tools/app-tools.t
 import type { Page, AppServerRpcMessage, AppServerTurn } from '@agent-yard/protocol';
 import { isRecord } from '@agent-yard/protocol';
 import WebSocket from 'ws';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 
 const root = await mkdtemp('/tmp/yard-mcp-rebind-'), home = join(root, 'codex'), socket = join(root, 'backend.sock');
 let callModelTool = false, holdResponse = false, releaseResponse: (() => void) | undefined;
@@ -89,7 +89,7 @@ let stderr = '';
 cli.stderr.on('data', bytes => { stderr = (stderr + bytes).slice(-4000); });
 const app = new CodexConnection(socket), yard = new CodexConnection(socket), linux = new CodexConnection(socket);
 const logs: AppServerRpcMessage[] = [], adapters: Awaited<ReturnType<typeof createAppTools>>[] = [];
-let workbench: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined;
+let workbench: Awaited<ReturnType<typeof createYardServer>> | undefined;
 let web: WebSocket | undefined;
 let nextToolCall = 0;
 let phase = 'reload probe';
@@ -166,7 +166,7 @@ CODEX_APP_TOOLS_CALLER_HOST_ID="local"
   // a real isolated daemon and no desktop installation or browser renderer.
   const dataDir = join(root, 'yard');
   phase = 'start permanent native host';
-  workbench = await createNativeWorkbench({ socketPath: socket, codexHome: home, dataDir, workspace: root, port: 0 });
+  workbench = await createYardServer({ socketPath: socket, codexHome: home, dataDir, workspace: root, port: 0 });
   web = new WebSocket(workbench.url.replace('http', 'ws') + '/native-host', { origin: workbench.url });
   const webMessages: Record<string, unknown>[] = [];
   web.on('message', bytes => webMessages.push(JSON.parse(String(bytes))));
@@ -344,7 +344,7 @@ CODEX_APP_TOOLS_CALLER_HOST_ID="local"
   // explicit invocation, with no replay of an earlier write.
   phase = 'permanent host restart and adapter reconnection';
   await workbench.close(); workbench = undefined;
-  workbench = await createNativeWorkbench({ socketPath: socket, codexHome: home, dataDir, workspace: root, port: 0 });
+  workbench = await createYardServer({ socketPath: socket, codexHome: home, dataDir, workspace: root, port: 0 });
   await nativeCall('set_thread_title', { title: '🩺 Host reconnected' }, globalThread.thread.id);
   assert.equal((await app.request('thread/read', { threadId: globalThread.thread.id, includeTurns: false })).thread.name, '🩺 Host reconnected');
   const persistedPins = await nativeCall('list_threads', { limit: 10 }, globalThread.thread.id);

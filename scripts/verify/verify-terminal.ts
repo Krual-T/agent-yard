@@ -7,7 +7,7 @@ import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
 import type { Browser, Page, WebSocketRoute } from 'playwright-core';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { loadHostCatalog } from '../../packages/host-server/src/hosts/hosts.ts';
 import { sshArguments } from '../../packages/host-server/src/hosts/ssh.ts';
 import type { TerminalEvent } from '@agent-yard/protocol';
@@ -36,7 +36,7 @@ if (process.env.AGENTS_TEST_CONFIGURATION_SNAPSHOT) await cp(process.env.AGENTS_
 await writeFile(join(dataDir, 'projects.json'), JSON.stringify([{ path: workspace, name: 'Terminal UI fixture' }]));
 const fixtures: { hostId: string; cwd: string; expectedHost: string; expectedCwd: string; projectId: string }[] = [];
 const results: unknown[] = [];
-let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined;
+let app: Awaited<ReturnType<typeof createYardServer>> | undefined;
 let browser: Browser | undefined;
 
 async function until(predicate: () => boolean | Promise<boolean>, label: string, timeout = 30000) {
@@ -79,7 +79,7 @@ try {
   }
   await writeFile(join(dataDir, 'yard-state.json'), JSON.stringify({ globals: {
     'remote-connection-auto-connect-by-host-id': Object.fromEntries(fixtures.filter(fixture => fixture.hostId !== 'local').map(fixture => [fixture.hostId, true])) } }));
-  app = await createNativeWorkbench({ dataDir, port: 0, workspace });
+  app = await createYardServer({ dataDir, port: 0, workspace });
   browser = await chromium.launch({ headless: true, ...(process.env.AGENTS_TEST_CHROMIUM ? { executablePath: process.env.AGENTS_TEST_CHROMIUM } : {}) });
   for (const [index, fixture] of fixtures.entries()) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });

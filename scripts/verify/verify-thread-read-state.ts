@@ -8,7 +8,7 @@ import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
 import type { BrowserContext, Locator, Page } from 'playwright-core';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { record } from '@agent-yard/protocol';
 import type { Page as RpcPage, AppServerRpcMessage, ThreadReadState, AppServerThread, AppServerTurn } from '@agent-yard/protocol';
 import { createCliResponsesFixture } from '../../test/helpers/cli-responses-fixture.ts';
@@ -41,7 +41,7 @@ const child = spawn(process.env.AGENTS_TEST_CODEX_BIN ?? 'codex', ['app-server',
   env: { PATH: process.env.PATH, CODEX_HOME: codexHome, LANG: 'C.UTF-8' }, stdio: ['ignore', 'pipe', 'pipe'],
 });
 let log = ''; child.stdout.on('data', chunk => { log += chunk; }); child.stderr.on('data', chunk => { log += chunk; });
-let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined, browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
+let app: Awaited<ReturnType<typeof createYardServer>> | undefined, browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 const checks: string[] = [], errors: string[] = [];
 const report: Record<string, unknown> = { checks, errors, renderer: source ? 'react-ts' : '26.1013.40934', provider: 'loopback scripted Responses' };
 try {
@@ -51,7 +51,7 @@ try {
       await delay(100);
     }
   }
-  app = await createNativeWorkbench({ port: 0, dataDir, codexHome, workspace: root, socketPath, sourceWorkspace: source,
+  app = await createYardServer({ port: 0, dataDir, codexHome, workspace: root, socketPath, sourceWorkspace: source,
     hostCatalog: { hosts: [], projects: [], assignments: {} }, httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
   report.cli = app.control.server?.userAgent;
   const ids: string[] = [], names = ['Older unread', 'Active task', 'Latest read'];

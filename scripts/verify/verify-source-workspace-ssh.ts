@@ -8,7 +8,7 @@ import { join, relative, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { PINNED_SECTION_ID } from '../../packages/host-server/src/features/sidebar/backend-sidebar-state.ts';
 import { parseWorkspaceThreadRoute, workspaceThreadRoute } from '../../packages/web-ui/src/platform/history-startup.ts';
 import { record } from '@agent-yard/protocol';
@@ -35,7 +35,7 @@ const sidebarOnly = process.argv.includes('--sidebar-only');
 await mkdir(output, { recursive: true });
 let allowRemote!: () => void;
 const remoteGate = new Promise<void>(resolve => { allowRemote = resolve; });
-let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined;
+let app: Awaited<ReturnType<typeof createYardServer>> | undefined;
 let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 let offlineAttempts = 0;
 
@@ -116,7 +116,7 @@ async function verify() {
     await writeFile(fixturePath(p.path), Buffer.from(String(p.dataBase64), 'base64'), { flag: 'wx' });
     return {};
   });
-  app = await createNativeWorkbench({ port: 0, sourceWorkspace: true, dataDir, workspace: root,
+  app = await createYardServer({ port: 0, sourceWorkspace: true, dataDir, workspace: root,
     codexHome: localDir, socketPath: local.socketPath, hostCatalog: { hosts: [host, offline], projects: [project, offlineProject], assignments: {} },
     sshStream: (target, paths) => {
       if (target.hostId === offline.hostId) { offlineAttempts++; throw new Error('Fixture is offline'); }

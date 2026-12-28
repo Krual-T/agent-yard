@@ -6,7 +6,7 @@ import { createConnection } from 'node:net';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { createAppTools, defaultAppToolsAdapter } from '../../packages/host-server/src/tools/app-tools.ts';
-import { fixtureAdapterPath } from '../helpers/native-fixture.ts';
+import { fixtureAdapterPath } from '../helpers/yard-fixture.ts';
 
 const officialAdapterPath = process.env.AGENTS_APP_TOOLS_ADAPTER || defaultAppToolsAdapter;
 

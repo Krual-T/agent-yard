@@ -10,7 +10,7 @@ import type { Page } from 'playwright-core';
 import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { WebSocketServer } from 'ws';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { serveLoopback } from '../../packages/host-server/src/features/previews/development-previews.ts';
 import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../../test/helpers/fake-codex.ts';
 import type { Page as RpcPage, AppServerTurn } from '@agent-yard/protocol';
@@ -77,7 +77,7 @@ if (fake) fake.threads.set(threadId, fixtureThread(threadId, root, { name: 'å†…å
 ])] }));
 const dataDir = join(root, 'data');
 if (process.env.AGENTS_TEST_CONFIGURATION_SNAPSHOT) await cp(process.env.AGENTS_TEST_CONFIGURATION_SNAPSHOT, join(dataDir, 'configuration-snapshot'), { recursive: true });
-const createApp = () => createNativeWorkbench({ port: tailscale ? appPort : 0, publicOrigin: tailscale ? `https://${dnsName}:${appPort}` : '', workspace: root, dataDir, sourceWorkspace,
+const createApp = () => createYardServer({ port: tailscale ? appPort : 0, publicOrigin: tailscale ? `https://${dnsName}:${appPort}` : '', workspace: root, dataDir, sourceWorkspace,
   socketPath: process.env.AGENTS_EMBEDDED_TEST_SOCKET ?? fake!.socketPath,
   codexHome: process.env.AGENTS_EMBEDDED_TEST_CODEX_HOME ?? join(root, 'codex'),
   hostCatalog: { hosts: [], projects: [], assignments: {} }, httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
@@ -100,7 +100,7 @@ if (createCliThread) {
 }
 const previewData = join(root, 'preview-data');
 if (process.env.AGENTS_TEST_CONFIGURATION_SNAPSHOT) await cp(process.env.AGENTS_TEST_CONFIGURATION_SNAPSHOT, join(previewData, 'configuration-snapshot'), { recursive: true });
-const preview = await createNativeWorkbench({ port: 0, workspace: root, dataDir: previewData, publicOrigin: '', embeddingOrigins: tailscale ? [] : [app.url],
+const preview = await createYardServer({ port: 0, workspace: root, dataDir: previewData, publicOrigin: '', embeddingOrigins: tailscale ? [] : [app.url],
   socketPath: process.env.AGENTS_EMBEDDED_TEST_SOCKET ?? fake!.socketPath,
   codexHome: process.env.AGENTS_EMBEDDED_TEST_CODEX_HOME ?? join(root, 'codex'),
   hostCatalog: { hosts: [], projects: [], assignments: {} }, httpFetch: async () => new Response('Offline fixture', { status: 503 }) });

@@ -10,7 +10,7 @@ import { chromium } from 'playwright-core';
 import type { AppServerRpcMessage, AppServerThread } from '@agent-yard/protocol';
 import { deepseekModels } from '../../packages/host-server/src/features/providers/deepseek-models.ts';
 import { record } from '@agent-yard/protocol';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { createCliResponsesFixture } from '../../test/helpers/cli-responses-fixture.ts';
 
 const root = await mkdtemp('/tmp/yard-navigation-cli-');
@@ -33,7 +33,7 @@ const daemon = spawn(process.env.AGENTS_TEST_CODEX_BIN ?? 'codex', ['app-server'
 let log = '', spawnError: Error | undefined;
 daemon.stderr.on('data', chunk => { log += chunk; });
 daemon.on('error', error => { spawnError = error; });
-let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined;
+let app: Awaited<ReturnType<typeof createYardServer>> | undefined;
 let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 const errors: string[] = [], checks: string[] = [];
 const report: Record<string, unknown> = { errors, checks, referenceUi: '26.1013.40934', provider: 'loopback scripted Responses' };
@@ -45,7 +45,7 @@ try {
       await delay(100);
     }
   }
-  app = await createNativeWorkbench({ port: 0, dataDir: join(root, 'data'), codexHome, workspace: root, socketPath,
+  app = await createYardServer({ port: 0, dataDir: join(root, 'data'), codexHome, workspace: root, socketPath,
     sourceWorkspace: true, hostCatalog: { hosts: [], projects: [], assignments: {} },
     httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
   report.cli = app.control.server?.userAgent;

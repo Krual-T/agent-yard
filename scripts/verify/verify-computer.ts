@@ -14,7 +14,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import type { Browser, Page } from 'playwright-core';
 import WebSocket from 'ws';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { record } from '@agent-yard/protocol';
 import { CodexConnection } from '../../packages/host-server/src/codex/codex.ts';
 import { projectRoot } from '../../packages/host-server/src/infrastructure/app-resources.ts';
@@ -30,7 +30,7 @@ const checks: string[] = [], calls: Record<string, unknown>[] = [], requestSumma
 const report: Record<string, unknown> = { checks, calls, requests: requestSummaries, provider: 'loopback scripted Responses', renderer: '26.1013.40934' };
 const logs: Record<string, string> = {};
 const children: ChildProcess[] = [];
-let browser: Browser | undefined, page: Page | undefined, app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined;
+let browser: Browser | undefined, page: Page | undefined, app: Awaited<ReturnType<typeof createYardServer>> | undefined;
 let web: WebSocket | undefined, continuation: CodexConnection | undefined;
 let stage = 'initial', nextStep = 0, callId = '', pending: Step | undefined, providerFailure: unknown;
 let steps: Step[] = [], origin = { x: 0, y: 0 };
@@ -239,7 +239,7 @@ try {
   await writeFile(join(codexHome, 'config.toml'), `model="gpt-5.2-codex"\nmodel_provider="fixture"\napproval_policy="never"\nsandbox_mode="read-only"\n[model_providers.fixture]\nname="Computer fixture"\nbase_url="http://127.0.0.1:${port}/v1"\nwire_api="responses"\nrequires_openai_auth=false\n[features]\ncode_mode=false\n[mcp_servers.yard_computer]\ncommand=${JSON.stringify(process.execPath)}\nargs=[${JSON.stringify(join(projectRoot, 'plugins/yard-computer/server.ts'))}]\nenabled=false\ndefault_tools_approval_mode="approve"\n`, { mode: 0o600 });
   const cli = launch('cli', process.env.AGENTS_TEST_CODEX_BIN ?? 'codex', ['app-server', '--listen', 'unix://' + socketPath], { ...process.env, CODEX_HOME: codexHome });
   await until(async () => { if (cli.exitCode !== null) throw new Error(logs.cli); return exists(socketPath); }, Boolean, 'CLI startup');
-  app = await createNativeWorkbench({ port: 0, socketPath, codexHome, dataDir, workspace: root,
+  app = await createYardServer({ port: 0, socketPath, codexHome, dataDir, workspace: root,
     hostCatalog: { hosts: [], projects: [], assignments: {} }, httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
   report.cli = app.control.server?.userAgent;
   const events: AppServerRpcMessage[] = [], responses = new Map<number, Record<string, unknown>>();

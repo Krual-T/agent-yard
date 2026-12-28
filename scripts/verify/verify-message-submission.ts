@@ -5,7 +5,7 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { createFakeCodex, fixtureThread, agentItem } from '../../test/helpers/fake-codex.ts';
 
 const root = await mkdtemp('/tmp/yard-send-ui-');
@@ -29,7 +29,7 @@ fake.handlers.set('turn/start', params => {
   queueMicrotask(() => fake.broadcast({ method: 'turn/completed', params: { threadId, turn } }));
   return fake.defaultResult('turn/start', params);
 });
-const app = await createNativeWorkbench({ port: 0, dataDir, workspace: root, socketPath: fake.socketPath, codexHome: join(root, 'codex'),
+const app = await createYardServer({ port: 0, dataDir, workspace: root, socketPath: fake.socketPath, codexHome: join(root, 'codex'),
   hostCatalog: { hosts: [], projects: [], assignments: {} } });
 const browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM ?? join(homedir(), '.cache/ms-playwright/chromium-1228/chrome-linux64/chrome'), headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 try {

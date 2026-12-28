@@ -6,7 +6,7 @@ import { homedir } from 'node:os';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium, type Locator } from 'playwright-core';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import type { AppServerItem } from '@agent-yard/protocol';
 import { agentItem, commandItem, createFakeCodex, fixtureThread, fixtureTurn } from '../../test/helpers/fake-codex.ts';
 import { appDetails, appResource, appResult, appTools, appUri } from '../../test/helpers/mcp-app-fixture.ts';
@@ -127,7 +127,7 @@ fake.handlers.set('thread/turns/list', params => {
       ? turn.items.filter(item => item.type === 'userMessage' || item.type === 'agentMessage' && item.phase !== 'commentary') : turn.items,
   })), nextCursor: offset + limit < turns.length ? String(offset + limit) : null, backwardsCursor: null };
 });
-const app = await createNativeWorkbench({ port: 0, dataDir, workspace: root, socketPath: fake.socketPath,
+const app = await createYardServer({ port: 0, dataDir, workspace: root, socketPath: fake.socketPath,
   codexHome: join(root, 'codex'), sourceWorkspace: source, hostCatalog: { hosts: [], projects: [], assignments: {} },
   httpFetch: async input => probeMcpApp && new URL(String(input)).pathname === '/v1/initialize'
     ? Response.json({ has_updates: true, time: Date.now(), hash_used: 'none', feature_gates: {}, dynamic_configs: {},

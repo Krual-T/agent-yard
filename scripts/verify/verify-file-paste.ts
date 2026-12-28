@@ -13,7 +13,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import type { Page } from 'playwright-core';
 import { CodexConnection } from '../../packages/host-server/src/codex/codex.ts';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { parseWorkspaceThreadRoute } from '../../packages/web-ui/src/platform/history-startup.ts';
 import { record } from '@agent-yard/protocol';
 import type { ObjectValue } from '@agent-yard/protocol';
@@ -49,7 +49,7 @@ const provider = createServer(async (request, response) => {
 await new Promise<void>(done => provider.listen(0, '127.0.0.1', done));
 const providerPort = (provider.address() as import('node:net').AddressInfo).port;
 const backends: { home: string; socket: string; child: ReturnType<typeof spawn>; connection: CodexConnection; threadId: string; log: string }[] = [];
-let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined;
+let app: Awaited<ReturnType<typeof createYardServer>> | undefined;
 let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 let page: Page | undefined;
 let sshd: ReturnType<typeof spawn> | undefined, sshLog = '';
@@ -110,7 +110,7 @@ try {
   process.env.PATH = join(root, 'bin') + ':' + originalPath;
   await writeFile(join(dataDir, 'yard-state.json'), JSON.stringify({ globals: { 'remote-connection-auto-connect-by-host-id': { [remoteId]: true } } }));
   if (pastedTextOnly) await writeFile(join(dataDir, 'projects.json'), JSON.stringify([{ name: 'Paste draft project', path: root }]));
-  app = await createNativeWorkbench({ port: 0, sourceWorkspace, dataDir, codexHome: local.home, socketPath: local.socket, workspace: root,
+  app = await createYardServer({ port: 0, sourceWorkspace, dataDir, codexHome: local.home, socketPath: local.socket, workspace: root,
     hostCatalog: { hosts: [{ hostId: remoteId, displayName: 'Paste SSH fixture', sshAlias: null, sshHost: userInfo().username + '@127.0.0.1', sshPort, identity: clientKey }], projects: [], assignments: {} },
     sshStream: (_host, onPaths) => { onPaths?.({ homeDirectory: root, codexHome: remote.home }); return createConnection(remote.socket); },
     httpFetch: async () => new Response('Offline fixture', { status: 503 }) });

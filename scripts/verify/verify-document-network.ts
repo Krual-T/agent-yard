@@ -5,7 +5,7 @@ import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../../test/helpers/fake-codex.ts';
 import { fileDaemonFixture } from '../../test/helpers/file-daemon-fixture.ts';
 import { scanDocumentNetwork } from '../../packages/web-ui/src/features/document-network/document-network-model.ts';
@@ -49,7 +49,7 @@ const id = '00000000-0000-4000-8000-000000000001', projectId = 'document-network
 fake.projects.set(projectId, { id: projectId, name: '文档项目', roots: [{ path: root }], metadata: {}, position: 0, createdAt: 1, updatedAt: 1 });
 fake.threads.set(id, fixtureThread(id, root, { name: '浏览项目文档', projectId,
   turns: [fixtureTurn('saved', [agentItem('answer', '# 文档网络验收\n\n通过项目 Files 浏览资料。')])] }));
-const app = await createNativeWorkbench({ port: 0, dataDir: join(temporary, 'data'), workspace: root, socketPath: fake.socketPath,
+const app = await createYardServer({ port: 0, dataDir: join(temporary, 'data'), workspace: root, socketPath: fake.socketPath,
   codexHome: join(temporary, '.codex'), sourceWorkspace: true, hostCatalog: { hosts: [], projects: [], assignments: {} },
   httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
 const browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM ?? join(homedir(), '.cache/ms-playwright/chromium-1228/chrome-linux64/chrome'),

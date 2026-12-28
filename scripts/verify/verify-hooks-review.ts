@@ -10,7 +10,7 @@ import { chromium } from 'playwright-core';
 import type { Browser, Page } from 'playwright-core';
 import type { AppServerRpcMessage, AppServerThread } from '@agent-yard/protocol';
 import { record } from '@agent-yard/protocol';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { createCliResponsesFixture } from '../../test/helpers/cli-responses-fixture.ts';
 
 const root = await mkdtemp('/tmp/yard-hooks-review-');
@@ -41,7 +41,7 @@ const child = spawn(process.env.AGENTS_TEST_CODEX_BIN ?? 'codex', ['app-server',
 let log = '';
 child.stdout.on('data', data => { log = (log + String(data)).slice(-32000); });
 child.stderr.on('data', data => { log = (log + String(data)).slice(-32000); });
-let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined, browser: Browser | undefined, page: Page | undefined;
+let app: Awaited<ReturnType<typeof createYardServer>> | undefined, browser: Browser | undefined, page: Page | undefined;
 const checks: string[] = [], errors: string[] = [], failedChunks: string[] = [];
 const report: Record<string, unknown> = { renderer: '26.1013.40934', checks, errors, failedChunks };
 async function capture(name: string) {
@@ -65,7 +65,7 @@ try {
       await delay(100);
     }
   }
-  app = await createNativeWorkbench({ port: 0, dataDir, codexHome, workspace: root, socketPath,
+  app = await createYardServer({ port: 0, dataDir, codexHome, workspace: root, socketPath,
     hostCatalog: { hosts: [], projects: [], assignments: {} }, httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
   report.cli = app.control.server?.userAgent;
   const { thread } = await app.control.request<{ thread: AppServerThread }>('thread/start', { cwd: root, historyMode: 'paginated' }, { mutating: true });

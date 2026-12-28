@@ -10,9 +10,9 @@ import WebSocket from 'ws';
 import { CodexConnection } from '../../packages/host-server/src/codex/codex.ts';
 import { createBrowserNotifications, defaultNotificationPreferences, notificationRoute } from '../../packages/host-server/src/features/notifications/notifications.ts';
 import type { BrowserNotification, NotificationOptions } from '../../packages/host-server/src/features/notifications/notifications.ts';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../helpers/fake-codex.ts';
-import { nativeFixture } from '../helpers/native-fixture.ts';
+import { yardFixture } from '../helpers/yard-fixture.ts';
 
 const require = createRequire(import.meta.url);
 const ece = require(require.resolve('http_ece', { paths: [dirname(require.resolve('web-push'))] })) as {
@@ -273,8 +273,8 @@ test('shutdown waits for a scheduled notification already being delivered', asyn
 
 test('native host tracks a browser-started turn after the last page closes and sends scheduled-task results with no page', async t => {
   const root = await mkdtemp('/tmp/yard-push-host-'), fake = await createFakeCodex(root), device = receiver();
-  const { renderer, adapterPath } = await nativeFixture(root);
-  const app = await createNativeWorkbench({ dataDir: join(root, 'data'), workspace: root, socketPath: fake.socketPath, codexHome: join(root, 'codex'),
+  const { renderer, adapterPath } = await yardFixture(root);
+  const app = await createYardServer({ dataDir: join(root, 'data'), workspace: root, socketPath: fake.socketPath, codexHome: join(root, 'codex'),
     port: 0, renderer, adapterPath, hostCatalog: { hosts: [], projects: [], assignments: {} }, notificationFetch: device.transport, notificationIntervalMs: 60000 });
   t.after(async () => { await app.close(); await fake.close(); await rm(root, { recursive: true, force: true }); });
   const api = (body: unknown, origin = app.url) => fetch(app.url + '/api/notifications', { method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });

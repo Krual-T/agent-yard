@@ -11,7 +11,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import WebSocket from 'ws';
 import { chromium } from 'playwright-core';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { record } from '@agent-yard/protocol';
 import { filePluginNames } from '../../packages/host-server/src/tools/standalone-tools.ts';
 import { createPlugins } from '../../packages/host-server/src/features/plugins/plugins.ts';
@@ -44,10 +44,10 @@ const child = spawn(process.env.AGENTS_TEST_CODEX_BIN ?? 'codex', ['app-server',
 let log = '';
 child.stdout.on('data', data => { log = (log + String(data)).slice(-32000); });
 child.stderr.on('data', data => { log = (log + String(data)).slice(-32000); });
-let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined, socket: WebSocket | undefined;
+let app: Awaited<ReturnType<typeof createYardServer>> | undefined, socket: WebSocket | undefined;
 const checks: string[] = [];
 const report: Record<string, unknown> = { checks, modelRequests: 0, root };
-const startWorkbench = () => createNativeWorkbench({ port: 0, dataDir, workspace, socketPath, codexHome,
+const startWorkbench = () => createYardServer({ port: 0, dataDir, workspace, socketPath, codexHome,
   sourceWorkspace: process.argv.includes('--source-workspace'),
   hostCatalog: { hosts: [], projects: [], assignments: {} }, httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
 try {

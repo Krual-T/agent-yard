@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { NativeTreeModel } from './native-file-tree-runtime.ts';
+import type { NativeTreeModel } from './file-tree-runtime.ts';
 import { readWorkspaceDirectory, searchWorkspaceFiles, type WorkspaceEntry } from '../../platform/host.ts';
 import { useFileContextMenu } from './file-context-menu.tsx';
 import { outputPreview, type OutputFile } from '../outputs/output-types.ts';
@@ -68,7 +68,7 @@ function NativeFileTree({ paths, selectedPath, revealFolders, onOpen, onExpand, 
     let active = true, tree: NativeTreeModel | undefined, unsubscribe: (() => void) | undefined;
     const target = container.current!;
     setError(false);
-    void (import(__yardFileTreeUrl) as Promise<typeof import('./native-file-tree-runtime.ts')>).then(runtime => {
+    void (import(__yardFileTreeUrl) as Promise<typeof import('./file-tree-runtime.ts')>).then(runtime => {
       if (!active) return;
       tree = new runtime.FileTree({ paths: latest.current.paths, initialExpandedPaths: expanded.current,
         initialSelectedPaths: latest.current.selectedPath ? [latest.current.selectedPath] : undefined,

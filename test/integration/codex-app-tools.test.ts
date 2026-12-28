@@ -4,7 +4,7 @@ import { test, type TestContext } from 'node:test';
 import { setImmediate } from 'node:timers/promises';
 import { join } from 'node:path';
 import { CodexConnection } from '../../packages/host-server/src/codex/codex.ts';
-import { createNativeAppToolHost, type NativeAppToolsOptions } from '../../packages/host-server/src/tools/native-app-tools.ts';
+import { createNativeAppToolHost, type NativeAppToolsOptions } from '../../packages/host-server/src/tools/codex-app-tools.ts';
 import { record } from '@agent-yard/protocol';
 import { createBackendSidebarState, PINNED_SECTION_ID } from '../../packages/host-server/src/features/sidebar/backend-sidebar-state.ts';
 import { catalog, schemas } from '../../runtimes/app-tools/26.1013.40934/portable-tools.mjs';

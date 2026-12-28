@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import type { Page } from 'playwright-core';
 import { PINNED_SECTION_ID } from '../../packages/host-server/src/features/sidebar/backend-sidebar-state.ts';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../../test/helpers/fake-codex.ts';
 
 const root = await mkdtemp('/tmp/yard-visibility-'), dataDir = join(root, 'data');
@@ -43,7 +43,7 @@ fake.threads.get(ids[45])!.ephemeral = true;
 fake.threads.get(ids[46])!.threadSource = 'ambient_suggestions';
 fake.handlers.set('thread/resume', params => ({ ...fake.defaultResult('thread/resume', params), turnsBackwardsCursor: '0', itemsBackwardsCursor: '0' }));
 fake.handlers.set('account/gatewayOAuth/read', () => ({ providerId: 'fixture', providerName: 'Fixture', required: false, status: null, error: null }));
-const app = await createNativeWorkbench({ port: 0, dataDir, workspace: root, codexHome: join(root, 'codex'),
+const app = await createYardServer({ port: 0, dataDir, workspace: root, codexHome: join(root, 'codex'),
   socketPath: fake.socketPath, sourceWorkspace: true, hostCatalog: { hosts: [], projects: [], assignments: {} },
   httpFetch: async () => new Response('Offline visibility fixture', { status: 503 }) });
 const browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM ??

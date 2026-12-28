@@ -3,7 +3,7 @@ import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { agentItem, commandItem, createFakeCodex, fixtureThread, fixtureTurn } from '../../test/helpers/fake-codex.ts';
 import { fileDaemonFixture } from '../../test/helpers/file-daemon-fixture.ts';
 
@@ -49,7 +49,7 @@ fake.threads.set(id, fixtureThread(id, root, { name: null, preview: raw,
   turns: [fixtureTurn('first', [user('user-a', raw), { ...agentItem('a', '[Open report](./report.md) · [Open large report](./large.md) · [Jump to report line](./large.md#L161878)'), phase: 'final_answer' }]),
     { ...fixtureTurn('second', [user('user-b', pasted), read, run,
       { ...agentItem('b', 'Pasted fixture read.'), phase: 'final_answer' }]), durationMs: 2_000 }] }));
-const app = await createNativeWorkbench({ port: serve ? 18765 : 0, dataDir: join(root, 'data'), workspace: root, socketPath: fake.socketPath,
+const app = await createYardServer({ port: serve ? 18765 : 0, dataDir: join(root, 'data'), workspace: root, socketPath: fake.socketPath,
   codexHome: join(root, 'codex'), sourceWorkspace: !reference,
   hostCatalog: { hosts: [], projects: [], assignments: {} }, httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
 if (serve) {

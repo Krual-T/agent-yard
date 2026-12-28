@@ -5,7 +5,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import type { Page, Locator } from 'playwright-core';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { createFakeCodex, fixtureThread } from '../../test/helpers/fake-codex.ts';
 
 const root = await mkdtemp('/tmp/yard-tablet-');
@@ -25,7 +25,7 @@ for (let index = 0; index < 65; index++) {
   const id = '00000000-0000-4000-8000-' + String(index).padStart(12, '0');
   fake.threads.set(id, fixtureThread(id, root, { name: 'Tablet chat ' + String(index).padStart(2, '0'), updatedAt: 1700000000 + index }));
 }
-const app = await createNativeWorkbench({ port: 0, dataDir, workspace: root, socketPath: fake.socketPath, codexHome: join(root, 'codex'),
+const app = await createYardServer({ port: 0, dataDir, workspace: root, socketPath: fake.socketPath, codexHome: join(root, 'codex'),
   ...(process.env.AGENTS_TEST_RENDERER ? { renderer: process.env.AGENTS_TEST_RENDERER } : {}),
   hostCatalog: { hosts: [], projects: [], assignments: {} }, httpFetch: async () => new Response('Fixture telemetry disabled', { status: 503 }) });
 const browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM ?? join(homedir(), '.cache/ms-playwright/chromium-1228/chrome-linux64/chrome'),

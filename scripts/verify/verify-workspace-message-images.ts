@@ -5,7 +5,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium, type Locator } from 'playwright-core';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { composerInput } from '../../packages/web-ui/src/features/composer/composer-input.ts';
 import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../../test/helpers/fake-codex.ts';
 import { fileDaemonFixture } from '../../test/helpers/file-daemon-fixture.ts';
@@ -31,7 +31,7 @@ fake.handlers.set('account/gatewayOAuth/read', () => ({ providerId: 'fixture', p
 const files = fileDaemonFixture();
 fake.handlers.set('fs/getMetadata', params => files('fs/getMetadata', params));
 fake.handlers.set('fs/readFile', params => files('fs/readFile', params));
-const app = await createNativeWorkbench({ port: 0, dataDir, workspace: root, socketPath: fake.socketPath,
+const app = await createYardServer({ port: 0, dataDir, workspace: root, socketPath: fake.socketPath,
   codexHome: join(root, 'codex'), sourceWorkspace: source, hostCatalog: { hosts: [], projects: [], assignments: {} },
   httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
 const browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM ??

@@ -8,7 +8,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import WebSocket from 'ws';
 import { CodexConnection } from '../../packages/host-server/src/codex/codex.ts';
 import type { RequestOptions, AppServerRpcMessage, RpcResult, AppServerThread } from '@agent-yard/protocol';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { PINNED_SECTION_ID, sidebarMetadata } from '../../packages/host-server/src/features/sidebar/backend-sidebar-state.ts';
 import type { SidebarProject, SidebarSection, SidebarSectionInput } from '../../packages/host-server/src/features/sidebar/backend-sidebar-state.ts';
 import { record } from '@agent-yard/protocol';
@@ -48,7 +48,7 @@ const calls: { method: string; params: ObjectValue }[] = [], checks: string[] = 
 const report: ObjectValue = { checks, provider: 'shared loopback Responses fixture', ordinaryThreadCount: 53 };
 const originalRequest = CodexConnection.prototype.requestWithCursor;
 let projectListBarrier: { armed: boolean; captured: boolean; wait: Promise<void>; release(): void } | undefined;
-let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined;
+let app: Awaited<ReturnType<typeof createYardServer>> | undefined;
 let client: Awaited<ReturnType<typeof connectClient>> | undefined;
 const appOptions = { port: 0, dataDir, codexHome, workspace: root, socketPath,
   hostCatalog: { hosts: [], projects: [], assignments: {} }, httpFetch: async () => new Response('Offline fixture', { status: 503 }) };
@@ -107,7 +107,7 @@ async function materialize(index: number) {
 }
 async function restart() {
   client?.socket.terminate(); client = undefined; await app?.close();
-  app = await createNativeWorkbench(appOptions); client = await connectClient(app.url);
+  app = await createYardServer(appOptions); client = await connectClient(app.url);
 }
 async function connectBackend() {
   for (let i = 0; ; i++) {

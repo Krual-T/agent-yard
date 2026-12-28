@@ -9,7 +9,7 @@ import type { Page } from 'playwright-core';
 import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../../test/helpers/fake-codex.ts';
 
 const source = resolve(process.env.AGENTS_SIDEBAR_TOGGLE_SOURCE ?? '.');
-const { createNativeWorkbench } = await import(pathToFileURL(join(source, 'packages/host-server/src/server.ts')).href) as typeof import('../../packages/host-server/src/server.ts');
+const { createYardServer } = await import(pathToFileURL(join(source, 'packages/host-server/src/server.ts')).href) as typeof import('../../packages/host-server/src/server.ts');
 const output = resolve(process.env.AGENTS_SIDEBAR_TOGGLE_EVIDENCE ?? '.local/sidebar-toggle');
 const measureOnly = process.argv.includes('--measure-only');
 const root = await mkdtemp('/tmp/yard-toggle-'), dataDir = join(root, 'data');
@@ -33,7 +33,7 @@ fake.handlers.set('thread/resume', params => ({ ...fake.defaultResult('thread/re
 fake.handlers.set('thread/turns/list', params => ({ data: fake.threads.get(String(params.threadId))!.turns
   .map(turn => ({ ...turn, items: params.itemsView === 'notLoaded' ? [] : turn.items, itemsView: params.itemsView ?? 'full' })),
   nextCursor: null, backwardsCursor: null }));
-const app = await createNativeWorkbench({ port: 0, dataDir, workspace: root, socketPath: fake.socketPath,
+const app = await createYardServer({ port: 0, dataDir, workspace: root, socketPath: fake.socketPath,
   codexHome: join(root, 'codex'), hostCatalog: { hosts: [], projects: [], assignments: {} },
   httpFetch: async () => new Response('Offline sidebar fixture', { status: 503 }) });
 const browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM ??

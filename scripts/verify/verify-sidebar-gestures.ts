@@ -5,7 +5,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import type { Page } from 'playwright-core';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../../test/helpers/fake-codex.ts';
 
 const root = await mkdtemp('/tmp/yard-gestures-');
@@ -22,7 +22,7 @@ for (let index = 0; index < 40; index++) {
       '\n\n```text\n' + 'horizontal_code_'.repeat(60) + '\n```')])] }));
 }
 const id = [...fake.threads.keys()][0]!;
-const app = await createNativeWorkbench({ port: 0, sourceWorkspace: true, dataDir: join(root, 'data'),
+const app = await createYardServer({ port: 0, sourceWorkspace: true, dataDir: join(root, 'data'),
   codexHome: join(root, 'codex'), workspace: root, socketPath: fake.socketPath,
   hostCatalog: { hosts: [], projects: [], assignments: {} },
   httpFetch: async () => new Response('Offline fixture', { status: 503 }) });

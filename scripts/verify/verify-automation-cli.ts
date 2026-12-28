@@ -7,7 +7,7 @@ import { mkdir, mkdtemp, writeFile, rm, access, readdir } from 'node:fs/promises
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { once } from 'node:events';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import type { AutomationRun } from '../../packages/host-server/src/features/automations/automations.ts';
 import { CodexConnection } from '../../packages/host-server/src/codex/codex.ts';
 import type { AppServerRpcMessage, AppServerTurn, Page } from '@agent-yard/protocol';
@@ -46,7 +46,7 @@ const child = spawn(process.env.AGENTS_TEST_CODEX_BIN ?? 'codex', ['app-server',
   env: { PATH: process.env.PATH, CODEX_HOME: codexHome, LANG: 'C.UTF-8' }, stdio: ['ignore', 'pipe', 'pipe'],
 });
 let log = ''; child.stdout.on('data', chunk => { log += chunk; }); child.stderr.on('data', chunk => { log += chunk; });
-let app: Awaited<ReturnType<typeof createNativeWorkbench>> | undefined, pageConnection: CodexConnection | undefined;
+let app: Awaited<ReturnType<typeof createYardServer>> | undefined, pageConnection: CodexConnection | undefined;
 const checks: string[] = [], report: Record<string, unknown> = { checks, provider: 'loopback scripted Responses', root };
 const appOptions = { port: 0, dataDir, workspace: root, socketPath, codexHome,
   sourceWorkspace: process.argv.includes('--source-workspace'),
@@ -67,7 +67,7 @@ try {
     report.desktopInstallationUnavailable = true;
   }
   await waitUntil(async () => { try { await access(socketPath); return true; } catch { if (child.exitCode !== null) throw new Error(log); return false; } }, Boolean);
-  app = await createNativeWorkbench(appOptions);
+  app = await createYardServer(appOptions);
   report.cli = app.control.server?.userAgent;
   const due = Math.floor(Date.now() / 1000) * 1000 + 2000;
   const rdate = new Date(due).toISOString().replaceAll('-', '').replaceAll(':', '').replace('.000', '');
@@ -78,7 +78,7 @@ try {
   let run = (await waitUntil(history, runs => runs[0]?.status === 'running' || runs[0]?.status === 'completed'))[0];
   await waitUntil(async () => { await app!.automations.tick(); return (await history())[0]; }, r => r.status === 'completed');
   checks.push('Actual CLI completes a due scheduled prompt with zero browser clients');
-  await app.close(); app = await createNativeWorkbench(appOptions);
+  await app.close(); app = await createYardServer(appOptions);
   await app.automations.tick();
   assert.equal((await history())[0].id, run.id);
   const turns = await app.control.request<Page<AppServerTurn>>('thread/turns/list', { threadId: run.threadId, itemsView: 'summary' });
@@ -115,7 +115,7 @@ try {
   const original = backgroundRequests.find(m => /requestApproval|requestUserInput/.test(m.method))!;
   report.backgroundRequest = { method: original.method, params: original.params };
   checks.push('Actual CLI pauses for approval with no browser connected');
-  await app.close(); app = await createNativeWorkbench(appOptions);
+  await app.close(); app = await createYardServer(appOptions);
   pageConnection = new CodexConnection(socketPath); const replay: AppServerRpcMessage[] = [];
   pageConnection.on('message', message => { if (message.id != null) replay.push(message); });
   await pageConnection.connect();
@@ -130,7 +130,7 @@ try {
   await app.automations.fetch('automation-run-archive', { id: scheduled.id });
   await app.automations.beforeThreadDelete('local', scheduled.threadId!);
   await app.control.request('thread/delete', { threadId: scheduled.threadId }, { mutating: true });
-  await app.close(); app = await createNativeWorkbench(appOptions);
+  await app.close(); app = await createYardServer(appOptions);
   const deleted = (await history()).find(item => item.id === scheduled.id)!;
   assert.equal(deleted.status, 'completed'); assert.equal(deleted.summary, 'SCHEDULE_STANDALONE_OK');
   assert.equal(deleted.archived, true); assert.ok(deleted.readAt);

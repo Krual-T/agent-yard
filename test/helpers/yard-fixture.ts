@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 // path for the host's configuration checks, without installing Codex Desktop.
 export const fixtureAdapterPath = fileURLToPath(import.meta.url);
 
-export async function nativeFixture(root: string) {
+export async function yardFixture(root: string) {
   const renderer = join(root, 'renderer');
   await mkdir(renderer);
   await writeFile(join(renderer, 'renderer.json'), '{}');

@@ -4,7 +4,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium, type Locator } from 'playwright-core';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { agentItem, createFakeCodex, fixtureThread, fixtureTurn } from '../../test/helpers/fake-codex.ts';
 
 const source = process.argv.includes('--source');
@@ -29,7 +29,7 @@ fake.threads.set(id, fixtureThread(id, root, { name: 'Message actions', turns: [
     { ...agentItem('reply-' + index, replies[index]!), phase: 'final_answer' },
   ]), startedAt: 1795008000 + index * 300, completedAt: 1795008042 + index * 300, durationMs: 42_000,
 })) }));
-const app = await createNativeWorkbench({ port: 0, dataDir: root, workspace: root, socketPath: fake.socketPath,
+const app = await createYardServer({ port: 0, dataDir: root, workspace: root, socketPath: fake.socketPath,
   codexHome: join(root, 'codex'), sourceWorkspace: source, hostCatalog: { hosts: [], projects: [], assignments: {} },
   httpFetch: async () => new Response('Offline fixture', { status: 503 }) });
 const browser = await chromium.launch({ executablePath: process.env.AGENTS_TEST_CHROMIUM ??

@@ -5,9 +5,9 @@ import { mkdir, mkdtemp, rm, symlink, writeFile, readFile } from 'node:fs/promis
 import { join } from 'node:path';
 import { test } from 'node:test';
 import WebSocket from 'ws';
-import { createNativeWorkbench } from '../../packages/host-server/src/server.ts';
+import { createYardServer } from '../../packages/host-server/src/server.ts';
 import { createFakeCodex, fixtureThread, NO_REPLY } from '../helpers/fake-codex.ts';
-import { nativeFixture } from '../helpers/native-fixture.ts';
+import { yardFixture } from '../helpers/yard-fixture.ts';
 import { record } from '@agent-yard/protocol';
 
 async function fixture(t: import('node:test').TestContext, cloudEnabled = true) {
@@ -17,11 +17,11 @@ async function fixture(t: import('node:test').TestContext, cloudEnabled = true) 
   const remoteRoot = await mkdtemp('/tmp/yard-plugins-remote-');
   const remote = await createFakeCodex(remoteRoot);
   t.after(async () => { await remote.close(); await rm(remoteRoot, { recursive: true, force: true }); });
-  const { renderer, adapterPath } = await nativeFixture(root);
+  const { renderer, adapterPath } = await yardFixture(root);
   await mkdir(join(root, 'data'));
   await writeFile(join(root, 'data/yard-state.json'), JSON.stringify({ globals: { 'yard-plugin-network': { cloudEnabled, proxyUrl: '' } } }));
   const hostId = 'remote-ssh:plugin-fixture';
-  const app = await createNativeWorkbench({ socketPath: local.socketPath, codexHome: join(root, 'codex'), dataDir: join(root, 'data'),
+  const app = await createYardServer({ socketPath: local.socketPath, codexHome: join(root, 'codex'), dataDir: join(root, 'data'),
     workspace: root, renderer, adapterPath, port: 0,
     hostCatalog: { hosts: [{ hostId, displayName: 'Plugin fixture', sshHost: 'plugin-fixture', sshAlias: 'plugin-fixture', sshPort: null, identity: null }], projects: [], assignments: {} },
     sshStream: () => createConnection(remote.socketPath) });
