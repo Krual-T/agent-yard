@@ -1,3 +1,8 @@
+## v0.59.0
+
+- test(acp): cover daemon persistence, MCP retries and service upgrades
+- feat(acp): separate persistent ACP daemon backend and conditional service upgrade
+
 ## v0.58.0
 
 - test: verify inline response quotes, source jumps and language preferences
