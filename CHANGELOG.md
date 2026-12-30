@@ -1,3 +1,7 @@
+## v0.59.2
+
+- fix(acp): fix slash command/skill insertion and keyboard menu selection
+
 ## v0.59.1
 
 - fix(conversation): keep answered questions resolved across sparse history refreshes
