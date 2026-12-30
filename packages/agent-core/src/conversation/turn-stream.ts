@@ -1,6 +1,7 @@
 import type { AppServerItem, ThreadResponse, AppServerTurn } from '@agent-yard/protocol';
 import { ResumeBuffer } from './resume-buffer.ts';
 import { record } from '@agent-yard/protocol';
+import { questionReplies } from './async-questions.ts';
 import { applyTurnItemEvent, isActivity } from './turn-item-events.ts';
 import { isDisplayAnswer } from './turn-display-model.ts';
 import { readAppServerEvent, type AppServerEventEnvelope } from './app-server-event-model.ts';
@@ -80,10 +81,10 @@ function retainedActivity(saved: AppServerTurn, observed: readonly AppServerItem
   if (saved.itemsView === 'full') return observed.some(notificationStateItem)
     ? observed.filter(item => notificationStateItem(item) || anchors.has(item.id)) : [];
   const expanded = saved.status === 'interrupted' || saved.id === inspectedTurnId || observed.some(mcpAppUri);
-  // A paginated summary omits earlier assistant messages as well as tools.
-  // Omission is not a deletion: keep every observed message until a full read.
+  // Summaries can omit both an async question and its mid-turn user reply.
+  // Keep the receipt alongside the question until a full read replaces them.
   return observed.filter(item => item.type === 'agentMessage' || retainedStateItem(item) || mcpAppUri(item) ||
-    anchors.has(item.id) || expanded && isActivity(item));
+    anchors.has(item.id) || (item.type === 'userMessage' && questionReplies(item).length > 0) || expanded && isActivity(item));
 }
 
 /** Summaries fill saved items without removing observed assistant blocks.
