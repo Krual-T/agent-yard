@@ -1,5 +1,6 @@
 import { constants } from 'node:fs';
-import { access,chmod,mkdtemp,rm,stat } from 'node:fs/promises';
+import { access,chmod,mkdtemp,rename,rm,stat } from 'node:fs/promises';
+import { randomBytes } from 'node:crypto';
 import { createServer } from 'node:net';
 import type { Socket } from 'node:net';
 import { dirname,join,resolve } from 'node:path';
@@ -171,16 +172,26 @@ export async function createAppTools({ tools, callTool, adapterPath = process.en
   });
   // Listening errors reject startup; later server errors close its current clients safely.
   server.on('error', () => { for (const socket of clients) socket.destroy(); });
+  let socketIno: number | undefined;
+  const atomicBindPath = !temporary && Buffer.byteLength(socketPath) <= 98
+    ? `${socketPath}.${randomBytes(3).toString('hex')}`
+    : undefined;
   try {
     if (temporary) await chmod(directory, 0o700);
-    await new Promise<void>((resolve, reject) => {
-      server.once('error', reject);
-      server.listen(socketPath, () => { server.off('error', reject); resolve(); });
+    const bindPath = atomicBindPath ?? socketPath;
+    await new Promise<void>((resolveListen, rejectListen) => {
+      server.once('error', rejectListen);
+      server.listen(bindPath, () => { server.off('error', rejectListen); resolveListen(); });
     });
-    await chmod(socketPath, 0o600);
+    await chmod(bindPath, 0o600);
+    if (atomicBindPath) {
+      await rename(atomicBindPath, socketPath);
+    }
+    try { socketIno = (await stat(socketPath)).ino; } catch {}
   } catch (cause) {
     for (const socket of clients) socket.destroy();
     if (server.listening) await new Promise(resolve => server.close(resolve));
+    if (atomicBindPath) await rm(atomicBindPath, { force: true }).catch(() => {});
     if (temporary) await rm(directory, { recursive: true, force: true });
     throw cause;
   }
@@ -192,7 +203,15 @@ export async function createAppTools({ tools, callTool, adapterPath = process.en
       closing ??= (async () => {
         for (const socket of clients) socket.destroy();
         await new Promise(resolve => server.close(resolve));
-        if (temporary) await rm(directory, { recursive: true, force: true });
+        if (temporary) {
+          await rm(directory, { recursive: true, force: true });
+        } else {
+          try {
+            if (socketIno !== undefined && (await stat(socketPath)).ino === socketIno) {
+              await rm(socketPath, { force: true });
+            }
+          } catch {}
+        }
       })();
       return closing;
     },

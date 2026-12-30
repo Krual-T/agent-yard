@@ -1,12 +1,25 @@
 import { fontLibrary } from '../../features/fonts.ts';
-import { checkUpdates, findRelease, github, manifest, parseProxy, readProxy, saveProxy, source, windowsHost } from '../../infrastructure/updates.ts';
+import {
+  checkUpdates,
+  findRelease,
+  github,
+  manifest,
+  parseProxy,
+  peekCheckUpdates,
+  readProxy,
+  readSavedCheck,
+  saveProxy,
+  source,
+  windowsHost,
+} from '../../infrastructure/updates.ts';
+import { bootId, YARD_BOOT_ID_HEADER } from '../../infrastructure/boot-id.ts';
+import { UpdateManager } from '../../infrastructure/update-manager.ts';
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
-import { spawn } from 'node:child_process';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { readFile, writeFile, unlink } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { readFile, writeFile } from 'node:fs/promises';
+import { existsSync, readFileSync } from 'node:fs';
 import { extname, join, resolve, sep } from 'node:path';
 import { projectRoot } from '../../infrastructure/app-resources.ts';
 import { configurationRequest, httpFailure } from '../../transport/http/http-fetch.ts';
@@ -43,30 +56,21 @@ export function createHttpServer({
   compress, notificationWorker, bootstrapPlaceholder, encodeBootstrap, currentSidebarBootstrap,
   defaultAppLocale, workspaceLocale, settings, encodingQuality
 }: Dependencies) {
-  let updateProgressFile: string | undefined;
-  let updateState: { status: 'idle'|'running'|'succeeded'|'failed'; error?: string; received?: number; total?: number; version?: string } = { status: 'idle' };
-  function startYardUpdate(command: 'update' | 'download' | 'apply', response: import('node:http').ServerResponse) {
-    const progressFile = command === 'apply' ? undefined : join(dataDir, 'update-progress.json');
-    updateProgressFile = progressFile;
-    if (progressFile) void unlink(progressFile).catch(() => {});
-    updateState = { status: 'running' };
-    response.writeHead(202, { 'Content-Type': mime['.json'] });
-    response.end(JSON.stringify({ status: 'running' }));
-    const child = spawn(process.execPath, [join(projectRoot, 'scripts/yard.ts'), command], {
-      cwd: projectRoot, detached: true, stdio: 'ignore',
-      env: { ...process.env, YARD_CLIENT: '1', ...(updateProgressFile ? { YARD_UPDATE_PROGRESS_FILE: progressFile } : {}) }
-    });
-    child.once('error', error => { updateState = { status: 'failed', error: error.message }; });
-    child.once('exit', async code => {
-      if (code === 0) { updateState = { status: 'succeeded' }; return; }
-      let detail = '';
-      if (progressFile && existsSync(progressFile)) {
-        try { detail = JSON.parse(await readFile(progressFile, 'utf8')).error || ''; } catch {}
-      }
-      updateState = { status: 'failed', error: detail || 'Update exited with code ' + code };
-    });
-    child.unref();
-  }
+  const supervised = process.env.YARD_WORKER === '1';
+  const generation = supervised ? Number(process.env.YARD_WORKER_GENERATION || 1) : undefined;
+  let draining = false;
+  const updateManager = new UpdateManager({
+    dataDir,
+    projectRoot,
+    bootId,
+    supervised,
+    systemFetch: options.httpFetch ?? network.route('updates'),
+    requestSupervisorReload: supervised && typeof process.send === 'function'
+      ? (targetDir, previousDir) => {
+          process.send?.({ type: 'reload', targetDir, previousDir });
+        }
+      : undefined,
+  });
   const fonts = fontLibrary(join(projectRoot, 'public', 'fonts'), join(dataDir, 'fonts'));
   function sandboxPolicy(request: import('node:http').IncomingMessage) {
     // Use the configured HTTPS parent explicitly for opaque-origin frames.
@@ -101,6 +105,7 @@ export function createHttpServer({
   const server = createServer(async (request, response) => {
     response.setHeader('Cache-Control', 'no-store');
     response.setHeader('X-Content-Type-Options', 'nosniff');
+    if (draining) response.setHeader('Connection', 'close');
     response.setHeader('Content-Security-Policy', "default-src 'self'; connect-src 'self' blob:; img-src 'self' data: blob:; media-src 'self' data: blob:; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; worker-src 'self' blob:; frame-src 'self' blob: http: https:; frame-ancestors 'self'" + (embeddingOrigins.length ? ' ' + embeddingOrigins.join(' ') : ''));
     try {
       const actualPort = localPort();
@@ -201,33 +206,136 @@ export function createHttpServer({
         }
         return;
       }
-      if (path === '/api/yard/version' && request.method === 'GET') {
-        const info = await readFile(join(projectRoot, '.local/version.json'));
-        response.writeHead(200, { 'Content-Type':'application/json', 'Cache-Control':'no-store' });
-        const result = await checkUpdates(url.searchParams.has('refresh'),network.route('updates'));
-        if (updateState.status === 'running' && updateProgressFile && existsSync(updateProgressFile)) {
-          try { updateState = {...updateState, ...JSON.parse((await readFile(updateProgressFile)).toString())}; } catch {}
-        }
-        const downloaded = typeof result.latest === 'string' && Boolean(findRelease({version:result.latest, commit:result.commit}));
-        response.end(JSON.stringify({...JSON.parse(info.toString()),...result, downloaded, updating: updateState.status === 'running', updateStatus: updateState.status, updateError: updateState.error, updateReceived: updateState.received, updateTotal: updateState.total, updateVersion: updateState.version}));
+      if (path === '/api/yard/health' && request.method === 'GET') {
+        let version = 'unknown';
+        let commit: string | undefined;
+        try { version = JSON.parse(await readFile(join(projectRoot, '.local/version.json'), 'utf8')).version; } catch {}
+        try {
+          const manifestPath = join(projectRoot, 'manifest.json');
+          if (existsSync(manifestPath)) commit = JSON.parse(readFileSync(manifestPath, 'utf8')).commit;
+        } catch {}
+        response.writeHead(200, {
+          'Content-Type': mime['.json'],
+          'Cache-Control': 'no-store',
+          [YARD_BOOT_ID_HEADER]: bootId,
+        });
+        response.end(JSON.stringify({
+          status: 'ok',
+          version,
+          ...(commit ? { commit } : {}),
+          bootId,
+          supervised,
+          ...(generation !== undefined ? { generation } : {}),
+        }));
         return;
       }
-      if (path === '/api/yard/update' || path === '/api/yard/update/download' || path === '/api/yard/update/restart') {
-        const method = path=== '/api/yard/update' ? 'update' : path.endsWith('/download') ? 'download' : 'apply';
+      if (path === '/api/yard/version' && request.method === 'GET') {
+        const info = await readFile(join(projectRoot, '.local/version.json'));
+        response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+        const updateFetch = options.httpFetch ?? network.route('updates');
+        const localOnly = url.searchParams.has('local');
+        const refresh = url.searchParams.has('refresh');
+        const result = localOnly
+          ? readSavedCheck()
+          : refresh
+            ? await checkUpdates(true, updateFetch)
+            : peekCheckUpdates(updateFetch);
+        const state = await updateManager.readState();
+        const downloaded = typeof result.latest === 'string' && Boolean(
+          updateManager.findLocalRelease({ version: result.latest, commit: result.commit }) ||
+          findRelease({ version: result.latest, commit: result.commit }),
+        );
+        const stagedVersion = state.stagedVersion ?? (downloaded ? result.latest : undefined);
+        const stagedCommit = state.stagedCommit ?? (downloaded ? result.commit : undefined);
+        const stagedKind = state.stagedKind ?? (downloaded ? 'update' : undefined);
+        response.end(JSON.stringify({
+          ...JSON.parse(info.toString()),
+          ...result,
+          bootId,
+          supervised,
+          downloaded,
+          updating: state.status === 'running',
+          updateStatus: state.status,
+          updatePhase: state.phase,
+          updateError: state.error,
+          updateReceived: state.received,
+          updateTotal: state.total,
+          updateVersion: state.version,
+          ...(stagedVersion ? { stagedVersion } : {}),
+          ...(stagedCommit ? { stagedCommit } : {}),
+          ...(stagedKind ? { stagedKind } : {}),
+        }));
+        return;
+      }
+      if (path === '/api/yard/rollback-versions' && request.method === 'GET') {
+        const localOnly = url.searchParams.has('local');
+        const refresh = url.searchParams.has('refresh');
+        const payload = await updateManager.listRollbackVersions(localOnly ? false : refresh);
+        response.writeHead(200, { 'Content-Type': mime['.json'], 'Cache-Control': 'no-store' });
+        response.end(JSON.stringify(payload));
+        return;
+      }
+      if (path === '/api/yard/rollback') {
         if (request.method !== 'POST') { response.writeHead(405); response.end(); return; }
-        if (!allowed(request, true) || updateState.status === 'running') {
-          response.writeHead(updateState.status === 'running' ? 409 : 403).end(JSON.stringify({ error: updateState.status === 'running' ? 'An update is already running.' : 'Forbidden.' }));
-          return;
-        }
-        if (method === 'apply') {
-          const result = await checkUpdates(true, network.route('updates'));
-          if (!result.latest || !findRelease({version:result.latest, commit:result.commit})) {
-            response.writeHead(409, { 'Content-Type': mime['.json'] });
-            response.end(JSON.stringify({ error: 'No downloaded release matches the latest version. Download it first.' }));
+        if (!allowed(request, true)) { response.writeHead(403).end(JSON.stringify({ error: 'Forbidden.' })); return; }
+        let rawBody = '';
+        for await (const chunk of request) {
+          rawBody += chunk;
+          if (Buffer.byteLength(rawBody) > 4096) {
+            response.writeHead(400, { 'Content-Type': mime['.json'] });
+            response.end(JSON.stringify({ error: 'Request too large.' }));
             return;
           }
         }
-        startYardUpdate(method, response);
+        let parsed: { version?: string } = {};
+        if (rawBody.trim()) {
+          try { parsed = JSON.parse(rawBody); }
+          catch {
+            response.writeHead(400, { 'Content-Type': mime['.json'] });
+            response.end(JSON.stringify({ error: 'Invalid request body.' }));
+            return;
+          }
+        }
+        const outcome = await updateManager.startRollback(parsed.version, request.headers['idempotency-key']);
+        response.writeHead(outcome.statusCode, { 'Content-Type': mime['.json'] });
+        response.end(JSON.stringify(outcome.body));
+        return;
+      }
+      if (path === '/api/yard/update' || path === '/api/yard/update/download' || path === '/api/yard/update/restart') {
+        const method = path === '/api/yard/update' ? 'update' : path.endsWith('/download') ? 'download' : 'apply';
+        if (request.method !== 'POST') { response.writeHead(405); response.end(); return; }
+        if (!allowed(request, true)) {
+          response.writeHead(403, { 'Content-Type': mime['.json'] }).end(JSON.stringify({ error: 'Forbidden.' }));
+          return;
+        }
+        const idempotencyKey = request.headers['idempotency-key'];
+        if (method === 'apply') {
+          let rawBody = '';
+          for await (const chunk of request) {
+            rawBody += chunk;
+            if (Buffer.byteLength(rawBody) > 4096) {
+              response.writeHead(400, { 'Content-Type': mime['.json'] });
+              response.end(JSON.stringify({ error: 'Request too large.' }));
+              return;
+            }
+          }
+          let requested: { version?: string; commit?: string; kind?: 'update' | 'rollback' } = {};
+          if (rawBody.trim()) {
+            try { requested = JSON.parse(rawBody); }
+            catch {
+              response.writeHead(400, { 'Content-Type': mime['.json'] });
+              response.end(JSON.stringify({ error: 'Invalid request body.' }));
+              return;
+            }
+          }
+          const outcome = updateManager.startRestart(requested, idempotencyKey);
+          response.writeHead(outcome.statusCode, { 'Content-Type': mime['.json'] });
+          response.end(JSON.stringify(outcome.body));
+          return;
+        }
+        const outcome = updateManager.startDownload(method, idempotencyKey);
+        response.writeHead(outcome.statusCode, { 'Content-Type': mime['.json'] });
+        response.end(JSON.stringify(outcome.body));
         return;
       }
       if (path === '/' && url.searchParams.get('app') === 'skybridge') {
@@ -451,5 +559,14 @@ export function createHttpServer({
       response.end(request.method === 'HEAD' ? undefined : content);
     } catch { response.writeHead(404); response.end(); }
   });
-  return { server, allowed };
+  return {
+    server,
+    allowed,
+    setDraining(value: boolean) {
+      draining = value;
+    },
+    notifyReloadFailed(error: string) {
+      updateManager.notifyReloadFailed(error);
+    },
+  };
 }

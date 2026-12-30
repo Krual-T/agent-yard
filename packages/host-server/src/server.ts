@@ -3,7 +3,8 @@ import { createSuperAgentService } from './features/superagent/index.ts';
 import { ProviderBalanceCache, providerBalance } from './codex/provider-balance.ts';
 import { LiveReplies } from './transport/live-replies.ts';
 import { createNetwork } from './infrastructure/network.ts';
-import { createServer as createInstanceLock } from 'node:net';
+import { bootId } from './infrastructure/boot-id.ts';
+import type { Socket } from 'node:net';
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { gzip } from 'node:zlib';
@@ -72,7 +73,8 @@ import { createDispatch } from './transport/rpc/dispatch.ts';
 import { RateLimitsCache } from './codex/rate-limits-cache.ts';
 import { registerSessions } from './transport/websocket/sessions.ts';
 
-interface Options { acpSocketPath?:string; renderer?: string; sourceWorkspace?: boolean; port?: number; socketPath?: string; codexHome?: string; dataDir?: string; geminiDir?: string; workspace?: string; adapterPath?: string; publicOrigin?: string; embeddingOrigins?: string[]; httpFetch?: typeof fetch; notificationFetch?: typeof fetch; notificationIntervalMs?: number; socketHeartbeatIntervalMs?: number; hostCatalog?: HostCatalog; sshConfigPath?: string; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand; chromeConnection?: ChromeConnection; feishu?: FeishuConfiguration | false; feishuFetch?: typeof fetch; codeupFetch?: typeof fetch; yardMcp?: boolean; codexAppMcp?: boolean; acpAutoSync?: boolean; acpSyncIntervalMs?: number }
+import { createServer as createInstanceLock } from 'node:net';
+interface Options { supervised?: boolean; preloadedAssets?: { browserEntry: Buffer; sourceStyle: Buffer; compressedBrowserEntry: Buffer; compressedSourceStyle: Buffer; notificationWorker: Buffer; sandboxHtml: string }; acpSocketPath?:string; renderer?: string; sourceWorkspace?: boolean; port?: number; socketPath?: string; codexHome?: string; dataDir?: string; geminiDir?: string; workspace?: string; adapterPath?: string; publicOrigin?: string; embeddingOrigins?: string[]; httpFetch?: typeof fetch; notificationFetch?: typeof fetch; notificationIntervalMs?: number; socketHeartbeatIntervalMs?: number; hostCatalog?: HostCatalog; sshConfigPath?: string; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand; chromeConnection?: ChromeConnection; feishu?: FeishuConfiguration | false; feishuFetch?: typeof fetch; codeupFetch?: typeof fetch; yardMcp?: boolean; codexAppMcp?: boolean; acpAutoSync?: boolean; acpSyncIntervalMs?: number }
 const mime: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript',
   '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg',
@@ -113,8 +115,8 @@ async function createServices(options: Options, getServer: () => import('node:ht
   const dataDir = options.dataDir || process.env.AGENTS_DATA_DIR || join(projectRoot, '.local');
   const publicOrigin = options.publicOrigin ?? process.env.AGENTS_PUBLIC_ORIGIN ?? '';
   const developmentPreviews = new DevelopmentPreviews({ publicOrigin, localOrigin: () => {
-    const address = getServer().address() as import('node:net').AddressInfo;
-    return 'http://127.0.0.1:' + address.port;
+    const address = getServer().address() as import('node:net').AddressInfo | null;
+    return 'http://127.0.0.1:' + (address?.port ?? port);
   } });
   const embeddingOrigins = options.embeddingOrigins ?? (process.env.AGENTS_EMBEDDING_ORIGINS ?? '').split(/\s+/).filter(Boolean);
   for (const origin of embeddingOrigins) {
@@ -140,15 +142,17 @@ async function createServices(options: Options, getServer: () => import('node:ht
     (publicOrigin && new URL(publicOrigin).host === documentHost.host))) {
     throw new Error('AGENTS_FEISHU_DOCUMENT_ORIGIN must be a separate HTTPS origin');
   }
-  const browserEntry = await readFile(join(projectRoot, '.local', 'source-workspace.js'));
-  const sourceStyle = await readFile(join(projectRoot, '.local', 'source-workspace.css'));
-  const [compressedBrowserEntry, compressedSourceStyle] = await Promise.all([
-    compress(browserEntry, { level: 6 }), compress(sourceStyle, { level: 6 }),
-  ]);
-  const notificationWorker = await readFile(join(projectRoot, '.local', 'notification-worker.js'));
-  const sandboxScript = await readFile(join(projectRoot, '.local', 'visualization-sandbox.js'), 'utf8');
-  const sandboxHtml = '<!doctype html><html><head><meta charset="utf-8"><title>Visualization</title></head><body><script>' +
-    sandboxScript.replaceAll('</script', '<\\/script') + '</script></body></html>';
+  const browserEntry = options.preloadedAssets?.browserEntry ?? await readFile(join(projectRoot, '.local', 'source-workspace.js'));
+  const sourceStyle = options.preloadedAssets?.sourceStyle ?? await readFile(join(projectRoot, '.local', 'source-workspace.css'));
+  const [compressedBrowserEntry, compressedSourceStyle] = options.preloadedAssets
+    ? [options.preloadedAssets.compressedBrowserEntry, options.preloadedAssets.compressedSourceStyle]
+    : await Promise.all([compress(browserEntry, { level: 6 }), compress(sourceStyle, { level: 6 })]);
+  const notificationWorker = options.preloadedAssets?.notificationWorker ?? await readFile(join(projectRoot, '.local', 'notification-worker.js'));
+  const sandboxHtml = options.preloadedAssets?.sandboxHtml ?? (() => {
+    return '';
+  })();
+  const resolvedSandboxHtml = sandboxHtml || ('<!doctype html><html><head><meta charset="utf-8"><title>Visualization</title></head><body><script>' +
+    (await readFile(join(projectRoot, '.local', 'visualization-sandbox.js'), 'utf8')).replaceAll('</script', '<\\/script') + '</script></body></html>');
   const configurationSnapshot = await loadConfigurationSnapshot(join(dataDir, 'configuration-snapshot'));
   const snapshotBody = configurationSnapshot ? Buffer.from(JSON.stringify(configurationSnapshot)) : null;
   // The snapshot is fixed for this process. Revalidation avoids transferring
@@ -644,7 +648,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
     readBalance: () => balanceCache.read(),
     usage,
     publicOrigin, embeddingOrigins, port, documentHost, feishuConfiguration,
-    mime, sandboxHtml, notifications, documentOrigin, feishu,
+    mime, sandboxHtml: resolvedSandboxHtml, notifications, documentOrigin, feishu,
     network, codeup, acp, lineageStore, files, httpRequests, options, snapshotBody,
     snapshotTag, acceptsGzip, compressedSnapshot, control, workspace,
     clients, serverVersion, automations, superagent, catalog, chromeClients, lineageReconciler,
@@ -667,7 +671,9 @@ async function createServices(options: Options, getServer: () => import('node:ht
       if (windowsChromePath) windowsChrome = await startWindowsChromeBridge(windowsChromePath);
       await control.connect();
       await sidebar.ensureHost('local');
-      await new Promise<void>((resolve, reject) => { server.once('error', reject); server.listen(port, '127.0.0.1', resolve); });
+      if (!options.supervised) {
+        await new Promise<void>((resolveListen, rejectListen) => { server.once('error', rejectListen); server.listen(port, '127.0.0.1', resolveListen); });
+      }
       automations.start();
       calendarTriggers.start();
       notifications.start();
@@ -683,6 +689,18 @@ async function createServices(options: Options, getServer: () => import('node:ht
     } catch (error) { if (acpSyncTimer) clearInterval(acpSyncTimer); prewarmedThreads.close(); clearInterval(reconnectControl); await iab?.close(); await windowsChrome?.close(); await developmentPreviews.close(); await superagent.close(); await notifications.close(); await calendarTriggers.close(); await automations.close(); control.close(); await yardMcp?.close(); await hostTools.close(); throw error; }
   }
   return { services, start, control, automations, superagent, notifications,
+    async quiesce() {
+      if (acpSyncTimer) { clearInterval(acpSyncTimer); acpSyncTimer = undefined; }
+      await Promise.all([calendarTriggers.close(), superagent.close(), automations.close(), notifications.close()]);
+      await iab?.close();
+      await windowsChrome?.close();
+      await yardMcp?.close();
+      await hostTools.close();
+      await nativeTools.close();
+      await threadProjects('flush', undefined);
+      await projectStore.flush();
+      await persistQueue;
+    },
     async close() {
       if (acpSyncTimer) { clearInterval(acpSyncTimer); acpSyncTimer = undefined; }
       prewarmedThreads.close();
@@ -713,7 +731,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
 export async function createYardServer(options: Options = {}) {
   const host = await createServices(options, () => server);
   const { services, control, automations, superagent, notifications } = host;
-  const { server, allowed } = createHttpServer(services);
+  const { server, allowed, setDraining, notifyReloadFailed } = createHttpServer(services);
   const { notifyConnection, connectionFor, connectedFor } = createConnections(services);
   const { fetchHost } = createEndpoints({ ...services, connectedFor, connectionFor, notifyConnection });
   const { handle } = createDispatch({ ...services, connectedFor, notifyConnection, fetchHost });
@@ -721,13 +739,40 @@ export async function createYardServer(options: Options = {}) {
   await host.start(server);
   let closePromise: Promise<void> | undefined;
   return {
-    server, control, automations, superagent, notifications,
-    url: 'http://127.0.0.1:' + (server.address() as import('node:net').AddressInfo).port,
+    server, control, automations, superagent, notifications, bootId,
+    url: 'http://127.0.0.1:' + ((server.address() as import('node:net').AddressInfo | null)?.port ?? services.port),
+    acceptSocket(socket: Socket) {
+      socket.resume();
+      server.emit('connection', socket);
+    },
+    notifyReloadFailed,
+    async quiesce() {
+      setDraining(true);
+      server.closeIdleConnections();
+      await host.quiesce();
+    },
+    async drain(timeoutMs = 30_000) {
+      setDraining(true);
+      for (const client of webSockets.clients) {
+        try { client.close(1012, 'Service Restart'); } catch {}
+      }
+      for (const client of chromeSockets.clients) {
+        try { client.close(1012, 'Service Restart'); } catch {}
+      }
+      server.closeIdleConnections();
+      await new Promise<void>(resolveWait => {
+        const timer = setTimeout(resolveWait, Math.min(250, timeoutMs));
+        timer.unref();
+      });
+      await this.close();
+    },
     close() {
       closePromise ??= (async () => {
         await host.close();
         webSockets.close(); chromeSockets.close();
-        await new Promise<void>(resolve => server.close(() => resolve()));
+        if (server.listening) {
+          await new Promise<void>(resolveClose => server.close(() => resolveClose()));
+        }
         await host.flush();
       })();
       return closePromise;
@@ -735,15 +780,40 @@ export async function createYardServer(options: Options = {}) {
   };
 }
 
+async function preloadStaticAssets() {
+  const browserEntry = await readFile(join(projectRoot, '.local', 'source-workspace.js'));
+  const sourceStyle = await readFile(join(projectRoot, '.local', 'source-workspace.css'));
+  const [compressedBrowserEntry, compressedSourceStyle] = await Promise.all([
+    compress(browserEntry, { level: 6 }),
+    compress(sourceStyle, { level: 6 }),
+  ]);
+  const notificationWorker = await readFile(join(projectRoot, '.local', 'notification-worker.js'));
+  const sandboxScript = await readFile(join(projectRoot, '.local', 'visualization-sandbox.js'), 'utf8');
+  const sandboxHtml = '<!doctype html><html><head><meta charset="utf-8"><title>Visualization</title></head><body><script>' +
+    sandboxScript.replaceAll('</script', '<\\/script') + '</script></body></html>';
+  return { browserEntry, sourceStyle, compressedBrowserEntry, compressedSourceStyle, notificationWorker, sandboxHtml };
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  if (process.argv.includes('--check')) {
+    const required = ['.local/version.json', '.local/source-workspace.js', '.local/source-workspace.css'];
+    const base = projectRoot;
+    for (const file of required) if (!existsSync(join(base, file))) throw new Error('Missing release asset: ' + file);
+    const version = JSON.parse(await readFile(join(base, '.local/version.json'), 'utf8')).version;
+    process.stdout.write(JSON.stringify({ ok: true, protocol: 'yard-graceful-v1', version }) + '\n');
+    process.exit(0);
+  }
+  const supervised = process.env.YARD_WORKER === '1';
+  const standby = supervised && process.env.YARD_STANDBY === '1';
   // Linux abstract sockets disappear on process exit, including after a crash.
-  if (process.platform === 'linux') {
+  // When supervised, the Master Supervisor owns the data-directory instance lock.
+  if (process.platform === 'linux' && !supervised) {
     const directory = process.env.AGENTS_DATA_DIR || join(projectRoot, '.local');
     await mkdir(directory, { recursive: true, mode: 0o700 });
     const key = createHash('sha256').update(await realpath(directory)).digest('hex');
     const lock = createInstanceLock(socket => socket.destroy());
     await new Promise<void>((ready, fail) => {
-      lock.once('error', err => fail(new Error('Cannot claim Yard data directory ' + directory, {cause: err})));
+      lock.once('error', err => fail(new Error('Cannot claim Yard data directory ' + directory, { cause: err })));
       lock.listen('\0yard-' + key, ready);
     });
     lock.unref();
@@ -760,7 +830,58 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     if (!daemon.socketPath) throw new Error('Codex CLI did not return a daemon socket. Check the supported CLI versions in README.md.');
     socketPath = daemon.socketPath;
   }
-  const app = await createYardServer({ socketPath, feishu, acpAutoSync: process.env.AGENTS_ACP_AUTO_SYNC !== 'false' });
-  console.log(JSON.stringify({ url: app.url, rendererVersion: 'yard-source', mode: 'Codex CLI daemon' }));
-  for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => { void app.close().then(() => process.exit(0)); });
+  let currentVersion = 'unknown';
+  try { currentVersion = JSON.parse(await readFile(join(projectRoot, '.local/version.json'), 'utf8')).version; } catch {}
+
+  if (supervised) {
+    const preloadedAssets = await preloadStaticAssets();
+    let app: Awaited<ReturnType<typeof createYardServer>> | undefined;
+    const activate = async () => {
+      if (app) return;
+      app = await createYardServer({
+        socketPath,
+        feishu,
+        supervised: true,
+        preloadedAssets,
+        acpAutoSync: process.env.AGENTS_ACP_AUTO_SYNC !== 'false',
+      });
+      console.log(JSON.stringify({ url: app.url, rendererVersion: 'yard-source', mode: 'Codex CLI daemon', supervised: true, bootId }));
+      process.send?.({ type: 'ready', bootId, version: currentVersion });
+    };
+    process.on('message', (msg: Record<string, unknown>, handle?: Socket) => {
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.type === 'conn' && handle) {
+        if (app) app.acceptSocket(handle);
+        else handle.destroy();
+      } else if (msg.type === 'activate') {
+        void activate().catch(err => {
+          console.error('[Worker] Activation failed:', err instanceof Error ? err.message : err);
+          process.exit(1);
+        });
+      } else if (msg.type === 'quiesce') {
+        void (app ? app.quiesce() : Promise.resolve()).finally(() => {
+          process.send?.({ type: 'quiesced' });
+        });
+      } else if (msg.type === 'drain') {
+        const timeoutMs = typeof msg.timeoutMs === 'number' ? msg.timeoutMs : 30_000;
+        void (app ? app.drain(timeoutMs) : Promise.resolve()).finally(() => process.exit(0));
+      } else if (msg.type === 'reload-failed' && typeof msg.error === 'string') {
+        app?.notifyReloadFailed(msg.error);
+      } else if (msg.type === 'shutdown' || msg.type === 'force-shutdown') {
+        void (app ? app.close() : Promise.resolve()).finally(() => process.exit(0));
+      }
+    });
+    if (standby) {
+      process.send?.({ type: 'warmed', bootId, version: currentVersion });
+    } else {
+      await activate();
+    }
+    for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+      process.once(signal, () => { void (app ? app.close() : Promise.resolve()).finally(() => process.exit(0)); });
+    }
+  } else {
+    const app = await createYardServer({ socketPath, feishu, acpAutoSync: process.env.AGENTS_ACP_AUTO_SYNC !== 'false' });
+    console.log(JSON.stringify({ url: app.url, rendererVersion: 'yard-source', mode: 'Codex CLI daemon' }));
+    for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => { void app.close().then(() => process.exit(0)); });
+  }
 }

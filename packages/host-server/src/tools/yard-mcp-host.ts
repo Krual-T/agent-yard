@@ -1,5 +1,6 @@
 import {existsSync} from 'node:fs';
-import { chmod, rm } from 'node:fs/promises';
+import { chmod, rename, rm, stat } from 'node:fs/promises';
+import { randomBytes } from 'node:crypto';
 import { createServer, type Socket } from 'node:net';
 import { resolve } from 'node:path';
 import { acpEventsToItems, displayItemEntries, isDisplayReadableReply } from '@agent-yard/agent-core';
@@ -1288,11 +1289,20 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
     });
   });
 
+  const atomicBindPath = Buffer.byteLength(socketPath) <= 98
+    ? `${socketPath}.${randomBytes(3).toString('hex')}`
+    : undefined;
+  const bindPath = atomicBindPath ?? socketPath;
   await new Promise<void>((resolveListen, rejectListen) => {
     server.once('error', rejectListen);
-    server.listen(socketPath, () => { server.off('error', rejectListen); resolveListen(); });
+    server.listen(bindPath, () => { server.off('error', rejectListen); resolveListen(); });
   });
-  await chmod(socketPath, 0o600);
+  await chmod(bindPath, 0o600);
+  if (atomicBindPath) {
+    await rename(atomicBindPath, socketPath);
+  }
+  let socketIno: number | undefined;
+  try { socketIno = (await stat(socketPath)).ino; } catch {}
 
   return {
     socketPath,
@@ -1332,7 +1342,11 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
         for (const socket of clients) socket.destroy();
         clients.clear();
         await new Promise<void>(done => server.close(() => done()));
-        await rm(socketPath, { force: true }).catch(() => {});
+        try {
+          if (socketIno === undefined || (await stat(socketPath)).ino === socketIno) {
+            await rm(socketPath, { force: true });
+          }
+        } catch {}
       })();
       return closePromise;
     },

@@ -10,6 +10,7 @@ import type { ChromeConnections, ProjectColor } from '@agent-yard/protocol';
 import { installModelProviders } from './model-provider-view.tsx';
 import { workspaceThreadRoute } from '../../platform/history-startup.ts';
 import { newerVersion } from '../../platform/version.ts';
+import { useYardUpdate } from '../updates/use-yard-update.ts';
 import { request, sendHostMessage, writeAtom } from '../../platform/host.ts';
 import { failureText, fetchHost, PageDialog, PageError, PageSection, SettingRow, Toggle, usePageData, type WorkspacePageProps } from '../../app/page-controls.tsx';
 import { HooksSettings, McpSettings, PluginInventory, TextFileDialog } from './plugins.tsx';
@@ -184,64 +185,26 @@ function UpdateProxy() {
 }
 
 function GeneralSettings({ hostId }: { hostId: string }) {
-  const [version, setVersion] = useState('');
-  const [update, setUpdate] = useState<{version?:string; latest?:string; url?:string; offline?:boolean; notes?:string; downloaded?:boolean;
-    updateStatus?:'idle'|'running'|'succeeded'|'failed'; updateError?:string; updateReceived?:number; updateTotal?:number}>({});
-  const [checking, setChecking] = useState(true);
-  const requestId = React.useRef(0);
-  const check = useCallback(async (refresh:boolean, signal?:AbortSignal) => {
-    const id = ++requestId.current;
-    setChecking(true);
-    try {
-      const response = await fetch('/api/yard/version' + (refresh ? '?refresh=1' : ''),{signal});
-      if (!response.ok) throw Error('Update check failed');
-      const info = await response.json();
-      if (requestId.current === id && !signal?.aborted) { setVersion(info.version); setUpdate(info); }
-    } catch { if (requestId.current === id && !signal?.aborted) setUpdate({offline:true}); }
-    finally { if (requestId.current === id && !signal?.aborted) setChecking(false); }
-  },[]);
-  React.useEffect(() => {
-    const controller = new AbortController();
-    void check(false,controller.signal);
-    const timer = setInterval(()=>void check(false,controller.signal), 3600000);
-    return () => { controller.abort(); clearInterval(timer); };
-  }, [check]);
-  const downloading = update.updateStatus === 'running';
-  React.useEffect(() => {
-    if (!downloading) return;
-    const timer = setInterval(() => {
-      void fetch('/api/yard/version').then(response => response.ok ? response.json() : undefined)
-        .then(info => { if (info) setUpdate(info); }).catch(() => {});
-    }, 500);
-    return () => clearInterval(timer);
-  }, [downloading]);
-  const newer = newerVersion(update.latest, version);
-  const downloaded = newer && !!update.downloaded;
-  async function download() {
-    try {
-      const response = await fetch('/api/yard/update/download', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
-      if (!response.ok) throw Error((await response.json()).error || 'Update could not start.');
-      await check(false);
-    } catch (error) { setUpdate(current => ({ ...current, updateError: (error as Error).message })); }
-  }
-  async function restart() {
-    try {
-      const response = await fetch('/api/yard/update/restart', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
-      if (!response.ok) throw Error((await response.json()).error || 'Update could not restart.');
-      for (let attempt = 0; attempt < 90; attempt++) {
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        let next: typeof update | undefined;
-        try {
-          const response = await fetch('/api/yard/version');
-          if (response.ok) next = await response.json();
-        } catch { continue; }
-        if (!next) continue;
-        if (next.updateStatus === 'failed' && next.updateError) throw Error(next.updateError);
-        if (next.version && next.version !== version) { location.reload(); return; }
-      }
-      throw Error('Agent Yard did not finish restarting. Reload the page to check.');
-    } catch (error) { setUpdate(current => ({ ...current, updateError: (error as Error).message })); }
-  }
+  const upd = useYardUpdate();
+  const [rollbackOpen, setRollbackOpen] = useState(false);
+  const [selectedRollback, setSelectedRollback] = useState('');
+  const version = upd.info.version || '';
+  const targetVersion = upd.info.stagedVersion || upd.info.latest;
+  const aboutDescription = upd.restarting
+    ? 'Restarting Agent Yard…'
+    : upd.downloading
+      ? (upd.phaseLabel || 'Downloading version ' + upd.info.latest + '…')
+      : upd.checking
+        ? 'Checking for updates…'
+        : upd.readyToRestart
+          ? (upd.rollbackReady
+              ? 'Rollback to version ' + targetVersion + ' is ready. Restart Agent Yard to apply.'
+              : 'Version ' + targetVersion + ' verified and ready. Restart Agent Yard to finish updating.')
+          : upd.info.offline
+            ? 'Update check unavailable. Try again later.'
+            : upd.newer
+              ? 'Version ' + upd.info.latest + ' available.'
+              : 'Up to date';
   return <><PageSection title="Interface">
     <PreferenceRow label="Language" setting="localeOverride" fallback=""
       description="Applies to supported areas, including quotes and Usage. Default keeps Yard’s existing language settings."
@@ -258,15 +221,37 @@ function GeneralSettings({ hostId }: { hostId: string }) {
     <PageSection title="Browser notifications"><NotificationSettings Row={SettingRow} Toggle={Toggle} Button={NotificationButton} /></PageSection>
     <PageSection title="About">
       <SettingRow label={'Agent Yard ' + version}
-        description={downloading ? 'Downloading version ' + update.latest + (update.updateTotal ? ' ' + Math.round((update.updateReceived ?? 0) / update.updateTotal * 100) + '%' : '…')
-          : checking ? 'Checking for updates…' : update.offline ? 'Update check unavailable. Try again later.'
-          : newer ? (downloaded ? 'Version ' + update.latest + ' downloaded. Restart Agent Yard to finish updating.' : 'Version ' + update.latest + ' available.') : 'Up to date'}
-        control={<><button type="button" disabled={checking || downloading} onClick={()=>void check(true)}>Check for updates</button>
-          {newer && !downloaded && !downloading && <button type="button" disabled={checking} onClick={()=>void download()}>Download update</button>}
-          {downloaded && <button type="button" disabled={checking} onClick={()=>void restart()}>Restart to update</button>}</>} />
-      {newer && <SettingRow label="Release notes" description={update.notes}
-        control={<>{update.url && <a href={update.url} target="_blank" rel="noreferrer">View release</a>}
-          {update.updateError && <span role="alert">{update.updateError}</span>}</>} />}
+        description={aboutDescription}
+        control={<><button type="button" disabled={upd.checking || upd.downloading || upd.restarting} onClick={() => void upd.check(true).catch(() => {})}>Check for updates</button>
+          {upd.newer && !upd.readyToRestart && !upd.downloading && <button type="button" disabled={upd.checking || upd.busy} onClick={() => void upd.download().catch(() => {})}>Update now</button>}
+          {upd.readyToRestart && <button type="button" disabled={upd.checking || upd.busy || upd.restarting} style={{ background: '#16a34a', color: '#fff' }} onClick={() => void upd.restart().catch(() => {})}>Restart now</button>}</>} />
+      {(upd.newer || upd.error) && <SettingRow label="Release notes" description={upd.info.notes}
+        control={<>{upd.info.url && <a href={upd.info.url} target="_blank" rel="noreferrer">View release</a>}
+          {upd.error && <span role="alert">{upd.error}</span>}</>} />}
+      <SettingRow label="Version rollback"
+        description={rollbackOpen ? 'Select one of the last 3 releases to switch back. CLI fallback: yard rollback --version v<version>' : 'Roll back to a recently installed or published release.'}
+        control={<button type="button" disabled={upd.downloading || upd.restarting} onClick={() => {
+          const next = !rollbackOpen;
+          setRollbackOpen(next);
+          if (next) void upd.loadRollbackVersions(false);
+        }}>{rollbackOpen ? 'Hide versions' : 'Roll back version'}</button>} />
+      {rollbackOpen && <SettingRow
+        label={upd.rollbackLoading ? 'Loading versions…' : upd.rollbackVersions.length ? 'Available versions' : 'No earlier versions found'}
+        description={upd.rollbackError || (selectedRollback ? `CLI: yard rollback --version v${selectedRollback}` : undefined)}
+        control={upd.rollbackVersions.length > 0 ? <>
+          <select aria-label="Rollback version" value={selectedRollback} onChange={event => setSelectedRollback(event.target.value)}>
+            <option value="">Choose version…</option>
+            {upd.rollbackVersions.map(item => (
+              <option key={item.version} value={item.version}>
+                v{item.version} ({item.local ? 'Local' : 'Download'})
+              </option>
+            ))}
+          </select>
+          <button type="button" disabled={!selectedRollback || upd.busy || upd.downloading || upd.restarting}
+            onClick={() => void upd.rollback(selectedRollback).catch(() => {})}>
+            Roll back
+          </button>
+        </> : <button type="button" disabled={upd.rollbackLoading} onClick={() => void upd.loadRollbackVersions(true)}>Refresh</button>} />}
     </PageSection>
 
     {nativeSettings.workbenchModelProviderSettings({ useHost: () => hostId, Row: SettingRow, Toggle, Section })}

@@ -58,8 +58,8 @@ export function registerSessions({
     // Seed the pinned renderer's existing query-cache bootstrap before its
     // modules mount, avoiding a separate request/update for each sidebar key.
     send(client, { type: 'yard-sidebar-bootstrap', value: currentSidebarBootstrap() });
-    const address = server.address() as import('node:net').AddressInfo;
-    const browser = new ChromePanelRouter(chromeConnection, chromeClients, message => send(client, message), publicOrigin || `http://127.0.0.1:${address.port}`);
+    const address = server.address() as import('node:net').AddressInfo | null;
+    const browser = new ChromePanelRouter(chromeConnection, chromeClients, message => send(client, message), publicOrigin || `http://127.0.0.1:${address?.port ?? 8765}`);
     browsers.set(client, browser);
     const terminal = new TerminalHost({ workspace, connectionFor: hostId => connectedFor(client, connections, hostId),
       send: event => send(client, { type: 'terminal-event', event }) });

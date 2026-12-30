@@ -53,7 +53,9 @@ function prune(preview: boolean) {
 }
 function toolsDoctor(fix: boolean) {
   const base = existsSync(current) ? current : source;
-  const args = ['--env-file-if-exists=.env', join(base,'scripts/dev/configure-native-tools.ts'), '--data-dir', data];
+  const bundledTool = join(base, '.local/configure-native-tools.mjs');
+  const scriptPath = existsSync(bundledTool) ? bundledTool : join(base, 'scripts/dev/configure-native-tools.ts');
+  const args = ['--env-file-if-exists=.env', scriptPath, '--data-dir', data];
   if (existsSync(current)) {
     const dir = join(current,'runtimes/app-tools');
     const adapters = readdirSync(dir).map(v => join(dir,v,'server.mjs')).filter(p=>existsSync(p));
@@ -204,13 +206,14 @@ async function upgradeDaemon(manual = false, force = false, dry = false) {
   throw Error('ACP daemon did not become ready within 15s');
 }
 
-export function definition(options: { acpSocketPath?: string } = {}) {
+export function definition(options: { acpSocketPath?: string; supervised?: boolean } = {}) {
   const quote = (s: string) => JSON.stringify(s.replaceAll('%', '%%'));
+  const useSupervisor = options.supervised ?? existsSync(join(current, '.local/supervisor.mjs'));
   const args = [
     process.execPath,
     '--env-file-if-exists=' + join(source, '.env'),
     '--env-file-if-exists=' + join(source, '.local/chrome.env'),
-    'packages/host-server/src/server.ts',
+    useSupervisor ? '.local/supervisor.mjs' : 'packages/host-server/src/server.ts',
   ];
   const path = servicePath();
   return (
@@ -224,9 +227,9 @@ StartLimitBurst=5
 WorkingDirectory=${current.replaceAll('%', '%%')}
 Environment=${quote('PATH=' + path)}
 Environment=${quote('AGENTS_DATA_DIR=' + data)}
-${options.acpSocketPath ? 'Environment=' + quote('AGENTS_ACP_SOCKET=' + options.acpSocketPath) + '\n' : ''}Environment=PORT=${port}
+${useSupervisor ? 'Environment=' + quote('YARD_SUPERVISOR_ROOT=' + root) + '\n' : ''}${options.acpSocketPath ? 'Environment=' + quote('AGENTS_ACP_SOCKET=' + options.acpSocketPath) + '\n' : ''}Environment=PORT=${port}
 ExecStart=:${args.map(quote).join(' ')}
-Restart=on-failure
+${useSupervisor ? 'ExecReload=/bin/kill -USR2 $MAINPID\n' : ''}Restart=on-failure
 RestartSec=5
 UMask=0077
 
@@ -256,10 +259,34 @@ function build(commit: string, target: string, tag: string) {
     renameSync(stage, target);
   } finally { rmSync(stage, { force: true, recursive: true }); }
 }
-async function healthy(target: string) {
+async function readHealth(): Promise<{ bootId?: string; supervised?: boolean; version?: string } | null> {
+  try {
+    const response = await fetch('http://127.0.0.1:' + port + '/api/yard/health', {
+      headers: { Origin: 'http://127.0.0.1:' + port },
+      signal: AbortSignal.timeout(1500),
+    });
+    if (!response.ok) return null;
+    const body = (await response.json()) as { status?: string; bootId?: string; supervised?: boolean; version?: string };
+    if (body.status !== 'ok') return null;
+    return {
+      bootId: response.headers.get('x-yard-boot-id') || body.bootId,
+      supervised: Boolean(body.supervised),
+      version: body.version,
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function healthy(target: string, previousBootId?: string) {
   const pid = show('MainPID');
   if (pid === '0') return false;
   try {
+    const h = await readHealth();
+    if (h) {
+      if (previousBootId && h.bootId === previousBootId) return false;
+      if (h.supervised) return pid === show('MainPID');
+    }
     if (realpathSync('/proc/' + pid + '/cwd') !== target) return false;
     const response = await fetch('http://127.0.0.1:' + port + '/', {
       headers: { Origin: 'http://127.0.0.1:' + port }, signal: AbortSignal.timeout(1500)
@@ -360,7 +387,8 @@ async function main() {
     if (saved && JSON.parse(saved).commit !== commit) throw Error('Tag moved: ' + tag);
   }
   const hasDaemon=()=>existsSync(join(target,'.local/acp-daemon.mjs'));
-  let desired = definition(hasDaemon()?{acpSocketPath}:{});
+  const hasSupervisor=()=>existsSync(join(target,'.local/supervisor.mjs'));
+  let desired = definition({ ...(hasDaemon()?{acpSocketPath}:{}), supervised: hasSupervisor() });
   let changed = oldUnit !== desired;
   let restart = changed || target !== old || !(await healthy(target));
   console.log({ target, build: !existsSync(target), updateUnit: changed, restart, mode });
@@ -372,9 +400,9 @@ async function main() {
   if (!existsSync(join(target, '.local/source-workspace.js'))) throw Error('Incomplete release');
   if (action === 'prepare') return;
   const oldAcpUnit=read(acpUnit);
-  if(hasDaemon()){
-    if(existsSync(acpUnit)&&!oldAcpUnit.startsWith(marker))throw Error('Unmanaged ACP unit');
-    desired=definition({acpSocketPath});changed=oldUnit!==desired;restart=restart||changed;
+  if(hasDaemon() || hasSupervisor()){
+    if(hasDaemon() && existsSync(acpUnit)&&!oldAcpUnit.startsWith(marker))throw Error('Unmanaged ACP unit');
+    desired=definition({ ...(hasDaemon()?{acpSocketPath}:{}), supervised: hasSupervisor() });changed=oldUnit!==desired;restart=restart||changed;
   }
   configureWsl(mode);
   if (process.env.WSL_DISTRO_NAME) writeFileSync(modeFile, mode);
@@ -399,16 +427,22 @@ async function main() {
     }
     if (show('UnitFileState') !== 'enabled') ctl('enable', name);
     if (!restart) return;
-    ctl('restart', name);
+    const beforeHealth = !changed && hasSupervisor() ? await readHealth() : null;
+    const useReload = Boolean(beforeHealth?.supervised && beforeHealth.bootId && oldUnit.includes('ExecReload='));
+    if (useReload) {
+      ctl('reload', name);
+    } else {
+      ctl('restart', name);
+    }
     for (let i = 0; i < 75; i++) {
-      if (await healthy(target)) {
+      if (await healthy(target, useReload ? beforeHealth?.bootId : undefined)) {
         if (old && old !== target) link(previous, old);
         writeFileSync(join(root,'config-source'),source);
         if (opts.port !== undefined) writeFileSync(settings,String(port));
         try { prune(false); } catch (err) { console.warn('Prune failed',err); }
         return;
       }
-      await wait(1000);
+      await wait(useReload ? 400 : 1000);
     }
     throw Error('Yard startup failed');
   } catch (err) {

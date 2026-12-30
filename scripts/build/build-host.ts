@@ -6,6 +6,25 @@ import { chmod, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 const project = fileURLToPath(new URL('../..', import.meta.url));
 const workspaceNodeModules = join(project, 'node_modules');
+const nodeBundle = {
+  bundle: true,
+  platform: 'node' as const,
+  format: 'esm' as const,
+  target: 'node24' as const,
+  external: ['bufferutil', 'utf-8-validate'],
+  banner: {
+    js: '#!/usr/bin/env node\nimport { createRequire as __yardCreateRequire } from "node:module"; const require = __yardCreateRequire(import.meta.url);',
+  },
+  logLevel: 'info' as const,
+};
+for (const [entry, outfile] of [
+  ['packages/host-server/src/server.ts', '.local/host-server.mjs'],
+  ['packages/host-server/src/infrastructure/supervisor.ts', '.local/supervisor.mjs'],
+  ['scripts/dev/configure-native-tools.ts', '.local/configure-native-tools.mjs'],
+] as const) {
+  await build({ absWorkingDir: project, entryPoints: [entry], outfile, ...nodeBundle });
+  await chmod(join(project, outfile), 0o755);
+}
 await build({
   absWorkingDir: project,
   entryPoints: ['packages/host-server/src/features/acp/acp-daemon.ts'],
