@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import type { Mark, Node as ProseMirrorNode } from 'prosemirror-model';
+import { EditorState, TextSelection } from 'prosemirror-state';
 import {
   latestAcpPlanProposal,
   type WorkspaceTurn,
@@ -13,9 +14,13 @@ import {
   type AcpStreamPayload,
 } from '../../packages/host-server/src/features/acp/acp-service.ts';
 import {
+  applyAcpSuggestionTransaction,
   buildAcpSkillItems,
   buildAcpSlashItems,
+  firstEnabledSuggestionIndex,
   resolveAcpPastedText,
+  resolveEnabledSuggestionIndex,
+  stepEnabledSuggestionIndex,
 } from '../../packages/web-ui/src/features/acp/acp-composer-commands.ts';
 import {
   promptContent,
@@ -508,6 +513,140 @@ test('buildAcpSkillItems filters builtin slash names and local reserved commands
     }).map(item => item.title),
     ['dev-workflow'],
   );
+});
+
+test('applyAcpSuggestionTransaction inserts slash skills, commands, plain mentions, atoms, and local actions accurately', () => {
+  // Remote slash skill: must replace /dev with "/dev-workflow " instead of an empty slice.
+  const skillState = EditorState.create({ doc: promptContent('/dev'), schema: promptSchema });
+  const skillTr = applyAcpSuggestionTransaction(
+    skillState.tr,
+    { source: 'slash', from: 1, to: 5 },
+    'dev-workflow',
+    { disabled: false },
+  );
+  assert.equal(serializeAcpPrompt(skillTr.doc), '/dev-workflow ');
+  assert.equal(skillTr.selection.from, 1 + '/dev-workflow '.length);
+
+  // Remote slash command with trailing text preserved.
+  const cmdState = EditorState.create({
+    doc: promptContent('/com keep tail'),
+    schema: promptSchema,
+    selection: TextSelection.create(promptContent('/com keep tail'), 5),
+  });
+  const cmdTr = applyAcpSuggestionTransaction(
+    cmdState.tr,
+    { source: 'slash', from: 1, to: 5 },
+    'compact',
+  );
+  assert.equal(serializeAcpPrompt(cmdTr.doc), '/compact  keep tail');
+  assert.equal(cmdTr.selection.from, 1 + '/compact '.length);
+
+  // Slash skill on the second paragraph leaves paragraph 1 untouched.
+  const multilineDoc = promptContent('first line\n/us');
+  const line2Start = multilineDoc.firstChild!.nodeSize + 1;
+  const multiState = EditorState.create({
+    doc: multilineDoc,
+    schema: promptSchema,
+    selection: TextSelection.create(multilineDoc, line2Start + 3),
+  });
+  const multiTr = applyAcpSuggestionTransaction(
+    multiState.tr,
+    { source: 'slash', from: line2Start, to: line2Start + 3 },
+    'using-mneme',
+  );
+  assert.equal(serializeAcpPrompt(multiTr.doc), 'first line\n/using-mneme ');
+
+  // Plain mention (@web) also uses the plain text branch.
+  const webState = EditorState.create({ doc: promptContent('check @we'), schema: promptSchema });
+  const webTr = applyAcpSuggestionTransaction(
+    webState.tr,
+    { source: 'mention', from: 7, to: 10 },
+    'web',
+    { plain: '@web ' },
+  );
+  assert.equal(serializeAcpPrompt(webTr.doc), 'check @web ');
+
+  // Dollar skill mention inserts a skillMention atom node that serializes to /<name>.
+  const dollarState = EditorState.create({ doc: promptContent('run $dev'), schema: promptSchema });
+  const dollarTr = applyAcpSuggestionTransaction(
+    dollarState.tr,
+    { source: 'dollar', from: 5, to: 9 },
+    'dev-workflow',
+    { skill: { name: 'dev-workflow', path: 'acp-skill://dev-workflow' } },
+  );
+  assert.equal(serializeAcpPrompt(dollarTr.doc), 'run /dev-workflow ');
+
+  // Workspace file reference mention inserts a referenceMention atom node.
+  const fileState = EditorState.create({ doc: promptContent('read @pkg'), schema: promptSchema });
+  const fileTr = applyAcpSuggestionTransaction(
+    fileState.tr,
+    { source: 'mention', from: 6, to: 10 },
+    'package.json',
+    { reference: { kind: 'file', label: 'package.json', path: '/workspace/package.json', hostId: 'local' } },
+  );
+  assert.equal(serializeAcpPrompt(fileTr.doc), 'read @/workspace/package.json ');
+
+  // Local built-in action removes the typed trigger without inserting slash text.
+  const localState = EditorState.create({ doc: promptContent('/pl'), schema: promptSchema });
+  const localTr = applyAcpSuggestionTransaction(
+    localState.tr,
+    { source: 'slash', from: 1, to: 4 },
+    'plan',
+    { localAction: 'plan' },
+  );
+  assert.equal(serializeAcpPrompt(localTr.doc), '');
+});
+
+test('ACP suggestion index helpers skip disabled built-in commands and wrap cleanly', () => {
+  const slashItems = buildAcpSlashItems({
+    commands: [
+      { name: 'compact', description: 'Compact context' },
+      { name: 'code-review', description: 'Review skill' },
+    ],
+    builtinSlashNames: new Set(['compact']),
+    query: '',
+    planMode: false,
+    running: true,
+  });
+  // While running, local:plan (0), local:chat (1), local:model (2) are disabled; local:permissions (3) is the first enabled item.
+  assert.deepEqual(
+    slashItems.slice(0, 4).map(item => [item.id, item.disabled]),
+    [
+      ['local:plan', true],
+      ['local:chat', true],
+      ['local:model', true],
+      ['local:permissions', false],
+    ],
+  );
+  assert.equal(firstEnabledSuggestionIndex(slashItems), 3);
+  assert.equal(resolveEnabledSuggestionIndex(slashItems, 0), 3);
+  assert.equal(resolveEnabledSuggestionIndex(slashItems, 4), 4);
+  assert.equal(stepEnabledSuggestionIndex(slashItems, 3, -1), slashItems.length - 1);
+  assert.equal(stepEnabledSuggestionIndex(slashItems, slashItems.length - 1, 1), 3);
+
+  const chatQueryItems = buildAcpSlashItems({
+    commands: [
+      { name: 'chat-export', description: 'Export transcript' },
+      { name: 'chat-summary', description: 'Summarize transcript' },
+    ],
+    builtinSlashNames: new Set(),
+    query: 'chat',
+    planMode: false,
+    running: false,
+  });
+  // Outside plan mode, local:chat is disabled at index 0; skills start at index 1.
+  assert.equal(chatQueryItems[0]?.id, 'local:chat');
+  assert.equal(chatQueryItems[0]?.disabled, true);
+  assert.equal(firstEnabledSuggestionIndex(chatQueryItems), 1);
+  assert.equal(resolveEnabledSuggestionIndex(chatQueryItems, 0), 1);
+  assert.equal(stepEnabledSuggestionIndex(chatQueryItems, 1, 1), 2);
+  assert.equal(stepEnabledSuggestionIndex(chatQueryItems, 2, 1), 1);
+  assert.equal(stepEnabledSuggestionIndex(chatQueryItems, 1, -1), 2);
+
+  assert.equal(firstEnabledSuggestionIndex([{ disabled: true }, { disabled: true }]), -1);
+  assert.equal(resolveEnabledSuggestionIndex([{ disabled: true }], 0), -1);
+  assert.equal(stepEnabledSuggestionIndex([{ disabled: true }, { disabled: true }], 0, 1), -1);
+  assert.equal(stepEnabledSuggestionIndex([], 0, 1), -1);
 });
 
 test('resolveAcpPastedText uses the 5000-character boundary and UTF-8 byte limit', () => {

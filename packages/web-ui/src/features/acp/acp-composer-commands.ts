@@ -1,5 +1,10 @@
 import type { AcpCommandInfo, AcpPromptAttachment } from '@agent-yard/agent-core';
+import { closeHistory } from 'prosemirror-history';
+import { Fragment, Slice } from 'prosemirror-model';
+import { TextSelection, type Transaction } from 'prosemirror-state';
 import { pastedTextThreshold, type PastedText } from '../composer/composer-input.ts';
+import type { ComposerReference } from '../composer/composer-references.ts';
+import { promptSchema, referenceNode, skillMentionNode } from '../composer/prompt-editor.ts';
 
 export type AcpLocalCommandId = 'plan' | 'chat' | 'model' | 'permissions' | 'status';
 
@@ -130,6 +135,69 @@ export function buildAcpSkillItems(options: {
     };
     return matches(item, options.query) ? [item] : [];
   }).sort((a, b) => a.title.localeCompare(b.title));
+}
+
+export function firstEnabledSuggestionIndex(items: readonly { disabled?: boolean }[]): number {
+  const index = items.findIndex(item => !item.disabled);
+  return index >= 0 ? index : -1;
+}
+
+export function resolveEnabledSuggestionIndex(
+  items: readonly { disabled?: boolean }[],
+  currentIndex: number,
+): number {
+  if (currentIndex >= 0 && currentIndex < items.length && !items[currentIndex]?.disabled) {
+    return currentIndex;
+  }
+  return firstEnabledSuggestionIndex(items);
+}
+
+export function stepEnabledSuggestionIndex(
+  items: readonly { disabled?: boolean }[],
+  currentIndex: number,
+  delta: 1 | -1,
+): number {
+  if (!items.length) return -1;
+  const start = currentIndex >= 0 && currentIndex < items.length
+    ? currentIndex
+    : (delta > 0 ? -1 : 0);
+  for (let step = 1; step <= items.length; step++) {
+    const candidate = (start + delta * step + items.length) % items.length;
+    if (!items[candidate]?.disabled) return candidate;
+  }
+  return -1;
+}
+
+export interface AcpSuggestionReplacementAction {
+  localAction?: AcpLocalCommandId;
+  disabled?: boolean;
+  reference?: ComposerReference;
+  skill?: { name: string; path: string };
+  plain?: string;
+}
+
+export function applyAcpSuggestionTransaction(
+  transaction: Transaction,
+  trigger: { source: 'slash' | 'dollar' | 'mention'; from: number; to: number },
+  itemTitle: string,
+  action?: AcpSuggestionReplacementAction,
+): Transaction {
+  const next = closeHistory(transaction)
+    .delete(trigger.from, trigger.to);
+  next.setSelection(TextSelection.create(next.doc, trigger.from));
+  if (action?.localAction) return next;
+  if (action?.reference) {
+    return next.replaceSelection(
+      new Slice(Fragment.fromArray([referenceNode(action.reference, 'local'), promptSchema.text(' ')]), 0, 0),
+    );
+  }
+  if (action?.skill) {
+    return next.replaceSelection(
+      new Slice(Fragment.fromArray([skillMentionNode(action.skill), promptSchema.text(' ')]), 0, 0),
+    );
+  }
+  const text = action?.plain ?? (trigger.source === 'dollar' ? '$' + itemTitle + ' ' : '/' + itemTitle + ' ');
+  return next.replaceSelection(new Slice(Fragment.from(promptSchema.text(text)), 0, 0));
 }
 
 export function resolveAcpPastedText(

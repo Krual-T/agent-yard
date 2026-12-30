@@ -77,15 +77,18 @@ import {
   serializeAcpPrompt,
   checkedPromptDocument,
   referenceNode,
-  skillMentionNode,
 } from '../composer/prompt-editor.ts';
 import { ContextUsageIndicator, type ContextUsage } from '../conversation/conversation-usage.tsx';
 import { PageDialog } from '../../app/page-controls.tsx';
 import { searchAcpFiles } from './acp-client.ts';
 import {
+  applyAcpSuggestionTransaction,
   buildAcpSkillItems,
   buildAcpSlashItems,
+  firstEnabledSuggestionIndex,
   resolveAcpPastedText,
+  resolveEnabledSuggestionIndex,
+  stepEnabledSuggestionIndex,
   type AcpComposerCommandItem,
 } from './acp-composer-commands.ts';
 
@@ -359,6 +362,7 @@ export function AcpComposer({
   const onTogglePlanModeRef = useRef(onTogglePlanMode);
   const hasContentRef = useRef(false);
   const actionsRef = useRef(new Map<string, AcpComposerAction>());
+  const lastTriggerKeyRef = useRef<string | undefined>(undefined);
   const applySuggestionRef = useRef<((item: SlashSuggestionItem, view?: EditorView | null) => Promise<void>) | null>(null);
 
   planModeRef.current = planMode;
@@ -415,6 +419,7 @@ export function AcpComposer({
     const trigger = disabledRef.current || menuDismissedRef.current ? undefined : triggerForView(view);
     if (!trigger) {
       actionsRef.current.clear();
+      lastTriggerKeyRef.current = undefined;
       setActiveTrigger(undefined);
       setMenuItems([]);
       return;
@@ -433,24 +438,28 @@ export function AcpComposer({
       });
       items = built.map(item => {
         nextActions.set(item.id, item);
-        return { id: item.id, title: item.title, description: item.description, group: item.group };
+        return { id: item.id, title: item.title, description: item.description, group: item.group, disabled: item.disabled };
       });
     } else if (trigger.source === 'dollar') {
       const built = buildAcpSkillItems({ commands, builtinSlashNames, query: trigger.query });
       items = built.map(item => {
         const action = { ...item, skill: { name: item.title, path: 'acp-skill://' + item.title } };
         nextActions.set(item.id, action);
-        return { id: item.id, title: item.title, description: item.description, group: item.group };
+        return { id: item.id, title: item.title, description: item.description, group: item.group, disabled: item.disabled };
       });
     } else {
       const fileItems = mentionFiles.map(file => {
         const slashIdx = file.path.lastIndexOf('/');
         const name = slashIdx >= 0 ? file.path.slice(slashIdx + 1) : file.path;
         const parent = slashIdx >= 0 ? file.path.slice(0, slashIdx) : 'Workspace root';
+        const isAbsolute = /^(?:\/|[A-Za-z]:[\\/]|\\\\)/.test(file.path);
+        const resolvedPath = isAbsolute || !cwd
+          ? file.path
+          : `${cwd.replace(/[\\/]+$/, '')}/${file.path.replace(/^\/+/, '')}`;
         const reference: ComposerReference = {
           kind: file.kind === 'directory' ? 'directory' : 'file',
           label: name,
-          path: file.kind === 'directory' && !file.path.endsWith('/') ? file.path + '/' : file.path,
+          path: file.kind === 'directory' && !resolvedPath.endsWith('/') ? resolvedPath + '/' : resolvedPath,
           hostId: 'local',
         };
         const id = 'file:' + file.path;
@@ -474,34 +483,40 @@ export function AcpComposer({
       items = [...fileItems, ...chatItems, ...webItem];
     }
     actionsRef.current = nextActions;
+    const triggerKey = `${trigger.source}:${trigger.from}:${trigger.query}`;
+    const triggerChanged = lastTriggerKeyRef.current !== triggerKey;
+    lastTriggerKeyRef.current = triggerKey;
     setActiveTrigger(trigger);
     setMenuItems(items);
-    setMenuIndex(index => Math.min(index, Math.max(0, items.length - 1)));
-  }, [builtinSlashNames, commands, effortChoices.length, modelChoices.length, mentionFiles, recentChats, triggerForView]);
+    setMenuIndex(index => triggerChanged
+      ? firstEnabledSuggestionIndex(items)
+      : resolveEnabledSuggestionIndex(items, index));
+  }, [builtinSlashNames, commands, cwd, effortChoices.length, modelChoices.length, mentionFiles, recentChats, triggerForView]);
 
   const suggestionController = useMemo(() => ({
     keyDown(view: EditorView, event: KeyboardEvent) {
       if (event.key === 'Escape' && activeTrigger) {
         menuDismissedRef.current = true;
+        lastTriggerKeyRef.current = undefined;
         setMenuDismissed(true);
         setActiveTrigger(undefined);
         setMenuItems([]);
         return true;
       }
-      if (!activeTrigger || !menuItems.length || event.isComposing || event.keyCode === 229
+      if (!activeTrigger || !menuItems.length || event.isComposing || event.keyCode === 229 || view.composing
         || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) {
         return false;
       }
       if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
-        setMenuIndex(index => (index + (event.key === 'ArrowUp' ? -1 : 1) + menuItems.length) % menuItems.length);
+        const delta = event.key === 'ArrowUp' ? -1 : 1;
+        setMenuIndex(index => stepEnabledSuggestionIndex(menuItems, index, delta));
         return true;
       }
       if (event.key === 'Enter' || event.key === 'Tab') {
-        const item = menuItems[Math.min(menuIndex, menuItems.length - 1)];
-        if (item) {
-          void applySuggestionRef.current?.(item, view);
-          return true;
-        }
+        const activeIdx = resolveEnabledSuggestionIndex(menuItems, menuIndex);
+        const item = activeIdx >= 0 ? menuItems[activeIdx] : undefined;
+        if (item) void applySuggestionRef.current?.(item, view);
+        return true;
       }
       return false;
     },
@@ -511,30 +526,24 @@ export function AcpComposer({
   suggestionControllerRef.current = suggestionController;
 
   const applySuggestion = useCallback(async (item: SlashSuggestionItem, view = editorRef.current) => {
-    const trigger = activeTrigger;
+    if (!view) return;
+    const trigger = triggerForView(view) ?? activeTrigger;
     const action = actionsRef.current.get(item.id);
-    if (!trigger || !view || action?.disabled) return;
-    const transaction = closeHistory(view.state.tr).delete(trigger.from, trigger.to);
+    if (!trigger || action?.disabled) return;
+    const transaction = applyAcpSuggestionTransaction(view.state.tr, trigger, item.title, action);
+    setMenuDismissed(false);
+    menuDismissedRef.current = false;
+    lastTriggerKeyRef.current = undefined;
+    view.dispatch(transaction.scrollIntoView());
+    view.focus();
     if (action?.localAction) {
-      setMenuDismissed(false);
-      menuDismissedRef.current = false;
-      view.dispatch(transaction.scrollIntoView());
-      view.focus();
       if (action.localAction === 'plan') await onTogglePlanMode(!planModeRef.current);
       else if (action.localAction === 'chat') await onTogglePlanMode(false);
       else if (action.localAction === 'model') modelTriggerRef.current?.click();
       else if (action.localAction === 'permissions') permissionTriggerRef.current?.click();
       else if (action.localAction === 'status') setCommandDialog(true);
-      return;
     }
-    if (action?.reference) transaction.replaceSelection(new Slice(Fragment.fromArray([referenceNode(action.reference, 'local'), promptSchema.text(' ')]), 0, 0));
-    else if (action?.skill) transaction.replaceSelection(new Slice(Fragment.fromArray([skillMentionNode(action.skill), promptSchema.text(' ')]), 0, 0));
-    else transaction.replaceSelection(promptSchema.text(action?.plain ?? (trigger.source === 'dollar' ? '$' + item.title + ' ' : '/' + item.title + ' ')).slice(0));
-    setMenuDismissed(false);
-    menuDismissedRef.current = false;
-    view.dispatch(transaction.scrollIntoView());
-    view.focus();
-  }, [activeTrigger, onTogglePlanMode]);
+  }, [activeTrigger, onTogglePlanMode, triggerForView]);
 
   const updateSuggestionsRef = useRef(updateSuggestions);
   updateSuggestionsRef.current = updateSuggestions;
@@ -634,7 +643,7 @@ export function AcpComposer({
 
   useEffect(() => {
     if (editorRef.current) updateSuggestionsRef.current(editorRef.current);
-  }, [mentionFiles, recentChats]);
+  }, [commands, mentionFiles, recentChats]);
 
   const addFiles = useCallback(async (files: File[]) => {
     if (!files.length) return;
@@ -882,7 +891,7 @@ export function AcpComposer({
         <SlashCommandPopover
           anchorRef={shellRef}
           items={activeMenuItems}
-          selectedIndex={Math.min(menuIndex, Math.max(0, activeMenuItems.length - 1))}
+          selectedIndex={resolveEnabledSuggestionIndex(activeMenuItems, menuIndex)}
           prefix={activeTrigger.source === 'slash' ? '/' : activeTrigger.source === 'dollar' ? '$' : ''}
           label={activeTrigger.source === 'mention' ? 'Workspace files and chats' : activeTrigger.source === 'dollar' ? 'Skills' : 'Slash commands'}
           emptyText={activeTrigger.source === 'mention'

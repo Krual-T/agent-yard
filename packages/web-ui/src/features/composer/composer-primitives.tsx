@@ -216,6 +216,7 @@ export interface SlashSuggestionItem {
   description?: string | null;
   group?: string;
   icon?: ReactNode;
+  disabled?: boolean;
 }
 
 /** Shared anchored suggestion popover styled identically to Yard's composer command/mention menu. */
@@ -254,6 +255,10 @@ export function SlashCommandPopover({
     });
   }, [anchorRef, items.length, emptyText]);
 
+  useLayoutEffect(() => {
+    surfaceRef.current?.querySelector<HTMLElement>('[data-active="true"]')?.scrollIntoView?.({ block: 'nearest' });
+  }, [selectedIndex, items.length]);
+
   if (!items.length && !emptyText) return null;
 
   let lastGroup: string | undefined;
@@ -271,6 +276,7 @@ export function SlashCommandPopover({
         {items.map((item, idx) => {
           const showGroup = item.group && item.group !== lastGroup;
           lastGroup = item.group;
+          const active = !item.disabled && idx === selectedIndex;
           return (
             <div key={item.id}>
               {showGroup && (
@@ -281,10 +287,11 @@ export function SlashCommandPopover({
               <button
                 type="button"
                 role="option"
-                aria-selected={idx === selectedIndex}
-                data-active={idx === selectedIndex ? 'true' : undefined}
-                onMouseDown={event => { event.preventDefault(); onSelect(item); }}
-                onMouseEnter={() => onHover(idx)}
+                disabled={item.disabled}
+                aria-selected={active}
+                data-active={active ? 'true' : undefined}
+                onMouseDown={event => { event.preventDefault(); if (!item.disabled) onSelect(item); }}
+                onMouseEnter={() => { if (!item.disabled) onHover(idx); }}
               >
                 {item.icon}
                 <span className="yard-composer-command-title font-medium">{prefix}{item.title}</span>
