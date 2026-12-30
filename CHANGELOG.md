@@ -1,3 +1,8 @@
+## v0.60.0
+
+- test(update): add contract and blue-green reload test suite
+- feat(update): align slim release, blue-green reload and rollback with sub2api
+
 ## v0.59.2
 
 - fix(acp): fix slash command/skill insertion and keyboard menu selection
