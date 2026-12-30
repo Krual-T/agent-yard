@@ -1,3 +1,7 @@
+## v0.59.1
+
+- fix(conversation): keep answered questions resolved across sparse history refreshes
+
 ## v0.59.0
 
 - test(acp): cover daemon persistence, MCP retries and service upgrades
