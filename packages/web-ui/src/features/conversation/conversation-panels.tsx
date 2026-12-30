@@ -57,10 +57,15 @@ import type { ComposerReference } from '../composer/composer-references.ts';
 import {
   markPanelFileTabDirty,
   openFileInPanelTabs,
+  orderRestoredTabs,
   pinPanelFileTab,
+  restorePanelFileTabs,
+  serializePanelFileTab,
+  syncPanelFileTabRoots,
   type OpenFileTabOptions,
   type PanelFileTab,
   type PanelTabState,
+  type PersistedPanelFileTab,
 } from './panel-tabs-model.ts';
 import type { SessionLinkTarget } from '../messages/session-links.ts';
 
@@ -512,19 +517,32 @@ export function ConversationPanels({
   const summaryId = useId(), tabId = useId();
   const browserStateKey = 'yard-source-browser-tabs:' + hostId + ':' + parentId;
   const [savedBrowserState] = useState(() => {
-    const value = browserAtoms()[browserStateKey] as { newTabs?: string[]; fileTabs?: string[]; main?: boolean; tabs?: { id?: unknown; url?: unknown }[]; selected?: string; visible?: boolean; expanded?: boolean } | undefined;
+    const value = browserAtoms()[browserStateKey] as {
+      newTabs?: string[];
+      fileTabs?: string[];
+      openFileTabs?: PersistedPanelFileTab[];
+      tabOrder?: string[];
+      main?: boolean;
+      tabs?: { id?: unknown; url?: unknown }[];
+      selected?: string;
+      visible?: boolean;
+      expanded?: boolean;
+    } | undefined;
     const bridge = (window as ChromeWindow).workbenchChrome;
     const entries = bridge && Array.isArray(value?.tabs) ? value.tabs.filter((row): row is { id: string; url: string } =>
       !!row && typeof row.id === 'string' && typeof row.url === 'string' && !!parseBrowserAddress(row.url)) : [];
     const restored = entries.map(({ id }) => ({ id, tool: { kind: 'browser', view: { bridge: bridge!, target: {
       conversationId: hostId === 'local' ? parentId : hostId + ':' + parentId, browserTabId: id,
     } } } } satisfies ToolTab));
-    const emptyTabs: ToolTab[] = Array.isArray(value?.newTabs) ? value.newTabs.filter(id => typeof id === 'string')
+    const openFileTabs: ToolTab[] = restorePanelFileTabs(value?.openFileTabs, hostId, cwd);
+    const openFileIds = new Set(openFileTabs.map(tab => tab.id));
+    const emptyTabs: ToolTab[] = Array.isArray(value?.newTabs) ? value.newTabs.filter(id => typeof id === 'string' && !openFileIds.has(id))
       .map(id => ({ id, tool: { kind: 'new' } })) : [];
     // Resolve the directory from thread history, never from browser storage.
-    const fileIds = Array.isArray(value?.fileTabs) ? value.fileTabs.filter(id => typeof id === 'string') : [];
+    const fileIds = Array.isArray(value?.fileTabs) ? value.fileTabs.filter(id => typeof id === 'string' && !openFileIds.has(id)) : [];
     const fileTabs: ToolTab[] = fileIds.map(id => ({ id, tool: { kind: 'new', working: true } }));
-    return { tabs: [...restored, ...emptyTabs, ...fileTabs], fileIds, main: value?.main === true, entries, selected: value?.selected, visible: value?.visible === true, expanded: value?.expanded === true };
+    const orderedTabs = orderRestoredTabs([...restored, ...emptyTabs, ...fileTabs, ...openFileTabs], value?.tabOrder);
+    return { tabs: orderedTabs, fileIds, main: value?.main === true, entries, selected: value?.selected, visible: value?.visible === true, expanded: value?.expanded === true };
   });
   const [inline, setInline] = useState(false);
   const [narrow, setNarrow] = useState(false);
@@ -548,10 +566,20 @@ export function ConversationPanels({
     tabVisible,
   }), [tabs, selected, activeSurface, tabVisible]);
   useEffect(() => {
-    if (!cwd || !savedBrowserState.fileIds.length) return;
-    setTabs(rows => rows.map(row => savedBrowserState.fileIds.includes(row.id) && row.tool.kind === 'new' && row.tool.working
-      ? { id: row.id, tool: { kind: 'files', cwd } } : row));
-  }, [cwd, savedBrowserState]);
+    if (!cwd) return;
+    setTabs(rows => {
+      let changed = false;
+      const hydrated = rows.map(row => {
+        if (savedBrowserState.fileIds.includes(row.id) && row.tool.kind === 'new' && row.tool.working) {
+          changed = true;
+          return { id: row.id, tool: { kind: 'files' as const, cwd } };
+        }
+        return row;
+      });
+      const synced = syncPanelFileTabRoots(hydrated, hostId, cwd);
+      return changed || synced !== hydrated ? [...synced] : rows;
+    });
+  }, [cwd, hostId, savedBrowserState]);
   const [closing, setClosing] = useState<{ tab: ToolTab; expanded: boolean }>();
   const paneRatio = useRef<number>(undefined);
   const alive = useRef(false);
@@ -583,11 +611,33 @@ export function ConversationPanels({
     const persist = () => {
       const entries = browsers.map(({ id, view }) => ({ id, url: view.bridge.embeddedPage(view.target).url }));
       // Persist source URLs; HTTPS forwarding leases are resolved again by the host.
-      const fileTabs = tabs.filter(tab => tab.tool.kind === 'file' || tab.tool.kind === 'files' || (tab.tool.kind === 'new' && tab.tool.working &&
+      const openFileTabs = tabs.flatMap(tab => {
+        if (tab.tool.kind !== 'file') return [];
+        const serialized = serializePanelFileTab(tab.id, tab.tool);
+        return serialized ? [serialized] : [];
+      });
+      const fileTabs = tabs.filter(tab => tab.tool.kind === 'files' || (tab.tool.kind === 'new' && tab.tool.working &&
         savedBrowserState.fileIds.includes(tab.id))).map(tab => tab.id);
       const newTabs = tabs.filter(tab => tab.tool.kind === 'new' && !tab.tool.placeholder && !fileTabs.includes(tab.id)).map(tab => tab.id);
-      void writeAtom(browserStateKey, { tabs: entries, newTabs, fileTabs, main: activeSurface === 'main', selected,
-        visible: tabVisible && (entries.some(tab => tab.id === selected) || !!selected && (newTabs.includes(selected) || fileTabs.includes(selected))), expanded: toolsExpanded }).catch(() => {});
+      const persistedIds = new Set([
+        ...entries.map(tab => tab.id),
+        ...newTabs,
+        ...fileTabs,
+        ...openFileTabs.map(tab => tab.id),
+      ]);
+      const tabOrder = tabs.map(tab => tab.id).filter(id => persistedIds.has(id));
+      const effectiveSelected = tabs.find(row => row.id === selected)?.id ?? tabs.at(-1)?.id;
+      void writeAtom(browserStateKey, {
+        tabs: entries,
+        newTabs,
+        fileTabs,
+        openFileTabs,
+        tabOrder,
+        main: activeSurface === 'main',
+        selected: effectiveSelected,
+        visible: tabVisible && !!effectiveSelected && persistedIds.has(effectiveSelected),
+        expanded: toolsExpanded,
+      }).catch(() => {});
     };
     persist();
     const releases = browsers.map(({ view }) => view.bridge.subscribePage(view.target, persist));
