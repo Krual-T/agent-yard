@@ -4,7 +4,34 @@ import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet } fr
 import type { SyntaxNode } from '@lezer/common';
 import type { MarkdownConfig } from '@lezer/markdown';
 import type { TokensList } from 'marked';
-import { lexMarkdownFile } from '../outputs/output-files.ts';
+
+export function fencedCodeLanguage(info: string): string { return /\S+/.exec(info)?.[0] ?? ''; }
+
+// Return the exclusive end in InlineContext.text, without copying the paragraph.
+export function scanInlineMathEnd(text: string, start: number): number {
+  const dollar = text[start] === '$', next = text[start + 1];
+  if (!dollar && (text[start] !== '\\' || next !== '(' && next !== '[')) return -1;
+  const single = dollar && next !== '$', multiline = dollar ? !single : next === '[';
+  if (single && /\s/.test(next ?? '')) return -1;
+  // Adjacent shell variables ($HOME$PATH) are not a math span.
+  let variable = single && /[A-Z_]/.test(next ?? '');
+  const body = start + (single ? 1 : 2);
+  const limit = multiline ? Math.min(text.length, start + 4096) : text.length;
+  for (let i = body; i < limit; i++) {
+    const char = text[i];
+    if (!multiline && (char === '\n' || char === '\r')) return -1;
+    if (variable && char !== '$' && !/[A-Z_0-9]/.test(char!)) variable = false;
+    if (char === '\\') {
+      if (!dollar && i > body && i + 1 < limit && text[i + 1] === (multiline ? ']' : ')')) return i + 2;
+      if (text[i + 1] === '\\' || text[i + 1] === '$') i++;
+    } else if (dollar && char === '$') {
+      if (variable && /[A-Z_]/.test(text[i + 1] ?? '')) return -1;
+      if (single) return i > body && !/\s/.test(text[i - 1]!) && !/\d/.test(text[i + 1] ?? '') ? i + 1 : -1;
+      if (i > body && i + 1 < limit && text[i + 1] === '$') return i + 2;
+    }
+  }
+  return -1;
+}
 
 // Keep the Markdown as the document. Decorations change its presentation only;
 // editing a cell, switching modes and undo never serialize the file through HTML.
@@ -17,9 +44,8 @@ export const fileMath: MarkdownConfig = {
     return match ? context.addElement(context.elt('FileInlineHTML', position, position + match[0].length)) : -1;
   } }, { name: 'FileMath', before: 'Escape', parse(context, next, position) {
     if (next !== 36 && next !== 92) return -1;
-    const text = context.slice(position, Math.min(context.end, position + 16_384));
-    const match = /^(?:\$\$[\s\S]+?\$\$|\$(?!\s)[^$\n]+?\$|\\\([\s\S]+?\\\)|\\\[[\s\S]+?\\\])/.exec(text);
-    return match ? context.addElement(context.elt('FileMath', position, position + match[0].length)) : -1;
+    const end = scanInlineMathEnd(context.text, position - context.offset);
+    return end < 0 ? -1 : context.addElement(context.elt('FileMath', position, context.offset + end));
   } }],
 };
 
@@ -30,7 +56,12 @@ const referenceCache = new WeakMap<Text, References>();
 function references(doc: Text) {
   let value = referenceCache.get(doc);
   if (!value) {
-    const links = lexMarkdownFile(doc.sliceString(0, Math.min(doc.length, 65_536))).links;
+    const links: TokensList['links'] = Object.create(null);
+    const prefix = doc.sliceString(0, Math.min(doc.length, 65_536));
+    for (const match of prefix.matchAll(/^ {0,3}\[([^\]\n]{1,999})\]:[ \t]+(\S+)(?:[ \t]+["'(]([^\n]*)["')])?/gm)) {
+      const label = match[1]!.toLowerCase().replace(/\s+/g, ' ');
+      links[label] ??= { href: match[2]!.replace(/^<|>$/g, ''), title: match[3] ?? '' };
+    }
     value = { links, key: JSON.stringify(links) }; referenceCache.set(doc, value);
   }
   return value;
@@ -46,18 +77,59 @@ class PreviewWidget extends WidgetType {
     super(); this.source = source; this.metadata = metadata; this.inline = inline; this.mount = mount;
     this.references = references;
   }
+  get estimatedHeight() { return this.inline ? -1 : Math.max(48, Math.min(480, this.source.split('\n').length * 22)); }
   eq(other: PreviewWidget) { return this.source === other.source && this.metadata === other.metadata && this.inline === other.inline && this.references?.key === other.references?.key; }
   toDOM(view: EditorView) {
     const { node, release } = this.mount(this.source, this.metadata, this.inline, this.references?.links);
     // Images, formulae and diagrams can finish after CodeMirror measured them.
-    const observer = new ResizeObserver(() => view.requestMeasure());
+    let lastHeight = this.estimatedHeight, frame = 0;
+    if (!this.inline) node.style.minHeight = `${lastHeight}px`;
+    const observer = new ResizeObserver(() => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        if (node.firstChild?.hasChildNodes()) node.style.minHeight = '';
+        const height = node.getBoundingClientRect().height;
+        if (Math.abs(height - lastHeight) >= 1) { lastHeight = height; view.requestMeasure(); }
+      });
+    });
     observer.observe(node);
-    previewCleanup.set(node, () => { observer.disconnect(); release(); });
+    previewCleanup.set(node, () => { observer.disconnect(); cancelAnimationFrame(frame); release(); });
     return node;
   }
   destroy(node: HTMLElement) { previewCleanup.get(node)?.(); previewCleanup.delete(node); }
   ignoreEvent(event: Event) {
     return event.target instanceof Element && !!event.target.closest('a, button, summary, input, [role=button]');
+  }
+}
+
+class ListMarker extends WidgetType {
+  readonly bullet: string;
+  constructor(bullet: string) { super(); this.bullet = bullet; }
+  eq(other: ListMarker) { return this.bullet === other.bullet; }
+  toDOM() {
+    const span = document.createElement('span');
+    span.className = 'yard-md-list-marker'; span.setAttribute('aria-hidden', 'true'); span.textContent = this.bullet;
+    return span;
+  }
+  ignoreEvent() { return false; }
+}
+
+class TaskCheckbox extends WidgetType {
+  readonly checked: boolean;
+  readonly disabled: boolean;
+  constructor(checked: boolean, disabled: boolean) { super(); this.checked = checked; this.disabled = disabled; }
+  eq(other: TaskCheckbox) { return this.checked === other.checked && this.disabled === other.disabled; }
+  toDOM(view: EditorView) {
+    const input = document.createElement('input');
+    input.type = 'checkbox'; input.className = 'yard-md-task-checkbox'; input.checked = this.checked;
+    input.disabled = this.disabled;
+    input.onmousedown = event => event.preventDefault();
+    input.onchange = () => {
+      const from = view.posAtDOM(input) + 1;
+      if (!view.state.readOnly) view.dispatch({ changes: { from, to: from + 1, insert: input.checked ? 'x' : ' ' } });
+    };
+    return input;
   }
 }
 
@@ -82,25 +154,46 @@ function decorate(state: EditorState, from: number, to: number, focused: boolean
     decorations.push(Decoration.replace({ widget: new PreviewWidget(state.sliceDoc(node.from, node.to), metadata, !block, mount, refs), block })
       .range(node.from, node.to));
   // Frontmatter stays in the document and becomes editable when selected.
-  const front = /^---[ \t]*\n[\s\S]*?\n(?:---|\.\.\.)[ \t]*(?:\n|$)/.exec(doc.sliceString(0, Math.min(doc.length, 65_536)));
+  const front = doc.sliceString(0, 3) !== '---' ? null : /^---[ \t]*\n[\s\S]*?\n(?:---|\.\.\.)[ \t]*(?:\n|$)/.exec(doc.sliceString(0, Math.min(doc.length, 65_536)));
   const frontEnd = front?.[0].length ?? 0;
   const frontActive = focused && state.selection.ranges.some(range => range.from <= frontEnd && range.to >= 0);
   if (frontEnd && !frontActive && from < frontEnd) widget({ from: 0, to: frontEnd - (front![0].endsWith('\n') ? 1 : 0) }, true, true);
   syntaxTree(state).iterate({ from, to, enter(reference) {
     const node = reference.node, name = node.name, parent = node.parent;
     if (frontEnd && !frontActive && node.to <= frontEnd) return false;
-    if ((name === 'BulletList' || name === 'OrderedList') && !intersectsSelection(state, node, focused)) {
-      widget(node, true, false, references(doc)); return false;
+    if (name === 'ListMark' || name === 'TaskMarker') {
+      const line = doc.lineAt(node.from);
+      if (focused && state.selection.ranges.some(r => r.from <= line.to && r.to >= line.from)) return false;
+      if (name === 'TaskMarker') {
+        decorations.push(Decoration.replace({ widget: new TaskCheckbox(state.sliceDoc(node.from + 1, node.from + 2) !== ' ', state.readOnly) }).range(node.from, node.to));
+      } else {
+        addLine(node.from, 'yard-md-list-item');
+        if (parent?.parent?.name === 'OrderedList') decorations.push(Decoration.mark({ class: 'yard-md-list-number' }).range(node.from, node.to));
+        else {
+          let depth = 0;
+          for (let p = parent; p; p = p.parent) if (p.name === 'BulletList') depth++;
+          decorations.push(Decoration.replace({ widget: new ListMarker(depth <= 1 ? '•' : depth === 2 ? '◦' : '▪') }).range(node.from, node.to));
+        }
+      }
+      return false;
     }
     if (name === 'HTMLBlock' && !intersectsSelection(state, node, focused)) { widget(node, true); return false; }
     if (name === 'FencedCode') {
-      const info = node.getChild('CodeInfo'), language = info ? state.sliceDoc(info.from, info.to).trim().split(/\s/)[0] : '';
-      if (/^(?:mermaid|mmd|math|html)$/i.test(language) && node.getChildren('CodeMark').length === 2 && !intersectsSelection(state, node, focused)) {
-        widget(node, true); return false;
+      const info = node.getChild('CodeInfo'), language = info ? fencedCodeLanguage(state.sliceDoc(info.from, info.to)) : '';
+      const closed = node.getChildren('CodeMark').length === 2, hide = closed && !intersectsSelection(state, node, focused);
+      if (hide && /^(?:mermaid|mmd|math|html)$/i.test(language)) { widget(node, true); return false; }
+      const first = doc.lineAt(node.from), last = doc.lineAt(node.to);
+      const end = doc.lineAt(Math.min(node.to, to)).number;
+      for (let i = doc.lineAt(Math.max(node.from, from)).number; i <= end; i++) {
+        const line = doc.line(i), edge = closed && (i === first.number || i === last.number);
+        if (!edge) addLine(line.from, 'yard-md-code');
+        else {
+          addLine(line.from, i === first.number ? 'yard-md-code yard-md-code-first' : 'yard-md-code yard-md-code-last',
+            i === first.number && language ? { 'data-language': language } : undefined);
+          if (hide) decorations.push(hidden.range(line.from, line.to));
+        }
       }
-      for (let line = doc.lineAt(Math.max(node.from, from)).number; line <= doc.lineAt(Math.min(node.to, to)).number; line++) {
-        addLine(doc.line(line).from, 'yard-md-code');
-      }
+      return false;
     }
     if (/^(?:ATXHeading|SetextHeading)[1-6]$/.test(name)) {
       const level = name.slice(-1);
@@ -148,7 +241,7 @@ export function renderedMarkdown(mount: FilePreviewMount) {
     update(value, transaction) {
       let next = value;
       for (const effect of transaction.effects) if (effect.is(presentation)) next = { ...next, ...effect.value };
-      if (next !== value || transaction.docChanged || transaction.selection || value.tree !== syntaxTree(transaction.state)) {
+      if (next !== value || transaction.docChanged || transaction.startState.readOnly !== transaction.state.readOnly || transaction.selection || value.tree !== syntaxTree(transaction.state)) {
         const from = Math.min(next.from, transaction.state.doc.length), to = Math.min(next.to, transaction.state.doc.length);
         return { ...next, from, to, tree: syntaxTree(transaction.state), decorations: decorate(transaction.state, from, to, next.focused, mount) };
       }
@@ -164,7 +257,10 @@ export function renderedMarkdown(mount: FilePreviewMount) {
       queueMicrotask(() => {
         pending = false;
         if (disposed) return;
-        const value = view.state.field(field), from = Math.max(0, view.viewport.from - 2000), to = Math.min(view.state.doc.length, view.viewport.to + 2000);
+        const value = view.state.field(field), ranges = view.visibleRanges, doc = view.state.doc;
+        const buffer = Math.ceil(view.scrollDOM.clientHeight / view.defaultLineHeight) || 20;
+        const from = doc.line(Math.max(1, doc.lineAt(ranges[0]?.from ?? 0).number - buffer)).from;
+        const to = doc.line(Math.min(doc.lines, doc.lineAt(ranges.at(-1)?.to ?? 0).number + buffer)).to;
         if (value.from !== from || value.to !== to || value.focused !== view.hasFocus)
           view.dispatch({ effects: presentation.of({ from, to, focused: view.hasFocus }) });
       });

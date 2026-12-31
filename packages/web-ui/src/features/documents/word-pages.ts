@@ -1,3 +1,4 @@
+import { extractSelectionDraft } from './pdf-interactions.ts';
 import { parseAsync, renderDocument } from 'docx-preview';
 
 const options = { renderAltChunks: false, useBase64URL: true };
@@ -43,14 +44,14 @@ function splitPages(file: WordFile) {
 export async function wordPages(bytes: Uint8Array, view: HTMLElement, page: number) {
   const file: WordFile = await parseAsync(bytes, options);
   const body = file.documentPart.body;
-  const pages = splitPages(file);
+  const pages = body.children.length > 120 ? undefined : splitPages(file);
   // Long documents without manual page breaks are continuous in docx-preview.
   // Window the blocks within one article without inserting extra paper margins.
-  const continuous = pages?.length === 1 && body.children.length > 120;
+  const continuous = body.children.length > 120;
   const groups = continuous ? Array.from({ length: Math.ceil(body.children.length / 40) },
     (_, i) => body.children.slice(i * 40, i * 40 + 40)) : pages;
-  const paged = groups && groups.length > 3 && !body.props?.titlePage &&
-    !file.settingsPart?.settings?.evenAndOddHeaders && !file.endnotesPart?.notes.some(note => Number(note.id) > 0);
+  const paged = groups && (continuous || groups.length > 3 && !body.props?.titlePage &&
+    !file.settingsPart?.settings?.evenAndOddHeaders && !file.endnotesPart?.notes.some(note => Number(note.id) > 0));
   // Render an empty sheet to obtain the library's own sizing, margins and styles.
   const render = (children: Block[]) => {
     const part = Object.create(file.documentPart);
@@ -62,7 +63,7 @@ export async function wordPages(bytes: Uint8Array, view: HTMLElement, page: numb
   view.replaceChildren(...await (paged ? render([]) : renderDocument(file, options)));
   const wrapper = view.querySelector<HTMLElement>('.docx-wrapper')!;
   const template = wrapper.querySelector<HTMLElement>('section.docx')!;
-  const index = continuous ? 0 : Math.max(0, Math.min((groups?.length ?? 1) - 1, page - 1));
+  const index = Math.max(0, Math.min((groups?.length ?? 1) - 1, page - 1));
   if (paged) {
     const article = template.querySelector('article')!;
     if (!continuous) template.replaceChildren();
@@ -88,8 +89,9 @@ export async function wordPages(bytes: Uint8Array, view: HTMLElement, page: numb
         const nodes = await render(groups[Number(slot.dataset.page) - 1]!);
         if (!wanted.has(slot)) return;
         const container = nodes.find(node => node instanceof HTMLElement && node.classList.contains('docx-wrapper')) as HTMLElement;
-        const content = continuous ? container.querySelector('article')! : container.firstElementChild!;
-        slot.replaceChildren(...content.childNodes);
+        // A slice may itself contain several sections. Keep every article.
+        const parts = continuous ? Array.from(container.querySelectorAll('section.docx > article')) : [container.firstElementChild!];
+        slot.replaceChildren(...parts.flatMap(part => Array.from(part.childNodes)));
         slot.style.height = '';
       } finally { pending.delete(slot); }
     };
@@ -114,23 +116,49 @@ export async function wordPages(bytes: Uint8Array, view: HTMLElement, page: numb
     for (const slot of slots) observer.observe(slot);
   }
 
+  const sections = Array.from(wrapper.querySelectorAll<HTMLElement>('section.docx'));
+  const boxes = sections.map((section, i) => {
+    if (!continuous) section.dataset.page = String(i + 1);
+    const box = document.createElement('div');
+    box.style.overflow = 'clip';
+    box.style.boxShadow = '0 4px 16px #0000000d';
+    section.replaceWith(box);
+    box.append(section);
+    return box;
+  });
   let zoom = 'fit';
   const fit = () => {
     const style = getComputedStyle(wrapper);
     const available = view.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
     if (available <= 0) return;
-    const sections = view.querySelectorAll<HTMLElement>('section.docx');
-    const widths = Array.from(sections, section => section.offsetWidth);
+    const sizes = sections.map(section => [section.offsetWidth, section.offsetHeight] as const);
     sections.forEach((section, i) => {
-      section.style.zoom = String(zoom === 'fit' ? Math.min(1, Math.round(available / widths[i]! * 100) / 100) : Number(zoom));
+      const [width, height] = sizes[i]!;
+      const scale = zoom === 'fit' ? Math.min(1, available / Math.max(1, width)) : Number(zoom);
+      section.style.transform = scale === 1 ? 'none' : `scale(${scale})`;
+      boxes[i]!.style.width = `${width * scale}px`;
+      boxes[i]!.style.height = `${height * scale}px`;
     });
   };
+  const reportSelection = () => {
+    const selection = window.getSelection();
+    if (!selection || !selection.rangeCount || selection.isCollapsed) return;
+    const node = selection.getRangeAt(0).startContainer;
+    const slot = (node instanceof Element ? node : node.parentElement)?.closest<HTMLElement>('[data-page]');
+    if (!slot || !view.contains(slot)) return;
+    const draft = extractSelectionDraft(selection.toString(), Number(slot.dataset.page));
+    if (draft) parent.postMessage({ type: 'word-selection', ...draft }, '*');
+  };
+  document.addEventListener('mouseup', reportSelection);
+  document.addEventListener('keyup', reportSelection);
   window.addEventListener('message', event => {
     if (event.source !== parent || !event.data?.zoom) return;
     zoom = event.data.zoom;
     fit();
   });
   fit();
-  if (page > 1) wrapper.children[paged ? index : page - 1]?.scrollIntoView();
-  new ResizeObserver(fit).observe(view);
+  if (page > 1) wrapper.querySelector(`[data-page="${paged ? index + 1 : page}"]`)?.scrollIntoView();
+  const resize = new ResizeObserver(fit);
+  resize.observe(view);
+  sections.forEach(section => resize.observe(section));
 }

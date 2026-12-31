@@ -45,7 +45,7 @@ export type OutputFile = {
 };
 
 export function outputPreview(name: string): OutputFile['preview'] {
-  return /\.(docx|xlsx|xlsm|pptx|csv|tsv)$/i.test(name) ? 'office' : /\.pdf$/i.test(name) ? 'pdf' : /\.ipynb$/i.test(name) ? 'notebook' :
+  return /\.(docx?|xlsx|xlsm|pptx|csv|tsv)$/i.test(name) ? 'office' : /\.pdf$/i.test(name) ? 'pdf' : /\.ipynb$/i.test(name) ? 'notebook' :
     outputFormats.html.test(name) ? 'html' : outputFormats.image.test(name) ? 'image' : outputFormats.text.test(name) || ['code', 'text'].includes(fileType(name)) ? 'text' : null;
 }
 
@@ -53,7 +53,7 @@ const outputFormats = {
   html: /\.html?$/i,
   text: /\.(md|markdown|txt|tex|ipynb|csv|tsv)$/i,
   image: /\.(png|jpe?g|webp|gif|avif|svg)$/i,
-  download: /\.(pdf|docx|pptx|xlsx|xlsm)$/i,
+  download: /\.(pdf|docx?|pptx|xlsx|xlsm)$/i,
 };
 
 export function attachmentOutput(file: PromptAttachment): OutputFile {
@@ -93,7 +93,7 @@ export function fileFromLink(href: string, cwd: string): OutputFile | undefined 
   } catch { /* The URL does not identify a workspace file. */ }
 }
 
-export function outputFileUrl(file: OutputFile, action: 'content' | 'download' | 'html-preview', hostId: string, maxBytes?: number) {
+export function outputFileUrl(file: OutputFile, action: 'word-pdf' | 'content' | 'download' | 'html-preview', hostId: string, maxBytes?: number) {
   if (file.preview === 'image' && file.url && /^(?:https?:\/\/|data:image\/(?:png|jpeg|gif|webp|avif|svg\+xml);base64,)/i.test(file.url)) return file.url;
   const query = new URLSearchParams({ path: file.path, name: file.name });
   if (hostId !== 'local') query.set('hostId', hostId);

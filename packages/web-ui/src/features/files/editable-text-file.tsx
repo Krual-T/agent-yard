@@ -27,7 +27,8 @@ import type { FileDraftStatus, FileSave } from './workspace-file-edits.tsx';
 import '../composer/composer-context.css';
 
 type Source = { doc: Text; revision: string; bom: boolean; newline: string };
-type Preview = { node: HTMLElement; source: string; metadata: boolean; inline: boolean; active: boolean; host?: HTMLElement; references?: string; tokens: Token[] };
+let nextPreviewId = 0;
+type Preview = { readonly id: number; node: HTMLElement; source: string; metadata: boolean; inline: boolean; active: boolean; host?: HTMLElement; references?: string; tokens: Token[] };
 const emphasis = HighlightStyle.define([
   { tag: tags.strong, fontWeight: '600' }, { tag: tags.emphasis, fontStyle: 'italic' },
   { tag: tags.strikethrough, textDecoration: 'line-through' },
@@ -71,7 +72,7 @@ export default function EditableTextFile({ file, hostId, root, locateNonce, sour
     let item = previewCache.current.find(value => !value.active && value.source === source && value.metadata === metadata && value.inline === inline && value.references === referenceKey);
     if (!item) {
       const node = document.createElement(inline ? 'span' : 'div');
-      item = { node, source, metadata, inline, active: true, references: referenceKey, tokens: metadata ? [] : lexMarkdownFile(source, references) };
+      item = { id: ++nextPreviewId, node, source, metadata, inline, active: true, references: referenceKey, tokens: metadata ? [] : lexMarkdownFile(source, references) };
       previewParking.current!.appendChild(node);
       previewCache.current.push(item);
       queueMicrotask(() => { if (alive.current) setPreviews([...previewCache.current]); });
@@ -294,7 +295,7 @@ export default function EditableTextFile({ file, hostId, root, locateNonce, sour
         if (editor.current && source.current) await writeClipboardText(editor.current.state.doc.toString());
       })().catch(error => setError(failureText(error))); }}><Copy size={14} aria-hidden /></button>}
     {previews.map(item => createPortal(item.metadata ? <MarkdownMetadata text={item.source} /> :
-      <MarkdownFileBlocks tokens={item.tokens} partial={false} />, item.node))}
+      <MarkdownFileBlocks tokens={item.tokens} partial={false} />, item.node, String(item.id)))}
     <span className="sr-only" role="status">{loading ? 'Loading…' : status === 'saving' ? 'Saving…' : status === 'dirty' ? 'Unsaved changes' : 'Saved'}</span>
     {error && <div className="yard-file-edit-error" role="alert"><span>{error}</span>
       <button type="button" onClick={() => { if (source.current) void save.current(); else loadFull.current(); }}>Retry</button>

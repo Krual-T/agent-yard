@@ -1,6 +1,6 @@
 .yard-source-tex-preview { display: flex; flex: 1; flex-direction: column; min-height: 0; min-width: 0; }
 .yard-source-tex-preview > p { flex: none; margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--color-border); color: var(--color-text-secondary); font-size: 12px; }
-.yard-source-markdown-page { content-visibility: auto; contain-intrinsic-size: auto 1600px; }
+.yard-source-markdown-page { display: flow-root; }
 .yard-source-markdown-page + .yard-source-markdown-page { margin-block-start: 1lh; }
 .yard-file-editor { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; min-width: 0; color: var(--color-text-primary); }
 .yard-file-editor-mount { display: flex; flex: 1; min-height: 0; min-width: 0; }
@@ -38,3 +38,10 @@
 .yard-file-edit-error { display: flex; flex-wrap: wrap; align-items: center; flex: none; gap: 8px; padding: 8px 12px; border-block-start: 1px solid var(--color-border); font-size: 12px; }
 .yard-file-edit-error > span { flex: 1; overflow-wrap: anywhere; }
 .yard-file-edit-error > button { border-radius: 6px; padding: 4px 8px; background: var(--color-background-primary-soft); }
+
+.yard-file-editor .yard-md-code-first { position: relative; border-radius: 8px 8px 0 0; }
+.yard-file-editor .yard-md-code-first[data-language]::after { content: attr(data-language); position: absolute; inset: 0 12px auto auto; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-secondary); font-size: 11px; pointer-events: none; }
+.yard-file-editor .yard-md-code-last { border-radius: 0 0 8px 8px; }
+.yard-file-editor .yard-md-list-item { padding-inline-start: var(--yard-list-indent, .5em); }
+.yard-md-list-marker, .yard-md-list-number { color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
+.yard-md-task-checkbox { margin: 0; vertical-align: middle; cursor: pointer; }

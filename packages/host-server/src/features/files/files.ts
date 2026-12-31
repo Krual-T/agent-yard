@@ -1,3 +1,4 @@
+import { WordPdfUnavailableError, type WordPdfService } from './word-pdf.ts';
 import { execFile } from 'node:child_process';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { constants } from 'node:fs';
@@ -107,7 +108,7 @@ async function readFileJson(request: IncomingMessage, maxBytes: number) {
 export const fileEndpoints = new Set(['workspace-directory-entries', 'remote-workspace-directory-entries', 'read-file', 'read-file-metadata', 'read-file-binary', 'paths-exist', 'workspace-files', 'ensure-directory', 'visualization-read']);
 export const fileMethods = new Set(['fs/readFile', 'fs/readDirectory', 'fs/getMetadata', 'fs/createDirectory', 'fs/writeFile']);
 
-export function createFiles(options: { dataDir: string; workspace: string; hosts: Map<string, SshHost>; request: FileRequest; remoteCommand?: RemoteFileCommand }) {
+export function createFiles(options: { wordPdf?: WordPdfService; dataDir: string; workspace: string; hosts: Map<string, SshHost>; request: FileRequest; remoteCommand?: RemoteFileCommand }) {
   const controllers = new Set<AbortController>();
   const uploads = new Map<string, string>();
   const attachmentDirectories = new Map<string, Set<string>>();
@@ -330,14 +331,17 @@ export function createFiles(options: { dataDir: string; workspace: string; hosts
         return fileJson(response, 200, { revision: next });
       } finally { saving.delete(key); }
     }
-    if (['/api/files/download', '/api/files/content', '/api/files/html-preview'].includes(url.pathname) && ['GET', 'HEAD'].includes(request.method || '')) {
+    if (['/api/files/word-pdf', '/api/files/download', '/api/files/content', '/api/files/html-preview'].includes(url.pathname) && ['GET', 'HEAD'].includes(request.method || '')) {
       const hostId = host(url.searchParams.get('hostId')), target = path(url.searchParams.get('path'), hostId);
       const name = filename(url.searchParams.get('name') || basename(target));
+      const word = url.pathname === '/api/files/word-pdf';
+      if (word && (!/\.docx?$/i.test(target) || url.searchParams.get('path')?.split('/').includes('..')))
+        return fileJson(response, 400, { error: 'Expected a Word file' });
       const content = url.pathname === '/api/files/content';
       const html = url.pathname === '/api/files/html-preview';
       if (html && !/\.html?$/i.test(target)) throw new Error('HTML 预览需要 .html 或 .htm 文件');
       const editing = content && url.searchParams.get('edit') === '1';
-      const maxBytes = editing ? previewLimit : content && url.searchParams.has('maxBytes') ? limit(Number(url.searchParams.get('maxBytes')), fileTransferLimit) : fileTransferLimit;
+      const maxBytes = editing ? previewLimit : (content || word) && url.searchParams.has('maxBytes') ? limit(Number(url.searchParams.get('maxBytes')), fileTransferLimit) : fileTransferLimit;
       let editScope: { root: string; realPath: string } | undefined;
       if (editing) {
         const root = path(url.searchParams.get('workspaceRoot'), hostId);
@@ -348,11 +352,46 @@ export function createFiles(options: { dataDir: string; workspace: string; hosts
       const modified = info.mtimeMs > 0 && Number.isFinite(info.mtimeMs) ? { 'Last-Modified': new Date(info.mtimeMs).toUTCString() } : {};
       if (!info.isFile) throw new Error('路径不是普通文件');
       if (info.sizeBytes > maxBytes) {
-        if (content || html) {
+        if (content || html || word) {
           response.writeHead(413, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
           response.end(request.method === 'HEAD' ? undefined : JSON.stringify({ error: '文件超出预览大小限制' })); return true;
         }
         throw new Error('文件超出大小限制');
+      }
+      if (word) {
+        const range = request.method === 'GET' ? request.headers.range : undefined;
+        const version = request.headers['x-yard-pdf-version'];
+        if (range && version && version !== `${info.mtimeMs}-${info.sizeBytes}`)
+          return fileJson(response, 412, { error: 'PDF 已更新，请重新打开' });
+        const controller = new AbortController();
+        response.once('close', () => controller.abort());
+        try {
+          if (!options.wordPdf) throw new WordPdfUnavailableError('disabled');
+          if (await canonical(hostId, target) !== target) return fileJson(response, 400, { error: 'Expected a regular Word file' });
+          const result = await options.wordPdf.resolve({ hostId, target, mtimeMs: info.mtimeMs, sizeBytes: info.sizeBytes,
+            readSource: () => bytes(hostId, target, maxBytes, info), signal: controller.signal });
+          const size = result.sizeBytes;
+          const match = range && /^bytes=(\d+)-(\d*)$/.exec(range);
+          const start = range ? Number(match?.[1]) : 0;
+          const end = Math.min(Number(match?.[2] || size - 1), size - 1);
+          if (!Number.isSafeInteger(start) || start > end) {
+            response.writeHead(416, { 'Content-Range': `bytes */${size}` }).end(); return true;
+          }
+          const file = request.method === 'HEAD' ? null : await open(result.pdfPath, constants.O_RDONLY | constants.O_NOFOLLOW);
+          response.writeHead(range ? 206 : 200, { 'Content-Type': 'application/pdf', 'Content-Length': end - start + 1,
+            'Accept-Ranges': 'bytes', 'X-Yard-PDF-Version': result.revision, 'X-Yard-Word-Renderer': 'libreoffice-pdf',
+            'X-Yard-Word-Cache': result.cached ? 'hit' : 'miss', 'Cache-Control': 'no-store', ...modified,
+            ...(range ? { 'Content-Range': `bytes ${start}-${end}/${size}` } : {}) });
+          if (file) {
+            const stream = file.createReadStream({ start, end, signal: controller.signal });
+            stream.on('error', () => response.destroy()); stream.pipe(response);
+          } else response.end();
+          return true;
+        } catch (error) {
+          if (controller.signal.aborted) return true;
+          const failure = error instanceof WordPdfUnavailableError ? error : new WordPdfUnavailableError('failed');
+          return fileJson(response, failure.status, { error: failure.message, fallback: 'docx-preview', reason: failure.reason });
+        }
       }
       if (request.method === 'HEAD') {
         response.writeHead(200, { 'Content-Length': info.sizeBytes, 'Cache-Control': 'no-store', ...modified }); response.end(); return true;
@@ -536,5 +575,5 @@ export function createFiles(options: { dataDir: string; workspace: string; hosts
     if (!codexHome) throw new Error('附件主机尚未连接');
     return attachmentRequest(method, params, hostId, codexHome);
   }
-  return { fetch: fetchFile, http, rpc, attachmentRequest, uploadLocalFileAttachments, goalObjective, close() { for (const controller of controllers) controller.abort(); uploads.clear(); attachmentDirectories.clear(); creatingAttachments.clear(); editableRevisions.clear(); saving.clear(); } };
+  return { fetch: fetchFile, http, rpc, attachmentRequest, uploadLocalFileAttachments, goalObjective, close() { options.wordPdf?.close(); for (const controller of controllers) controller.abort(); uploads.clear(); attachmentDirectories.clear(); creatingAttachments.clear(); editableRevisions.clear(); saving.clear(); } };
 }
