@@ -113,11 +113,18 @@ interface Flight { controller: AbortController; users: number; result: Promise<W
 export function createWordPdfService(options: WordPdfServiceOptions): WordPdfService {
   const { cacheDir, runner, maxConcurrent = 2, timeoutMs = 30_000, maxCacheBytes = 256 * 1024 * 1024, maxCacheEntries = 64 } = options;
   const disabled = process.env.YARD_WORD_PDF === '0' && !runner;
-  const bin = disabled || runner ? undefined : executable(options.libreOfficeBin);
+  let bin = disabled || runner ? undefined : executable(options.libreOfficeBin);
   const flights = new Map<string, Flight>();
   const queue: Array<() => void> = [];
   let closed = false, active = 0;
-  const isAvailable = () => !closed && !disabled && !!(runner || bin);
+  // Re-probe lazily if Writer was not yet installed at startup so installing
+  // libreoffice-writer takes effect without restarting Yard.
+  const currentBin = () => {
+    if (disabled || closed || runner) return undefined;
+    if (!bin) bin = executable(options.libreOfficeBin);
+    return bin;
+  };
+  const isAvailable = () => !closed && !disabled && !!(runner || currentBin());
 
   // Serialize only the short commit/eviction phase, never Office or SSH I/O.
   let cacheUpdates = Promise.resolve();
@@ -176,7 +183,7 @@ export function createWordPdfService(options: WordPdfServiceOptions): WordPdfSer
       signal.throwIfAborted();
       const job = { sourcePath, outputPdfPath, signal };
       // The native runner must reap the process before its profile is removed.
-      if (runner) await Promise.race([runner(job), aborted]); else await runOffice(bin!, dir, job);
+      if (runner) await Promise.race([runner(job), aborted]); else await runOffice(currentBin()!, dir, job);
       signal.throwIfAborted();
       await copyFile(outputPdfPath, temp, constants.COPYFILE_EXCL);
       const sizeBytes = await pdfSize(temp);
