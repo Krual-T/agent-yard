@@ -1,3 +1,4 @@
+import { defer } from '../helpers/teardown.ts';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { once } from 'node:events';
@@ -12,7 +13,7 @@ import { sendSocketRpc } from '../../packages/host-server/src/tools/yard-mcp-std
 
 function temp(t: TestContext) {
   const root = mkdtempSync(join(tmpdir(), 'yard-unit-'));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  defer(t, () => rmSync(root, { recursive: true, force: true }));
   return root;
 }
 
@@ -33,7 +34,7 @@ for (const fault of ['ENOENT', 'ECONNREFUSED', 'disconnect']) {
         else socket.end(JSON.stringify({ jsonrpc: '2.0', id, result: { accepted: true } }) + '\n');
       });
     });
-    t.after(async () => {
+    defer(t, async () => {
       for (const socket of clients) socket.destroy();
       if (server.listening) await new Promise<void>(done => server.close(() => done()));
     });

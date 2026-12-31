@@ -1,3 +1,4 @@
+import { defer } from '../helpers/teardown.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -47,6 +48,7 @@ process.on('message', (msg, socket) => {
   } else if (msg?.type === 'drain' || msg?.type === 'shutdown' || msg?.type === 'force-shutdown') {
     draining = true;
     server.closeIdleConnections();
+    server.closeAllConnections();
     setTimeout(() => process.exit(0), 20);
   }
 });
@@ -80,7 +82,7 @@ function httpGetJson(url: string): Promise<{ status: number; bootId: string | nu
 
 test('supervisor blue-green reload achieves 0 dropped requests, preserves Master PID, and orders quiesced < activate', async t => {
   const root = mkdtempSync(join(tmpdir(), 'yard-bg-ok-'));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  defer(t, () => rmSync(root, { recursive: true, force: true }));
   const v1Dir = join(root, 'v1');
   const v2Dir = join(root, 'v2');
   writeTestRelease(v1Dir, { version: '0.59.2', bootId: 'boot-v1' });
@@ -95,7 +97,7 @@ test('supervisor blue-green reload achieves 0 dropped requests, preserves Master
     drainTimeoutMs: 2_000,
     event: evt => events.push(evt),
   });
-  t.after(() => supervisor.close());
+  defer(t, () => supervisor.close());
 
   const masterPid = supervisor.pid;
   const before = await httpGetJson(`${supervisor.url}/api/yard/health`);
@@ -141,7 +143,7 @@ test('supervisor blue-green reload achieves 0 dropped requests, preserves Master
 
 test('supervisor retains blue on warmup crash/timeout and auto-recovers blue on activate crash', async t => {
   const root = mkdtempSync(join(tmpdir(), 'yard-bg-fail-'));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  defer(t, () => rmSync(root, { recursive: true, force: true }));
   const v1Dir = join(root, 'v1');
   const badWarmupCrash = join(root, 'bad-warmup-crash');
   const badWarmupHang = join(root, 'bad-warmup-hang');
@@ -160,7 +162,7 @@ test('supervisor retains blue on warmup crash/timeout and auto-recovers blue on 
     drainTimeoutMs: 1_000,
     event: evt => events.push(evt),
   });
-  t.after(() => supervisor.close());
+  defer(t, () => supervisor.close());
 
   // 1) Warmup crash keeps Blue untouched
   await assert.rejects(supervisor.reload({ targetDir: badWarmupCrash, previousDir: v1Dir }));
@@ -180,7 +182,7 @@ test('supervisor retains blue on warmup crash/timeout and auto-recovers blue on 
 
 test('app-tools Unix socket close preserves a newer socket inode bound by a replacement worker', async t => {
   const root = mkdtempSync(join(tmpdir(), 'yard-inode-'));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  defer(t, () => rmSync(root, { recursive: true, force: true }));
   const sockPath = join(root, 'app-tools.sock');
 
   const oldTools = await createAppTools({
@@ -193,7 +195,7 @@ test('app-tools Unix socket close preserves a newer socket inode bound by a repl
   rmSync(sockPath, { force: true });
   const newServer = createUnixServer(c => c.end());
   await new Promise<void>(resolveListen => newServer.listen(sockPath, resolveListen));
-  t.after(() => new Promise<void>(resolveClose => newServer.close(() => resolveClose())));
+  defer(t, () => new Promise<void>(resolveClose => newServer.close(() => resolveClose())));
 
   // Closing oldTools must NOT delete the newer inode's socket file.
   await oldTools.close();

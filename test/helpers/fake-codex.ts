@@ -533,6 +533,8 @@ export async function createFakeCodex(root: string, options: { perMessageDeflate
       for (const socket of webSockets.clients) socket.terminate();
       webSockets.close();
       await closed;
+      server.closeIdleConnections();
+      server.closeAllConnections();
       await new Promise(resolve => server.close(resolve));
     },
   };

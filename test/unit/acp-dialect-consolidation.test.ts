@@ -1,3 +1,4 @@
+import { defer } from '../helpers/teardown.ts';
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -715,7 +716,7 @@ test('antigravityHostAdapter owns safe lineage discovery and transcript parsing'
 test('TranscriptLineageReconciler delegates adapter hooks, caches complete scans, and isolates unknown harnesses', async t => {
   const root = await mkdtemp(join(tmpdir(), 'yard-lineage-reconciler-'));
   const dataDir = await mkdtemp(join(tmpdir(), 'yard-lineage-store-'));
-  t.after(async () => {
+  defer(t, async () => {
     await rm(root, { recursive: true, force: true });
     await rm(dataDir, { recursive: true, force: true });
   });
@@ -761,7 +762,7 @@ test('TranscriptLineageReconciler delegates adapter hooks, caches complete scans
     lineageStore: store,
     onChanged: () => { changed++; },
   } as unknown as ConstructorParameters<typeof TranscriptLineageReconciler>[0]);
-  t.after(() => reconciler.close());
+  defer(t, () => reconciler.close());
 
   assert.equal(reconciler.hasBrainConversation('known'), true);
   assert.equal(await reconciler.reconcile(), 1);
@@ -786,7 +787,7 @@ test('TranscriptLineageReconciler delegates adapter hooks, caches complete scans
 
   const unknownGeminiDir = await mkdtemp(join(tmpdir(), 'yard-lineage-unknown-'));
   const unknownDataDir = await mkdtemp(join(tmpdir(), 'yard-lineage-unknown-data-'));
-  t.after(async () => {
+  defer(t, async () => {
     await rm(unknownGeminiDir, { recursive: true, force: true });
     await rm(unknownDataDir, { recursive: true, force: true });
   });
@@ -806,7 +807,7 @@ test('TranscriptLineageReconciler delegates adapter hooks, caches complete scans
     geminiDir: unknownGeminiDir,
     lineageStore: unknownStore,
   } as unknown as ConstructorParameters<typeof TranscriptLineageReconciler>[0]);
-  t.after(() => unknownReconciler.close());
+  defer(t, () => unknownReconciler.close());
 
   assert.equal(unknownReconciler.hasBrainConversation('known-session'), false);
   assert.equal(await unknownReconciler.reconcile(), 0);

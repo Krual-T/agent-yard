@@ -1501,9 +1501,11 @@ export async function createYardMcpHttpServer(options: YardMcpHttpOptions): Prom
         try { stream.end(); } catch {}
       }
       sseStreams.clear();
-      await new Promise<void>((resolveClose) => server.close(() => resolveClose()));
-      if (localServer) {
-        await new Promise<void>((resolveClose) => localServer!.close(() => resolveClose()));
+      for (const srv of [server, localServer]) {
+        if (!srv?.listening) continue;
+        srv.closeIdleConnections();
+        srv.closeAllConnections();
+        await new Promise<void>(resolveClose => srv.close(() => resolveClose()));
       }
     },
   };

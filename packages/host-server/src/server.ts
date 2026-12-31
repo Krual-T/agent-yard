@@ -815,7 +815,11 @@ export async function createYardServer(options: Options = {}) {
         await host.close();
         webSockets.close(); chromeSockets.close();
         if (server.listening) {
-          await new Promise<void>(resolveClose => server.close(() => resolveClose()));
+          await new Promise<void>(resolveClose => {
+            server.close(() => resolveClose());
+            server.closeIdleConnections();
+            server.closeAllConnections();
+          });
         }
         await host.flush();
       })();

@@ -1,3 +1,4 @@
+import { defer, closeHttp } from '../helpers/teardown.ts';
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -9,7 +10,7 @@ import { createCodeup } from '../../packages/host-server/src/integrations/codeup
 
 test('Codeup validates and privately persists a read-only PAT, filters changes and recovers from revocation', async t => {
   const dataDir = await mkdtemp(join(tmpdir(), 'yard-codeup-test-'));
-  t.after(() => rm(dataDir, { recursive: true, force: true }));
+  defer(t, () => rm(dataDir, { recursive: true, force: true }));
   const stored = join(dataDir, 'codeup-connection.json');
   let calls = 0, now = 0, holdList = false;
   let resultStatus = 200;
@@ -139,7 +140,7 @@ test('Codeup validates and privately persists a read-only PAT, filters changes a
     void handle(request, response, url, url.pathname);
   });
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
-  t.after(() => new Promise<void>(resolve => server.close(() => resolve())));
+  defer(t, () => closeHttp(server));
   const address = server.address();
   assert.ok(address && typeof address === 'object');
   const api = 'http://127.0.0.1:' + address.port + '/api/codeup/';

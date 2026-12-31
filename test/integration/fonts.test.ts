@@ -1,3 +1,4 @@
+import { defer, closeHttp } from '../helpers/teardown.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -8,12 +9,12 @@ import { fontLibrary } from '../../packages/host-server/src/features/fonts.ts';
 
 test('uploaded faces survive a fresh library and can be removed', async t => {
   const dir = await mkdtemp(join(tmpdir(), 'yard-fonts-'));
-  t.after(() => rm(dir, { recursive: true, force: true }));
+  defer(t, () => rm(dir, { recursive: true, force: true }));
   const start = async () => {
     const fonts = fontLibrary(join(dir, 'empty'), join(dir, 'uploads'));
     const server = createServer((req, res) => void fonts(req, res, req.url!));
     await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
-    t.after(() => { server.close(); });
+    defer(t, () => closeHttp(server));
     const address = server.address();
     assert.ok(address && typeof address === 'object');
     return 'http://127.0.0.1:' + address.port + '/api/fonts';
@@ -59,10 +60,7 @@ async function library(t: TestContext) {
   const fonts = fontLibrary(bundled, uploads);
   const server = createServer((req, res) => void fonts(req, res, req.url!));
   t.after(async () => {
-    if (server.listening) await new Promise<void>(resolve => {
-      server.close(() => resolve());
-      server.closeAllConnections();
-    });
+    if (server.listening) await closeHttp(server);
     await rm(root, { recursive: true, force: true });
   });
   await mkdir(bundled);

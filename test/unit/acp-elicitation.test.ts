@@ -1,3 +1,4 @@
+import { defer, closeHttp } from '../helpers/teardown.ts';
 import assert from 'node:assert/strict';
 import { appendFile, mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -157,7 +158,7 @@ async function fixture(t: TestContext, harnessId = 'antigravity', ttl = false) {
     geminiDir: join(dir, 'gemini'), env: { HOME: dir, WIRE, COMMANDS },
     idleSessionTtlMs: 0, idleProcessTtlMs: 1, evictionIntervalMs: 60_000,
   });
-  t.after(async () => {
+  defer(t, async () => {
     await service.close();
     await rm(dir, { recursive: true, force: true });
   });
@@ -197,7 +198,7 @@ async function endpoint(t: TestContext, { service, sessionId }: Fixture) {
     void handleAcpHttp(service, req, res, url, url.pathname);
   });
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
-  t.after(() => new Promise<void>(resolve => server.close(() => resolve())));
+  defer(t, () => closeHttp(server));
   const address = server.address();
   assert.ok(address && typeof address !== 'string');
   return (body: object) => fetch(
