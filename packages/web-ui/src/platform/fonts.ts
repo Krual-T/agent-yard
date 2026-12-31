@@ -1,8 +1,18 @@
 import { useSyncExternalStore } from 'react';
+import type { FontFaceDescriptor as Face } from '@agent-yard/protocol';
 
-type Face = { id: string; family: string; weight: number; style: string; mono: boolean; builtin: boolean };
+function readBootstrap(): { settings: Record<string, unknown>; fonts: Face[] } | undefined {
+  if (typeof document === 'undefined') return;
+  const data = document.querySelector?.('script[data-yard-appearance-bootstrap]')?.textContent;
+  if (!data) return;
+  try {
+    const value = JSON.parse(data);
+    if (Array.isArray(value?.fonts) && value.settings) return value;
+  } catch { /* Fall back to the API for incomplete or stale HTML. */ }
+}
+export const appearanceBootstrap = readBootstrap();
 const installed = new Map<string, FontFace>();
-let faces: Face[] = [];
+let faces: Face[] = appearanceBootstrap?.fonts ?? [];
 const listeners = new Set<() => void>();
 function subscribe(listener: () => void) {
   listeners.add(listener);
@@ -12,9 +22,12 @@ export function useFonts() {
   return useSyncExternalStore(subscribe, () => faces);
 }
 
-export async function refreshFonts(change?: File | string) {
-  const response = await fetch('/api/fonts' + (typeof change === 'string' ? '/' + change : ''),
-    typeof change === 'string' ? { method: 'DELETE' } : change ? { method: 'POST', body: change } : {});
+export async function refreshFonts(change?: File | string | { family: string }, options?: { batch?: boolean }) {
+  const deletion = typeof change === 'string' || (change && 'family' in change);
+  const suffix = typeof change === 'string' ? '/' + change : change && 'family' in change ?
+    '?family=' + encodeURIComponent(change.family) : options?.batch ? '?batch=1' : '';
+  const response = await fetch('/api/fonts' + suffix,
+    deletion ? { method: 'DELETE' } : change ? { method: 'POST', body: change } : {});
   if (!response.ok) throw Error(await response.text() || 'Font library unavailable');
   const next: Face[] = await response.json();
   for (const [id, face] of installed) {
@@ -30,6 +43,7 @@ export async function refreshFonts(change?: File | string) {
     document.fonts.add(face);
     installed.set(item.id, face);
   }
+  document.querySelector?.('style[data-yard-appearance-bootstrap]')?.remove();
   faces = next;
   for (const listener of listeners) listener();
 }

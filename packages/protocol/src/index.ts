@@ -346,3 +346,5 @@ export * from './client-items.ts';
 export type { ProcessSpawnParams } from './terminal-protocol.ts';
 export * from './usage.ts';
 export * from './superagent.ts';
+
+export * from './appearance.ts';
