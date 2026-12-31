@@ -1,13 +1,13 @@
-import { appearanceVariables, type ThemeVariant } from '@agent-yard/protocol';
+import { appearanceVariables, resolvedFaceWeights, type ThemeVariant } from '@agent-yard/protocol';
 import type { FontFaceDescriptor } from './fonts.ts';
 
 const formats = { woff2: 'woff2', woff: 'woff', otf: 'opentype', ttf: 'truetype' };
-function faceRule(face: FontFaceDescriptor) {
+function faceRule(face: FontFaceDescriptor, weight: string) {
   if (!/^[a-f0-9]{64}$/.test(face.id) || !Object.hasOwn(formats, face.format) ||
-      !/^\d{1,4}( \d{1,4})?$/.test(String(face.weight)) || !['normal', 'italic'].includes(face.style)) return '';
+      !/^\d{1,4}( \d{1,4})?$/.test(weight) || !['normal', 'italic'].includes(face.style)) return '';
   const family = face.family.replace(/["\\<>\x00-\x1f]/g, char => '\\' + char.charCodeAt(0).toString(16) + ' ');
   return `@font-face { font-family: "${family}"; src: url('/api/fonts/${face.id}') format('${formats[face.format]}'); ` +
-    `font-style: ${face.style}; font-weight: ${face.weight}; font-display: swap; }`;
+    `font-style: ${face.style}; font-weight: ${weight}; font-display: swap; }`;
 }
 
 function rootRule(variant: ThemeVariant, settings: Record<string, unknown>) {
@@ -25,12 +25,13 @@ export function renderAppearanceBootstrap(settings: Record<string, unknown>, fac
   const rules = explicit ? rootRule(theme, settings) :
     `@media not all and (prefers-color-scheme: dark) { ${rootRule('light', settings)} }` +
     `@media (prefers-color-scheme: dark) { ${rootRule('dark', settings)} }`;
+  const weights = resolvedFaceWeights(faces);
   const keys = ['appearanceTheme', 'yard-theme-light', 'yard-theme-dark', 'sansFontSize', 'codeFontSize', 'chatWidth', 'reduced-motion-preference'];
   const payload = JSON.stringify({ settings: Object.fromEntries(keys.map(key => [key, settings[key]])), fonts: faces })
     .replaceAll('<', '\\u003c');
   return {
     htmlThemeAttribute: explicit ? ` data-theme="${theme}"` : '',
-    headHtml: `<style data-yard-appearance-bootstrap>${faces.map(faceRule).join('')}${rules}</style>` +
+    headHtml: `<style data-yard-appearance-bootstrap>${faces.map(face => faceRule(face, weights.get(face.id) ?? String(face.weight))).join('')}${rules}</style>` +
       `<script type="application/json" data-yard-appearance-bootstrap>${payload}</script>`,
   };
 }
