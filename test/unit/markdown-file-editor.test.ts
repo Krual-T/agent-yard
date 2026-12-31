@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { markdown } from '@codemirror/lang-markdown';
-import { syntaxTree } from '@codemirror/language';
+import { ensureSyntaxTree, syntaxTree } from '@codemirror/language';
 import { EditorState, type TransactionSpec } from '@codemirror/state';
 import { EditorView, ViewPlugin, type Decoration, type WidgetType } from '@codemirror/view';
 import { GFM } from '@lezer/markdown';
@@ -132,18 +132,24 @@ function mount(widget: WidgetType, view: EditorView) {
 test('500 mixed list items stay inline, preserve numbers and use depth-specific bullets', async () => {
   const doc = ['- a', '  - b', '    - c', '', '1. one', '2. two', '', '- [ ] task', ...Array(494).fill('- d')].join('\n');
   const { view, decorations, focusAt } = editor(doc);
+  const fullTree = ensureSyntaxTree(view.state, doc.length, 5000) ?? syntaxTree(view.state);
+  view.dispatch({ selection: { anchor: 0 } });
   const marks: [number, number][] = [];
-  syntaxTree(view.state).iterate({ enter(node) { if (node.name === 'ListMark') marks.push([node.from, node.to]); } });
+  fullTree.iterate({ enter(node) { if (node.name === 'ListMark') marks.push([node.from, node.to]); } });
   assert.equal(marks.length, 500);
   const ranges = decorations();
   assert.equal(ranges.filter(r => r.value.spec.widget?.constructor.name === 'PreviewWidget' || r.value.spec.block).length, 0);
   const byRange = new Map(ranges.map(r => [`${r.from}:${r.to}`, r.value]));
   for (const [i, [from, to]] of marks.entries()) {
-    const marker = byRange.get(`${from}:${to}`);
+    const marker = byRange.get(`${from}:${to}`) ?? byRange.get(`${from}:${to + 1}`);
     assert.ok(marker, `missing ListMark ${i}`);
     if (i === 3 || i === 4) {
       assert.equal(marker.spec.class, 'yard-md-list-number');
       assert.equal(marker.point, false);
+    } else if (i === 5) {
+      // Task list item hides its leading bullet so only the checkbox renders.
+      assert.equal(marker.point, true);
+      assert.equal(marker.spec.widget, undefined);
     } else {
       const start = view.state.doc.lineAt(from).from;
       assert.ok(byRange.get(`${start}:${start}`)?.spec.class?.includes('yard-md-list-item'));

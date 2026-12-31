@@ -1,9 +1,9 @@
 import { spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { accessSync, constants } from 'node:fs';
+import { accessSync, constants, realpathSync } from 'node:fs';
 import { copyFile, mkdir, mkdtemp, open, readdir, rename, rm, stat, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { delimiter, extname, join } from 'node:path';
+import { delimiter, dirname, extname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 export interface WordPdfConvertInput {
@@ -51,13 +51,31 @@ export class WordPdfUnavailableError extends Error {
   }
 }
 
+function hasWriterComponent(binPath: string): boolean {
+  try {
+    const dir = dirname(realpathSync(binPath));
+    // Split Linux packages (e.g. Debian/Ubuntu libreoffice-core without libreoffice-writer)
+    // provide soffice.bin but lack libswlo.so / swriter and cannot convert .docx files.
+    accessSync(join(dir, 'soffice.bin'), constants.F_OK);
+    try { accessSync(join(dir, 'libswlo.so'), constants.F_OK); return true; } catch {
+      try { accessSync(join(dir, 'swriter'), constants.F_OK); return true; } catch { return false; }
+    }
+  } catch {
+    return true;
+  }
+}
+
 function executable(bin?: string | null) {
   if (bin === null) return;
   const override = bin ?? process.env.YARD_LIBREOFFICE_BIN;
   for (const name of override ? [override] : ['soffice', 'libreoffice']) {
     const paths = name.includes('/') ? [name] : (process.env.PATH ?? '').split(delimiter).filter(Boolean).map(dir => join(dir, name));
     for (const path of paths) {
-      try { accessSync(path, constants.X_OK); return path; } catch { /* keep searching */ }
+      try {
+        accessSync(path, constants.X_OK);
+        if (!override && !hasWriterComponent(path)) continue;
+        return path;
+      } catch { /* keep searching */ }
     }
   }
 }

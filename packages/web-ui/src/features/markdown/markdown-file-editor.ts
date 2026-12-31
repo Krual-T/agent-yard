@@ -8,26 +8,34 @@ import type { TokensList } from 'marked';
 export function fencedCodeLanguage(info: string): string { return /\S+/.exec(info)?.[0] ?? ''; }
 
 // Return the exclusive end in InlineContext.text, without copying the paragraph.
+function isSpaceCode(code: number) { return code === 32 || code === 9 || code === 10 || code === 13 || code === 12 || code === 11; }
+function isUpperOrUnderscore(code: number) { return (code >= 65 && code <= 90) || code === 95; }
+function isDigitCode(code: number) { return code >= 48 && code <= 57; }
+
 export function scanInlineMathEnd(text: string, start: number): number {
-  const dollar = text[start] === '$', next = text[start + 1];
-  if (!dollar && (text[start] !== '\\' || next !== '(' && next !== '[')) return -1;
-  const single = dollar && next !== '$', multiline = dollar ? !single : next === '[';
-  if (single && /\s/.test(next ?? '')) return -1;
+  const first = text.charCodeAt(start), next = text.charCodeAt(start + 1);
+  const dollar = first === 36;
+  if (!dollar && (first !== 92 || (next !== 40 && next !== 91))) return -1;
+  const single = dollar && next !== 36, multiline = dollar ? !single : next === 91;
+  if (single && (Number.isNaN(next) || isSpaceCode(next))) return -1;
   // Adjacent shell variables ($HOME$PATH) are not a math span.
-  let variable = single && /[A-Z_]/.test(next ?? '');
+  let variable = single && isUpperOrUnderscore(next);
   const body = start + (single ? 1 : 2);
   const limit = multiline ? Math.min(text.length, start + 4096) : text.length;
+  const closeBracket = multiline ? 93 : 41;
   for (let i = body; i < limit; i++) {
-    const char = text[i];
-    if (!multiline && (char === '\n' || char === '\r')) return -1;
-    if (variable && char !== '$' && !/[A-Z_0-9]/.test(char!)) variable = false;
-    if (char === '\\') {
-      if (!dollar && i > body && i + 1 < limit && text[i + 1] === (multiline ? ']' : ')')) return i + 2;
-      if (text[i + 1] === '\\' || text[i + 1] === '$') i++;
-    } else if (dollar && char === '$') {
-      if (variable && /[A-Z_]/.test(text[i + 1] ?? '')) return -1;
-      if (single) return i > body && !/\s/.test(text[i - 1]!) && !/\d/.test(text[i + 1] ?? '') ? i + 1 : -1;
-      if (i > body && i + 1 < limit && text[i + 1] === '$') return i + 2;
+    const code = text.charCodeAt(i);
+    if (!multiline && (code === 10 || code === 13)) return -1;
+    if (variable && code !== 36 && !isUpperOrUnderscore(code) && !isDigitCode(code)) variable = false;
+    if (code === 92) {
+      const escaped = text.charCodeAt(i + 1);
+      if (!dollar && i > body && i + 1 < limit && escaped === closeBracket) return i + 2;
+      if (escaped === 92 || escaped === 36) i++;
+    } else if (dollar && code === 36) {
+      const after = text.charCodeAt(i + 1);
+      if (variable && isUpperOrUnderscore(after)) return -1;
+      if (single) return i > body && !isSpaceCode(text.charCodeAt(i - 1)) && !isDigitCode(after) ? i + 1 : -1;
+      if (i > body && i + 1 < limit && after === 36) return i + 2;
     }
   }
   return -1;
@@ -168,7 +176,10 @@ function decorate(state: EditorState, from: number, to: number, focused: boolean
         decorations.push(Decoration.replace({ widget: new TaskCheckbox(state.sliceDoc(node.from + 1, node.from + 2) !== ' ', state.readOnly) }).range(node.from, node.to));
       } else {
         addLine(node.from, 'yard-md-list-item');
-        if (parent?.parent?.name === 'OrderedList') decorations.push(Decoration.mark({ class: 'yard-md-list-number' }).range(node.from, node.to));
+        if (parent?.getChild('Task')) {
+          const end = node.to + (doc.sliceString(node.to, node.to + 1) === ' ' ? 1 : 0);
+          decorations.push(hidden.range(node.from, end));
+        } else if (parent?.parent?.name === 'OrderedList') decorations.push(Decoration.mark({ class: 'yard-md-list-number' }).range(node.from, node.to));
         else {
           let depth = 0;
           for (let p = parent; p; p = p.parent) if (p.name === 'BulletList') depth++;
@@ -258,7 +269,8 @@ export function renderedMarkdown(mount: FilePreviewMount) {
         pending = false;
         if (disposed) return;
         const value = view.state.field(field), ranges = view.visibleRanges, doc = view.state.doc;
-        const buffer = Math.ceil(view.scrollDOM.clientHeight / view.defaultLineHeight) || 20;
+        const buffer = view.scrollDOM?.clientHeight && view.defaultLineHeight
+          ? Math.ceil(view.scrollDOM.clientHeight / view.defaultLineHeight) : 20;
         const from = doc.line(Math.max(1, doc.lineAt(ranges[0]?.from ?? 0).number - buffer)).from;
         const to = doc.line(Math.min(doc.lines, doc.lineAt(ranges.at(-1)?.to ?? 0).number + buffer)).to;
         if (value.from !== from || value.to !== to || value.focused !== view.hasFocus)
