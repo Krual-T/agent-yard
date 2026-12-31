@@ -254,10 +254,15 @@ export async function handleAcpHttp(
       const heartbeat = setInterval(() => {
         if (!response.writableEnded) response.write(': ping\n\n');
       }, 20_000);
-      request.on('close', () => {
+      heartbeat.unref();
+      const cleanup = () => {
+        request.off('close', cleanup);
+        response.off('close', cleanup);
         clearInterval(heartbeat);
         unsubscribe();
-      });
+      };
+      request.once('close', cleanup);
+      response.once('close', cleanup);
       return;
     }
 

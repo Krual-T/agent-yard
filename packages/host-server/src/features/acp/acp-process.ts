@@ -30,6 +30,7 @@ interface PendingRpc {
 }
 
 export interface AcpProcessOptions {
+  closeTimeoutMs?: number;
   bin?: string;
   args?: string[];
   cwd?: string;
@@ -62,6 +63,8 @@ export class AcpProcess extends EventEmitter<{
   private starting: Promise<AcpInitializeResult> | null = null;
   private initResult: AcpInitializeResult | null = null;
   private closed = false;
+  private readonly closeTimeoutMs: number;
+  private closing?: Promise<void>;
 
   constructor(options: AcpProcessOptions = {}) {
     super();
@@ -69,6 +72,7 @@ export class AcpProcess extends EventEmitter<{
     this.args = options.args ?? ['acp'];
     this.cwd = options.cwd;
     this.env = options.env;
+    this.closeTimeoutMs = options.closeTimeoutMs ?? 1500;
   }
 
   get isRunning() {
@@ -222,7 +226,8 @@ export class AcpProcess extends EventEmitter<{
     this.writeLine({ jsonrpc: '2.0', id, error: { code, message } });
   }
 
-  async close() {
+  async close(): Promise<void> {
+    if (this.closing) return this.closing;
     this.closed = true;
     const child = this.proc;
     this.proc = null;
@@ -232,8 +237,32 @@ export class AcpProcess extends EventEmitter<{
       entry.reject(new Error('ACP service closed.'));
       this.pending.delete(id);
     }
-    if (child && child.exitCode === null && !child.killed) {
-      child.kill('SIGTERM');
+    if (child) this.closing = this.stopChild(child);
+    return this.closing;
+  }
+
+  private async stopChild(child: ChildProcessWithoutNullStreams) {
+    const signalAndWait = (signal: NodeJS.Signals, timeout: number) => {
+      if (child.exitCode !== null || child.signalCode !== null || !child.pid) return;
+      return new Promise<void>(resolve => {
+        const done = () => {
+          clearTimeout(timer);
+          child.off('exit', done);
+          resolve();
+        };
+        const timer = setTimeout(done, timeout).unref();
+        child.once('exit', done);
+        child.kill(signal);
+      });
+    };
+    try {
+      try { child.stdin.end(); } catch {}
+      await signalAndWait('SIGTERM', this.closeTimeoutMs);
+      await signalAndWait('SIGKILL', 500);
+    } finally {
+      for (const stream of [child.stdin, child.stdout, child.stderr]) {
+        try { stream.destroy(); } catch {}
+      }
     }
   }
 }
