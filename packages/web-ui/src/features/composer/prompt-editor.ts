@@ -1,3 +1,4 @@
+import { formatResponseQuoteMarkup, parseResponseQuoteSegments, type ResponseQuoteData } from '@agent-yard/agent-core';
 import { EditorView, type DirectEditorProps } from 'prosemirror-view';
 import { baseKeymap, exitCode, liftEmptyBlock, newlineInCode, splitBlock, toggleMark } from 'prosemirror-commands';
 import { closeHistory, history, redo, undo } from 'prosemirror-history';
@@ -32,7 +33,7 @@ const schema = new Schema({
       inline: true, group: 'inline', atom: true, selectable: true,
       attrs: { text: { validate: 'string' }, messageId: { validate: 'string' }, start: { validate: 'number' }, end: { validate: 'number' },
         turnId: { default: null, validate: 'string|null' }, sourceScope: { default: null, validate: 'string|null' } },
-      leafText: node => `“${node.attrs.text}”`,
+      leafText: node => formatResponseQuoteMarkup(node.attrs as ResponseQuoteData),
       // Clipboard and editors without a NodeView must get the complete, readable quote.
       toDOM: node => ['span', { 'data-response-quote': node.attrs.messageId, contenteditable: 'false' }, `“${node.attrs.text}”`],
     },
@@ -64,6 +65,8 @@ const schema = new Schema({
       inline: true, group: 'inline', atom: true, attrs: { name: {}, path: {} },
       leafText: node => skillMentionMarkup({ name: node.attrs.name, path: node.attrs.path }),
       toDOM: node => ['span', { class: '_Mention_a4hbb_2 yard-source-output-mention', 'data-skill-path': node.attrs.path,
+        'data-appearance': 'inline-mention', 'data-layout': 'inline-flow',
+        'data-font-weight': 'medium', 'data-tone': 'accent', 'data-mention-kind': 'skill',
         'data-skill-name': node.attrs.name, contenteditable: 'false', title: node.attrs.path }, '$' + node.attrs.name],
       parseDOM: [{ tag: 'span[data-skill-path]', getAttrs: (element: HTMLElement) => {
         const name = element.getAttribute('data-skill-name'), path = element.getAttribute('data-skill-path');
@@ -77,7 +80,8 @@ const schema = new Schema({
       toDOM: node => {
         const mention = mentionFromNode(node);
         return ['span', { class: '_Mention_a4hbb_2 yard-source-output-mention', 'plugin-mention-path': pluginMentionPath(mention),
-          'plugin-mention-name': mention.label, 'data-appearance': 'inline-mention', 'data-layout': 'inline-flow',
+          'data-mention-kind': 'plugin', 'plugin-mention-name': mention.label,
+          'data-appearance': 'inline-mention', 'data-layout': 'inline-flow',
           'data-font-weight': 'medium', 'data-tone': 'accent', contenteditable: 'false' },
         ['span', { 'aria-hidden': 'true' }], mention.label];
       },
@@ -95,7 +99,7 @@ const schema = new Schema({
       toDOM: node => {
         const reference = referenceFromNode(node);
         return ['span', { class: '_Mention_a4hbb_2 yard-source-output-mention',
-          'data-composer-reference-kind': reference.kind, 'data-composer-reference-path': reference.path,
+          'data-mention-kind': reference.kind, 'data-composer-reference-kind': reference.kind, 'data-composer-reference-path': reference.path,
           'data-composer-reference-label': reference.label, 'data-composer-reference-host': reference.hostId ?? '',
           'data-appearance': 'inline-mention', 'data-layout': 'inline-flow',
           'data-font-weight': 'medium', 'data-tone': 'accent', title: reference.path, contenteditable: 'false' }, '@' + reference.label];
@@ -112,6 +116,8 @@ const schema = new Schema({
       attrs: { text: {}, placeholder: { default: null }, id: {} },
       leafText: node => String(node.attrs.text),
       toDOM: node => ['span', { class: '_Mention_a4hbb_2 yard-source-output-mention',
+        'data-appearance': 'inline-mention', 'data-layout': 'inline-flow',
+        'data-font-weight': 'medium', 'data-tone': 'accent', 'data-mention-kind': 'annotation',
         'data-native-annotation': '', title: 'This annotation is preserved while editing.', contenteditable: 'false' },
       node.attrs.placeholder ?? node.attrs.text],
     },
@@ -170,6 +176,12 @@ function referenceNode(reference: ComposerReference, hostId?: string) {
 function content(text: string, options: PromptEditorOptions = {}) {
   const paragraphs: Node[] = [], inline: Node[] = [];
   function append(value: string) {
+    for (const part of parseResponseQuoteSegments(value)) {
+      if (typeof part === 'string') appendText(part);
+      else inline.push(schema.node('inlineResponseQuote', part.quote));
+    }
+  }
+  function appendText(value: string) {
     const lines = value.split('\n');
     for (const [index, line] of lines.entries()) {
       if (index) { paragraphs.push(schema.node('paragraph', null, inline.splice(0))); }
@@ -222,6 +234,20 @@ function promptInline(block: Node, native?: (node: Node) => string) {
   return text;
 }
 
+// List indentation and blockquote prefixes belong outside the quoted source.
+function promptLines(text: string) {
+  const lines = [''];
+  for (const part of parseResponseQuoteSegments(text)) {
+    if (typeof part !== 'string') lines[lines.length - 1] += part.raw;
+    else {
+      const [first, ...rest] = part.split('\n');
+      lines[lines.length - 1] += first;
+      for (const line of rest) lines.push(line);
+    }
+  }
+  return lines;
+}
+
 function promptBlock(block: Node, native?: (node: Node) => string): string {
   switch (block.type.name) {
     case 'paragraph': return promptInline(block, native);
@@ -234,13 +260,13 @@ function promptBlock(block: Node, native?: (node: Node) => string): string {
       const quote = String(block.attrs.text).split('\n').map(line => '> ' + line).join('\n');
       return block.attrs.comment ? quote + '\n\n' + block.attrs.comment : quote;
     }
-    case 'blockquote': return promptText(block, native).split('\n').map(line => '> ' + line).join('\n');
+    case 'blockquote': return promptLines(promptText(block, native)).map(line => '> ' + line).join('\n');
     case 'ordered_list': case 'bullet_list': {
       const rows: string[] = [];
       block.forEach((item, _offset, index) => {
         const marker = block.type.name === 'ordered_list' ? (Number(block.attrs.order) + index) + '. ' : '- ';
         const task = item.attrs.checked == null ? '' : item.attrs.checked ? '[x] ' : '[ ] ';
-        const [first, ...rest] = promptText(item, native).split('\n');
+        const [first, ...rest] = promptLines(promptText(item, native));
         rows.push(marker + task + first + rest.map(line => '\n' + ' '.repeat(marker.length) + line).join(''));
       });
       return rows.join('\n');
@@ -299,13 +325,13 @@ function acpPromptBlock(block: Node): string {
       const quote = String(block.attrs.text).split('\n').map(line => '> ' + line).join('\n');
       return block.attrs.comment ? quote + '\n\n' + block.attrs.comment : quote;
     }
-    case 'blockquote': return acpPromptText(block).split('\n').map(line => '> ' + line).join('\n');
+    case 'blockquote': return promptLines(acpPromptText(block)).map(line => '> ' + line).join('\n');
     case 'ordered_list': case 'bullet_list': {
       const rows: string[] = [];
       block.forEach((item, _offset, index) => {
         const marker = block.type.name === 'ordered_list' ? (Number(block.attrs.order) + index) + '. ' : '- ';
         const task = item.attrs.checked == null ? '' : item.attrs.checked ? '[x] ' : '[ ] ';
-        const [first, ...rest] = acpPromptText(item).split('\n');
+        const [first, ...rest] = promptLines(acpPromptText(item));
         rows.push(marker + task + first + rest.map(line => '\n' + ' '.repeat(marker.length) + line).join(''));
       });
       return rows.join('\n');
@@ -530,7 +556,8 @@ export function mountPromptEditor(mount: HTMLElement, text: string, label: strin
     handlePaste(view, event) {
       if (view.state.selection.$from.parent.type.spec.code) return false;
       const text = event.clipboardData?.getData('text/plain');
-      if (!text || !referenceSegments(text).some(segment => typeof segment !== 'string')) return false;
+      if (!text || !(referenceSegments(text).some(segment => typeof segment !== 'string') ||
+        parseResponseQuoteSegments(text).some(segment => typeof segment !== 'string'))) return false;
       view.dispatch(closeHistory(view.state.tr).replaceSelection(content(text, { hostId: options.hostId }).slice(0)).scrollIntoView());
       return true;
     },

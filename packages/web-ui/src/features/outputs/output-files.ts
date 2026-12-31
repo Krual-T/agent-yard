@@ -1,3 +1,4 @@
+import { parseResponseQuoteSegments, type ResponseQuoteData } from '@agent-yard/agent-core';
 import { decodeHTML } from 'entities';
 import { Lexer, Marked, walkTokens, type Token, type TokenizerExtension, type Tokens, type TokensList } from 'marked';
 import type { AppServerTurn } from '@agent-yard/protocol';
@@ -56,7 +57,42 @@ export function lexMarkdownFile(text: string, references?: TokensList['links']) 
   lexer.tokens.links = { ...references };
   return lexer.lex(text);
 }
-export function lexUserMessage(text: string) { return Lexer.lex(text, { gfm: true, breaks: true }); }
+export type ResponseQuoteToken = { type: 'response-quote'; raw: string; quote: ResponseQuoteData };
+
+export function lexUserMessage(text: string) {
+  const parts = parseResponseQuoteSegments(text);
+  if (!parts.some(part => typeof part !== 'string')) return Lexer.lex(text, { gfm: true, breaks: true });
+  let prefix = '<\uE000';
+  while (text.includes(prefix)) prefix += '\uE001';
+  const quotes = new Map<string, ResponseQuoteToken>();
+  const source = parts.map(part => {
+    if (typeof part === 'string') return part;
+    const key = `${prefix}${quotes.size}\uE002`;
+    quotes.set(key, { type: 'response-quote', ...part });
+    return key;
+  }).join('');
+  const parser = new Marked({ gfm: true, breaks: true, extensions: [{
+    name: 'response-quote', level: 'inline',
+    start: src => src.indexOf(prefix),
+    tokenizer(src) {
+      if (!src.startsWith(prefix)) return;
+      const raw = src.slice(0, src.indexOf('\uE002') + 1);
+      const token = quotes.get(raw);
+      if (token) return { ...token, raw };
+    },
+  }] });
+  // Marked consumes raw.length during tokenization, so restore the markup only afterwards.
+  const tokens = parser.lexer(source);
+  const placeholder = new RegExp(`${prefix}[0-9]+\uE002`, 'g');
+  const restore = (value: string) => value.replace(placeholder, key => quotes.get(key)!.raw);
+  walkTokens(tokens, token => {
+    token.raw = restore(token.raw);
+    if ('text' in token && typeof token.text === 'string') token.text = restore(token.text);
+    if ('href' in token && typeof token.href === 'string') token.href = restore(token.href);
+    if ('title' in token && typeof token.title === 'string') token.title = restore(token.title);
+  });
+  return tokens;
+}
 
 export function nativeCitationOutputs(tokens: Token[], cwd: string) {
   const files = new Map<string, OutputFile>();

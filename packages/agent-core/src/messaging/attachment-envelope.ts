@@ -1,3 +1,5 @@
+import { plainResponseQuoteText } from './response-quotes.ts';
+
 export type PastedText = { characterCount?: number; preview?: string };
 export const pastedTextThreshold = 5_000;
 export const pastedTextRestoreLimit = 25_000;
@@ -66,10 +68,10 @@ export function threadDisplayTitle(name: unknown, preview: unknown, fallback = '
   if (typeof name === 'string' && name.trim()) return name.trim();
   if (typeof preview !== 'string') return fallback;
   const prompt = attachedPrompt(preview);
-  if (!prompt.attachments.length) return preview.trim().split('\n', 1)[0] || fallback;
+  if (!prompt.attachments.length) return plainResponseQuoteText(preview).trim().split('\n', 1)[0] || fallback;
   // Only the generated attachment envelope gets this treatment. Keep handwritten
   // titles and ordinary first-message previews as they were.
-  const request = prompt.text.trim().slice(0, 1024).replace(/(^|\n)\s{0,3}#{1,6}[ \t]+/g, '$1')
+  const request = plainResponseQuoteText(prompt.text).trim().slice(0, 1024).replace(/(^|\n)\s{0,3}#{1,6}[ \t]+/g, '$1')
     .replace(/\\([\\!"#$%&'()*+,\-./:;<=>?@[\]^_`{|}~])/g, '$1')
     .replace(/\[([^\]]+)\]\([^)\r\n]+\)/g, '$1')
     .replace(/(\*{1,2}|_{1,2}|`|~~)([^\r\n]+?)\1/g, '$2')

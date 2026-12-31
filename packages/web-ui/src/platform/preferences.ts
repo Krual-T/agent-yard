@@ -11,7 +11,8 @@ const listeners = new Set<() => void>();
 const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
 export function preference<T>(key: string, fallback: T): T { return values[key] == null ? fallback : values[key] as T; }
 export function usePreference<T>(key: string, fallback: T): T {
-  return useSyncExternalStore(subscribe, () => preference(key, fallback));
+  const snapshot = () => preference(key, fallback);
+  return useSyncExternalStore(subscribe, snapshot, snapshot);
 }
 function changed(next: Record<string, unknown>) {
   values = next;
@@ -28,8 +29,11 @@ export function previewChatWidth(value: ChatWidthSetting | null) {
   const effective = value ?? normalizeChatWidth(preference<unknown>('chatWidth', CHAT_WIDTH_DEFAULT));
   document.documentElement.style.setProperty('--yard-chat-width', chatWidthToCss(effective));
 }
-const systemTheme = matchMedia('(prefers-color-scheme: dark)');
-const systemMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const mediaQuery = (query: string) => typeof matchMedia === 'function'
+  ? matchMedia(query)
+  : { matches: false, addEventListener() {} };
+const systemTheme = mediaQuery('(prefers-color-scheme: dark)');
+const systemMotion = mediaQuery('(prefers-reduced-motion: reduce)');
 export type ThemeVariant = 'light' | 'dark';
 export type ThemePalette = { accent: string; background: string; foreground: string; uiFontFamily: string; codeFontFamily: string };
 export const defaultTheme: Record<ThemeVariant, ThemePalette> = {

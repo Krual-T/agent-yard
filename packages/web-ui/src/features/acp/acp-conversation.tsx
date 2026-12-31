@@ -1,5 +1,6 @@
 import {
   displayItemEntries,
+  plainResponseQuoteText,
   isActiveScheduledSleep,
   sectionCollapsed,
   turnTranscriptBlocks,
@@ -590,7 +591,7 @@ export function AcpConversation({
                         </div>
                       )}
                       <MessageActions>
-                        {hasText && <MessageCopy label="Copy message" text={text} messageAction />}
+                        {hasText && <MessageCopy label="Copy message" text={plainResponseQuoteText(text)} messageAction />}
                       </MessageActions>
                     </div>
                   );

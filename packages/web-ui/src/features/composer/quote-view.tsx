@@ -1,8 +1,8 @@
-import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { closeHistory } from 'prosemirror-history';
 import type { EditorView, NodeViewConstructor } from 'prosemirror-view';
 import { usePreference } from '../../platform/preferences.ts';
-import type { ResponseQuote } from '../conversation/response-selection.tsx';
+import { responseQuotePreviewText, type ResponseQuoteData } from '@agent-yard/agent-core';
 import { useComposerContext } from './composer-context.tsx';
 
 const english = { quote: 'Quote', side: 'Side Question', jump: 'Jump to source: ', remove: 'Remove quote', opening: 'Finding original passage…',
@@ -15,24 +15,67 @@ export function useQuoteLabels() {
   return typeof locale === 'string' && /^zh/i.test(locale.trim()) ? chinese : english;
 }
 
-const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
-function previewText(text: string, limit: number) {
-  let result = '', length = 0;
-  for (const { segment } of graphemes.segment(text.trim().replace(/\s+/gu, ' '))) {
-    if (length++ === limit) return result + '…';
-    result += segment;
+function previewLimit(width: number) { return width < 420 ? 12 : 24; }
+
+function useQuoteJump() {
+  const context = useComposerContext();
+  return useCallback((quote: ResponseQuoteData, unavailable: () => void) => {
+    const { sourceScope, turnId } = quote;
+    if (context && sourceScope && turnId) context.jumpToQuote({ quote: { ...quote, sourceScope, turnId }, unavailable });
+    else unavailable();
+  }, [context]);
+}
+
+export function InlineQuoteChip({ quote }: { quote: ResponseQuoteData }): ReactNode {
+  const labels = useQuoteLabels(), jumpToQuote = useQuoteJump();
+  const chip = useRef<HTMLSpanElement>(null);
+  const [limit, setLimit] = useState(24);
+  const [missing, setMissing] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
+  useLayoutEffect(() => {
+    const container = chip.current?.closest('.yard-source-message-markdown');
+    if (!container) return;
+    const paint = () => setLimit(previewLimit(container.clientWidth));
+    paint();
+    const resize = new ResizeObserver(paint);
+    resize.observe(container);
+    return () => resize.disconnect();
+  }, []);
+  useLayoutEffect(() => {
+    setMissing(false);
+    return () => clearTimeout(timer.current);
+  }, [quote]);
+  function jump(event: React.SyntheticEvent) {
+    event.preventDefault();
+    event.stopPropagation();
+    setMissing(false);
+    const element = chip.current;
+    jumpToQuote(quote, () => {
+      if (!element?.isConnected || element !== chip.current) return;
+      setMissing(true);
+      clearTimeout(timer.current);
+      timer.current = window.setTimeout(() => setMissing(false), 3200);
+    });
   }
-  return result;
+  const preview = responseQuotePreviewText(quote.text, limit);
+  return <span ref={chip} data-response-quote={quote.messageId} data-quote-missing={missing || undefined}
+    title={missing ? labels.missing : undefined}>
+    <span role="link" tabIndex={0} aria-label={missing ? labels.missing : labels.jump + preview} onClick={jump}
+      onKeyDown={event => {
+        if (!event.nativeEvent.isComposing && (event.key === 'Enter' || event.key === ' ')) jump(event);
+      }}><span data-quote-preview="">{preview}</span></span>
+    {missing && <span className="sr-only" role="status">{labels.missing}</span>}
+  </span>;
 }
 
 /** Keep display-only truncation, focus and navigation out of the saved document. */
 export function useQuoteViews(editor: RefObject<EditorView | null>) {
-  const labels = useQuoteLabels(), context = useComposerContext();
+  const labels = useQuoteLabels(), jumpToQuote = useQuoteJump();
   const [missing, setMissing] = useState(false);
   const timer = useRef<number | undefined>(undefined);
   const nodeViews = useMemo<Record<string, NodeViewConstructor>>(() => ({
     inlineResponseQuote(node, view, getPos) {
-      const quote = node.attrs as ResponseQuote;
+      const quote = node.attrs as ResponseQuoteData;
       const dom = document.createElement('span');
       dom.contentEditable = 'false';
       dom.dataset.responseQuote = quote.messageId;
@@ -49,10 +92,10 @@ export function useQuoteViews(editor: RefObject<EditorView | null>) {
       dom.append(link, remove);
       let limit = 0;
       function paint() {
-        const next = view.dom.clientWidth < 420 ? 12 : 24;
+        const next = previewLimit(view.dom.clientWidth);
         if (next === limit) return;
         limit = next;
-        preview.textContent = previewText(quote.text, limit);
+        preview.textContent = responseQuotePreviewText(quote.text, limit);
         link.setAttribute('aria-label', labels.jump + preview.textContent);
       }
       paint();
@@ -68,8 +111,7 @@ export function useQuoteViews(editor: RefObject<EditorView | null>) {
         event.preventDefault();
         event.stopPropagation();
         setMissing(false);
-        if (context && quote.sourceScope && quote.turnId) context.jumpToQuote({ quote, unavailable });
-        else unavailable();
+        jumpToQuote(quote, unavailable);
       }
       function erase(event: Event) {
         event.preventDefault();
@@ -91,7 +133,7 @@ export function useQuoteViews(editor: RefObject<EditorView | null>) {
       return { dom, stopEvent: event => /^(mouse|pointer|touch|click|key)/.test(event.type),
         destroy() { resize.disconnect(); } };
     },
-  }), [context, labels]);
+  }), [jumpToQuote, labels]);
   useLayoutEffect(() => {
     const view = editor.current;
     if (view && view.props.nodeViews !== nodeViews) view.setProps({ nodeViews });
@@ -99,6 +141,6 @@ export function useQuoteViews(editor: RefObject<EditorView | null>) {
   useLayoutEffect(() => {
     setMissing(false);
     return () => clearTimeout(timer.current);
-  }, [context]);
+  }, [jumpToQuote]);
   return { nodeViews, quoteStatus: missing && <p className="text-xs text-token-text-secondary" role="status">{labels.missing}</p> };
 }
