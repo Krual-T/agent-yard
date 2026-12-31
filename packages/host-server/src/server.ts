@@ -40,6 +40,7 @@ import type { HostCatalog } from './hosts/hosts.ts';
 import { createSshProxyStream } from './hosts/ssh.ts';
 import type { HostPaths } from './hosts/ssh.ts';
 import { createQueuedSendLocks } from './features/threads/queued-send-locks.ts';
+import { createWordPdfService, type WordPdfServiceOptions } from './features/files/word-pdf.ts';
 import { createFiles } from './features/files/files.ts';
 import type { RemoteFileCommand } from './features/files/files.ts';
 import { createPetOverlay } from './features/mini/pet-overlay.ts';
@@ -74,15 +75,17 @@ import { RateLimitsCache } from './codex/rate-limits-cache.ts';
 import { registerSessions } from './transport/websocket/sessions.ts';
 
 import { createServer as createInstanceLock } from 'node:net';
-interface Options { supervised?: boolean; preloadedAssets?: { browserEntry: Buffer; sourceStyle: Buffer; compressedBrowserEntry: Buffer; compressedSourceStyle: Buffer; notificationWorker: Buffer; sandboxHtml: string }; acpSocketPath?:string; renderer?: string; sourceWorkspace?: boolean; port?: number; socketPath?: string; codexHome?: string; dataDir?: string; geminiDir?: string; workspace?: string; adapterPath?: string; publicOrigin?: string; embeddingOrigins?: string[]; httpFetch?: typeof fetch; notificationFetch?: typeof fetch; notificationIntervalMs?: number; socketHeartbeatIntervalMs?: number; hostCatalog?: HostCatalog; sshConfigPath?: string; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand; chromeConnection?: ChromeConnection; feishu?: FeishuConfiguration | false; feishuFetch?: typeof fetch; codeupFetch?: typeof fetch; yardMcp?: boolean; codexAppMcp?: boolean; acpAutoSync?: boolean; acpSyncIntervalMs?: number }
+interface Options { wordPdf?: Partial<WordPdfServiceOptions> | false; supervised?: boolean; preloadedAssets?: { browserEntry: Buffer; sourceStyle: Buffer; compressedBrowserEntry: Buffer; compressedSourceStyle: Buffer; notificationWorker: Buffer; sandboxHtml: string }; acpSocketPath?:string; renderer?: string; sourceWorkspace?: boolean; port?: number; socketPath?: string; codexHome?: string; dataDir?: string; geminiDir?: string; workspace?: string; adapterPath?: string; publicOrigin?: string; embeddingOrigins?: string[]; httpFetch?: typeof fetch; notificationFetch?: typeof fetch; notificationIntervalMs?: number; socketHeartbeatIntervalMs?: number; hostCatalog?: HostCatalog; sshConfigPath?: string; sshStream?: typeof createSshProxyStream; remoteFileCommand?: RemoteFileCommand; chromeConnection?: ChromeConnection; feishu?: FeishuConfiguration | false; feishuFetch?: typeof fetch; codeupFetch?: typeof fetch; yardMcp?: boolean; codexAppMcp?: boolean; acpAutoSync?: boolean; acpSyncIntervalMs?: number }
 const mime: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript',
   '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg',
+  '.bcmap': 'application/octet-stream', '.pfb': 'application/octet-stream', '.otf': 'font/otf',
   '.webp': 'image/webp', '.gif': 'image/gif', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf',
   '.wasm': 'application/wasm', '.json': 'application/json', '.mp3': 'audio/mpeg',
 };
 const compress = promisify(gzip);
 const sourceChunkPath = /^\/source-chunks\/(?:(?:office-reader|pdf-reader|pdf-worker|output-files|document-network-worker|markdown-file-worker|file-tree|feishu-week)-[a-z0-9]+\.js|terminal-runtime-[a-z0-9]+\.(?:js|css)|project-emojis-[a-f0-9]{12}\.json)$/i;
+export const pdfAssetPath = /^\/source-pdf\/(?:cmaps\/[\w.-]+\.bcmap|standard_fonts\/[\w.-]+\.(?:pfb|ttf|otf|bcmap))$/i;
 const markdownAssetPath = /^\/source-markdown\/(?:(?:code-highlight|mermaid|katex|chunk)-[a-z0-9]+\.js|katex-style-[a-z0-9]+\.css|fonts\/KaTeX_[\w-]+-[a-z0-9]+\.(?:woff2?|ttf))$/i;
 const defaultAppLocale = 'zh-CN';
 function workspaceLocale(override: unknown) {
@@ -217,7 +220,10 @@ async function createServices(options: Options, getServer: () => import('node:ht
   const codeModeCatalog = new CodeModeCatalog({ dataDir, localCodexHome: codexHome,
     remoteCodexHome: hostId => hostPaths.get(hostId)?.codexHome });
   const fileConnections = new Map<string, CodexConnection>();
-  const files = createFiles({ dataDir, workspace, hosts: sshHosts, remoteCommand: options.remoteFileCommand,
+  const wordPdf = options.wordPdf === false ? undefined : createWordPdfService({
+    cacheDir: join(dataDir, 'word-pdf-cache'), ...options.wordPdf,
+  });
+  const files = createFiles({ wordPdf, dataDir, workspace, hosts: sshHosts, remoteCommand: options.remoteFileCommand,
     async request(hostId, method, params, mutating = false) {
       validHost(hostId);
       let connection = hostId === 'local' ? control : fileConnections.get(hostId);
@@ -653,7 +659,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
     snapshotTag, acceptsGzip, compressedSnapshot, control, workspace,
     clients, serverVersion, automations, superagent, catalog, chromeClients, lineageReconciler,
     fileConnections, configurationSnapshot, unsupported, sourceStyle, compressedSourceStyle,
-    sourceHtml, browserEntry, compressedBrowserEntry, sourceChunkPath, markdownAssetPath,
+    sourceHtml, browserEntry, compressedBrowserEntry, sourceChunkPath, markdownAssetPath, pdfAssetPath,
     compress, notificationWorker, bootstrapPlaceholder, encodeBootstrap, currentSidebarBootstrap,
     defaultAppLocale, workspaceLocale, settings, encodingQuality, send,
     sidebar, validHost, sshHosts, socketPath, hostPaths, calendarTriggers,

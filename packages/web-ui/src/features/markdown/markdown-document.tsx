@@ -41,6 +41,26 @@ export default function MarkdownDocument({ url }: { url: string }) {
   const busy = useRef(true);
   const [loading, setLoading] = useState(true);
   const [pages, setPages] = useState<Token[][]>([]);
+  const root = useRef<HTMLDivElement>(null);
+  const heights = useRef(new Map<number, number>());
+  const [visiblePages, setVisiblePages] = useState(new Set([0]));
+  useEffect(() => {
+    if (!pages.length) return;
+    const observer = new IntersectionObserver(entries => {
+      const changes = entries.map(entry => {
+        const element = entry.target as HTMLElement, index = Number(element.dataset.index);
+        if (!entry.isIntersecting && element.dataset.mounted === 'true') heights.current.set(index, element.offsetHeight);
+        return { index, visible: entry.isIntersecting };
+      });
+      setVisiblePages(previous => {
+        const next = new Set(previous);
+        for (const { index, visible } of changes) if (visible) next.add(index); else next.delete(index);
+        return next;
+      });
+    }, { root: root.current, rootMargin: '100% 0px' });
+    root.current!.querySelectorAll('.yard-source-markdown-page').forEach(page => observer.observe(page));
+    return () => observer.disconnect();
+  }, [pages]);
   const [result, setResult] = useState<MarkdownFileResponse>();
   useEffect(() => {
     const instance = new Worker(__yardMarkdownFileWorkerUrl, { type: 'module' });
@@ -63,7 +83,7 @@ export default function MarkdownDocument({ url }: { url: string }) {
     worker.current?.postMessage((result.partial ? { url, prefix: false } : { page: pages.length }) satisfies MarkdownFileRequest);
   };
   const metadata = result?.metadata;
-  return <div className="yard-source-file-markdown" onScroll={event => {
+  return <div ref={root} className="yard-source-file-markdown" onScroll={event => {
     const { scrollTop, scrollHeight, clientHeight } = event.currentTarget;
     if (scrollTop > 0 && scrollHeight - scrollTop - clientHeight < 240) loadMore();
   }}>
@@ -74,8 +94,9 @@ export default function MarkdownDocument({ url }: { url: string }) {
           <dl>{metadata.fields.map(({ key, value }, index) => <div key={index}><dt>{key}</dt><dd><MetadataValue value={value} field={key} /></dd></div>)}</dl>}
       </section>
     </details>}
-    {pages.map((tokens, index) => <div className="yard-source-markdown-page" key={index}>
-      <MarkdownFileBlocks tokens={tokens} partial={!!result?.partial} />
+    {pages.map((tokens, index) => <div className="yard-source-markdown-page" key={index} data-index={index}
+      data-mounted={visiblePages.has(index)} style={{ minHeight: visiblePages.has(index) ? undefined : heights.current.get(index) ?? 1600 }}>
+      {visiblePages.has(index) && <MarkdownFileBlocks tokens={tokens} partial={!!result?.partial} />}
     </div>)}
     {loading && <p className="yard-source-file-status" role="status">Loading…</p>}
     {result?.error && <p className="yard-source-file-status" role="alert">{result.error}</p>}

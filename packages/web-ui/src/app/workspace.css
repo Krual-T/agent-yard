@@ -1421,7 +1421,7 @@ button.yard-source-turn-activity-toggle:focus-visible { outline: 2px solid var(-
 .yard-source-document-controls button,.yard-source-document-controls select{padding:4px 8px;border:1px solid var(--color-border);border-radius:6px}
 .yard-source-document-controls button:disabled{opacity:.35}
 .yard-source-pdf-viewport{position:relative;flex:1;min-height:0;overflow:auto;border-left:1px solid #0001;background:var(--color-background-artifact-preview,#fafafa);padding:48px 24px 24px 48px}
-.yard-source-pdf-page{position:relative;margin:0 auto;background:white;border:1px solid var(--color-border);box-sizing:border-box;overflow:hidden;box-shadow:0 1px 3px #0002}
+.yard-source-pdf-page{position:relative;margin:0 auto;background:white;border:0;overflow:hidden;box-shadow:0 0 0 1px var(--color-border), 0 1px 3px #0002}
 .yard-source-pdf-page+.yard-source-pdf-page{margin-top:24px}
 .yard-source-pdf-page canvas{display:block;width:100%;height:100%}
 .yard-document-tools{position:absolute;top:6px;right:8px;z-index:1;display:flex;align-items:center;gap:6px;padding:0 8px;height:32px;border:1px solid var(--color-border);border-radius:999px;background:var(--color-surface);box-shadow:var(--shadow-sm);font-size:13px}
@@ -1608,3 +1608,14 @@ svg[data-yard-icon="filePdf"] { color: var(--color-text-danger); }
 .yard-source-external-delivery { margin-block-end: 6px; padding-inline: 8px; color: var(--color-text-secondary); font-size: 12px; user-select: none; }
 .yard-source-external-delivery .yard-source-external-link { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .yard-source-external-delivery .yard-source-external-link:hover { color: var(--color-text-primary); }
+
+.yard-source-pdf-page .textLayer { --scale-round-x: 1px; --scale-round-y: 1px; }
+.yard-source-pdf-page .textLayer[data-main-rotation="90"] { transform: rotate(90deg) translateY(-100%); }
+.yard-source-pdf-page .textLayer[data-main-rotation="180"] { transform: rotate(180deg) translate(-100%, -100%); }
+.yard-source-pdf-page .textLayer[data-main-rotation="270"] { transform: rotate(270deg) translateX(-100%); }
+.yard-source-pdf .yard-pdf-search { top: 44px; max-width: calc(100% - 16px); white-space: nowrap; }
+.yard-pdf-search input { min-width: 0; width: 145px; color: inherit; background: transparent; }
+.yard-source-pdf .yard-pdf-search-hit { color: transparent; background: #ffdc0070; }
+.yard-source-pdf .yard-pdf-search-hit-active { background: #ff800099; }
+.yard-pdf-password { position: absolute; z-index: 1; top: 40%; align-self: center; padding: 12px; background: var(--color-surface); }
+.yard-pdf-password :is(input, button) { border: 1px solid var(--color-border); border-radius: 6px; padding: 6px; }

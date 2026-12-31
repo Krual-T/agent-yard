@@ -2,10 +2,18 @@ import {createHash} from 'node:crypto';
 import { build } from 'esbuild';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { chmod, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { chmod, copyFile, readdir, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 const project = fileURLToPath(new URL('../..', import.meta.url));
 const workspaceNodeModules = join(project, 'node_modules');
+for (const folder of ['cmaps', 'standard_fonts']) {
+  const source = join(workspaceNodeModules, 'pdfjs-dist', folder);
+  const destination = join(project, '.local/source-pdf', folder);
+  await mkdir(destination, { recursive: true });
+  for (const name of await readdir(source)) {
+    if (/\.(?:bcmap|pfb|ttf|otf)$/i.test(name)) await copyFile(join(source, name), join(destination, name));
+  }
+}
 const nodeBundle = {
   bundle: true,
   platform: 'node' as const,
@@ -148,6 +156,8 @@ await build({
   external: ['/source-chunks/*', '/source-markdown/*'],
   define: { 'process.env.NODE_ENV': '"production"', __yardOutputParserUrl: JSON.stringify(workspaceEntry('packages/web-ui/src/features/outputs/output-files.ts').js),
     __yardOfficeReader: JSON.stringify(Object.keys(office.metafile.outputs)[0]!.slice('.local'.length)),
+    __yardPdfCmapsUrl: '"/source-pdf/cmaps/"',
+    __yardPdfStandardFontsUrl: '"/source-pdf/standard_fonts/"',
     __yardPdfReader: JSON.stringify(workspaceEntry('node_modules/pdfjs-dist/build/pdf.mjs').js),
     __yardPdfWorker: JSON.stringify(workspaceEntry('node_modules/pdfjs-dist/build/pdf.worker.mjs').js),
     __yardTerminalUrl: JSON.stringify(terminalEntry.js), __yardTerminalCss: JSON.stringify(terminalEntry.css),

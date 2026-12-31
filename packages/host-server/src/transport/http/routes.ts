@@ -41,7 +41,7 @@ type Dependencies = Pick<HostServices,
   'snapshotTag' | 'acceptsGzip' | 'compressedSnapshot' | 'control' | 'workspace' |
   'clients' | 'serverVersion' | 'automations' | 'superagent' | 'catalog' | 'chromeClients' |
   'fileConnections' | 'configurationSnapshot' | 'unsupported' | 'sourceStyle' | 'compressedSourceStyle' |
-  'sourceHtml' | 'browserEntry' | 'compressedBrowserEntry' | 'sourceChunkPath' | 'markdownAssetPath' |
+  'sourceHtml' | 'browserEntry' | 'compressedBrowserEntry' | 'sourceChunkPath' | 'markdownAssetPath' | 'pdfAssetPath' |
   'compress' | 'notificationWorker' | 'bootstrapPlaceholder' | 'encodeBootstrap' | 'currentSidebarBootstrap' |
   'defaultAppLocale' | 'workspaceLocale' | 'settings' | 'encodingQuality'>;
 
@@ -52,7 +52,7 @@ export function createHttpServer({
   snapshotTag, acceptsGzip, compressedSnapshot, control, workspace,
   clients, serverVersion, automations, superagent, catalog, chromeClients,
   fileConnections, configurationSnapshot, unsupported, sourceStyle, compressedSourceStyle,
-  sourceHtml, browserEntry, compressedBrowserEntry, sourceChunkPath, markdownAssetPath,
+  sourceHtml, browserEntry, compressedBrowserEntry, sourceChunkPath, markdownAssetPath, pdfAssetPath,
   compress, notificationWorker, bootstrapPlaceholder, encodeBootstrap, currentSidebarBootstrap,
   defaultAppLocale, workspaceLocale, settings, encodingQuality
 }: Dependencies) {
@@ -494,7 +494,7 @@ export function createHttpServer({
         response.end(request.method === 'HEAD' ? undefined : useGzip ? entry.compressed : entry.content);
         return;
       }
-      if ((sourceChunkPath.test(path) || markdownAssetPath.test(path)) &&
+      if ((sourceChunkPath.test(path) || markdownAssetPath.test(path) || pdfAssetPath.test(path)) &&
           (request.method === 'GET' || request.method === 'HEAD')) {
         if (path.startsWith('/source-chunks/office-reader-') && url.searchParams.get('preview') === '1') {
           const script = await readFile(join(projectRoot, '.local', path.slice(1)), 'utf8');
@@ -506,9 +506,9 @@ export function createHttpServer({
       button{background:white;border:1px solid #ddd;border-radius:6px;padding:6px;margin:2px}
       main>table{border-collapse:collapse;background:white}main>table td{padding:5px 10px;border:1px solid #ddd;white-space:pre}
       main>table tr:first-child{position:sticky;top:0;background:#f8f8f8;font-weight:600}
-      main>.docx-wrapper{padding:48px 24px 24px;gap:14px;background:#fafafa;min-width:100%;width:max-content;box-sizing:border-box}
+      main>.docx-wrapper{padding:24px 24px 24px;gap:14px;background:#fafafa;min-width:100%;width:max-content;box-sizing:border-box}
       main:has(>.docx-wrapper){border-left:1px solid #0001;background:#fafafa;font:430 16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-      main>.docx-wrapper>section.docx{margin:0;border:1px solid transparent;background:white;box-shadow:0 4px 16px #0000000d;overflow:hidden}</style><nav aria-label="Table of contents"></nav><main></main>
+      main>.docx-wrapper section.docx{transform-origin:top left;text-rendering:geometricPrecision;margin:0;border:1px solid transparent;background:white;box-shadow:0 4px 16px #0000000d;overflow:hidden}</style><nav aria-label="Table of contents"></nav><main></main>
       <script>${script}</script>`);
           return;
         }
@@ -521,6 +521,7 @@ export function createHttpServer({
         response.end(request.method === 'HEAD' ? undefined : useGzip ? cached.compressed : cached.content);
         return;
       }
+      if (path.startsWith('/source-pdf/')) { response.writeHead(404).end(); return; }
       if (path === '/notification-worker.js') {
         response.writeHead(200, { 'Content-Type': mime['.js'], 'Service-Worker-Allowed': '/' });
         response.end(request.method === 'HEAD' ? undefined : notificationWorker); return;
