@@ -1,3 +1,4 @@
+import { defer, closeHttp } from '../helpers/teardown.ts';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { mkdir, mkdtemp, open, readFile, rm, stat, writeFile } from 'node:fs/promises';
@@ -129,9 +130,9 @@ test('the shared connection preserves handshake RPC, ordering, approvals and IDs
   const backend = createServer();
   const sockets = new WebSocketServer({ server: backend });
   backend.listen(join(root, 'codex.sock')); await once(backend, 'listening');
-  t.after(async () => {
+  defer(t, async () => {
     for (const socket of sockets.clients) socket.terminate();
-    sockets.close(); await new Promise<void>(done => backend.close(() => done()));
+    sockets.close(); await closeHttp(backend);
     await rm(root, { recursive: true, force: true });
   });
   const received: unknown[] = [];
@@ -146,7 +147,7 @@ test('the shared connection preserves handshake RPC, ordering, approvals and IDs
       beganCopy();
       await copying; return '/persist/a.png';
     } });
-  t.after(() => forwarder.close());
+  defer(t, () => forwarder.close());
   async function rejected(headers: Record<string, string>) {
     return new Promise<number>((resolve, reject) => {
       const socket = new WebSocket(`ws://127.0.0.1:${forwarder.port}/rpc`, { headers });
@@ -162,7 +163,7 @@ test('the shared connection preserves handshake RPC, ordering, approvals and IDs
   const inbox: unknown[] = [];
   client.on('message', data => inbox.push(JSON.parse(String(data))));
   await once(client, 'open');
-  t.after(() => client.terminate());
+  defer(t, () => client.terminate());
   const upstream = (await connection)[0] as WebSocket;
   upstream.on('message', data => {
     const message = JSON.parse(String(data)); received.push(message);

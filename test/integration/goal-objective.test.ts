@@ -1,3 +1,4 @@
+import { defer } from '../helpers/teardown.ts';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { mkdtemp, mkdir, readFile, readdir, rm, stat, symlink, writeFile } from 'node:fs/promises';
@@ -9,7 +10,7 @@ import { fileDaemonFixture } from '../helpers/file-daemon-fixture.ts';
 
 test('long Goal objectives use fresh bounded attachments on the selected local or SSH host', async t => {
   const root = await mkdtemp('/tmp/yard-goal-files-');
-  t.after(() => rm(root, { recursive: true, force: true }));
+  defer(t, () => rm(root, { recursive: true, force: true }));
   const localHome = join(root, 'local'), remoteHome = join(root, 'remote'), hostId = 'fixture-ssh';
   await mkdir(localHome); await mkdir(remoteHome);
   const daemon = fileDaemonFixture(), run = promisify(execFile), calls: string[] = [];
@@ -20,7 +21,7 @@ test('long Goal objectives use fresh bounded attachments on the selected local o
       assert.equal(input, undefined);
       return (await run('/bin/sh', ['-c', command], { encoding: 'buffer', maxBuffer: maxBytes + 1 })).stdout;
     } });
-  t.after(() => files.close());
+  defer(t, () => files.close());
   for (const [id, home] of [['local', localHome], [hostId, remoteHome]]) {
     // The original threshold counts Unicode code points, not UTF-16 units.
     const short = '🚀'.repeat(4000);
@@ -44,12 +45,12 @@ test('long Goal objectives use fresh bounded attachments on the selected local o
 
 test('Goal reads reject symlink escapes and leave non-Goal reference strings literal', async t => {
   const root = await mkdtemp('/tmp/yard-goal-path-');
-  t.after(() => rm(root, { recursive: true, force: true }));
+  defer(t, () => rm(root, { recursive: true, force: true }));
   const home = join(root, 'codex'), attachments = join(home, 'attachments'), uuid = '00000000-0000-4000-8000-000000000001';
   await mkdir(join(attachments, uuid), { recursive: true });
   const outside = join(root, 'outside.md'); await writeFile(outside, 'private fixture');
   const files = createFiles({ dataDir: root, workspace: root, hosts: new Map(), request: (_id, method, params) => fileDaemonFixture()(method, params) });
-  t.after(() => files.close());
+  defer(t, () => files.close());
   const reference = (target: string) => `Read the Codex goal objective file at ${target} before continuing.`;
   for (const target of [outside, join(attachments, uuid, 'other.md'), join(attachments, uuid, '..', uuid, 'goal-objective.md')]) {
     // join normalizes traversal, so retain an explicitly noncanonical string.

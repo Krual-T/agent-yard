@@ -1,31 +1,43 @@
-import test from 'node:test';
+import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createYardServer } from '../../packages/host-server/src/server.ts';
+import { createFakeCodex } from '../helpers/fake-codex.ts';
+import { yardFixture } from '../helpers/yard-fixture.ts';
+import { defer } from '../helpers/teardown.ts';
+
+async function startYard(t: TestContext, root: string, dataDir: string, env: Record<string, string>, httpFetch: typeof fetch) {
+  const fake = await createFakeCodex(root);
+  defer(t, () => fake.close());
+  let app: Awaited<ReturnType<typeof createYardServer>> | undefined;
+  defer(t, async () => { await app?.close(); });
+  for (const [key, value] of Object.entries(env)) {
+    const previous = process.env[key];
+    defer(t, () => {
+      if (previous === undefined) delete process.env[key];
+      else process.env[key] = previous;
+    });
+    process.env[key] = value;
+  }
+  app = await createYardServer({
+    ...await yardFixture(root),
+    port: 0, dataDir, workspace: root, socketPath: fake.socketPath,
+    codexHome: join(root, 'codex'), geminiDir: join(root, 'gemini'),
+    feishu: false, httpFetch,
+    hostCatalog: { hosts: [], projects: [], assignments: {} },
+  });
+  return app;
+}
 
 test('health and default version are local, non-blocking, and expose BootID contracts', async t => {
   const root = mkdtempSync(join(tmpdir(), 'yard-http-'));
-  const oldFeed = process.env.YARD_FEED;
-  process.env.YARD_FEED = 'https://hung-feed.invalid';
+  defer(t, () => rmSync(root, { recursive: true, force: true }));
   let networkHits = 0;
-  const app = await createYardServer({
-    port: 0,
-    dataDir: join(root, 'data'),
-    workspace: process.cwd(),
-    feishu: false,
-    httpFetch: async () => {
-      networkHits += 1;
-      return new Promise(() => {});
-    },
-    hostCatalog: { hosts: [], projects: [], assignments: {} },
-  });
-  t.after(async () => {
-    if (oldFeed === undefined) delete process.env.YARD_FEED;
-    else process.env.YARD_FEED = oldFeed;
-    await app.close();
-    rmSync(root, { recursive: true, force: true });
+  const app = await startYard(t, root, join(root, 'data'), { YARD_FEED: 'https://hung-feed.invalid' }, async () => {
+    networkHits += 1;
+    return new Promise<Response>(() => {});
   });
 
   const started = performance.now();
@@ -52,6 +64,7 @@ test('health and default version are local, non-blocking, and expose BootID cont
 
 test('restart, idempotency, rollback-versions, and rollback enforce local contracts with 0 network', async t => {
   const root = mkdtempSync(join(tmpdir(), 'yard-rollback-'));
+  defer(t, () => rmSync(root, { recursive: true, force: true }));
   const xdg = join(root, 'xdg');
   const data = join(xdg, 'agent-yard');
   const releases = join(data, 'releases');
@@ -63,30 +76,12 @@ test('restart, idempotency, rollback-versions, and rollback enforce local contra
     writeFileSync(join(dir, '.local/version.json'), JSON.stringify({ version }));
     writeFileSync(join(dir, '.local/source-workspace.js'), '');
   }
-  const oldXdg = process.env.XDG_DATA_HOME;
-  const oldFeed = process.env.YARD_FEED;
-  process.env.XDG_DATA_HOME = xdg;
-  process.env.YARD_FEED = join(root, 'nonexistent-local-feed');
-
   let networkHits = 0;
-  const app = await createYardServer({
-    port: 0,
-    dataDir: data,
-    workspace: process.cwd(),
-    feishu: false,
-    httpFetch: async () => {
-      networkHits += 1;
-      throw new Error('network must not be called');
-    },
-    hostCatalog: { hosts: [], projects: [], assignments: {} },
-  });
-  t.after(async () => {
-    if (oldXdg === undefined) delete process.env.XDG_DATA_HOME;
-    else process.env.XDG_DATA_HOME = oldXdg;
-    if (oldFeed === undefined) delete process.env.YARD_FEED;
-    else process.env.YARD_FEED = oldFeed;
-    await app.close();
-    rmSync(root, { recursive: true, force: true });
+  const app = await startYard(t, root, data, {
+    XDG_DATA_HOME: xdg, YARD_FEED: join(root, 'nonexistent-local-feed'),
+  }, async () => {
+    networkHits += 1;
+    throw new Error('network must not be called');
   });
 
   const origin = app.url;

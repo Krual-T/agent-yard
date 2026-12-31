@@ -1,10 +1,10 @@
-import test from 'node:test';
+import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, renameSync, rmSync } from 'node:fs';
+import { existsSync, statSync, copyFileSync, mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, renameSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
-import { bump } from '../../scripts/release.ts';
+import { bump, plan, tags, checkPrePush, assertNoGitOperationInProgress } from '../../scripts/release.ts';
 import { wslTask, systemdGuide } from '../../scripts/wsl-service.ts';
 
 test('release levels, invalid messages and WSL policy', () => {
@@ -51,9 +51,13 @@ test('scoped release, local tags, deployment reuse and rollback', {timeout: 6000
   git('tag','v1.0.0');
   release('--apply','--dry-run');
   assert.equal(git('tag'),'v1.0.0');
+  write('../../other','x');
+  assert.equal(git('status','--porcelain','--','.'),'');
+  assert.equal(git('status','--porcelain'),'?? other');
   release('--apply');
   assert.equal(git('cat-file','-t','agent-yard/v0.2.0'),'tag');
-  write('../../other','x'); commit('feat!: unrelated');
+  assert.equal(git('status','--porcelain'),'?? other');
+  commit('feat!: unrelated');
   assert.equal(JSON.parse(release()).pending,false);
   write('a','x'); commit('fix: patch');
   assert.equal(JSON.parse(release()).next,'0.2.1');
@@ -106,10 +110,14 @@ fi`
   }
   run(process.execPath,'scripts/install-hook.ts','--automatic');
   git('switch','-qc','topic');
-  write('a','z'); commit('fix: automatic');
+  write('a','z'); commit('fix: explicit distribution');
   assert.equal(git('tag','-l','agent-yard/v0.3.1'),'');
   git('switch','-q','main');
   git('merge','--ff-only','topic');
+  // §5.2 retires post-merge publishing: Git may still own MERGE_HEAD. Only explicit --dist packages the tag.
+  assert.equal(git('tag','-l','agent-yard/v0.3.1'),'');
+  assert.equal(git('rev-parse','HEAD'),git('rev-parse','topic'));
+  release('--dist');
   const latest = JSON.parse(read('../agent-yard-dist/latest.json'));
   assert.equal(latest.version,'0.3.1');
   assert.equal(git('rev-parse','HEAD'),latest.commit);
@@ -214,4 +222,221 @@ test('package downloads use the saved update proxy setting', t => {
   const args = readFileSync(log, 'utf8');
   assert.match(args, /--proxy\nhttp:\/\/127\.0\.0\.1:7890/);
   assert.match(args, /package\.tar\.gz/);
+});
+
+function releaseRepo(t: TestContext) {
+  const root = mkdtempSync(join(tmpdir(), 'yard-gate-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const cwd = join(root, 'repo'), remote = join(root, 'origin.git');
+  mkdirSync(join(cwd, 'scripts'), { recursive: true });
+  const env: NodeJS.ProcessEnv = { PATH: process.env.PATH, HOME: root, GIT_CONFIG_NOSYSTEM: '1',
+    GIT_CONFIG_GLOBAL: '/dev/null', GIT_ALLOW_PROTOCOL: 'file', npm_config_offline: 'true' };
+  const run = (cmd: string, ...args: string[]) => execFileSync(cmd, args, {
+    cwd, env, timeout: 12000, encoding: 'utf8', stdio: 'pipe',
+  }).trimEnd();
+  const git = (...args: string[]) => run('git', ...args);
+  const install = (...args: string[]) => run(process.execPath, 'scripts/install-hook.ts', ...args);
+  const release = (...args: string[]) => run(process.execPath, 'scripts/release.ts', ...args);
+  const write = (name: string, body: string) => writeFileSync(join(cwd, name), body);
+  const read = (name: string) => readFileSync(join(cwd, name), 'utf8');
+  const hook = (name: string, body: string) => writeFileSync(join(cwd, '.git/hooks', name), body, { mode: 0o755 });
+  const commit = (file: string, subject: string) => {
+    write(file, subject);
+    git('add', file);
+    git('commit', '-qm', subject);
+  };
+  const state = () => ({ refs: git('show-ref'), head: git('rev-parse', 'HEAD'), index: git('ls-files', '-s'),
+    status: git('status', '--porcelain'), files: ['package.json', 'package-lock.json', 'CHANGELOG.md']
+      .map(file => existsSync(join(cwd, file)) ? read(file) : null) });
+  const refs = () => git('ls-remote', '--refs', 'origin');
+  const inRepo = (fn: () => void) => {
+    const previous = process.cwd();
+    try { process.chdir(cwd); fn(); } finally { process.chdir(previous); }
+  };
+  git('init', '-q', '-b', 'main');
+  git('config', 'user.name', 'Test');
+  git('config', 'user.email', 'test@example.invalid');
+  git('init', '--bare', '-q', '-b', 'main', remote);
+  git('remote', 'add', 'origin', remote);
+  for (const file of ['release.ts', 'install-hook.ts', 'publish.ts'])
+    copyFileSync(resolve('scripts', file), join(cwd, 'scripts', file));
+  const pkg = { name: 'agent-yard', version: '0.60.0' };
+  write('package.json', JSON.stringify({ ...pkg, type: 'module', scripts: {
+    check: 'echo check >> ../calls', build: 'echo build >> ../calls',
+  } }));
+  write('package-lock.json', JSON.stringify({ ...pkg, lockfileVersion: 3, packages: { '': pkg } }));
+  write('../calls', '');
+  git('add', '.');
+  git('commit', '-qm', 'chore: baseline');
+  git('tag', 'v0.60.0');
+  return { cwd, remote, env, git, install, release, write, read, hook, commit, state, refs, inRepo };
+}
+
+test('install upgrades only Yard hooks, retires automatic hooks and respects other managers', t => {
+  const { cwd, git, hook, read, install } = releaseRepo(t);
+  const legacy = ['post-commit', 'post-merge'];
+  for (const name of legacy) hook(name, '#!/bin/sh\n# Agent Yard release\nexit 1\n');
+  install('--automatic');
+  const custom = '#!/bin/sh\n# personal\nexit 0\n';
+  for (const name of legacy) {
+    assert.ok(!existsSync(join(cwd, '.git/hooks', name)));
+    hook(name, custom);
+  }
+  install();
+  for (const name of legacy) assert.equal(read('.git/hooks/' + name), custom);
+  for (const [name, label] of [['pre-push', 'pre-push'], ['commit-msg', 'commit']]) {
+    const path = '.git/hooks/' + name;
+    const managed = read(path);
+    assert.ok(managed.startsWith(`#!/bin/sh\n# Agent Yard ${label} check\n`));
+    assert.equal(statSync(join(cwd, path)).mode & 0o777, 0o755);
+    hook(name, custom);
+    assert.throws(() => install(), /Existing hook retained/);
+    assert.equal(read(path), custom);
+    hook(name, managed);
+  }
+  git('config', 'core.hooksPath', 'local-hooks');
+  assert.throws(() => install(), /Use the existing hooks manager/);
+});
+
+for (const divergent of [false, true]) {
+  test(`${divergent ? 'three-way' : '--no-ff'} merge never checks, builds or releases`, t => {
+    const { git, install, commit, state, read } = releaseRepo(t);
+    install('--automatic');
+    git('switch', '-qc', 'topic');
+    commit('feature', 'feat: add quote');
+    git('switch', '-q', 'main');
+    if (divergent) commit('other', 'fix: independent');
+    const before = state();
+    const start = performance.now();
+    git('merge', '--no-edit', ...(divergent ? [] : ['--no-ff']), 'topic');
+    assert.ok(performance.now() - start < 2000);
+    assert.equal(git('rev-parse', 'HEAD^1'), before.head);
+    assert.equal(git('rev-parse', 'HEAD^2'), git('rev-parse', 'topic'));
+    assert.equal(git('tag'), 'v0.60.0');
+    assert.equal(state().status, '');
+    assert.deepEqual(state().files, before.files);
+    assert.equal(read('../calls'), '');
+  });
+}
+
+test('pre-push protects the destination main, not the checked-out branch', t => {
+  const { git, install, commit, env, state, refs, read, inRepo, release } = releaseRepo(t);
+  install();
+  git('push', 'origin', 'main');
+  commit('notes', 'docs: notes');
+  git('push', 'origin', 'main');
+  const docs = state().head;
+  assert.equal(refs(), docs + '\trefs/heads/main');
+  commit('feature', 'feat: add quote');
+  const before = state(), remoteBefore = refs();
+  assert.throws(() => git('push', 'origin', 'main'), error => {
+    for (const text of ['v0.61.0', 'npm run release -- --push', 'YARD_ALLOW_UNRELEASED_PUSH=1'])
+      assert.ok(String(error).includes(text), String(error));
+    return true;
+  });
+  assert.deepEqual(state(), before);
+  assert.equal(refs(), remoteBefore);
+  assert.equal(read('../calls'), '');
+  git('switch', '-qc', 'topic');
+  git('push', 'origin', 'topic');
+  assert.ok(refs().includes(before.head + '\trefs/heads/topic'));
+  assert.throws(() => release('--push'), /Release --push must run on main/);
+  git('switch', '--detach', docs);
+  const old = refs();
+  assert.throws(() => git('push', 'origin', 'topic:main'), /v0\.61\.0/);
+  assert.equal(refs(), old);
+  inRepo(() => {
+    const zero = '0'.repeat(40);
+    const ignored = `\n(delete) ${zero} refs/heads/main ${docs}\nrefs/heads/main ${before.head} refs/heads/topic ${zero}\n`;
+    const batch = ignored + `refs/heads/topic ${before.head} refs/heads/main ${docs}\n`;
+    checkPrePush(ignored, {});
+    checkPrePush(batch, { YARD_RELEASING: '1' });
+    assert.throws(() => checkPrePush(batch, {}), /v0\.61\.0/);
+  });
+  env.YARD_ALLOW_UNRELEASED_PUSH = '1';
+  git('push', 'origin', 'main');
+  assert.ok(refs().includes(before.head + '\trefs/heads/main'));
+});
+
+test('release rejects Git operations before check or write', t => {
+  const { cwd, write, state, read, release, commit, inRepo } = releaseRepo(t);
+  commit('patch', 'fix: pending');
+  const before = state();
+  for (const marker of ['MERGE_HEAD', 'CHERRY_PICK_HEAD', 'REVERT_HEAD', 'REBASE_HEAD', 'rebase-merge', 'rebase-apply', 'BISECT_LOG']) {
+    const path = '.git/' + marker;
+    if (marker.startsWith('rebase-')) mkdirSync(join(cwd, path));
+    else write(path, before.head + '\n');
+    const reason = new RegExp('Git operation in progress: ' + marker);
+    inRepo(() => assert.throws(() => assertNoGitOperationInProgress(), reason));
+    if (marker === 'MERGE_HEAD') assert.throws(() => release('--apply'), reason);
+    assert.deepEqual(state(), before);
+    rmSync(join(cwd, path), { recursive: true });
+  }
+  assert.equal(read('../calls'), '');
+});
+
+for (const stage of ['commit', 'tag']) {
+  test(`failed ${stage} restores exact versions, changelog, index, HEAD and tags`, t => {
+    const { hook, read, commit, state, release } = releaseRepo(t);
+    if (stage === 'tag') commit('CHANGELOG.md', 'docs: prior history');
+    commit('patch', 'fix: pending');
+    const before = state();
+    if (stage === 'commit') {
+      hook('pre-commit', `#!/bin/sh\ngit diff --cached --name-only > ../staged\nexit 1\n`);
+    } else {
+      // A competing writer holds the tag lock after the release commit succeeds.
+      hook('post-commit', '#!/bin/sh\ngit rev-parse HEAD > ../committed\ntouch .git/refs/tags/v0.60.1.lock\n');
+    }
+    assert.throws(() => release('--apply'));
+    if (stage === 'commit') assert.deepEqual(read('../staged').trim().split('\n').sort(),
+      ['CHANGELOG.md', 'package-lock.json', 'package.json']);
+    else assert.notEqual(read('../committed').trim(), before.head);
+    assert.deepEqual(state(), before);
+    assert.equal(read('../calls'), 'check\n');
+  });
+}
+
+test('atomic main + annotated tag push, rejected tag leaves no remote branch; retry reuses local release', t => {
+  const { git, remote, install, commit, state, refs, read, release, inRepo, write } = releaseRepo(t);
+  install();
+  commit('feature', 'feat: add quote');
+  const pending = state(), tag = 'v0.61.0';
+  const reject = join(remote, 'hooks/update');
+  writeFileSync(reject, '#!/bin/sh\ncase "$1" in refs/tags/*) exit 1;; esac\n', { mode: 0o755 });
+  assert.throws(() => release('--apply', '--push'), /rejected/);
+  assert.equal(refs(), '');
+  assert.equal(git('cat-file', '-t', tag), 'tag');
+  assert.equal(git('log', '-1', '--format=%s'), 'chore(release): ' + tag);
+  const released = state();
+  assert.equal(released.status, '');
+  assert.equal(git('rev-parse', tag + '^{}'), released.head);
+  assert.equal(JSON.parse(read('package.json')).version, '0.61.0');
+  assert.equal(JSON.parse(read('package-lock.json')).packages[''].version, '0.61.0');
+  assert.match(read('CHANGELOG.md'), /feat: add quote/);
+  rmSync(reject);
+  release('--push');
+  assert.deepEqual(refs().split('\n').sort(), [released.head + '\trefs/heads/main',
+    git('rev-parse', tag) + '\trefs/tags/' + tag].sort());
+  const pushed = refs();
+  release('--apply', '--push');
+  assert.equal(refs(), pushed);
+  assert.equal(state().head, released.head);
+  assert.equal(git('tag'), 'v0.60.0\nv0.61.0');
+  assert.equal(read('../calls'), 'check\n');
+  commit('patch', 'fix: next release');
+  release('--apply', '--push');
+  assert.equal(git('--git-dir', remote, 'rev-parse', 'refs/heads/main'), state().head);
+  assert.equal(git('--git-dir', remote, 'rev-parse', 'refs/tags/v0.61.1^{}'), state().head);
+  assert.equal(read('../calls'), 'check\ncheck\n');
+  write('package.json', 'not a worktree version');
+  inRepo(() => {
+    assert.deepEqual(tags(pending.head), ['v0.60.0']);
+    const preview = plan(pending.head);
+    assert.equal(preview.head, pending.head);
+    assert.equal(preview.version, '0.60.0');
+    assert.equal(preview.tag, tag);
+    assert.equal(preview.pending, true);
+    assert.deepEqual(preview.changes, ['feat: add quote']);
+    assert.ok(!preview.display.includes('dirty'));
+  });
 });

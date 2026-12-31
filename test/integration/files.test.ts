@@ -1,3 +1,4 @@
+import { defer } from '../helpers/teardown.ts';
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, readFile, rm, writeFile, truncate } from 'node:fs/promises';
 import { execFile } from 'node:child_process';
@@ -11,13 +12,13 @@ import type { HostMessage } from '@agent-yard/protocol';
 
 test('visualizations read bounded UTF-8 HTML from the specified local or SSH host', async t => {
   const root = await mkdtemp('/tmp/aw-viz-read-');
-  t.after(() => rm(root, { recursive: true, force: true }));
+  defer(t, () => rm(root, { recursive: true, force: true }));
   const hostId = 'remote-ssh-test', calls: string[] = [], run = promisify(execFile);
   const files = createFiles({ dataDir: root, workspace: root,
     hosts: new Map([[hostId, { hostId, displayName: 'test', sshAlias: 'test', sshHost: 'test', sshPort: null, identity: null }]]),
     request: async (id, method, params) => { calls.push(id); return fileDaemonFixture()(method, params); },
     remoteCommand: async (_host, command, maxBytes) => (await run('/bin/sh', ['-c', command], { encoding: 'buffer', maxBuffer: maxBytes + 1 })).stdout });
-  t.after(() => files.close());
+  defer(t, () => files.close());
   const path = join(root, '交互.html'), contents = '<button>增加</button><script>window.count=1</script>';
   await writeFile(path, contents);
   for (const id of ['local', hostId]) {
@@ -50,13 +51,13 @@ test('file metadata identifies image and PDF previews from bytes, including an S
 
 test('SSH attachment transfer only creates fresh directories and writes each new attachment once', async t => {
   const root = await mkdtemp('/tmp/aw-files-');
-  t.after(() => rm(root, { recursive: true, force: true }));
+  defer(t, () => rm(root, { recursive: true, force: true }));
   const hostId = 'remote-ssh-discovered:test', codexHome = join(root, 'codex');
   const run = promisify(execFile);
   const files = createFiles({ dataDir: root, workspace: root, hosts: new Map([[hostId, { hostId, displayName: 'test', sshAlias: 'test', sshHost: 'test', sshPort: null, identity: null }]]),
     request: async (_host, method, params) => fileDaemonFixture()(method, params),
     remoteCommand: async (_host, command, maxBytes) => (await run('/bin/sh', ['-c', command], { encoding: 'buffer', maxBuffer: maxBytes + 1 })).stdout });
-  t.after(() => files.close());
+  defer(t, () => files.close());
   const request = async (method: string, params: Record<string, unknown>) => {
     assert.ok(['fs/createDirectory', 'fs/writeFile'].includes(method));
     return fileDaemonFixture()(method, params);
@@ -81,13 +82,13 @@ test('SSH attachment transfer only creates fresh directories and writes each new
 
 test('bounded reads reject oversized and growing files without invoking unbounded fs/readFile', async t => {
   const root = await mkdtemp('/tmp/aw-files-limits-');
-  t.after(() => rm(root, { recursive: true, force: true }));
+  defer(t, () => rm(root, { recursive: true, force: true }));
   const target = join(root, 'large'); await writeFile(target, ''); await truncate(target, 64 * 1024 * 1024 + 1);
   const methods: string[] = [];
   const files = createFiles({ dataDir: root, workspace: root, hosts: new Map(), request: async (_host, method, params) => {
     methods.push(method); return fileDaemonFixture()(method, params);
   } });
-  t.after(() => files.close());
+  defer(t, () => files.close());
   for (const call of [() => files.rpc('fs/readFile', { path: target }, 'local'),
     () => files.fetch('read-file', { path: target }), () => files.fetch('workspace-files', { path: target, operation: 'read' })]) {
     await assert.rejects(call, /大小限制/);
@@ -104,7 +105,7 @@ test('bounded reads reject oversized and growing files without invoking unbounde
       assert.ok(command.includes('head -c 3 ')); assert.equal(maxBytes, 3); return Buffer.from('abc');
     },
   });
-  t.after(() => growing.close());
+  defer(t, () => growing.close());
   await assert.rejects(growing.rpc('fs/readFile', { path: '/growing' }, hostId), /读取期间变大/);
   assert.equal(commands.length, 2);
 });
