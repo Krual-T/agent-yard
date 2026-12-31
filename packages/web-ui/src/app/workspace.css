@@ -1456,7 +1456,6 @@ button.yard-source-turn-activity-toggle:focus-visible { outline: 2px solid var(-
   & h5 { font-size: .94em; }
   & h6 { color: var(--color-text-secondary); font-size: .875em; }
   & hr { margin-block: 1.75em; border-color: var(--color-border-strong); }
-  & [data-appearance="inline-mention"] { font-weight: 500; }
   & .yard-reply-mention-icon { width: 1em; height: 1em; vertical-align: -.14em; margin-inline-end: .2em; }
   & a:hover { text-decoration-thickness: 2px; }
   & .yard-source-markdown-image { border-radius: var(--radius-lg); }
@@ -1547,9 +1546,35 @@ svg[data-yard-icon="filePdf"] { color: var(--color-text-danger); }
   /* ProseMirror brackets non-editable atoms with zero-width caret guards.
      The global block image reset otherwise puts the trailing caret on its own line. */
   & img.ProseMirror-separator { display: inline; border: 0; margin: 0; }
+}
+.yard-source-frame .ProseMirror [data-appearance="inline-mention"],
+.yard-source-message-markdown[data-markdown-text-style="user-message"] [data-appearance="inline-mention"] {
+  background: var(--color-background-accent); border-radius: 5px;
+  padding: 0.04em 0.34em; margin-inline: 0.08em;
+  box-decoration-break: clone; -webkit-box-decoration-break: clone;
+}
+.yard-source-message-markdown[data-markdown-text-style="user-message"] a._ExternalMarkdownLink_1fgd0_2 > [data-appearance="inline-mention"] {
+  background: transparent; padding: 0; margin-inline: 0;
+}
+.yard-source-frame .ProseMirror [data-appearance="inline-mention"].ProseMirror-selectednode {
+  outline: 2px solid var(--color-text-accent); outline-offset: 1px; border-radius: 5px;
+  background: color-mix(in srgb, var(--color-text-accent) 18%, var(--color-background-accent));
+}
+.yard-source-frame .ProseMirror[data-composer-markdown], .yard-source-message-markdown {
+  & [data-appearance="inline-mention"] {
+    font-weight: 500;
+    &[data-tone="accent"] { color: var(--yard-custom-accent, var(--color-text-accent)); }
+    & ._IconContainer_a4hbb_2 { display: inline-flex; align-items: center; vertical-align: -.14em; margin-inline-end: .2em; }
+    & ._IconContainer_a4hbb_2:has(.yard-reply-mention-icon) { margin-inline-end: 0; vertical-align: middle; }
+    & ._IconContainer_a4hbb_2::after { content: '\2060'; }
+    &[data-underline-on-hover]:hover ._Label_a4hbb_2 { text-decoration: underline; }
+  }
+  & [data-response-quote][data-quote-missing="true"] > [role="link"] {
+    color: var(--color-text-secondary); text-decoration: underline dotted;
+  }
   & [data-response-quote] { display: inline; margin-inline: .28em; white-space: normal; overflow-wrap: anywhere; }
   & [data-response-quote] > [role="link"], & [data-legacy-response-quote] > span {
-    color: light-dark(#145da7, #80bdff); font-weight: 550;
+    color: var(--yard-custom-accent, light-dark(#145da7, #80bdff)); font-weight: 550;
   }
   & [data-response-quote] > [role="link"] { cursor: pointer; }
   & [data-response-quote] > [role="link"]::before {

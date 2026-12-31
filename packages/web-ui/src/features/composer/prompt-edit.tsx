@@ -1,3 +1,5 @@
+import { plainResponseQuoteText } from '@agent-yard/agent-core';
+import { useQuoteViews } from './quote-view.tsx';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { EditorView } from 'prosemirror-view';
 import { mountPromptEditor } from './composer.tsx';
@@ -18,6 +20,7 @@ export function PromptEdit({ prompt, text, change, cancel, send, pending, locked
 }) {
   const mount = useRef<HTMLDivElement>(null);
   const editor = useRef<EditorView>(null);
+  const { nodeViews, quoteStatus } = useQuoteViews(editor);
   const enterKey = useRef<(event: KeyboardEvent) => boolean>(() => false);
   const [initial] = useState(text);
   const spans = useRef<readonly PromptTextSpan[]>(prompt.spans);
@@ -35,8 +38,8 @@ export function PromptEdit({ prompt, text, change, cancel, send, pending, locked
     const view = mountPromptEditor(mount.current!, initial, 'Edit message', (text, moved) => {
       if (moved) spans.current = moved;
       change(text);
-    }, {}, undefined, event => enterKey.current(event),
-      undefined, undefined, { hostId, spans: prompt.spans });
+    }, { 'data-composer-markdown': '' }, undefined, event => enterKey.current(event),
+      undefined, undefined, { hostId, spans: prompt.spans, nodeViews });
     editor.current = view;
     view.focus();
     return () => { editor.current = null; view.destroy(); };
@@ -54,12 +57,13 @@ export function PromptEdit({ prompt, text, change, cancel, send, pending, locked
     {!!prompt.spans.length && !locked && <p className="text-xs text-token-text-secondary">
       Highlighted annotations are preserved. You can edit the surrounding text.
     </p>}
-    {locked ? <p className="yard-source-prompt-edit-field" dir="auto">{text}</p> :
+    {locked ? <p className="yard-source-prompt-edit-field" dir="auto">{plainResponseQuoteText(text)}</p> :
       <div ref={mount} className="yard-source-prompt-edit-field _RichTextInput_1ev2o_1 font-content text-base"
         data-rich-text-layout="multiline" data-composer-input-layout="multiline" />}
+    {quoteStatus}
     {error && <p role="alert" className="yard-source-prompt-edit-error">{error}</p>}
     <footer>
-      {locked && <MessageCopy label="Copy edit" text={text} />}
+      {locked && <MessageCopy label="Copy edit" text={plainResponseQuoteText(text)} />}
       <button type="button" disabled={pending} onClick={cancel}>{locked ? 'Close' : 'Cancel'}</button>
       {!locked && <button type="submit" disabled={!canSend}>Send</button>}
     </footer>

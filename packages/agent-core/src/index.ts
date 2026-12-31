@@ -23,6 +23,7 @@ export * from './transport/host-client.ts';
 export * from './conversation/async-questions.ts';
 export * from './conversation/browser-sidechat-threads.ts';
 export * from './messaging/attachment-envelope.ts';
+export * from './messaging/response-quotes.ts';
 export * from './messaging/references.ts';
 export * from './models/model-selection.ts';
 export * from './sidebar/project-appearance.ts';

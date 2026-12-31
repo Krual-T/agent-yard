@@ -15,6 +15,7 @@ const root = await mkdtemp('/tmp/yard-commands-'), codexHome = join(root, 'codex
 const evidence = resolve(process.env.AGENTS_COMPOSER_EVIDENCE ?? '.local/composer-commands');
 const skillName = 'composer-menu-fixture', skillDir = join(codexHome, 'skills', '中文 (fixture)');
 await Promise.all([mkdir(skillDir, { recursive: true }), mkdir(dataDir), mkdir(evidence, { recursive: true })]);
+await writeFile(join(root, 'mention-fixture.md'), 'Composer file reference');
 await writeFile(join(skillDir, 'SKILL.md'), `---\nname: ${skillName}\ndescription: Exercise the composer skill menu\n---\nCOMPOSER_SKILL_FIXTURE_INSTRUCTION\n`);
 // Keep the home composer projectless. A legacy path-as-ID catalog entry cannot
 // be resolved by CLI project/read and would prevent the initial config/read.
@@ -103,6 +104,40 @@ async function checkAnchor(menu: Locator, last: Locator) {
   const box = await menu.boundingBox();
   assert.ok(box && Math.abs(box.x - endpoint.x) <= 2 && Math.abs(box.y - endpoint.y) <= 2,
     `Menu ${JSON.stringify(box)} must start just after the last line ${JSON.stringify(endpoint)}`);
+}
+
+async function checkMentionStyle(chip: Locator, kind: string) {
+  await chip.waitFor();
+  const style = await chip.evaluate(node => {
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--yard-custom-accent, var(--color-text-accent))';
+    node.closest('.ProseMirror')!.parentElement!.append(probe);
+    const accent = getComputedStyle(probe).color;
+    probe.remove();
+    const { color, backgroundColor, borderRadius } = getComputedStyle(node);
+    return { color, accent, backgroundColor, borderRadius, kind: node.getAttribute('data-mention-kind') };
+  });
+  assert.equal(style.kind, kind);
+  assert.equal(style.color, style.accent, kind);
+  assert.notEqual(style.backgroundColor, 'rgba(0, 0, 0, 0)', kind);
+  assert.equal(style.borderRadius, '5px', kind);
+}
+
+// Selection text includes rendered paragraph breaks; DOM Range offsets do not.
+async function expectedQuote(target: Locator, text: string, threadId: string, twoParagraphs = false) {
+  const { id, turn, start, end } = await target.evaluate((node, two) => {
+    const body = node.closest('[data-markdown-text-style="assistant-message"]')!;
+    const range = document.createRange();
+    range.selectNodeContents(body);
+    range.setEndBefore(node);
+    const start = range.toString().length;
+    range.setEndAfter(two ? node.nextElementSibling! : node);
+    return { start, end: range.toString().length, id: body.closest('[data-response-id]')!.getAttribute('data-response-id'),
+      turn: body.closest('[data-message-navigation-turn]')!.getAttribute('data-message-navigation-turn') };
+  }, twoParagraphs);
+  assert.ok(id && turn);
+  const scope = JSON.stringify(['codex', 'local', threadId]).replaceAll('"', '&quot;');
+  return `<quote msg="${id}" range="${start}-${end}" turn="${turn}" scope="${scope}">${text}</quote>`;
 }
 
 // A wrapped inline's bounding-box center may be over unrelated text.
@@ -351,6 +386,14 @@ try {
   await page.getByRole('button', { name: 'Preview selected.txt', exact: true }).waitFor();
   checks.push('File selection uploads actual bytes through the existing attachment pipeline; MCP opens its existing host page.');
 
+  await replaceDraft('$composer-menu');
+  await option(skillName).click();
+  await checkMentionStyle(editor().locator('[data-skill-name="composer-menu-fixture"]'), 'skill');
+  await editor().press('End'); await page.keyboard.insertText(' @mention-fixture');
+  await option('mention-fixture.md').click();
+  await checkMentionStyle(editor().locator('[data-composer-reference-kind="file"]'), 'file');
+  checks.push('$skill and @file selections have an accent foreground and a visible rounded background.');
+
   await replaceDraft('/composer-menu-fixture');
   await option(skillName).waitFor(); await editor().press('Tab');
   await editor().locator('[data-skill-name="composer-menu-fixture"]').waitFor();
@@ -480,9 +523,12 @@ try {
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
   await waitFor(async () => (await previews.nth(2).textContent()) === twentyFour + '…', 'desktop preview restored');
   assert.deepEqual(await draftLines(editor()), richDraft);
+  const firstWire = await expectedQuote(reply, title, thread.id);
+  const exactWire = await expectedQuote(exact, twentyFour, thread.id);
+  const longWire = await expectedQuote(long, selected, thread.id, true);
   await editor().press('Enter');
   await waitFor(() => bodies.length >= 2, 'quote request');
-  const expected = `我能在“${title}”和“${twentyFour}”之间正常继续发消息吗？ Explain this\n${followup}“${selected}”`;
+  const expected = `我能在${firstWire}和${exactWire}之间正常继续发消息吗？ Explain this\n${followup}${longWire}`;
   const inputs: { role: string; content: { type: string; text: string }[] }[] = JSON.parse(bodies.at(-1)!).input;
   const lastUser = inputs.filter(item => item.role === 'user').at(-1)!;
   assert.deepEqual(lastUser.content.filter(part => part.type === 'input_text').map(part => part.text), [expected]);
@@ -490,6 +536,20 @@ try {
   const secondReply = page.getByText('Composer fixture response 2', { exact: true });
   await secondReply.waitFor();
   checks.push('A wrapped 390px dark preview jumps from its last line. The real CLI receives full quotes and the exact typed paragraphs.');
+
+  const sent = transcript.locator('[data-markdown-text-style="user-message"]').filter({ hasText: followup });
+  const chips = sent.locator('span[data-response-quote]');
+  await chips.nth(2).waitFor({ timeout: 5000 });
+  assert.deepEqual(await chips.locator('[data-quote-preview]:visible').allTextContents(),
+    [title.slice(0, 24) + '…', twentyFour, twentyFour + '…']);
+  assert.equal(await chips.locator('[role="link"][tabindex="0"]').count(), 3);
+  assert.equal(await chips.getByRole('button').count(), 0);
+  assert.ok(!(await sent.innerText()).includes('<quote'));
+  assert.equal(await chips.first().getAttribute('data-response-quote'), await replyBody.getAttribute('data-response-id'));
+  await chips.first().scrollIntoViewIfNeeded();
+  await clickPreview(page, chips.first());
+  await checkHighlight(page, reply);
+  checks.push('Sent user chips retain their previews and jump back to the exact highlighted source.');
 
   const end = await secondReply.elementHandle();
   assert.ok(end);

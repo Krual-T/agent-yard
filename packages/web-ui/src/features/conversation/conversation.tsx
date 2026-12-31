@@ -14,7 +14,7 @@ import { ConversationImages } from './conversation-images.tsx';
 import { displayItemEntries, HostTimeoutError, isDisplayBubble, mergeLiveTurns, TurnStream } from '@agent-yard/agent-core';
 import { prepareStream } from '../../platform/host.ts';
 import { AsyncQuestionMessage, AsyncQuestionReplyMessage } from '../tools/async-questions.tsx';
-import { questionReplies } from '@agent-yard/agent-core';
+import { questionReplies, plainResponseQuoteText } from '@agent-yard/agent-core';
 import { MessageCopy } from '../messages/message-copy.tsx';
 import { MessageBody } from '../messages/message-body.tsx';
 import { MessageActions } from '../messages/message-actions.tsx';
@@ -120,7 +120,7 @@ const PromptMessage = memo(function PromptMessage({ item, hostId, startedAt, edi
   const { images, parts } = promptPresentation(item.content);
   const replies = questionReplies(item);
   if (replies.length) return <div data-message-navigation-id={navigationId}><AsyncQuestionReplyMessage item={item} /></div>;
-  const copyText = parts.map(part => part.text).join('\n');
+  const copyText = plainResponseQuoteText(parts.map(part => part.text).join('\n'));
   return <div className="yard-source-user-turn" data-message-navigation-id={navigationId} data-preparing-message={item.preparing ? String(item.clientId) : undefined}>
     <h4 className="sr-only">You said:</h4>
     {images.length > 0 && <ConversationImages images={images} hostId={hostId} />}

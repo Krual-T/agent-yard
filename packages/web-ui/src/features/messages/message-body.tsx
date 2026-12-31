@@ -1,12 +1,12 @@
 import { lazy, Suspense } from 'react';
 import { loadMessageReader } from '../conversation/load-message-reader.ts';
 import { MessageMarkdown } from '../markdown/message-markdown.tsx';
-import { messageDisplayText } from '@agent-yard/agent-core';
+import { messageDisplayText, plainResponseQuoteText } from '@agent-yard/agent-core';
 
 type MessageBodyProps = { text: string; streaming?: boolean; user?: boolean; normalized?: boolean; onFollowup?: (text: string) => void };
 
-function PlainMessage({ text }: { text: string }) {
-  return <p className="_Paragraph_1fgd0_2" dir="auto">{text}</p>;
+function PlainMessage({ text, user }: MessageBodyProps) {
+  return <p className="_Paragraph_1fgd0_2" dir="auto">{user ? plainResponseQuoteText(text) : text}</p>;
 }
 
 const Markdown = lazy(async () => {
@@ -23,7 +23,7 @@ export function MessageBody({ text, streaming = false, user, normalized: already
     : messageDisplayText(text, { user, streaming });
   const content = normalized.content;
   if (!content && normalized.removed) return null;
-  const plain = <PlainMessage text={content} />;
+  const plain = <PlainMessage text={content} user={user} />;
   return <div className="yard-source-message-markdown _MarkdownRoot_1fgd0_2" data-markdown-text-style={user ? 'user-message' : 'assistant-message'} dir="auto">
     <Suspense fallback={plain}><Markdown text={content} streaming={streaming} user={user} onFollowup={onFollowup} /></Suspense>
   </div>;

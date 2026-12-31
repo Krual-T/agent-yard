@@ -1,5 +1,5 @@
 import type { AppServerTurn } from '@agent-yard/protocol';
-import { acpEventsToTurns, displayItemEntries, isDisplayReadableReply } from '@agent-yard/agent-core';
+import { acpEventsToTurns, displayItemEntries, isDisplayReadableReply, plainResponseQuoteText } from '@agent-yard/agent-core';
 import { writeClipboardText } from '../../platform/browser-clipboard.ts';
 import { workspaceAcpRoute, workspaceThreadRoute } from '../../platform/history-startup.ts';
 import { readTranscriptTurns } from '../../platform/host.ts';
@@ -13,7 +13,7 @@ export function formatThreadMarkdown(title: string, turns: AppServerTurn[]) {
     const item = entry.item;
     if (item.type === 'userMessage' && Array.isArray(item.content)) {
       const text = item.content.flatMap(part => part?.type === 'text' && typeof part.text === 'string' ? [part.text] : []).join('\n');
-      if (text) sections.push(text.split(/\r?\n/).map(line => '> ' + line).join('\n'));
+      if (text) sections.push(plainResponseQuoteText(text).split(/\r?\n/).map(line => '> ' + line).join('\n'));
     } else if (isDisplayReadableReply(entry) && entry.displayText) {
       sections.push(entry.displayText);
     }
