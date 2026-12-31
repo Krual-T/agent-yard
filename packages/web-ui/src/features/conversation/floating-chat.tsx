@@ -80,8 +80,8 @@ export function FloatingChat({ surface, scope, title, state, change, forceExpand
         - composerChrome - (chrome ? 46 : 0) - (compact ? 2 : 74)) + 'px');
       const dock = innerWidth < 640 ? 'bottom-center' : state.dock;
       const actualHeight = height ?? surface.offsetHeight;
-      surface.style.left = (dock.endsWith('left') ? 10 : dock.endsWith('right') ? available.width - width - 10 : (available.width - width) / 2) + 'px';
-      surface.style.top = (dock.startsWith('top') ? 64 : Math.max(64, available.height - actualHeight - 16)) + 'px';
+      surface.style.left = Math.round(dock.endsWith('left') ? 10 : dock.endsWith('right') ? available.width - width - 10 : (available.width - width) / 2) + 'px';
+      surface.style.top = Math.round(dock.startsWith('top') ? 64 : Math.max(64, available.height - actualHeight - 16)) + 'px';
     };
     applyLayout.current = layout;
     surface.dataset.floatingChat = '';
