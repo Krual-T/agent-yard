@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createServer as createNetServer } from 'node:net';
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -436,11 +437,28 @@ test('native workbench starts its own scheduler and refuses a second owner befor
   const root = await mkdtemp('/tmp/yard-schedule-host-');
   const fake = await createFakeCodex(root), native = await yardFixture(root);
   const options = { ...native, dataDir: join(root, 'data'), socketPath: fake.socketPath, codexHome: join(root, 'absent-desktop'), workspace: root, port: 0 };
+  const acpSocketPath = join(root, 'fake-acp.sock');
+  const acpClients = new Set<import('node:net').Socket>();
+  const acpServer = createNetServer(socket => {
+    acpClients.add(socket);
+    socket.resume();
+    socket.on('close', () => acpClients.delete(socket));
+  });
+  await new Promise<void>(resolve => acpServer.listen(acpSocketPath, resolve));
   let app: Awaited<ReturnType<typeof createYardServer>> | undefined;
-  t.after(async () => { await app?.close(); await fake.close(); await rm(root, { recursive: true, force: true }); });
+  t.after(async () => {
+    for (const client of acpClients) client.destroy();
+    await new Promise<void>(resolve => acpServer.close(() => resolve()));
+    await app?.close();
+    await fake.close();
+    await rm(root, { recursive: true, force: true });
+  });
   app = await createYardServer(options);
   const status = await fetch(app.url + '/api/status').then(r => r.json()) as { clients: number; scheduler: { running: boolean } };
   assert.equal(status.clients, 0); assert.equal(status.scheduler.running, true);
-  await assert.rejects(createYardServer(options), /已有 Yard/);
+  // A rejected second createYardServer must disconnect any RemoteAcpRuntime socket it opened.
+  await assert.rejects(createYardServer({ ...options, acpSocketPath }), /已有 Yard/);
+  await delay(50);
+  assert.equal(acpClients.size, 0, 'failed createYardServer must not leak an active ACP daemon socket');
   assert.equal((await fetch(app.url + '/api/status')).status, 200);
 });

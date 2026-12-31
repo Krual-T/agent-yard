@@ -271,12 +271,16 @@ test('an unavailable official adapter fails explicitly before starting a host', 
 
 test('the official adapter reconnects to a stable pipe after host replacement without losing caller files', async t => {
   const directory = await mkdtemp('/tmp/aw-restart-');
-  t.after(() => rm(directory, { recursive: true, force: true }));
+  let first;
+  let second;
+  t.after(async () => {
+    try { await second?.close(); } catch {}
+    try { await first?.close(); } finally { await rm(directory, { recursive: true, force: true }); }
+  });
   const socketPath = join(directory, 'tools.sock');
   const callerFile = join(directory, 'keep.txt');
   await writeFile(callerFile, 'Caller-owned data.');
-  const first = await createAppTools({ tools, callTool: () => output('before restart'), socketPath, adapterPath: officialAdapterPath });
-  t.after(() => first.close());
+  first = await createAppTools({ tools, callTool: () => output('before restart'), socketPath, adapterPath: officialAdapterPath });
   const mcp = await adapter(t, first);
   const initialized = await mcp.request('initialize', { protocolVersion: '2024-11-05', capabilities: {},
     clientInfo: { name: 'disposable-reconnect-test', version: '1' } });
@@ -287,8 +291,7 @@ test('the official adapter reconnects to a stable pipe after host replacement wi
   await assert.rejects(createAppTools({ tools, callTool: () => output('do not take over'), socketPath, adapterPath: officialAdapterPath }), /运行中的实例/);
   await first.close();
   assert.ok((await mcp.request('tools/list', {})).error, 'a missing host reports a real connection failure');
-  const second = await createAppTools({ tools, callTool: () => output('after restart'), socketPath, adapterPath: first.adapterPath });
-  t.after(() => second.close());
+  second = await createAppTools({ tools, callTool: () => output('after restart'), socketPath, adapterPath: first.adapterPath });
   assert.equal(second.socketPath, first.socketPath);
   assert.deepEqual((await mcp.request('tools/call', args)).result.content, [{ type: 'text', text: 'after restart' }]);
   await second.close();
