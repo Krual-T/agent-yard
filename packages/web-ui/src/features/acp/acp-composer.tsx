@@ -437,7 +437,10 @@ export function AcpComposer({
         hasStatusInfo: true,
       });
       items = built.map(item => {
-        nextActions.set(item.id, item);
+        const action = item.source === 'remote'
+          ? { ...item, skill: { name: item.title, path: 'acp-command://' + item.title } }
+          : item;
+        nextActions.set(item.id, action);
         return { id: item.id, title: item.title, description: item.description, group: item.group, disabled: item.disabled };
       });
     } else if (trigger.source === 'dollar') {

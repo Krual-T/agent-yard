@@ -4,7 +4,7 @@ import {
   attachmentText, formatResponseQuoteMarkup, parseResponseQuoteSegments, plainResponseQuoteText,
   responseQuotePreviewText, threadDisplayTitle,
 } from '@agent-yard/agent-core';
-import { lexMarkdownFile, lexMessage, lexUserMessage, type ResponseQuoteToken } from '../../packages/web-ui/src/features/outputs/output-files.ts';
+import { lexMarkdownFile, lexMessage, lexUserMessage, type ResponseQuoteToken, type SlashCommandToken } from '../../packages/web-ui/src/features/outputs/output-files.ts';
 import { formatThreadMarkdown } from '../../packages/web-ui/src/features/sidebar/thread-copy.ts';
 import type { Node } from 'prosemirror-model';
 import { NodeSelection } from 'prosemirror-state';
@@ -243,4 +243,40 @@ test('all composer mention DOM specs expose accent inline semantics and their sp
     assert.equal(spec[1]['data-layout'], 'inline-flow', kind);
     assert.equal(spec[1]['data-font-weight'], 'medium', kind);
   }
+  const acpCommand = schema.node('skillMention', { name: 'grill-me', path: 'acp-command://grill-me' });
+  const commandSpec = acpCommand.type.spec.toDOM!(acpCommand);
+  assert.ok(Array.isArray(commandSpec));
+  assert.equal(commandSpec[1]['data-appearance'], 'inline-mention');
+  assert.equal(commandSpec[1]['data-tone'], 'accent');
+  assert.equal(commandSpec[1]['data-mention-kind'], 'skill');
+  assert.equal(commandSpec[2], '/grill-me');
+  assert.equal(serializeAcpPrompt(doc(paragraph(acpCommand, schema.text(' 试试')))), '/grill-me 试试');
+});
+
+function slashTokens(tokens: unknown[]): SlashCommandToken[] {
+  return tokens.flatMap(value => {
+    const token = value as { type: string; items?: unknown[]; tokens?: unknown[] };
+    if (token.type === 'slash-command') return [value as SlashCommandToken];
+    return slashTokens(token.items ?? token.tokens ?? []);
+  });
+}
+
+test('user Markdown tokenizes known ACP slash commands without matching paths, URLs, code or unknown commands', () => {
+  const known = new Set(['grill-me', 'compact']);
+  assert.deepEqual(slashTokens(lexUserMessage('/grill-me 好像还是不对', { slashCommands: known })), [
+    { type: 'slash-command', raw: '/grill-me', name: 'grill-me' },
+  ]);
+  assert.deepEqual(slashTokens(lexUserMessage(`前文\n/compact 和 ${raw}/grill-me`, { slashCommands: known })), [
+    { type: 'slash-command', raw: '/compact', name: 'compact' },
+    { type: 'slash-command', raw: '/grill-me', name: 'grill-me' },
+  ]);
+  assert.deepEqual(slashTokens(lexUserMessage('a/b /grill-me 尾部', { slashCommands: known })), [
+    { type: 'slash-command', raw: '/grill-me', name: 'grill-me' },
+  ]);
+  for (const literal of ['/grill-me/sub', 'https://example.com/grill-me', 'a/grill-me', '`/grill-me`',
+    '```\n/grill-me\n```', '/unknown-cmd 文本']) {
+    assert.deepEqual(slashTokens(lexUserMessage(literal, { slashCommands: known })), [], literal);
+  }
+  assert.deepEqual(slashTokens(lexUserMessage('/grill-me 文本')), []);
+  assert.deepEqual(slashTokens(lexMessage('/grill-me 文本')), []);
 });

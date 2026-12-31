@@ -64,10 +64,16 @@ const schema = new Schema({
     skillMention: {
       inline: true, group: 'inline', atom: true, attrs: { name: {}, path: {} },
       leafText: node => skillMentionMarkup({ name: node.attrs.name, path: node.attrs.path }),
-      toDOM: node => ['span', { class: '_Mention_a4hbb_2 yard-source-output-mention', 'data-skill-path': node.attrs.path,
-        'data-appearance': 'inline-mention', 'data-layout': 'inline-flow',
-        'data-font-weight': 'medium', 'data-tone': 'accent', 'data-mention-kind': 'skill',
-        'data-skill-name': node.attrs.name, contenteditable: 'false', title: node.attrs.path }, '$' + node.attrs.name],
+      toDOM: node => {
+        const path = String(node.attrs.path);
+        const isAcpCommand = path.startsWith('acp-command://');
+        const label = (isAcpCommand ? '/' : '$') + node.attrs.name;
+        const title = isAcpCommand || path.startsWith('acp-skill://') ? '/' + node.attrs.name : path;
+        return ['span', { class: '_Mention_a4hbb_2 yard-source-output-mention', 'data-skill-path': path,
+          'data-appearance': 'inline-mention', 'data-layout': 'inline-flow',
+          'data-font-weight': 'medium', 'data-tone': 'accent', 'data-mention-kind': 'skill',
+          'data-skill-name': node.attrs.name, contenteditable: 'false', title }, label];
+      },
       parseDOM: [{ tag: 'span[data-skill-path]', getAttrs: (element: HTMLElement) => {
         const name = element.getAttribute('data-skill-name'), path = element.getAttribute('data-skill-path');
         return name && path && skillMentionSegments(skillMentionMarkup({ name, path })).some(segment => typeof segment !== 'string')
@@ -294,9 +300,10 @@ function acpPromptInline(block: Node) {
     if (node.type === schema.nodes.referenceMention) {
       value = formatAcpReferenceText(referenceFromNode(node));
     } else if (node.type === schema.nodes.skillMention) {
-      value = String(node.attrs.path).startsWith('acp-skill://')
+      const path = String(node.attrs.path);
+      value = path.startsWith('acp-skill://') || path.startsWith('acp-command://')
         ? '/' + String(node.attrs.name)
-        : skillMentionMarkup({ name: node.attrs.name, path: node.attrs.path });
+        : skillMentionMarkup({ name: node.attrs.name, path });
     } else if (node.type === schema.nodes.pluginMention) {
       value = pluginMentionMarkup(mentionFromNode(node));
     } else {
