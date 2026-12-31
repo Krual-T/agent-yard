@@ -1305,10 +1305,11 @@ button.yard-source-turn-activity-toggle:focus-visible { outline: 2px solid var(-
 .yard-source-main[data-floating-chat][data-floating-presentation=compact] {
   & .yard-source-composer [data-composer-body] {
     display: grid; grid-template-columns: 28px minmax(0, 1fr) max-content 28px; align-items: end;
-    column-gap: 4px; min-height: 44px; padding: 6px 12px;
+    column-gap: 4px; min-height: 44px; padding: 8px 12px;
   }
+  & .yard-source-composer [data-composer-body]:not(:has(.yard-source-attachment-row)) { grid-template-rows: 0px minmax(28px, auto); }
   & .yard-source-composer [data-composer-body]:has(.yard-source-composer-expand) { grid-template-columns: 28px minmax(0, 1fr) max-content 28px 28px; }
-  & .yard-source-composer [data-composer-input] { grid-area: 2 / 2; min-width: 0; padding: 0 4px; margin: 0; }
+  & .yard-source-composer [data-composer-input] { grid-area: 2 / 2; min-width: 0; padding: 2px 4px; margin: 0; }
   & .yard-source-composer :is([data-rich-text-layout], .ProseMirror) { min-height: 24px; }
   & .yard-source-composer [data-rich-text-layout] { max-height: min(112px, 22svh, var(--yard-floating-input-limit, 112px)); overflow-y: auto; }
   & .yard-source-composer [data-composer-expanded] [data-rich-text-layout] { min-height: min(240px, 32svh, var(--yard-floating-input-limit, 240px)); max-height: min(45svh, var(--yard-composer-expanded-limit, 320px), var(--yard-floating-input-limit, 320px)); }

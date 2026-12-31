@@ -81,4 +81,15 @@ test('full-view floating composer styles do not clip outer tool panels or add an
     /\.yard-source-main\[data-floating-chat\]\s+\.yard-acp-composer-wrap\s*\{[^}]*margin-bottom:\s*0\b/m,
     'ACP composer form inside floating chat must clear its 12px bottom margin so the pill stays vertically balanced',
   );
+
+  assert.match(
+    workspaceCss,
+    /\.yard-source-main\[data-floating-chat\]\[data-floating-presentation=compact\][\s\S]*?\[data-composer-body\]\s*\{[^}]*padding:\s*8px 12px;/m,
+    'compact floating composer body uses symmetric 8px vertical padding around its 28px controls (8 + 28 + 8 = 44px)',
+  );
+  assert.match(
+    workspaceCss,
+    /\[data-composer-input\]\s*\{[^}]*padding:\s*2px 4px;/m,
+    'compact floating composer input pads its 24px text line by 2px top/bottom so single-line text centers on the 28px control axis',
+  );
 });
