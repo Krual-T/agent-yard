@@ -10,6 +10,39 @@ export interface FontFaceDescriptor {
   builtin: boolean;
 }
 
+// Map multi-weight static families to nearest-neighbor CSS weight ranges (bounded to ±50)
+// so fractional UI weights like 430 and 550 match OS font selection instead of CSS upward snapping.
+export function resolvedFaceWeights(faces: readonly FontFaceDescriptor[]): Map<string, string> {
+  const groups = new Map<string, FontFaceDescriptor[]>();
+  for (const face of faces) {
+    const key = `${face.family}\0${face.style}`;
+    let list = groups.get(key);
+    if (!list) { list = []; groups.set(key, list); }
+    list.push(face);
+  }
+  const resolved = new Map<string, string>();
+  for (const group of groups.values()) {
+    if (group.some(face => typeof face.weight !== 'number')) {
+      for (const face of group) resolved.set(face.id, String(face.weight));
+      continue;
+    }
+    const weights = [...new Set(group.map(face => face.weight as number))].sort((a, b) => a - b);
+    if (weights.length < 2) {
+      for (const face of group) resolved.set(face.id, String(face.weight));
+      continue;
+    }
+    const ranges = new Map<number, string>();
+    for (let i = 0; i < weights.length; i++) {
+      const w = weights[i];
+      const low = i === 0 ? w : Math.max(Math.floor((weights[i - 1] + w) / 2) + 1, w - 49);
+      const high = i === weights.length - 1 ? w : Math.min(Math.floor((w + weights[i + 1]) / 2), w + 50);
+      ranges.set(w, low < high ? `${low} ${high}` : String(w));
+    }
+    for (const face of group) resolved.set(face.id, ranges.get(face.weight as number) ?? String(face.weight));
+  }
+  return resolved;
+}
+
 export const CHAT_WIDTH_MIN = 560;
 export const CHAT_WIDTH_MAX = 1440;
 export const CHAT_WIDTH_STEP = 16;

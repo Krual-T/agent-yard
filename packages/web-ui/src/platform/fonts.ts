@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { FontFaceDescriptor as Face } from '@agent-yard/protocol';
+import { resolvedFaceWeights, type FontFaceDescriptor as Face } from '@agent-yard/protocol';
 
 function readBootstrap(): { settings: Record<string, unknown>; fonts: Face[] } | undefined {
   if (typeof document === 'undefined') return;
@@ -30,6 +30,7 @@ export async function refreshFonts(change?: File | string | { family: string }, 
     deletion ? { method: 'DELETE' } : change ? { method: 'POST', body: change } : {});
   if (!response.ok) throw Error(await response.text() || 'Font library unavailable');
   const next: Face[] = await response.json();
+  const weights = resolvedFaceWeights(next);
   for (const [id, face] of installed) {
     if (!next.some(item => item.id === id)) {
       document.fonts.delete(face);
@@ -37,9 +38,15 @@ export async function refreshFonts(change?: File | string | { family: string }, 
     }
   }
   for (const item of next) {
-    if (installed.has(item.id)) continue;
+    const weight = weights.get(item.id) ?? String(item.weight);
+    const existing = installed.get(item.id);
+    if (existing) {
+      if (existing.weight === weight) continue;
+      document.fonts.delete(existing);
+      installed.delete(item.id);
+    }
     const face = new FontFace(item.family, 'url(/api/fonts/' + item.id + ')',
-      { weight: String(item.weight), style: item.style, display: 'swap' });
+      { weight, style: item.style, display: 'swap' });
     document.fonts.add(face);
     installed.set(item.id, face);
   }

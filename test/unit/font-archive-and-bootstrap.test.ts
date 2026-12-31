@@ -119,3 +119,35 @@ test('CSS string and JSON survive quote, backslash and closing tags without inje
   assert.doesNotMatch(css, /invalid-id|--injected/);
   assert.match(css, /font-family:\s*"A\\(?:"|0*22\s?)B\\(?:\\|0*5c\s?)C/i);
 });
+
+test('multi-weight static families declare nearest-neighbor weight ranges so 430 and 550 match OS typography', () => {
+  const mk = (idChar: string, family: string, weight: number | `${number} ${number}`, style: 'normal' | 'italic' = 'normal') => ({
+    id: idChar.repeat(64), family, format: 'otf' as const, builtin: false, mono: false, style, weight,
+  });
+  const familyFaces = [
+    ...[100, 200, 300, 400, 500, 600].map((w, i) => mk(String(i + 1), 'PingFang SC', w)),
+    mk('a', 'Inter', 400), mk('b', 'Inter', 700),
+    mk('c', 'Single Only', 400),
+    mk('d', 'PingFang SC', 400, 'italic'), mk('e', 'PingFang SC', 600, 'italic'),
+    mk('f', 'Var Family', '100 900'),
+  ];
+  const { css } = splitHead(renderAppearanceBootstrap({}, familyFaces).headHtml);
+  const weightOf = (idChar: string) => {
+    const id = idChar.repeat(64);
+    const rule = (css.match(/@font-face\s*\{[^}]*\}/g) ?? []).find(r => r.includes(`/api/fonts/${id}`));
+    assert.ok(rule, `missing rule for ${idChar}`);
+    return rule.match(/font-weight:\s*([^;}]+)/)?.[1]?.trim();
+  };
+  assert.equal(weightOf('1'), '100 150');
+  assert.equal(weightOf('2'), '151 250');
+  assert.equal(weightOf('3'), '251 350');
+  assert.equal(weightOf('4'), '351 450'); // keeps 430 body copy on Regular (400) instead of snapping up to 500
+  assert.equal(weightOf('5'), '451 550'); // keeps 500 and 550 sidebar labels on Medium (500) instead of 600
+  assert.equal(weightOf('6'), '551 600');
+  assert.equal(weightOf('a'), '400 450');
+  assert.equal(weightOf('b'), '651 700');
+  assert.equal(weightOf('c'), '400');     // single-weight static font stays point weight so synthetic bold still triggers
+  assert.equal(weightOf('d'), '400 450'); // italic axis is grouped independently from normal
+  assert.equal(weightOf('e'), '551 600');
+  assert.equal(weightOf('f'), '100 900');
+});
