@@ -18,6 +18,7 @@ import {
   buildAcpSkillItems,
   buildAcpSlashItems,
   firstEnabledSuggestionIndex,
+  resolveAcpEnterAction,
   resolveAcpPastedText,
   resolveEnabledSuggestionIndex,
   stepEnabledSuggestionIndex,
@@ -679,6 +680,122 @@ test('resolveAcpPastedText uses the 5000-character boundary and UTF-8 byte limit
   if (unicodeOverLimit.action === 'error') assert.ok(unicodeOverLimit.message.length > 0);
 });
 
+test('resolveAcpEnterAction matches Codex composer Enter, Ctrl/Cmd+Enter, multiline, expanded, and reverse follow-up rules', () => {
+  const base = {
+    metaKey: false,
+    ctrlKey: false,
+    repeat: false,
+    expanded: false,
+    enterBehavior: 'enter',
+    hasNewline: false,
+    running: false,
+    canFollowUp: false,
+    followUpMode: 'queue' as const,
+  };
+
+  // Default enter mode while idle: Enter submits, Ctrl/Cmd+Enter passes through.
+  assert.deepEqual(resolveAcpEnterAction(base), { kind: 'submit' });
+  assert.deepEqual(resolveAcpEnterAction({ ...base, ctrlKey: true }), { kind: 'passthrough' });
+  assert.deepEqual(resolveAcpEnterAction({ ...base, metaKey: true }), { kind: 'passthrough' });
+
+  // Default enter mode while running with follow-up support: Ctrl/Cmd+Enter reverses queue <-> steer.
+  assert.deepEqual(
+    resolveAcpEnterAction({ ...base, running: true, canFollowUp: true, followUpMode: 'queue' }),
+    { kind: 'submit' },
+  );
+  assert.deepEqual(
+    resolveAcpEnterAction({ ...base, ctrlKey: true, running: true, canFollowUp: true, followUpMode: 'queue' }),
+    { kind: 'submit', mode: 'steer' },
+  );
+  assert.deepEqual(
+    resolveAcpEnterAction({ ...base, metaKey: true, running: true, canFollowUp: true, followUpMode: 'queue' }),
+    { kind: 'submit', mode: 'steer' },
+  );
+  assert.deepEqual(
+    resolveAcpEnterAction({ ...base, ctrlKey: true, running: true, canFollowUp: true, followUpMode: 'steer' }),
+    { kind: 'submit', mode: 'queue' },
+  );
+  assert.deepEqual(
+    resolveAcpEnterAction({ ...base, metaKey: true, running: true, canFollowUp: true, followUpMode: 'steer' }),
+    { kind: 'submit', mode: 'queue' },
+  );
+
+  // Running without follow-up capability: Ctrl/Cmd+Enter must not trigger reverse follow-up.
+  assert.deepEqual(
+    resolveAcpEnterAction({ ...base, ctrlKey: true, running: true, canFollowUp: false }),
+    { kind: 'passthrough' },
+  );
+
+  // Key repeat consumes without re-submitting.
+  assert.deepEqual(resolveAcpEnterAction({ ...base, repeat: true }), { kind: 'consume' });
+  assert.deepEqual(
+    resolveAcpEnterAction({ ...base, ctrlKey: true, repeat: true, running: true, canFollowUp: true }),
+    { kind: 'consume' },
+  );
+
+  // Expanded composer forces cmdAlways regardless of preference.
+  assert.deepEqual(
+    resolveAcpEnterAction({ ...base, expanded: true, running: true, canFollowUp: true }),
+    { kind: 'passthrough' },
+  );
+  assert.deepEqual(
+    resolveAcpEnterAction({ ...base, expanded: true, ctrlKey: true, running: true, canFollowUp: true, followUpMode: 'queue' }),
+    { kind: 'submit' },
+  );
+  assert.deepEqual(
+    resolveAcpEnterAction({ ...base, expanded: true, metaKey: true }),
+    { kind: 'submit' },
+  );
+
+  // cmdAlways requires Ctrl/Cmd+Enter for normal submit (no reverse follow-up).
+  assert.deepEqual(resolveAcpEnterAction({ ...base, enterBehavior: 'cmdAlways' }), { kind: 'passthrough' });
+  assert.deepEqual(
+    resolveAcpEnterAction({ ...base, enterBehavior: 'cmdAlways', ctrlKey: true, running: true, canFollowUp: true, followUpMode: 'queue' }),
+    { kind: 'submit' },
+  );
+
+  // cmdIfMultiline uses Enter on single-line drafts and Ctrl/Cmd+Enter on multiline drafts.
+  const singleLineDoc = promptContent('single line');
+  const multiLineDoc = promptContent('line 1\nline 2');
+  const singleLineHasNewline = singleLineDoc.textBetween(0, singleLineDoc.content.size, '\n').includes('\n');
+  const multiLineHasNewline = multiLineDoc.textBetween(0, multiLineDoc.content.size, '\n').includes('\n');
+  assert.equal(singleLineHasNewline, false);
+  assert.equal(multiLineHasNewline, true);
+
+  assert.deepEqual(
+    resolveAcpEnterAction({ ...base, enterBehavior: 'cmdIfMultiline', hasNewline: singleLineHasNewline }),
+    { kind: 'submit' },
+  );
+  assert.deepEqual(
+    resolveAcpEnterAction({
+      ...base,
+      enterBehavior: 'cmdIfMultiline',
+      hasNewline: singleLineHasNewline,
+      ctrlKey: true,
+      running: true,
+      canFollowUp: true,
+      followUpMode: 'steer',
+    }),
+    { kind: 'submit', mode: 'queue' },
+  );
+  assert.deepEqual(
+    resolveAcpEnterAction({ ...base, enterBehavior: 'cmdIfMultiline', hasNewline: multiLineHasNewline }),
+    { kind: 'passthrough' },
+  );
+  assert.deepEqual(
+    resolveAcpEnterAction({
+      ...base,
+      enterBehavior: 'cmdIfMultiline',
+      hasNewline: multiLineHasNewline,
+      ctrlKey: true,
+      running: true,
+      canFollowUp: true,
+      followUpMode: 'steer',
+    }),
+    { kind: 'submit' },
+  );
+});
+
 async function sourceFiles(root: string): Promise<string[]> {
   const entries = await readdir(root, { withFileTypes: true });
   const nested = await Promise.all(entries.map(async entry => {
@@ -705,6 +822,8 @@ test('ACP composer source keeps Codex footer order, layout hooks, and harness-ne
   assert.match(composer, /data-codex-composer-root/);
   assert.match(composer, /data-composer-expanded/);
   assert.match(composer, /data-rich-text-layout/);
+  assert.match(composer, /composerEnterBehavior/);
+  assert.match(composer, /resolveAcpEnterAction/);
 
   const files = await sourceFiles(webSourceRoot);
   const source = await Promise.all(files.map(async path => ({ path, text: await readFile(path, 'utf8') })));

@@ -1,4 +1,4 @@
-import type { AcpCommandInfo, AcpPromptAttachment } from '@agent-yard/agent-core';
+import type { AcpCommandInfo, AcpFollowUpMode, AcpPromptAttachment } from '@agent-yard/agent-core';
 import { closeHistory } from 'prosemirror-history';
 import { Fragment, Slice } from 'prosemirror-model';
 import { TextSelection, type Transaction } from 'prosemirror-state';
@@ -214,4 +214,32 @@ export function resolveAcpPastedText(
     attachment: { kind: 'text', name: 'Pasted text.txt', mimeType: 'text/plain', data: text },
     pastedText: { characterCount: text.length, preview: text.slice(0, 500) },
   };
+}
+
+export type AcpEnterAction =
+  | { kind: 'passthrough' }
+  | { kind: 'consume' }
+  | { kind: 'submit'; mode?: AcpFollowUpMode };
+
+export function resolveAcpEnterAction(options: {
+  metaKey: boolean;
+  ctrlKey: boolean;
+  repeat?: boolean;
+  expanded: boolean;
+  enterBehavior: string;
+  hasNewline: boolean;
+  running: boolean;
+  canFollowUp: boolean;
+  followUpMode: AcpFollowUpMode;
+}): AcpEnterAction {
+  const mode = options.expanded ? 'cmdAlways' : options.enterBehavior;
+  const commandToSend = mode === 'cmdAlways' || (mode === 'cmdIfMultiline' && options.hasNewline);
+  const hasCommandModifier = options.metaKey || options.ctrlKey;
+  if (commandToSend && !hasCommandModifier) return { kind: 'passthrough' };
+  const reverseFollowUp = hasCommandModifier && !commandToSend;
+  if (reverseFollowUp && (!options.running || !options.canFollowUp)) return { kind: 'passthrough' };
+  if (options.repeat) return { kind: 'consume' };
+  return reverseFollowUp
+    ? { kind: 'submit', mode: options.followUpMode === 'queue' ? 'steer' : 'queue' }
+    : { kind: 'submit' };
 }
