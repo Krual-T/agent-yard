@@ -24,7 +24,7 @@ import { sectionAtom, type ProjectSection } from '../../platform/browser-sidebar
 import { useSidebarSectionThreads } from './sidebar-section-threads.ts';
 import './sidebar.css';
 
-const projectPreviewRows = 5;
+const projectPreviewRows = 10;
 const recentPageRows = 20;
 const AddProject = lazy(() => import('../settings/project-settings.tsx').then(module => ({ default: module.AddSidebarProject })));
 export type RemoteSidebar = { data?: StartupSidebar; pending?: boolean; disconnected?: boolean; error?: string };
