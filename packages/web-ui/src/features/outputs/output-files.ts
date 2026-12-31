@@ -58,31 +58,58 @@ export function lexMarkdownFile(text: string, references?: TokensList['links']) 
   return lexer.lex(text);
 }
 export type ResponseQuoteToken = { type: 'response-quote'; raw: string; quote: ResponseQuoteData };
+export type SlashCommandToken = { type: 'slash-command'; raw: string; name: string };
+export type UserMessageLexOptions = { slashCommands?: ReadonlySet<string> };
 
-export function lexUserMessage(text: string) {
+export function lexUserMessage(text: string, options?: UserMessageLexOptions) {
   const parts = parseResponseQuoteSegments(text);
-  if (!parts.some(part => typeof part !== 'string')) return Lexer.lex(text, { gfm: true, breaks: true });
+  const hasQuotes = parts.some(part => typeof part !== 'string');
+  const slashCommands = options?.slashCommands;
+  const hasSlashCommands = !!slashCommands?.size && text.includes('/');
+  if (!hasQuotes && !hasSlashCommands) return Lexer.lex(text, { gfm: true, breaks: true });
   let prefix = '<\uE000';
   while (text.includes(prefix)) prefix += '\uE001';
   const quotes = new Map<string, ResponseQuoteToken>();
-  const source = parts.map(part => {
+  const source = hasQuotes ? parts.map(part => {
     if (typeof part === 'string') return part;
     const key = `${prefix}${quotes.size}\uE002`;
     quotes.set(key, { type: 'response-quote', ...part });
     return key;
-  }).join('');
-  const parser = new Marked({ gfm: true, breaks: true, extensions: [{
-    name: 'response-quote', level: 'inline',
-    start: src => src.indexOf(prefix),
-    tokenizer(src) {
-      if (!src.startsWith(prefix)) return;
-      const raw = src.slice(0, src.indexOf('\uE002') + 1);
-      const token = quotes.get(raw);
-      if (token) return { ...token, raw };
-    },
-  }] });
+  }).join('') : text;
+  const extensions: TokenizerExtension[] = [];
+  if (hasQuotes) {
+    extensions.push({
+      name: 'response-quote', level: 'inline',
+      start: src => src.indexOf(prefix),
+      tokenizer(src) {
+        if (!src.startsWith(prefix)) return;
+        const raw = src.slice(0, src.indexOf('\uE002') + 1);
+        const token = quotes.get(raw);
+        if (token) return { ...token, raw };
+      },
+    });
+  }
+  if (hasSlashCommands) {
+    extensions.push({
+      name: 'slash-command', level: 'inline',
+      start: src => {
+        const match = /(?:^|[\s\uE002])\/[A-Za-z0-9]/.exec(src);
+        return match ? match.index + (match[0]![0] === '/' ? 0 : 1) : -1;
+      },
+      tokenizer(src, tokens) {
+        const match = /^\/([A-Za-z0-9][A-Za-z0-9._:-]*)(?=$|\s)/.exec(src);
+        if (!match || !slashCommands.has(match[1]!)) return;
+        const prev = tokens.at(-1);
+        if (prev && prev.type !== 'br' && prev.type !== 'response-quote' &&
+            !(prev.type === 'text' && /\s$/.test(prev.raw))) return;
+        return { type: 'slash-command', raw: match[0], name: match[1]! } satisfies SlashCommandToken;
+      },
+    });
+  }
+  const parser = new Marked({ gfm: true, breaks: true, extensions });
   // Marked consumes raw.length during tokenization, so restore the markup only afterwards.
   const tokens = parser.lexer(source);
+  if (!hasQuotes) return tokens;
   const placeholder = new RegExp(`${prefix}[0-9]+\uE002`, 'g');
   const restore = (value: string) => value.replace(placeholder, key => quotes.get(key)!.raw);
   walkTokens(tokens, token => {

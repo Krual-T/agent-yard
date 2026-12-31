@@ -17,7 +17,7 @@ import {
 } from '@agent-yard/agent-core';
 import type { AppServerItem } from '@agent-yard/protocol';
 import { ChevronDown, CircleAlert, Clock, CornerDownRight, FileText, ListEnd, MessageSquarePlus, Pencil, Play, Send, ShieldAlert, Trash2 } from 'lucide-react';
-import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
 import { ActivityShimmer } from '../../ui/activity-shimmer.tsx';
 import { ToolMenu, ToolMenuItem } from '../../ui/new-tab-tools.tsx';
 import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
@@ -361,6 +361,10 @@ export function AcpConversation({
   });
   const [, refreshScheduleProjection] = useState(0);
   const nowMs = Date.now();
+  const acpSlashCommands = useMemo(
+    () => new Set((session?.commands ?? []).map(command => command.name.trim()).filter(Boolean)),
+    [session?.commands],
+  );
   const visibleTurns = turnWindow.visibleTurns.map(({ adapted }) => {
     const summaryTurn = adapted.turn;
     const restored = summaryTurn.itemsView !== 'full' && summaryTurn.status !== 'inProgress' && restoredTurns.get(summaryTurn.id);
@@ -587,7 +591,7 @@ export function AcpConversation({
                               ))}
                             </div>
                           )}
-                          {hasText && <MessageBody text={text} user />}
+                          {hasText && <MessageBody text={text} user slashCommands={acpSlashCommands} />}
                         </div>
                       )}
                       <MessageActions>

@@ -33,7 +33,7 @@ export function InlineQuoteChip({ quote }: { quote: ResponseQuoteData }): ReactN
   const [missing, setMissing] = useState(false);
   const timer = useRef<number | undefined>(undefined);
   useLayoutEffect(() => {
-    const container = chip.current?.closest('.yard-source-message-markdown');
+    const container = chip.current?.closest('.yard-source-user-turn, .yard-source-transcript, .yard-source-message-markdown');
     if (!container) return;
     const paint = () => setLimit(previewLimit(container.clientWidth));
     paint();

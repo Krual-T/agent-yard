@@ -5,7 +5,7 @@ import { createContext, createElement, Fragment, memo, useContext, useEffect, us
 import { createPortal } from 'react-dom';
 import type { highlightCode } from './code-highlighter.ts';
 import { InlineQuoteChip } from '../composer/quote-view.tsx';
-import type { ResponseQuoteToken } from '../outputs/output-files.ts';
+import type { ResponseQuoteToken, SlashCommandToken } from '../outputs/output-files.ts';
 import { MessageCopy } from '../messages/message-copy.tsx';
 import { fileFromLink, validPluginId } from '../outputs/output-types.ts';
 import type { MessageDirective } from '../messages/message-directives.ts';
@@ -227,6 +227,14 @@ function Followup({ token }: { token: MessageDirective }) {
 function renderToken(token: Token): ReactNode {
   switch (token.type) {
     case 'response-quote': return <InlineQuoteChip quote={(token as ResponseQuoteToken).quote} />;
+    case 'slash-command': {
+      const command = token as SlashCommandToken;
+      return <span className="_Mention_a4hbb_2 yard-source-output-mention"
+        data-appearance="inline-mention" data-layout="inline-flow"
+        data-font-weight="medium" data-tone="accent" data-mention-kind="skill">
+        {'/' + command.name}
+      </span>;
+    }
     case 'space': case 'def': return null;
     case 'paragraph': return <MessageParagraph tokens={(token as Tokens.Paragraph).tokens} />;
     case 'heading': {
