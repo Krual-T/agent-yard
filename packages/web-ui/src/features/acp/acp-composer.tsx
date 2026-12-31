@@ -45,6 +45,7 @@ import { closeHistory } from 'prosemirror-history';
 import { Selection } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
+import { preference } from '../../platform/preferences.ts';
 import type { ResponseQuote } from '../conversation/response-selection.tsx';
 import type { ChatComposerHandle } from '../conversation/chat-engine.ts';
 import type { ComposerReference } from '../composer/composer-references.ts';
@@ -86,6 +87,7 @@ import {
   buildAcpSkillItems,
   buildAcpSlashItems,
   firstEnabledSuggestionIndex,
+  resolveAcpEnterAction,
   resolveAcpPastedText,
   resolveEnabledSuggestionIndex,
   stepEnabledSuggestionIndex,
@@ -354,6 +356,7 @@ export function AcpComposer({
   const modelTriggerRef = useRef<HTMLButtonElement>(null);
   const submitRef = useRef<((explicitMode?: AcpFollowUpMode) => Promise<void>) | null>(null);
   const menuDismissedRef = useRef(false);
+  const expandedRef = useRef(expanded);
   const planModeRef = useRef(planMode);
   const runningRef = useRef(running);
   const disabledRef = useRef(disabled);
@@ -365,6 +368,7 @@ export function AcpComposer({
   const lastTriggerKeyRef = useRef<string | undefined>(undefined);
   const applySuggestionRef = useRef<((item: SlashSuggestionItem, view?: EditorView | null) => Promise<void>) | null>(null);
 
+  expandedRef.current = expanded;
   planModeRef.current = planMode;
   runningRef.current = running;
   disabledRef.current = disabled;
@@ -570,8 +574,21 @@ export function AcpComposer({
       { 'data-codex-composer': 'true', 'data-composer-markdown': '' },
       scope,
       event => {
-        if (event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return false;
-        void submitRef.current?.();
+        if (event.shiftKey || event.altKey) return false;
+        const doc = editorRef.current?.state.doc;
+        const action = resolveAcpEnterAction({
+          metaKey: event.metaKey,
+          ctrlKey: event.ctrlKey,
+          repeat: event.repeat,
+          expanded: expandedRef.current,
+          enterBehavior: preference<string>('composerEnterBehavior', 'enter'),
+          hasNewline: !!doc?.textBetween(0, doc.content.size, '\n').includes('\n'),
+          running: runningRef.current,
+          canFollowUp: canFollowUpRef.current,
+          followUpMode: followUpModeRef.current,
+        });
+        if (action.kind === 'passthrough') return false;
+        if (action.kind === 'submit') void submitRef.current?.(action.mode);
         return true;
       },
       { keyDown: (view, event) => suggestionControllerRef.current.keyDown(view, event), update: view => updateSuggestionsRef.current(view) },
