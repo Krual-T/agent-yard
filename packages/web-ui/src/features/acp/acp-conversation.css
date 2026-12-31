@@ -44,6 +44,10 @@
   margin-bottom: 12px;
 }
 
+.yard-source-main[data-floating-chat] .yard-acp-composer-wrap {
+  margin-bottom: 0;
+}
+
 .yard-acp-composer-shell {
   width: 100%;
   box-sizing: border-box;

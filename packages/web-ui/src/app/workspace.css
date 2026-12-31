@@ -1292,8 +1292,9 @@ button.yard-source-turn-activity-toggle:focus-visible { outline: 2px solid var(-
   & > .yard-source-transcript { visibility: visible; min-height: 72px; border-radius: 0; overscroll-behavior: contain; }
   & > .yard-source-transcript .yard-source-transcript-content { padding: 16px; }
   & .yard-source-message-rail { display: none; }
-  & [data-codex-composer-root] { border-radius: 0 0 24px 24px; }
+  & [data-codex-composer-root] { margin-block-end: 0; border-radius: 0 0 24px 24px; }
   & .yard-source-composer [data-composer-body] { box-shadow: none; border: 0; border-radius: 0 0 24px 24px; }
+  &[data-floating-chrome=false] :is([data-codex-composer-root], .yard-source-composer [data-composer-body]) { border-radius: 24px; }
   &[data-floating-presentation=expanded] > .yard-source-composer { border-block-start: 1px solid var(--color-border); }
   &[data-floating-presentation=expanded] [data-rich-text-layout] { max-height: min(25dvh, 160px, var(--yard-floating-input-limit, 160px)); }
   &[data-floating-presentation=expanded] [data-composer-expanded] [data-rich-text-layout] { min-height: min(240px, 32svh, var(--yard-floating-input-limit, 240px)); max-height: min(45dvh, var(--yard-floating-input-limit, 320px)); }
@@ -1304,7 +1305,7 @@ button.yard-source-turn-activity-toggle:focus-visible { outline: 2px solid var(-
 .yard-source-main[data-floating-chat][data-floating-presentation=compact] {
   & .yard-source-composer [data-composer-body] {
     display: grid; grid-template-columns: 28px minmax(0, 1fr) max-content 28px; align-items: end;
-    column-gap: 4px; min-height: 44px; padding: 6px 12px; border-radius: 0 0 24px 24px;
+    column-gap: 4px; min-height: 44px; padding: 6px 12px;
   }
   & .yard-source-composer [data-composer-body]:has(.yard-source-composer-expand) { grid-template-columns: 28px minmax(0, 1fr) max-content 28px 28px; }
   & .yard-source-composer [data-composer-input] { grid-area: 2 / 2; min-width: 0; padding: 0 4px; margin: 0; }
@@ -1353,7 +1354,19 @@ button.yard-source-turn-activity-toggle:focus-visible { outline: 2px solid var(-
 .yard-floating-chat-resize:focus-visible { outline: 2px solid var(--color-ring); border-radius: 6px; }
 @media (width < 640px) { .yard-floating-chat-resize { display: none; } }
 .yard-source-sidechat-tabbar .yard-source-tool-expand:has(> span) { display: inline-flex; align-items: center; gap: 6px; width: auto; border-radius: 999px; padding-inline: 10px; background: var(--color-background-primary-soft); white-space: nowrap; }
-.yard-source-sidechat[data-main-composer="true"] > .yard-source-tool-panel { padding-block-end: var(--right-panel-composer-overlay-reserve, 104px); }
+.yard-source-sidechat[data-main-composer="true"] {
+  & :is(.yard-file-editor .cm-scroller, .yard-source-file-markdown, .yard-source-text-scroll, .yard-source-pdf-viewport, .yard-new-tab, .yard-goal-editor-scroll) {
+    scroll-padding-block-end: var(--right-panel-composer-overlay-reserve, 104px);
+  }
+  & .yard-file-editor .cm-content { padding-block-end: max(64px, var(--right-panel-composer-overlay-reserve, 104px)); }
+  & .yard-source-file-markdown { padding-block-end: max(20px, var(--right-panel-composer-overlay-reserve, 104px)); }
+  & .yard-source-text-scroll .yard-source-file-text { padding-block-end: max(8px, var(--right-panel-composer-overlay-reserve, 104px)); }
+  & :is(.yard-source-file-status, :not(.yard-source-text-scroll) > .yard-source-file-text) { padding-block-end: max(12px, var(--right-panel-composer-overlay-reserve, 104px)); }
+  & .yard-source-pdf-viewport { padding-block-end: max(24px, var(--right-panel-composer-overlay-reserve, 104px)); }
+  & .yard-selection-comment { padding-block-end: max(6px, var(--right-panel-composer-overlay-reserve, 104px)); }
+  & .yard-new-tab { padding-block-end: max(32px, var(--right-panel-composer-overlay-reserve, 104px)); }
+  & .yard-goal-editor-scroll { padding-block-end: max(16px, var(--right-panel-composer-overlay-reserve, 104px)); }
+}
 .yard-source-sidechat[data-active-surface="main"] .yard-source-tool-panel { visibility: hidden; }
 .yard-source-main:has(~ .yard-source-sidechat[data-expanded="true"][data-panel-open="true"][data-active-surface="main"]) { padding-block-start: 64px; }
 .yard-source-main-tab > button[role="tab"] { padding-inline-end: 10px !important; }

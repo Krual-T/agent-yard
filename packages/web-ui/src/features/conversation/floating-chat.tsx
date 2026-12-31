@@ -4,8 +4,9 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type Dispatch, typ
 import { browserAtoms, writeAtom } from '../../platform/host.ts';
 import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
 
-const docks = ['top-left', 'top-right', 'bottom-left', 'bottom-center', 'bottom-right'] as const;
-type Dock = typeof docks[number];
+import { floatingChatDocks as docks, floatingComposerBottomReserve, type FloatingChatDock as Dock } from './floating-chat-layout.ts';
+
+export { floatingComposerBottomReserve };
 export type FloatingChatState = { presentation: 'compact' | 'expanded'; minimized: boolean; width: number; height: number; dock: Dock };
 const stateKey = (scope: string) => 'yard-floating-chat:v1:' + scope;
 export function readFloatingChat(scope: string): FloatingChatState {

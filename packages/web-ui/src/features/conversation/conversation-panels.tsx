@@ -50,7 +50,7 @@ import { ConversationGoalEditor, useConversationGoal } from './conversation-goal
 import { GoalIcon } from './conversation-goal-icons.tsx';
 import { SummarySection } from '../outputs/summary-section.tsx';
 import { extractGeneratedImages, type EditableImage } from '../images/image-edit-model.ts';
-import { FloatingChat, readFloatingChat } from './floating-chat.tsx';
+import { FloatingChat, floatingComposerBottomReserve, readFloatingChat } from './floating-chat.tsx';
 import { isBlockingRequest, useTurnRequest } from '../tools/turn-requests.tsx';
 import { ScopedComposerContext } from '../composer/composer-context.tsx';
 import type { ComposerReference } from '../composer/composer-references.ts';
@@ -724,11 +724,23 @@ export function ConversationPanels({
     if (!pane || !composer || !rightOpen || !keepMainComposer) return;
     const measure = () => {
       const box = pane.getBoundingClientRect(), scale = box.width / pane.offsetWidth || 1;
-      pane.style.setProperty('--right-panel-composer-overlay-reserve', (floatingMinimized ? 68 : composer.getBoundingClientRect().height / scale + 78) + 'px');
+      const reserve = floatingComposerBottomReserve({
+        dock: floatingState.dock,
+        viewportWidth: innerWidth,
+        minimized: floatingMinimized,
+        composerHeight: composer.getBoundingClientRect().height / scale,
+      });
+      pane.style.setProperty('--right-panel-composer-overlay-reserve', reserve + 'px');
     };
-    const observer = new ResizeObserver(measure); observer.observe(composer); observer.observe(pane); measure();
-    return () => { observer.disconnect(); pane.style.removeProperty('--right-panel-composer-overlay-reserve'); };
-  }, [workspace, rightOpen, keepMainComposer, floatingMinimized]);
+    const observer = new ResizeObserver(measure); observer.observe(composer); observer.observe(pane);
+    window.addEventListener('resize', measure);
+    measure();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+      pane.style.removeProperty('--right-panel-composer-overlay-reserve');
+    };
+  }, [workspace, rightOpen, keepMainComposer, floatingMinimized, floatingState.dock]);
   const imageTarget = rightOpen && !mainSelected && tab?.tool.kind === 'image-editor' ? tab.tool.target : undefined;
   useLayoutEffect(() => {
     const pane = rightPane.current, editor = imageTarget?.composer();
