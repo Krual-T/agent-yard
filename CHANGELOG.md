@@ -1,3 +1,27 @@
+## v0.61.0
+
+- test(release): cover explicit publishing, atomic push and bounded shutdown
+- feat(release): gate main pushes, roll back failed releases and bound host shutdown
+- fix(acp): align ACP composer Enter and Ctrl/Cmd+Enter follow-up behavior with Codex
+- fix(test): prevent integration test hangs from ACP socket leaks and cleanup order
+- test(fonts): cover multi-weight static font-weight range mapping
+- fix(fonts): map multi-weight static families to nearest-neighbor CSS weight ranges
+- feat(sidebar): default project preview rows to 10
+- test(fonts): cover archive upload, variable weights, caching, and bootstrap
+- fix(ui): center compact floating composer text on button axis
+- feat(fonts): support family archive upload, variable weights, and bootstrap
+- fix(ui): keep full-view panels full-height behind floating composer
+- fix: re-probe LibreOffice Writer lazily when unavailable at startup
+- fix: speed up inline math scan, hide task list bullets and detect split LibreOffice Writer
+- test: cover Markdown live decorations, PDF interactions and Word conversion routes
+- feat: window Markdown previews and unify high-DPI PDF and Word reading
+- test(ui): cover ACP slash-command chips and user message tokenization
+- fix(ui): render ACP slash commands as chips and measure outer turn width for quote previews
+- test(ui): verify <quote> serialization, message chips and inline-mention attrs
+- feat(ui): serialize response quotes as <quote> and restore inline-mention styles
+- docs(release): document slim release, blue-green supervisor reload and ACP isolation
+- fix(ui): persist and restore open file tabs across session switches
+
 ## v0.60.0
 
 - test(update): add contract and blue-green reload test suite
