@@ -13,7 +13,10 @@ test('proxy accepts a port or HTTP URL and rejects invalid ports, protocols and 
 
 test('offline inventory uses configured installs, preserves disabled state and reads versions and local catalogs without native cloud RPCs', async t => {
   const root = await mkdtemp('/tmp/yard-plugin-inventory-');
-  t.after(() => rm(root, { recursive: true, force: true }));
+  let host: ReturnType<typeof createPlugins> | undefined;
+  t.after(async () => {
+    try { await host?.close(); } finally { await rm(root, { recursive: true, force: true }); }
+  });
   const config: Record<string, unknown> = { plugins: { 'browser@fixture': { enabled: false }, 'missing@fixture': { enabled: true } },
     marketplaces: { fixture: { source_type: 'local', source: root } } };
   await mkdir(join(root, '.agents/plugins'), { recursive: true });
@@ -27,13 +30,12 @@ test('offline inventory uses configured installs, preserves disabled state and r
   await mkdir(join(root, 'plugins/cache/fixture/stale/2.0.0'), { recursive: true });
   const globals: Record<string, unknown> = {};
   let failSave = false;
-  const host = createPlugins({ globals, codexHome: root, home: () => root,
+  host = createPlugins({ globals, codexHome: root, home: () => root,
     persist: async () => { if (failSave) throw new Error('write failed'); },
     request: async (_hostId, method) => { assert.equal(method, 'config/read'); return { config }; },
     file: async (_hostId, path) => readFile(path, 'utf8'),
     directory: async (_hostId, path) => (await readdir(path, { withFileTypes: true })).map(entry => ({ fileName: entry.name, isDirectory: entry.isDirectory() })),
   });
-  t.after(() => host.close());
   let result: any = await host.request('local', 'plugin/installed', {});
   assert.deepEqual(result.marketplaces.flatMap((market: any) => market.plugins.map((plugin: any) => [plugin.id, plugin.enabled, plugin.localVersion])), [['browser@fixture', false, '1.10.0']]);
   await mkdir(join(base, 'local'));

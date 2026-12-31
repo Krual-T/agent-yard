@@ -12,38 +12,56 @@ import { record } from '@agent-yard/protocol';
 
 async function fixture(t: import('node:test').TestContext, cloudEnabled = true) {
   const root = await mkdtemp('/tmp/yard-plugins-');
-  const local = await createFakeCodex(root);
-  t.after(async () => { await local.close(); await rm(root, { recursive: true, force: true }); });
   const remoteRoot = await mkdtemp('/tmp/yard-plugins-remote-');
-  const remote = await createFakeCodex(remoteRoot);
-  t.after(async () => { await remote.close(); await rm(remoteRoot, { recursive: true, force: true }); });
-  const { renderer, adapterPath } = await yardFixture(root);
+  let local: Awaited<ReturnType<typeof createFakeCodex>> | undefined;
+  let remote: Awaited<ReturnType<typeof createFakeCodex>> | undefined;
+  let app: Awaited<ReturnType<typeof createYardServer>> | undefined;
+  let socket: WebSocket | undefined;
+  t.after(async () => {
+    // Tear down in strict reverse order so nothing writes to root/data while rm runs.
+    const steps: Array<() => unknown> = [
+      () => socket?.terminate(),
+      () => app?.close(),
+      () => remote?.close(),
+      () => local?.close(),
+      () => rm(remoteRoot, { recursive: true, force: true }),
+      () => rm(root, { recursive: true, force: true }),
+    ];
+    let firstError: unknown;
+    for (const step of steps) {
+      try { await step(); } catch (error) { firstError ??= error; }
+    }
+    if (firstError) throw firstError;
+  });
+  local = await createFakeCodex(root);
+  remote = await createFakeCodex(remoteRoot);
+  const { renderer, adapterPath, acpSocketPath } = await yardFixture(root);
   await mkdir(join(root, 'data'));
   await writeFile(join(root, 'data/yard-state.json'), JSON.stringify({ globals: { 'yard-plugin-network': { cloudEnabled, proxyUrl: '' } } }));
   const hostId = 'remote-ssh:plugin-fixture';
-  const app = await createYardServer({ socketPath: local.socketPath, codexHome: join(root, 'codex'), dataDir: join(root, 'data'),
-    workspace: root, renderer, adapterPath, port: 0,
+  app = await createYardServer({ socketPath: local.socketPath, codexHome: join(root, 'codex'), dataDir: join(root, 'data'),
+    workspace: root, renderer, adapterPath, acpSocketPath, port: 0,
     hostCatalog: { hosts: [{ hostId, displayName: 'Plugin fixture', sshHost: 'plugin-fixture', sshAlias: 'plugin-fixture', sshPort: null, identity: null }], projects: [], assignments: {} },
-    sshStream: () => createConnection(remote.socketPath) });
-  const socket = new WebSocket(app.url.replace('http', 'ws') + '/native-host', { origin: app.url });
+    sshStream: () => createConnection(remote!.socketPath) });
+  socket = new WebSocket(app.url.replace('http', 'ws') + '/native-host', { origin: app.url });
   const messages: any[] = [];
-  socket.on('message', bytes => { messages.push(JSON.parse(String(bytes))); socket.emit('received'); });
+  socket.on('message', bytes => { messages.push(JSON.parse(String(bytes))); socket!.emit('received'); });
   await once(socket, 'open');
-  t.after(async () => { socket.terminate(); await app.close(); });
+  const activeSocket = socket;
   async function until(predicate: (value: any) => boolean) {
     const signal = AbortSignal.timeout(8000);
-    while (!messages.some(predicate)) await once(socket, 'received', { signal });
+    while (!messages.some(predicate)) await once(activeSocket, 'received', { signal });
     return messages.find(predicate);
   }
   let id = 0;
   async function rpc(method: string, params: unknown = {}, selectedHost = 'local') {
     const requestId = ++id;
-    socket.send(JSON.stringify({ type: 'mcp-request', hostId: selectedHost, request: { id: requestId, method, params } }));
+    activeSocket.send(JSON.stringify({ type: 'mcp-request', hostId: selectedHost, request: { id: requestId, method, params } }));
     return (await until(value => value.type === 'mcp-response' && value.hostId === selectedHost && value.message.id === requestId)).message;
   }
   async function network(body: Record<string, unknown> = {}) {
     const requestId = String(++id);
-    socket.send(JSON.stringify({ type: 'fetch', requestId, url: 'vscode://codex/plugin-network', body: JSON.stringify(body) }));
+    activeSocket.send(JSON.stringify({ type: 'fetch', requestId, url: 'vscode://codex/plugin-network', body: JSON.stringify(body) }));
     return until(value => value.type === 'fetch-response' && value.requestId === requestId);
   }
   return { local, remote, hostId, rpc, until, messages, network, root };

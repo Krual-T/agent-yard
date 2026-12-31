@@ -63,7 +63,10 @@ test('Feishu is disabled without deployment configuration and does not read the 
 
 test('Feishu full search respects the granted user scopes and returns visible documents and wiki entries', async t => {
   const dataDir = await mkdtemp(join(tmpdir(), 'yard-feishu-search-test-'));
-  t.after(() => rm(dataDir, { recursive: true, force: true }));
+  let yardCleanup: Awaited<ReturnType<typeof fixture>> | undefined;
+  t.after(async () => {
+    try { await yardCleanup?.close(); } finally { await rm(dataDir, { recursive: true, force: true }); }
+  });
   const searchScopes = 'calendar:calendar:read calendar:calendar.event:read search:docs:read offline_access';
   const token = 'private-search-token', cursor = 'page+2/=';
   let now = today, asked = '', approve = false, searchCalls = 0, recentCalls = 0, rejectSearch = false;
@@ -104,7 +107,7 @@ test('Feishu full search respects the granted user scopes and returns visible do
       ], has_more: true, page_token: cursor });
   };
   const yard = await fixture(dataDir, app, provider, () => now, 'http://feishu-preview.localhost:5432/preview');
-  t.after(() => yard.close());
+  yardCleanup = yard;
   const status = () => yard.call('/api/feishu/status').then(response => response.json());
   const find = (query: string, page?: string) => yard.call('/api/feishu/document-search?' + new URLSearchParams({ q: query, ...(page ? { pageToken: page } : {}) }));
   const recent = () => yard.call('/api/feishu/document-recent');
@@ -149,7 +152,12 @@ test('Feishu full search respects the granted user scopes and returns visible do
 
 test('A single Feishu approval grants all components and signs only the isolated preview URL', async t => {
   const dataDir = await mkdtemp(join(tmpdir(), 'yard-feishu-document-test-'));
-  t.after(() => rm(dataDir, { recursive: true, force: true }));
+  let yardCleanup: Awaited<ReturnType<typeof fixture>> | undefined;
+  let reopenedCleanup: Awaited<ReturnType<typeof fixture>> | undefined;
+  t.after(async () => {
+    try { await reopenedCleanup?.close(); } catch {}
+    try { await yardCleanup?.close(); } finally { await rm(dataDir, { recursive: true, force: true }); }
+  });
   const frameUrl = 'http://feishu-preview.localhost:5432/preview';
   let requested = '', granted = taskScopes, ticketCalls = 0, denyTicket = false, rejectScopes = false;
   let now = today, expectedAccess = '';
@@ -181,7 +189,7 @@ test('A single Feishu approval grants all components and signs only the isolated
     return denyTicket ? Response.json({ code: 99991672 }, { status: 403 }) : respond({ ticket: 'secret-ticket', expire_in: 7200 });
   };
   const yard = await fixture(dataDir, app, provider, () => now, frameUrl);
-  t.after(() => yard.close());
+  yardCleanup = yard;
   const status = async () => (await yard.call('/api/feishu/status')).json();
   const authorize = async () => {
     const { id } = await (await yard.authorize()).json() as FeishuAuthorization;
@@ -232,7 +240,7 @@ test('A single Feishu approval grants all components and signs only the isolated
     appId: app.appId, jsApiList: ['DocsComponent'], nonceStr, timestamp, signature: createHash('sha1')
       .update('jsapi_ticket=secret-ticket&noncestr=' + nonceStr + '&timestamp=' + timestamp + '&url=' + frameUrl).digest('hex') } });
   const reopened = await fixture(dataDir, app, provider, () => now, frameUrl);
-  t.after(() => reopened.close());
+  reopenedCleanup = reopened;
   assert.equal((await (await reopened.call('/api/feishu/status')).json()).account.documentAccess, true);
   const second = await (await preview('https://workspace.feishu.cn/wiki/NodeToken')).json();
   assert.equal(second.src, 'https://workspace.feishu.cn/wiki/NodeToken');

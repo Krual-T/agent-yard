@@ -10,5 +10,5 @@ export async function yardFixture(root: string) {
   const renderer = join(root, 'renderer');
   await mkdir(renderer);
   await writeFile(join(renderer, 'renderer.json'), '{}');
-  return { renderer, adapterPath: fixtureAdapterPath };
+  return { renderer, adapterPath: fixtureAdapterPath, acpSocketPath: '' };
 }
