@@ -1,22 +1,5 @@
-export const CHAT_WIDTH_MIN = 560;
-export const CHAT_WIDTH_MAX = 1440;
-export const CHAT_WIDTH_STEP = 16;
-export const CHAT_WIDTH_DEFAULT = 736;
-export const CHAT_WIDTH_FULL_SLIDER = CHAT_WIDTH_MAX + CHAT_WIDTH_STEP;
-
-export type ChatWidthSetting = number | 'full';
-
-export function normalizeChatWidth(value: unknown): ChatWidthSetting {
-  if (value === 'full') return 'full';
-  const numeric = typeof value === 'number' ? value : typeof value === 'string' && value.trim() !== '' ? Number(value) : NaN;
-  if (!Number.isFinite(numeric)) return CHAT_WIDTH_DEFAULT;
-  return Math.min(CHAT_WIDTH_MAX, Math.max(CHAT_WIDTH_MIN, Math.round(numeric)));
-}
-
-export function chatWidthToCss(value: unknown): string {
-  const normalized = normalizeChatWidth(value);
-  return normalized === 'full' ? '100%' : `${normalized}px`;
-}
+import { CHAT_WIDTH_DEFAULT, CHAT_WIDTH_MIN, CHAT_WIDTH_MAX, CHAT_WIDTH_FULL_SLIDER, normalizeChatWidth, type ChatWidthSetting } from '@agent-yard/protocol';
+export { CHAT_WIDTH_MIN, CHAT_WIDTH_MAX, CHAT_WIDTH_STEP, CHAT_WIDTH_DEFAULT, CHAT_WIDTH_FULL_SLIDER, normalizeChatWidth, chatWidthToCss, type ChatWidthSetting } from '@agent-yard/protocol';
 
 export function chatWidthToSlider(value: ChatWidthSetting): number {
   return value === 'full' ? CHAT_WIDTH_FULL_SLIDER : normalizeChatWidth(value) as number;

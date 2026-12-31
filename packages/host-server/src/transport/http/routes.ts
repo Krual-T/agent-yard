@@ -1,3 +1,4 @@
+import { renderAppearanceBootstrap } from '../../features/appearance-bootstrap.ts';
 import { fontLibrary } from '../../features/fonts.ts';
 import {
   checkUpdates,
@@ -389,7 +390,7 @@ export function createHttpServer({
         await localHtmlPreview(request, response, url.searchParams, sandboxPolicy(request)); return;
       }
       if (path === '/api/fonts' || path.startsWith('/api/fonts/')) {
-        if (request.method !== 'GET' && !allowed(request, true)) { response.writeHead(403).end(); return; }
+        if (request.method !== 'GET' && request.method !== 'HEAD' && !allowed(request, true)) { response.writeHead(403).end(); return; }
         await fonts(request, response, path); return;
       }
       if (path.startsWith('/api/files/')) {
@@ -529,9 +530,11 @@ export function createHttpServer({
       // Native route names are extensionless. Preserve the original asset tree.
       if (!extname(path) && !path.startsWith('/api/')) {
         const route = initialRoute(null, url.searchParams.get('initialRoute'), path);
+        const appearance = renderAppearanceBootstrap(settings, await fonts.list());
         const html = sourceHtml
           .replace(bootstrapPlaceholder, encodeBootstrap(currentSidebarBootstrap()))
-          .replace('<html lang="' + defaultAppLocale + '">', '<html lang="' + workspaceLocale(settings.localeOverride) + '">');
+          .replace('<html lang="' + defaultAppLocale + '">', '<html lang="' + workspaceLocale(settings.localeOverride) + '"' + appearance.htmlThemeAttribute + '>')
+          .replace('</head>', () => appearance.headHtml + '</head>');
         if (!html) { response.writeHead(404); response.end(); return; }
         response.writeHead(200, { 'Content-Type': mime['.html'] });
         response.end(path === '/' ? html : html.replace('<head>', '<head><meta name="initial-route" content="' + path.replaceAll('"', '&quot;').replaceAll('<', '&lt;') + '">'));
