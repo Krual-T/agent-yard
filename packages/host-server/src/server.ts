@@ -855,7 +855,12 @@ async function preloadStaticAssets() {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv.includes('--check')) {
-    const required = ['.local/version.json', '.local/source-workspace.js', '.local/source-workspace.css'];
+    const required = [
+      '.local/version.json',
+      '.local/source-workspace.js',
+      '.local/source-workspace.css',
+      '.local/automation-recurrence-worker.mjs',
+    ];
     const base = projectRoot;
     for (const file of required) if (!existsSync(join(base, file))) throw new Error('Missing release asset: ' + file);
     const version = JSON.parse(await readFile(join(base, '.local/version.json'), 'utf8')).version;

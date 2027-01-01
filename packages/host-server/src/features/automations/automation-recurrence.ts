@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 export interface Recurrence {
@@ -11,7 +12,10 @@ export interface Recurrence {
  * UTC is local to the child; rrule's TZID conversion must not inherit host TZ. */
 export function nextOccurrence(schedule: Recurrence, after: number): Promise<number | null> {
   return new Promise((resolve, reject) => {
-    const worker = fileURLToPath(new URL('./automation-recurrence-worker.ts', import.meta.url));
+    const bundledWorker = fileURLToPath(new URL('./automation-recurrence-worker.mjs', import.meta.url));
+    const worker = existsSync(bundledWorker)
+      ? bundledWorker
+      : fileURLToPath(new URL('./automation-recurrence-worker.ts', import.meta.url));
     const child = spawn(process.execPath, ['--max-old-space-size=64', worker], {
       env: { TZ: 'UTC' }, stdio: ['pipe', 'pipe', 'ignore'],
     });

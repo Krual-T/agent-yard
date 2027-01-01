@@ -1,7 +1,12 @@
-import { createRequire } from 'node:module';
+import * as rruleNamespace from 'rrule';
 import type { Recurrence } from './automation-recurrence.ts';
 
-const { rrulestr, RRuleSet } = createRequire(import.meta.url)('rrule') as typeof import('rrule');
+type RRuleModule = typeof import('rrule');
+const { rrulestr, RRuleSet } = (
+  'rrulestr' in rruleNamespace
+    ? rruleNamespace
+    : (rruleNamespace as unknown as { default: RRuleModule }).default
+) satisfies RRuleModule;
 try {
   let input = '';
   for await (const chunk of process.stdin) {

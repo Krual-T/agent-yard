@@ -27,6 +27,7 @@ const nodeBundle = {
 };
 for (const [entry, outfile] of [
   ['packages/host-server/src/server.ts', '.local/host-server.mjs'],
+  ['packages/host-server/src/features/automations/automation-recurrence-worker.ts', '.local/automation-recurrence-worker.mjs'],
   ['packages/host-server/src/infrastructure/supervisor.ts', '.local/supervisor.mjs'],
   ['scripts/dev/configure-native-tools.ts', '.local/configure-native-tools.mjs'],
 ] as const) {
