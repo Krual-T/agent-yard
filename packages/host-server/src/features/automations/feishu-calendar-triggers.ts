@@ -82,6 +82,7 @@ export interface FeishuCalendarTriggersOptions {
   configFor?: (hostId: string, cwd: string) => Promise<Record<string, unknown>>;
   setMembership?: (threadId: string, hostId: string, project: NativeProject | null, cwd: string, thread?: AppServerThread) => Promise<void>;
   projectlessRoot?: string;
+  deferUnload?(hostId: string, threadId: string, unload: () => Promise<unknown>): boolean;
   request?: (hostId: string, connection: CodexConnection, method: string, params: Record<string, unknown>, options?: { mutating?: boolean }) => Promise<unknown>;
   changed?: () => void;
   now?: () => number;
@@ -89,6 +90,7 @@ export interface FeishuCalendarTriggersOptions {
 }
 
 export interface FeishuCalendarTriggers {
+  observe(hostId: string, message: { method?: string; params?: unknown }): void;
   fetch(endpoint: string, input: Record<string, unknown>): Promise<unknown>;
   tick(): Promise<void>;
   start(): void;
@@ -386,6 +388,21 @@ export function createFeishuCalendarTriggers(options: FeishuCalendarTriggersOpti
     return `🖊️ ${dateKey.slice(5)} ${event.title} 准备`;
   }
 
+  const activePrepThreads = new Set<string>();
+  function observe(hostId: string, message: { method?: string; params?: unknown }) {
+    if (closing || !activePrepThreads.size) return;
+    const { threadId, status } = record(message.params);
+    if (typeof threadId !== 'string') return;
+    if (message.method !== 'turn/completed' && !(message.method === 'thread/status/changed' && record(status).type === 'idle')) return;
+    if (!activePrepThreads.delete(JSON.stringify([hostId, threadId]))) return;
+    void options.connectionFor?.(hostId)
+      .then(c => {
+        const unload = () => c.request('thread/unsubscribe', { threadId }, { mutating: true });
+        if (!options.deferUnload?.(hostId, threadId, unload)) return unload();
+      })
+      .catch(() => {});
+  }
+
   async function createCodexSession(event: FeishuEvent, target: CalendarPrepTarget, prompt: string) {
     if (!options.connectionFor) throw new Error('Codex 连接不可用。');
     const projects = options.listProjects ? await options.listProjects() : [];
@@ -401,17 +418,28 @@ export function createFeishuCalendarTriggers(options: FeishuCalendarTriggersOpti
     })();
     const connection = await options.connectionFor(hostId);
     const config = options.configFor ? await options.configFor(hostId, cwd) : {};
-    const result = record(await connection.request('thread/start', {
-      cwd, historyMode: 'paginated', ...(projectId ? { projectId } : {}), config,
-    }, { mutating: true }));
+    const request = (method: string, params: Record<string, unknown>) => options.request
+      ? options.request(hostId, connection, method, params, { mutating: true })
+      : connection.request(method, params, { mutating: true });
+    const model = target.model ? { model: target.model } : {};
+    const result = record(await request('thread/start', {
+      cwd, historyMode: 'paginated', ...(projectId ? { projectId } : {}), config, ...model,
+    }));
     const thread = record(result.thread) as unknown as AppServerThread;
     const threadId = typeof thread.id === 'string' ? thread.id : '';
     if (!threadId) throw new Error('Codex 未返回准备会话 ID。');
     if (options.setMembership) await options.setMembership(threadId, hostId, project, cwd, thread);
     await connection.request('thread/name/set', { threadId, name: preparationTitle(event) }, { mutating: true });
-    await connection.request('turn/start', {
-      threadId, clientUserMessageId: randomUUID(), input: [{ type: 'text', text: prompt, text_elements: [] }],
-    }, { mutating: true });
+    const key = JSON.stringify([hostId, threadId]);
+    activePrepThreads.add(key);
+    try {
+      await request('turn/start', {
+        threadId, ...model, clientUserMessageId: randomUUID(), input: [{ type: 'text', text: prompt, text_elements: [] }],
+      });
+    } catch (error) {
+      activePrepThreads.delete(key);
+      throw error;
+    }
     return { threadId, engine: 'codex' as const, harness: null, route: routeFor('codex', hostId, threadId) };
   }
 
@@ -640,6 +668,7 @@ export function createFeishuCalendarTriggers(options: FeishuCalendarTriggersOpti
     if (timer) clearInterval(timer);
     await checking;
     await operationQueue;
+    activePrepThreads.clear();
     db.close();
   }
 
@@ -650,6 +679,7 @@ export function createFeishuCalendarTriggers(options: FeishuCalendarTriggersOpti
       operationQueue = result.catch(() => {});
       return result;
     },
+    observe,
     tick,
     start,
     close,

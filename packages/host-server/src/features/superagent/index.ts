@@ -246,6 +246,11 @@ export function createSuperAgentService(options: Host & { dataDir: string; works
         now,
       );
       subscribe(p, ticketId, a.threadKeys);
+      for (const source of p.sources) {
+        if (source.enabled !== false && (source.kind === 'stream-command' || source.kind === 'webhook')) {
+          subscribe(p, ticketId, [{ sourceId: source.id, threadKey: 'card:ticket:' + ticketId }]);
+        }
+      }
       store.queue(
         p.id,
         ticketId,
@@ -338,7 +343,7 @@ export function createSuperAgentService(options: Host & { dataDir: string; works
       );
     });
     changed(t.profileId);
-    if (t.workerThreadId) await dispatcher.interrupt(t.hostId, t.workerThreadId);
+    if (t.workerThreadId) await dispatcher.interrupt(t.hostId, t.workerThreadId, true);
     return store.ticket(key);
   }
   function setTicketMode(key: string, mode: Mode) {

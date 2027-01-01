@@ -126,16 +126,18 @@ export function startSources(
           if (signal.aborted || !stdout.trim()) return;
           const digest = hash(stdout);
           if (cursor() === digest) return;
-          let data;
-          try {
-            data = JSON.parse(stdout);
-          } catch {}
-          send({
-            sourceId: s.id,
-            eventType: s.eventType,
-            nativeEventId: digest.slice(0, 16),
-            ...(data?.summary ? data : { summary: stdout.trim().split(/\r?\n/)[0], payload: stdout }),
-          });
+          const lines = stdout.trim().split(/\r?\n/).filter(Boolean);
+          const items = pollItems(stdout, lines);
+          const defaults = { sourceId: s.id, eventType: s.eventType };
+          if (items) {
+            items.forEach((item, idx) => send({
+              ...defaults,
+              nativeEventId: items.length === 1 ? digest.slice(0, 16) : `${digest.slice(0, 14)}:${idx}`,
+              ...item,
+            }));
+          } else {
+            send({ ...defaults, nativeEventId: digest.slice(0, 16), summary: lines[0] ?? '', payload: stdout });
+          }
           save(digest);
         } catch (e) {
           error(e);
@@ -184,4 +186,17 @@ export function startSources(
       for (const timer of timers) clearTimeout(timer);
     },
   };
+}
+
+function pollItems(stdout: string, lines: string[]) {
+  const parse = (text: string): unknown => {
+    try { return JSON.parse(text); } catch { return null; }
+  };
+  const valid = (item: unknown): item is { summary: string } =>
+    !!item && typeof item === 'object' && 'summary' in item && typeof item.summary === 'string';
+  const value = parse(stdout);
+  if (valid(value)) return [value];
+  if (Array.isArray(value) && value.length && value.every(valid)) return value;
+  const rows = lines.map(parse);
+  return rows.length && rows.every(valid) ? rows : null;
 }

@@ -1,3 +1,8 @@
+import { setTimeout as delay } from 'node:timers/promises';
+import { createFakeCodex } from '../helpers/fake-codex.ts';
+import { CodexConnection as BackendConnection } from '../../packages/host-server/src/codex/codex.ts';
+import { sendSocketRpc } from '../../packages/host-server/src/tools/yard-mcp-stdio.ts';
+
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { EventEmitter } from 'node:events';
@@ -493,4 +498,132 @@ test('yard_list_threads uses cached ACP turnCount without loading and ACP MCP ca
     await localAcp.close();
     await rm(localDir, { recursive: true, force: true });
   }
+});
+
+async function idleFixture(t: import('node:test').TestContext, idleThreadTtlMs = 40) {
+  const dir = await mkdtemp(join(tmpdir(), 'yard-idle-'));
+  const fake = await createFakeCodex(dir);
+  const connection = new BackendConnection(fake.socketPath);
+  const acp = createAcpService({ defaultCwd: dir, dataDir: dir });
+  const socketPath = join(dir, 'mcp.sock');
+  let host: Awaited<ReturnType<typeof createYardMcpHost>> | undefined;
+  t.after(async () => {
+    await host?.close(); await acp.close(); connection.close(); await fake.close();
+    await rm(dir, { recursive: true, force: true });
+  });
+  await connection.connect();
+  const options: Parameters<typeof createYardMcpHost>[0] & { idleThreadTtlMs?: number } = {
+    socketPath, idleThreadTtlMs, defaultWorkspace: dir, acp,
+    stdioEntryPath: join(process.cwd(), 'packages/host-server/src/tools/yard-mcp-stdio.ts'),
+    listProjects: async () => [], localProjectRoots: () => [], hostIds: () => ['local'],
+    connectionFor: async () => connection, configFor: () => ({}), setMembership: async () => {},
+  };
+  host = await createYardMcpHost(options);
+  assert.ok('observe' in host && typeof host.observe === 'function');
+  const observe: (hostId: string, message: { method?: string; params?: unknown }) => void = host.observe.bind(host);
+  fake.handlers.set('thread/read', params => params.includeTurns
+    ? { thread: fake.threads.get(String(params.threadId)) } : fake.defaultResult('thread/read', params));
+  fake.handlers.set('thread/unsubscribe', params => {
+    const id = String(params.threadId);
+    fake.loaded.delete(id); fake.threads.get(id)!.status = { type: 'notLoaded' };
+    return fake.defaultResult('thread/unsubscribe', params);
+  });
+  function finish(threadId: string) {
+    const thread = fake.threads.get(threadId)!;
+    thread.turns.at(-1)!.status = 'completed'; thread.status = { type: 'idle' };
+  }
+  async function call<R>(name: string, args: object): Promise<R> {
+    const result = await sendSocketRpc(socketPath, 'tools/call', { name, arguments: args,
+      caller: { engine: 'codex', hostId: 'local', threadId: 'parent' } }, 6000) as { isError?: boolean; content: { text: string }[] };
+    assert.ok(!result.isError, JSON.stringify(result));
+    return JSON.parse(result.content[0].text);
+  }
+  async function create(wait = false) {
+    // A fast backend can finish before the waiter's first history read, without a notification.
+    if (wait) fake.handlers.set('turn/start', params => {
+      const result = fake.defaultResult('turn/start', params); finish(String(params.threadId)); return result;
+    });
+    const result = await call<{ threadId: string; status: string }>('yard_create_thread', {
+      harness: 'codex', prompt: 'first', wait, timeoutMs: 3000 });
+    fake.handlers.delete('turn/start');
+    assert.equal(result.status, wait ? 'completed' : 'running');
+    return result.threadId;
+  }
+  const releases = () => fake.calls('thread/unsubscribe').map(call => call.params);
+  return { fake, host, observe, call, create, finish, releases };
+}
+
+test('wait completion arms idle recheck, then send resumes the same unloaded thread', async t => {
+  const h = await idleFixture(t), threadId = await h.create(true);
+  assert.deepEqual(h.releases(), []);
+  await h.fake.waitForCall('thread/unsubscribe');
+  assert.deepEqual(h.fake.calls('thread/read').at(-1)!.params, { threadId, includeTurns: false });
+  assert.deepEqual(h.releases(), [{ threadId }]);
+  const sent = await h.call<{ status: string; threadId: string }>('yard_send_message', { threadId, prompt: 'next', wait: false });
+  assert.deepEqual([sent.status, sent.threadId], ['running', threadId]);
+  assert.deepEqual(h.fake.calls('thread/resume').map(m => m.params.threadId), [threadId]);
+  assert.deepEqual(h.fake.calls('turn/start').map(m => m.params.threadId), [threadId, threadId]);
+  await delay(100); assert.equal(h.releases().length, 1);
+  h.finish(threadId);
+  h.observe('local', { method: 'thread/status/changed', params: { threadId, status: { type: 'idle' } } });
+  await h.fake.waitForCall('thread/unsubscribe', 2);
+  assert.deepEqual(h.releases(), [{ threadId }, { threadId }]);
+});
+
+test('an idle thread remains subscribed while yard_wait_threads is blocked on history', async t => {
+  const h = await idleFixture(t), threadId = await h.create();
+  let release!: () => void;
+  const blocked = new Promise<void>(resolve => { release = resolve; });
+  h.fake.handlers.set('thread/read', async params => {
+    if (params.includeTurns) await blocked;
+    return { thread: h.fake.threads.get(threadId) };
+  });
+  const pending = h.call<{ results: { status: string }[] }>('yard_wait_threads', { targets: [{ threadId }], timeoutMs: 3000 });
+  try {
+    await h.fake.waitFor(m => m.method === 'thread/read' && m.params.includeTurns === true);
+    h.finish(threadId); h.observe('local', { method: 'turn/completed', params: { threadId } });
+    await delay(100);
+    assert.deepEqual(h.releases(), []);
+    assert.equal(h.fake.calls('thread/read').filter(m => m.params.includeTurns === false).length, 0);
+  } finally { release(); }
+  assert.equal((await pending).results[0].status, 'completed');
+  await h.fake.waitForCall('thread/unsubscribe');
+  assert.deepEqual(h.releases(), [{ threadId }]);
+});
+
+test('idle recheck protects approval, turn/started cancels the timer and close disarms it', async t => {
+  const h = await idleFixture(t), threadId = await h.create();
+  const thread = h.fake.threads.get(threadId)!;
+  thread.status = { type: 'active', activeFlags: ['waitingOnApproval'] };
+  const completed = { method: 'turn/completed', params: { threadId } };
+  h.observe('local', completed);
+  await h.fake.waitFor(m => m.method === 'thread/read' && m.params.includeTurns === false);
+  await delay(100); assert.deepEqual(h.releases(), []);
+  const reads = h.fake.calls('thread/read').length;
+  h.observe('local', completed); h.observe('local', { method: 'turn/started', params: { threadId } });
+  await delay(100); assert.equal(h.fake.calls('thread/read').length, reads);
+  h.finish(threadId); h.observe('local', completed); await h.host.close();
+  await delay(100); assert.equal(h.fake.calls('thread/read').length, reads);
+  assert.deepEqual(h.releases(), []);
+});
+
+test('disabled idle TTL still archives then unsubscribes, even if cleanup fails', async t => {
+  const h = await idleFixture(t, 0), threadId = await h.create(true);
+  await delay(100); assert.deepEqual(h.releases(), []);
+  h.fake.handlers.set('thread/unsubscribe', () => { throw new Error('disconnected'); });
+  const result = await h.call<{ success: boolean }>('yard_manage_thread', { action: 'archive', threadId });
+  assert.equal(result.success, true);
+  assert.deepEqual(h.fake.messages.filter(m => ['thread/archive', 'thread/unsubscribe'].includes(m.method ?? ''))
+    .map(m => [m.method, m.params]), [['thread/archive', { threadId }], ['thread/unsubscribe', { threadId }]]);
+});
+
+test('a warm follow-up cancels the old TTL without a resume or stale idle probe', async t => {
+  const h = await idleFixture(t, 250), threadId = await h.create(true);
+  const sent = await h.call<{ status: string }>('yard_send_message', { threadId, prompt: 'follow up', wait: false });
+  assert.equal(sent.status, 'running');
+  const reads = h.fake.calls('thread/read').length;
+  await delay(500);
+  assert.equal(h.fake.calls('thread/read').length, reads);
+  assert.equal(h.fake.calls('thread/resume').length, 0);
+  assert.deepEqual(h.releases(), []);
 });

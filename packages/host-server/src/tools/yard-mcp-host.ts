@@ -37,6 +37,7 @@ export interface YardMcpCaller {
 }
 
 export interface YardMcpHostOptions {
+  idleThreadTtlMs?: number;
   superagent?: import('../features/superagent/index.ts').SuperAgentService;
   socketPath: string;
   stdioEntryPath: string;
@@ -476,6 +477,90 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
   let closing = false;
   let closePromise: Promise<void> | undefined;
 
+  const idleThreadTtlMs = options.idleThreadTtlMs ?? 5 * 60_000;
+  const managed = new Set<string>();
+  const waiters = new Map<string, number>();
+  const idleTimers = new Map<string, NodeJS.Timeout>();
+
+  // All headless services share the tool connection, including when a caller waits on another service's thread.
+  const deferred = new Map<string, () => Promise<unknown>>();
+  function deferUnload(hostId: string, threadId: string, unload: () => Promise<unknown>) {
+    const key = lineageKey('codex', hostId, threadId);
+    if (!waiters.has(key)) return false;
+    deferred.set(key, unload);
+    return true;
+  }
+
+  async function flushDeferred(hostId: string, threadId: string) {
+    const key = lineageKey('codex', hostId, threadId);
+    const unload = deferred.get(key);
+    if (!unload || waiters.has(key)) return;
+    try {
+      const connection = await options.connectionFor(hostId);
+      const { thread } = await connection.request('thread/read', { threadId, includeTurns: false });
+      if (deferred.get(key) !== unload || waiters.has(key) || thread.status.type === 'active') return;
+      deferred.delete(key);
+      managed.delete(key);
+      await unload();
+    } catch {
+      if (deferred.get(key) === unload) deferred.delete(key);
+    }
+  }
+
+  function cancelIdle(key: string) {
+    clearTimeout(idleTimers.get(key));
+    idleTimers.delete(key);
+  }
+
+  function scheduleIdle(hostId: string, threadId: string) {
+    const key = lineageKey('codex', hostId, threadId);
+    if (closing || idleThreadTtlMs <= 0 || !managed.has(key) || waiters.has(key)) return;
+    cancelIdle(key);
+    // Keep the timer identity through the read: a new turn or waiter invalidates an in-flight probe.
+    const timer = setTimeout(async () => {
+      try {
+        const connection = await options.connectionFor(hostId);
+        if (idleTimers.get(key) !== timer) return;
+        const { thread } = await connection.request('thread/read', { threadId, includeTurns: false });
+        if (idleTimers.get(key) !== timer || thread.status.type !== 'idle') return;
+        managed.delete(key);
+        await connection.request('thread/unsubscribe', { threadId }, { mutating: true });
+      } catch { /* cleanup is best effort */ }
+      finally {
+        if (idleTimers.get(key) === timer) idleTimers.delete(key);
+      }
+    }, idleThreadTtlMs);
+    timer.unref();
+    idleTimers.set(key, timer);
+  }
+
+  function observe(hostId: string, message: { method?: string; params?: unknown }) {
+    if (closing || !isRecord(message.params)) return;
+    const { threadId, status } = message.params;
+    if (typeof threadId !== 'string') return;
+    const key = lineageKey('codex', hostId, threadId);
+    if (!managed.has(key) && !deferred.has(key)) return;
+    const state = message.method === 'thread/status/changed' && isRecord(status) ? status.type : undefined;
+    if (message.method === 'turn/started' || state === 'active') cancelIdle(key);
+    if (message.method === 'turn/completed' || state === 'idle') {
+      if (deferred.has(key)) void flushDeferred(hostId, threadId);
+      else scheduleIdle(hostId, threadId);
+    }
+  }
+
+  async function startCodexTurn(hostId: string, connection: CodexConnection, params: Record<string, unknown> & { threadId: string }) {
+    const key = lineageKey('codex', hostId, params.threadId);
+    cancelIdle(key);
+    if (idleThreadTtlMs > 0) managed.add(key);
+    try {
+      const { turn } = await connection.request<{ turn?: AppServerTurn }>('turn/start', params, { mutating: true });
+      if (turn?.status && turn.status !== 'inProgress') scheduleIdle(hostId, params.threadId);
+    } catch (error) {
+      scheduleIdle(hostId, params.threadId);
+      throw error;
+    }
+  }
+
   function assertNotCycle(caller: YardMcpCaller | undefined, targetEngine: YardEngine, targetHostId: string, targetThreadId: string) {
     if (!caller?.threadId || (caller.engine !== 'codex' && caller.engine !== 'acp')) return;
     const source: ThreadLineageRef = { engine: caller.engine, hostId: caller.hostId || 'local', id: caller.threadId };
@@ -728,6 +813,20 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
     const done = new Promise<boolean>(r => { finish = r; });
 
     const targetKey = (t: WaitTarget) => lineageKey(t.engine, t.hostId, t.threadId);
+    for (const target of targets) {
+      if (target.engine !== 'codex') continue;
+      const key = targetKey(target);
+      cancelIdle(key);
+      waiters.set(key, (waiters.get(key) ?? 0) + 1);
+      cleanups.push(() => {
+        const remaining = (waiters.get(key) ?? 1) - 1;
+        if (remaining) { waiters.set(key, remaining); return; }
+        waiters.delete(key);
+        if (deferred.has(key)) { void flushDeferred(target.hostId, target.threadId); return; }
+        const status = results.get(key)?.status;
+        if (status && status !== 'running' && status !== 'awaiting_permission') scheduleIdle(target.hostId, target.threadId);
+      });
+    }
     const maybeFinish = () => {
       if (resolved) return;
       const values = [...results.values()];
@@ -1061,12 +1160,12 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
         if (title) {
           await connection.request('thread/name/set', { threadId: thread.id, name: title }, { mutating: true }).catch(() => {});
         }
-        await connection.request('turn/start', {
+        await startCodexTurn(hostId, connection, {
           threadId: thread.id,
           input: [{ type: 'text', text: prompt }],
           ...(model ? { model } : {}),
           ...(thinking ? { effort: thinking } : {}),
-        }, { mutating: true });
+        });
         const childRef: ThreadLineageRef = { engine: 'codex', hostId, id: thread.id };
         if (parent) await recordLineage(parent, childRef.engine, childRef.hostId, childRef.id);
         else options.onUnattributedCreate?.(childRef);
@@ -1102,6 +1201,7 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
           return dispatchWaitResult({ harness: service.harnessId, hostId: 'local', threadId, title: snapshot?.title ?? threadId, cwd: snapshot?.cwd ?? options.defaultWorkspace, route }, waited.results[0]!);
         }
 
+        cancelIdle(lineageKey('codex', hostId, threadId));
         const connection = await options.connectionFor(hostId);
         const { thread } = await connection.request<{ thread: AppServerThread }>('thread/read', { threadId, includeTurns: false }, { timeoutMs: 15_000 });
         if (thread.status.type === 'notLoaded') {
@@ -1110,12 +1210,12 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
         }
         const model = typeof args.model === 'string' && args.model.trim() ? args.model.trim() : undefined;
         const thinking = typeof args.thinking === 'string' && args.thinking.trim() ? args.thinking.trim() : undefined;
-        await connection.request('turn/start', {
+        await startCodexTurn(hostId, connection, {
           threadId,
           input: [{ type: 'text', text: prompt }],
           ...(model ? { model } : {}),
           ...(thinking ? { effort: thinking } : {}),
-        }, { mutating: true });
+        });
         const route = threadRoute('codex', hostId, threadId);
         if (!shouldWait) return { harness: 'codex', hostId, threadId, route, status: 'running' };
         const waited = await waitTargets([{ engine: 'codex', harness: 'codex', hostId, threadId }], timeoutMs, signal);
@@ -1195,7 +1295,20 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
           if (!options.setCodexPinned) throw new Error('Codex thread pinning is not configured on this host.');
           await options.setCodexPinned(threadId, hostId, action === 'pin');
         } else if (action === 'archive') {
+          const key = lineageKey('codex', hostId, threadId);
+          cancelIdle(key);
+          const active = await connection.request('thread/read', { threadId, includeTurns: false })
+            .then(({ thread }) => thread.status.type === 'active').catch(() => false);
           await connection.request('thread/archive', { threadId }, { mutating: true });
+          cancelIdle(key);
+          const unload = () => connection.request('thread/unsubscribe', { threadId }, { mutating: true });
+          if (active) {
+            deferred.set(key, unload);
+            await flushDeferred(hostId, threadId);
+          } else if (!deferUnload(hostId, threadId, unload)) {
+            managed.delete(key);
+            await unload().catch(() => {});
+          }
         } else if (action === 'unarchive') {
           await connection.request('thread/unarchive', { threadId }, { mutating: true });
         }
@@ -1336,8 +1449,15 @@ export async function createYardMcpHost(options: YardMcpHostOptions) {
       }];
     },
     callTool,
+    observe,
+    deferUnload,
     close() {
       closing = true;
+      for (const timer of idleTimers.values()) clearTimeout(timer);
+      idleTimers.clear();
+      managed.clear();
+      waiters.clear();
+      deferred.clear();
       closePromise ??= (async () => {
         for (const socket of clients) socket.destroy();
         clients.clear();
