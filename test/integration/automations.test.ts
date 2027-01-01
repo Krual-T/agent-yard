@@ -462,3 +462,61 @@ test('native workbench starts its own scheduler and refuses a second owner befor
   assert.equal(acpClients.size, 0, 'failed createYardServer must not leak an active ACP daemon socket');
   assert.equal((await fetch(app.url + '/api/status')).status, 200);
 });
+
+test('scheduled turn unloads once; inbox projections and restart retain unread history', async t => {
+  const h = await fixture(t), task = await h.create();
+  h.setTime(task.nextRunAt!); await h.service.tick(); await h.settled();
+  const [run] = await h.history(); const threadId = run.threadId!;
+  assert.equal(run.status, 'running');
+  assert.equal(h.fake.calls('thread/unsubscribe').length, 0);
+  const thread = h.fake.threads.get(threadId)!, turn = thread.turns[0];
+  turn.status = 'completed'; turn.items.push(agentItem('result', 'Daily result')); thread.status = { type: 'idle' };
+  h.fake.handlers.set('thread/unsubscribe', params => {
+    thread.status = { type: 'notLoaded' }; h.fake.loaded.delete(threadId);
+    return h.fake.defaultResult('thread/unsubscribe', params);
+  });
+  h.fake.send({ method: 'turn/completed', params: { threadId, turn } });
+  await h.fake.waitForCall('thread/unsubscribe');
+  assert.equal(h.persisted(run.id).phase, 'settled');
+  for (let i = 0; i < 3; i++) {
+    if (i === 2) await h.restart();
+    const inbox = await h.service.fetch('inbox-items', {}) as {
+      items: { id: string; description: string; readAt: number | null }[]; unreadRunCounts: { total: number } };
+    const [item] = inbox.items;
+    assert.deepEqual([item.id, item.description, item.readAt, inbox.unreadRunCounts.total], [run.id, 'Daily result', null, 1]);
+  }
+  await h.connection.request('thread/loaded/list', {});
+  assert.deepEqual(h.fake.calls('thread/unsubscribe').map(call => call.params), [{ threadId }]);
+  assert.equal(h.fake.calls('thread/resume').length, 0);
+});
+
+for (const method of ['turn/completed', 'thread/status/changed']) test(`calendar preparation releases only its own session on ${method}`, async t => {
+  const { createFeishu } = await import('../../packages/host-server/src/integrations/feishu/feishu.ts');
+  const { createFeishuCalendarTriggers } = await import('../../packages/host-server/src/features/automations/feishu-calendar-triggers.ts');
+  const h = await fixture(t);
+  const feishu = await createFeishu({ dataDir: h.dataDir });
+  const calendar = createFeishuCalendarTriggers({ dataDir: h.dataDir, feishu, connectionFor: h.options.connectionFor });
+  try {
+    assert.ok('observe' in calendar && typeof calendar.observe === 'function');
+    const observe: (hostId: string, message: { method?: string; params?: unknown }) => void = calendar.observe.bind(calendar);
+    await calendar.fetch('calendar-triggers-save', { params: { prepTarget: { harness: 'codex' } } });
+    const event = { id: 'meeting', title: 'Review', start: h.options.now() + 3600000, end: h.options.now() + 7200000 };
+    const prepare = () => calendar.fetch('calendar-trigger-prepare-now', { params: { event } });
+    const { threadId } = await prepare() as { threadId: string };
+    assert.equal(h.fake.calls('turn/start')[0].params.threadId, threadId);
+    const thread = h.fake.threads.get(threadId)!, turn = thread.turns[0];
+    observe('local', { method: 'thread/status/changed', params: { threadId, status: thread.status } });
+    observe('local', { method: 'turn/completed', params: { threadId: 'unrelated' } });
+    turn.status = 'completed'; thread.status = { type: 'idle' };
+    const message = { method, params: method === 'turn/completed' ? { threadId, turn } : { threadId, status: thread.status } };
+    observe('ssh:other', message);
+    await h.connection.request('thread/loaded/list', {});
+    assert.equal(h.fake.calls('thread/unsubscribe').length, 0);
+    observe('local', message); observe('local', message);
+    await h.fake.waitForCall('thread/unsubscribe');
+    assert.equal((await prepare() as { reused: boolean }).reused, true);
+    await h.connection.request('thread/loaded/list', {});
+    assert.deepEqual(h.fake.calls('thread/unsubscribe').map(call => call.params), [{ threadId }]);
+    assert.equal(h.fake.calls('turn/start').length, 1);
+  } finally { await calendar.close(); await feishu.close(); }
+});

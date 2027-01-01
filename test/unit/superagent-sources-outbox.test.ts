@@ -138,3 +138,24 @@ test('8.1 #9 / §5.5 auto: nonzero exit retries with same key and records receip
   await s.report(); await delay(200);
   assert.equal((await s.items()).length, 1); assert.equal(s.deliveries().length, 2);
 });
+
+for (const format of ['ndjson', 'array', 'mixed']) test(`poll-command commits ${format} as one cursor across restart`, async t => {
+  const h = await runtime(t);
+  const items = [{ summary: 'backend', nativeEventId: 'pr83', eventType: 'review' }, { summary: 'frontend' }];
+  const first = JSON.stringify(items[0]);
+  const raw = format === 'array' ? JSON.stringify(items) : `${first}\r\n\r\n${format === 'mixed' ? 'bad-json' : JSON.stringify(items[1])}`;
+  const digest = sha(raw), log = join(h.root, 'probes');
+  await h.profile({ sources: [{ id: 'watch', kind: 'poll-command', eventType: 'changed', cwd: h.root,
+    intervalMs: 100, command: process.execPath, args: ['-e', `require('node:fs').appendFileSync('probes','1\\n');process.stdout.write(process.argv[1])`, raw] }] });
+  const cursor = () => h.rows("SELECT cursor_value FROM source_cursors WHERE source_id='watch'")[0]?.cursor_value;
+  const events = () => h.rows("SELECT summary,native_event_id,event_type FROM triggers WHERE source_id='watch' ORDER BY summary")
+    .map(row => [row.summary, row.native_event_id, row.event_type]);
+  const expected = format === 'mixed' ? [[first, digest.slice(0, 16), 'changed']]
+    : [['backend', 'pr83', 'review'], ['frontend', `${digest.slice(0, 14)}:1`, 'changed']];
+  await until('poll cursor committed', () => cursor() === digest);
+  assert.deepEqual(events(), expected);
+  await h.close(); const count = lines(log).length; await h.start();
+  await until('same stdout polled again', () => lines(log).length >= count + 2);
+  assert.equal(cursor(), digest);
+  assert.deepEqual(events(), expected);
+});

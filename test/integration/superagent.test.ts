@@ -266,3 +266,87 @@ if (import.meta.main) {
     }
   });
 }
+
+if (import.meta.main) {
+  test('open_ticket subscribes only enabled card callback sources and routes both directly', async t => {
+    const h = await runtime(t);
+    await h.profile({ sources: [
+      { id: 'hook', kind: 'webhook' }, { id: 'off', kind: 'webhook', enabled: false },
+      { id: 'feed', kind: 'stream-command', command: process.execPath, args: ['-e', 'setInterval(()=>{},1000)'], cwd: h.root },
+      { id: 'poll', kind: 'poll-command', command: process.execPath, args: ['-e', ''], cwd: h.root, intervalMs: 5000, eventType: 'probe' },
+    ] });
+    const { trigger } = await h.event('open');
+    const { ticketId } = await h.open(await h.router(), trigger);
+    const threadKey = `card:ticket:${ticketId}`;
+    assert.deepEqual(h.rows('SELECT source_id FROM thread_subscriptions WHERE ticket_id=? AND thread_key=? ORDER BY source_id',
+      ticketId, threadKey).map(row => row.source_id), ['feed', 'hook']);
+    for (const sourceId of ['feed', 'hook']) {
+      const { trigger: callback } = await h.event(`card-${sourceId}`, { sourceId, threadKey });
+      assert.deepEqual([callback.decision, callback.ticketId], ['routed_to_ticket', ticketId]);
+    }
+  });
+
+  test('router model selection reaches Codex as a provider and a bare model', async t => {
+    const h = await runtime(t);
+    await h.profile({ router: { debounceMs: 10, model: 'yard-model:fixture/fixture-model' } });
+    await h.event('provider'); const id = await h.router();
+    const start = h.fake.calls('thread/start')[0].params;
+    assert.deepEqual([start.modelProvider, start.model, h.starts(id)[0].params.model], ['fixture', 'fixture-model', 'fixture-model']);
+  });
+
+  for (const outcome of ['done', 'waiting_human', 'active-stop']) test(`worker unload boundary: ${outcome}`, async t => {
+    const h = await runtime(t); await h.profile();
+    const owners = new Map<string, object>();
+    const releasedOn: object[] = [];
+    h.fake.handlers.set('thread/start', (params, { socket }) => {
+      const result = h.fake.defaultResult('thread/start', params);
+      owners.set((result.thread as { id: string }).id, socket);
+      return result;
+    });
+    h.fake.handlers.set('thread/unsubscribe', (params, { socket }) => {
+      releasedOn.push(socket); return h.fake.defaultResult('thread/unsubscribe', params);
+    });
+    const { trigger } = await h.event('work'); const router = await h.router();
+    const { ticketId, workerThreadId: threadId } = await h.open(router, trigger);
+    const released = () => h.fake.calls('thread/unsubscribe').map(call => call.params);
+    const stop = () => h.api<{ ticket: SuperAgentTicketRecord }>(`tickets/${ticketId}/stop`, {});
+    if (outcome === 'active-stop') {
+      assert.equal((await stop()).ticket.status, 'stopped');
+      assert.equal(h.fake.calls('turn/interrupt')[0].params.threadId, threadId);
+      assert.deepEqual(released(), []);
+      const turn = h.fake.threads.get(threadId)!.turns.at(-1)!;
+      assert.equal(turn.status, 'interrupted');
+      h.fake.broadcast({ method: 'turn/completed', params: { threadId, turn } });
+    } else {
+      const report = await h.tool<{ status: string }>(threadId, 'superagent_report_ticket', {
+        profileId: 'alpha', ticketId, outcome, summary: 'reviewed' });
+      assert.equal(report.status, outcome);
+      assert.equal(h.rows('SELECT status FROM tickets WHERE id=?', ticketId)[0].status, outcome);
+      assert.deepEqual(released(), []);
+      h.finish(threadId);
+      if (outcome === 'waiting_human') {
+        await until('worker idle', () => h.rows("SELECT id FROM pending_inputs WHERE target_id=? AND status='consumed'", ticketId).length);
+        assert.deepEqual(released(), []);
+        assert.equal((await stop()).ticket.status, 'stopped');
+        assert.equal(h.fake.calls('turn/interrupt').length, 0);
+      }
+    }
+    await h.fake.waitForCall('thread/unsubscribe');
+    await until('unsubscribe on the owning connection', () => releasedOn.length);
+    assert.equal(releasedOn[0], owners.get(threadId));
+    assert.equal(h.fake.threads.get(router)!.status.type, 'active');
+    assert.deepEqual(released(), [{ threadId }]);
+  });
+
+  test('rotation releases only the retired router after its handoff turn', async t => {
+    const h = await runtime(t); await h.profile();
+    await h.event('first'); const threadId = await h.router(); h.finish(threadId);
+    await h.api('profiles/alpha/rotate-router', {});
+    await until('handoff', () => h.starts(threadId).length === 2);
+    assert.equal(h.fake.calls('thread/unsubscribe').length, 0);
+    h.finish(threadId);
+    await h.fake.waitForCall('thread/unsubscribe');
+    await h.event('next'); assert.notEqual(await h.router(), threadId);
+    assert.deepEqual(h.fake.calls('thread/unsubscribe').map(call => call.params), [{ threadId }]);
+  });
+}
