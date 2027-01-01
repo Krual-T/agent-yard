@@ -1,3 +1,8 @@
+## v0.62.0
+
+- test(host-server): cover headless thread unsubscribe lifecycle and superagent polling and card subscriptions
+- feat(host-server): unload finished headless Codex threads and upstream superagent routing and polling fixes
+
 ## v0.61.0
 
 - test(release): cover explicit publishing, atomic push and bounded shutdown
