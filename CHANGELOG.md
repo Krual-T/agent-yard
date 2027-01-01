@@ -1,3 +1,7 @@
+## v0.62.1
+
+- fix(build): bundle automation recurrence worker for standalone slim releases
+
 ## v0.62.0
 
 - test(host-server): cover headless thread unsubscribe lifecycle and superagent polling and card subscriptions
