@@ -42,6 +42,14 @@ function isPromptRow(row: TurnTranscriptRow) {
   return row.role === 'bubble' || row.userBubble;
 }
 
+// Async messages are retained (`keep`), not terminal answers. Give their text
+// the same boundary in summary ranges and in the fully loaded transcript.
+function messageBlockKind({ item, role, displayText }: TurnTranscriptRow) {
+  const asyncMessage = item.type === 'agentMessage' && item.delivery === 'async';
+  if (asyncMessage && Array.isArray(item.questions) && item.questions.length) return 'question';
+  if ((asyncMessage || role === 'final' || role === 'commentary') && displayText.trim()) return 'answer';
+}
+
 function imageViewCount(item: AppServerItem) {
   if (typeof item.imageCount === 'number' && Number.isFinite(item.imageCount) && item.imageCount > 0) {
     return item.imageCount;
@@ -179,10 +187,7 @@ export function turnTranscriptBlocks(
       // them until admission, so they still bound the activity before them.
       if (row.preparing && isPromptRow(row)) return row.item;
       if (entry.hidden) continue;
-      if (isPromptRow(row) || row.item.type === 'plan') return row.item;
-      if (row.item.type === 'agentMessage' && row.item.delivery === 'async' &&
-          Array.isArray(row.item.questions) && row.item.questions.length) return row.item;
-      if ((row.role === 'final' || row.role === 'commentary') && row.displayText.trim()) return row.item;
+      if (isPromptRow(row) || row.item.type === 'plan' || messageBlockKind(row)) return row.item;
     }
     const tail = transcript.tail;
     if (tail && !tail.hidden && tail.row.item.id !== 'response-placeholder' && tail.row.sourceIndex >= 0) {
@@ -294,7 +299,8 @@ export function turnTranscriptBlocks(
       pushBoundary({ kind: 'todo-list', key: item.id, item, ...(sectionKey ? { sectionKey } : {}) }, item);
       return;
     }
-    if (item.type === 'agentMessage' && item.delivery === 'async' && Array.isArray(item.questions) && item.questions.length) {
+    const message = messageBlockKind(row);
+    if (message === 'question') {
       pushBoundary({ kind: 'question', key: item.id, item, ...(sectionKey ? { sectionKey } : {}) }, item);
       return;
     }
@@ -314,7 +320,7 @@ export function turnTranscriptBlocks(
       lastBoundary = item;
       return;
     }
-    if ((row.role === 'final' || row.role === 'commentary') && row.displayText.trim()) {
+    if (message === 'answer') {
       pushBoundary({ kind: 'answer', key: item.id, item, displayText: row.displayText, ...(sectionKey ? { sectionKey } : {}) }, item);
       return;
     }
@@ -404,14 +410,14 @@ export function turnTranscriptBlocks(
     }
   }
 
-  // Active turns whose tail has no visible content (only a prompt, or an async
-  // question) still need a live container for pending requests and the working
+  // Active turns ending in a prompt, question or independent async reply
+  // still need a live container for pending requests and the working
   // status indicator. A streaming reply or an existing activity block already
   // carries that state, so do not add an empty one beside it.
   const contentBlocks = blocks.filter(block => !(block.kind === 'activity' && block.headerOnly === true));
-  const tailKind = contentBlocks.at(-1)?.kind;
+  const last = contentBlocks.at(-1);
   if (active && !contentBlocks.some(block => block.kind === 'status') &&
-      (tailKind === undefined || tailKind === 'prompt' || tailKind === 'question')) {
+      (!last || last.kind === 'prompt' || last.kind === 'question' || (last.kind === 'answer' && last.item.delivery === 'async'))) {
     blocks.push({
       kind: 'activity',
       key: uniqueKey('work:live', 'live'),
