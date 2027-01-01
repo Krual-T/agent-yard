@@ -357,6 +357,8 @@ async function createServices(options: Options, getServer: () => import('node:ht
     notifications.observe(hostId, message);
     automations.observe(hostId, message);
     superagent.observe(hostId, message);
+    calendarTriggers.observe(hostId, message);
+    yardMcp?.observe(hostId, message);
     void sidebar.observeBackend(hostId, message).catch(error => console.error('Sidebar refresh:', error.message));
     if (message.method === 'thread/readState/changed' || message.method === 'thread/status/changed') {
       for (const [client, connections] of clients) if (connections.has(hostId)) {
@@ -504,7 +506,10 @@ async function createServices(options: Options, getServer: () => import('node:ht
       project.projectKind === 'remote' ? { projectKind: 'remote', projectId: project.projectId, hostId } : { projectKind: 'local', projectId: project.projectId } });
     if (!project) await threadProjects('updateProjectlessThread', { threadId, hostId, outputDirectory: cwd, workspaceRoot: join(dataDir, 'workspaces') });
   }
-  const taskHost = { connectionFor: toolConnection, listProjects: listNativeProjects,
+  function deferUnload(hostId: string, threadId: string, unload: () => Promise<unknown>): boolean {
+    return yardMcp?.deferUnload(hostId, threadId, unload) ?? false;
+  }
+  const taskHost = { deferUnload, connectionFor: toolConnection, listProjects: listNativeProjects,
     supportsSidebarState: sidebar.supportsHost,
     projectIdForStart: async (project: NativeProject, hostId: string) => await threadProjects('getThreadStartProjectId', {
       projectKind: project.projectKind, projectId: project.projectId, ...(project.projectKind === 'remote' ? { hostId } : {}) }) as string | null,
@@ -526,7 +531,12 @@ async function createServices(options: Options, getServer: () => import('node:ht
     },
   });
   registerInitCleanup(() => automations.close());
+  const routedRequest = providerRouting.request.bind(providerRouting);
+  const request = (hostId: string, connection: CodexConnection, method: string,
+    params: Record<string, unknown> | null | undefined, options: { mutating?: boolean } = {}) =>
+    routedRequest(hostId, connection, method, params, options);
   const calendarTriggers = createFeishuCalendarTriggers({
+    request, deferUnload,
     dataDir, feishu, acp, connectionFor: taskHost.connectionFor, listProjects: taskHost.listProjects,
     projectIdForStart: taskHost.projectIdForStart, configFor: taskHost.configFor,
     setMembership: taskHost.setMembership, projectlessRoot: taskHost.projectlessRoot,
@@ -559,6 +569,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
   const builtYardMcp = join(projectRoot, '.local', 'yard-mcp.mjs');
   const yardMcpEntryPath = existsSync(builtYardMcp) ? builtYardMcp : join(projectRoot, 'packages/host-server/src/tools/yard-mcp-stdio.ts');
   const superagent = createSuperAgentService({ ...taskHost, dataDir, workspace, lineageStore, broadcast,
+    request,
     publish: payload => notifications.publish(payload) });
   registerInitCleanup(() => superagent.close());
   const yardMcp = options.yardMcp === false ? null : await createYardMcpHost({

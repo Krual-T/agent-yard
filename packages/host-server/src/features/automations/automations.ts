@@ -54,6 +54,7 @@ interface Options extends Pick<NativeAppToolsOptions, 'connectionFor' | 'listPro
   changed(): void;
   runChanged?(run: AutomationRun): void;
   resolveProjectId?(hostId: string, projectId: string): Promise<string | undefined>;
+  deferUnload?(hostId: string, threadId: string, unload: () => Promise<unknown>): boolean;
   request?: ProviderRouting['request'];
   acp?: AcpHarnessRegistry | AcpService;
   now?: () => number;
@@ -121,7 +122,7 @@ export function createAutomations(options: Options) {
   function changeRun(run: StoredRun, patch: Partial<StoredRun>) {
     const current = stored(run.id);
     // An explicit release or a finished claim wins over a delayed execution read.
-    if (!claimed.has(current.phase)) { Object.assign(run, current); return; }
+    if (!claimed.has(current.phase)) { Object.assign(run, current); return false; }
     Object.assign(run, current, patch);
     if (patch.threadId && run.localInbox) {
       // Reading an empty starting run does not acknowledge its future messages.
@@ -129,6 +130,7 @@ export function createAutomations(options: Options) {
       delete run.localInbox;
     }
     putRun(run); options.changed(); options.runChanged?.(fallback(run));
+    return true;
   }
   function fallback(run: StoredRun): AutomationRun {
     const last = projections.get(run.id), history = run.history;
@@ -347,14 +349,25 @@ export function createAutomations(options: Options) {
       changeRun(run, { phase: isRecord(error) && error.uncertain === true ? 'uncertain' : 'failed', failure: errorMessage(error) });
     }
   }
-  function applyTurn(run: StoredRun, turn: AppServerTurn, waiting = false) {
+  function unsubscribe(hostId: string, threadId: string, connection: CodexConnection) {
+    const unload = () => connection.request('thread/unsubscribe', { threadId }, { mutating: true });
+    if (!options.deferUnload?.(hostId, threadId, unload)) return unload();
+  }
+  function applyTurn(run: StoredRun, turn: AppServerTurn, status?: ThreadResponse['thread']['status']) {
+    const waiting = status?.type === 'active' && status.activeFlags.some(flag => /approval|input/i.test(flag));
     const result = automationTurnResult(turn, waiting);
     const view = { ...fallback(run), ...result, turnId: turn.id };
     projections.set(run.id, view);
     const terminal = turn.status !== 'inProgress';
     if (run.phase === 'tracking' && !terminal && run.turnId === turn.id && !run.failure) return;
-    changeRun(run, { turnId: turn.id, phase: terminal ? 'settled' : 'tracking', failure: null,
+    const changed = changeRun(run, { turnId: turn.id, phase: terminal ? 'settled' : 'tracking', failure: null,
       ...(terminal ? { history: { ...result, readAt: view.readAt, archived: view.archived } } : {}) });
+    if (changed && terminal && status?.type !== 'active' && run.threadId && run.engine !== 'acp' && !run.harness) {
+      const threadId = run.threadId;
+      void options.connectionFor(run.hostId)
+        .then(c => unsubscribe(run.hostId, threadId, c))
+        .catch(() => {});
+    }
   }
   async function launch(id: string, manual: boolean) {
     assertOpen();
@@ -415,7 +428,7 @@ export function createAutomations(options: Options) {
     if (!turn || turn.status === 'inProgress' && thread.status.type !== 'active') {
       if (run.phase !== 'uncertain') changeRun(run, { phase: 'uncertain', failure: '无法确认本轮执行状态，请打开会话核查；Yard 不会重复发送。' }); return;
     }
-    applyTurn(run, turn, thread.status.type === 'active' && thread.status.activeFlags.some(flag => /approval|input/i.test(flag)));
+    applyTurn(run, turn, thread.status);
   }
   async function check() {
     diagnostic = null;
@@ -541,7 +554,7 @@ export function createAutomations(options: Options) {
         return { ...fallback(current), ...(current.phase === 'released' || current.phase === 'failed' ? {} : {
           status: 'uncertain', error: '本轮执行记录不可用，请打开会话核查。', summary: null }), ...(archived === undefined ? {} : { archived }) };
       }
-      if (claimed.has(current.phase)) applyTurn(current, turn, thread.status.type === 'active' && thread.status.activeFlags.some(flag => /approval|input/i.test(flag)));
+      if (claimed.has(current.phase)) applyTurn(current, turn, thread.status);
       current = stored(run.id);
       if (current.turnId !== turn.id) { current.turnId = turn.id; putRun(current); }
       if (current.turnRead !== undefined && value.readState?.firstUnread === null) {
@@ -627,6 +640,9 @@ export function createAutomations(options: Options) {
           const archive = p.archived !== false;
           await connection.request(archive ? 'thread/archive' : 'thread/unarchive', { threadId: run.threadId }, { mutating: true });
           threadArchived(run.hostId, run.threadId, archive);
+          if (archive && run.phase === 'settled') {
+            void unsubscribe(run.hostId, run.threadId, connection)?.catch(() => {});
+          }
         } else {
           const value = await readAutomationThread(connection, { ...run, threadId: run.threadId });
           await writeReceipt(run, value, p.isRead !== false, connection);

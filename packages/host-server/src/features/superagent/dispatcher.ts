@@ -22,6 +22,14 @@ export interface Host {
   lineageStore: ThreadLineageStore;
   broadcast(message: unknown): void;
   publish: Publish;
+  deferUnload?(hostId: string, threadId: string, unload: () => Promise<unknown>): boolean;
+  request?: (
+    hostId: string,
+    connection: CodexConnection,
+    method: string,
+    input: Record<string, unknown> | null | undefined,
+    options?: { mutating?: boolean },
+  ) => Promise<unknown>;
   rotateTimeoutMs?: number;
 }
 interface Session {
@@ -58,6 +66,51 @@ export function createDispatcher(
   const probes = new Map<string, Promise<void>>();
   const completed = new Map<string, string>();
   const callerTokens = new Map<string, { hostId: string; threadId?: string }>();
+  const starting = new Set<string>();
+  const pendingUnload = new Set<string>();
+
+  function rpc<T>(hostId: string, connection: CodexConnection, method: string, params: Record<string, unknown>,
+    options: { mutating?: boolean }): Promise<T> {
+    return host.request
+      ? host.request(hostId, connection, method, params, options) as Promise<T>
+      : connection.request<T>(method, params, options);
+  }
+
+  async function unload(hostId: string, threadId: string) {
+    const k = key(hostId, threadId);
+    // A rotation timeout or manual stop can race the turn/start response.
+    if (active.has(k) || starting.has(k)) {
+      pendingUnload.add(k);
+      return;
+    }
+    pendingUnload.delete(k);
+    loaded.delete(k);
+    completed.delete(k);
+    for (const [token, entry] of callerTokens) {
+      if (entry.hostId === hostId && entry.threadId === threadId) callerTokens.delete(token);
+    }
+    try {
+      const connection = await host.connectionFor(hostId);
+      const release = () => rpc(hostId, connection, 'thread/unsubscribe', { threadId }, { mutating: true });
+      if (!host.deferUnload?.(hostId, threadId, release)) await release();
+    } catch (error) {
+      console.warn('superagent unsubscribe', threadId, String(error));
+    }
+  }
+
+  async function startTurn(hostId: string, connection: CodexConnection, params: Record<string, unknown> & { threadId: string }) {
+    const k = key(hostId, params.threadId);
+    starting.add(k);
+    try {
+      const { turn } = await rpc<{ turn: AppServerTurn }>(hostId, connection, 'turn/start', params, { mutating: true });
+      if (turn.status === 'inProgress' && completed.get(k) !== turn.id) active.set(k, turn.id);
+      return turn;
+    } finally {
+      starting.delete(k);
+      if (pendingUnload.has(k) && !active.has(k)) void unload(hostId, params.threadId);
+    }
+  }
+
   function withCallerToken(settings: Record<string, unknown>, token: string): Record<string, unknown> {
     const yard = settings['mcp_servers.yard'];
     if (!yard || typeof yard !== 'object' || Array.isArray(yard)) return settings;
@@ -168,10 +221,8 @@ export function createDispatcher(
     clearTimeout(rotations.get(r.id));
     rotations.delete(r.id);
     settling.delete(r.id);
-    loaded.delete(key(r.hostId, r.threadId));
-    completed.delete(key(r.hostId, r.threadId));
     store.run("UPDATE router_sessions SET status='rotated',rotated_at=? WHERE id=?", Date.now(), r.id);
-    active.delete(key(r.hostId, r.threadId));
+    void unload(r.hostId, r.threadId);
     changed(r.profileId);
   }
   function rotate(p: Profile) {
@@ -194,24 +245,16 @@ export function createDispatcher(
     try {
       const c = await host.connectionFor(r.hostId);
       if (!rotations.has(r.id) || closed) return;
-      const { turn } = await c.request<{ turn: AppServerTurn }>(
-        'turn/start',
-        {
-          threadId: r.threadId,
-          clientUserMessageId: 'sa-rotate:' + r.id,
-          input: [
-            {
-              type: 'text',
-              text: `Router rotation: 沉淀当前状态、未完成事项与交接信息到 ${p.router.stateFilePath ?? '工作区账本'}。`,
-              text_elements: [],
-            },
-          ],
-        },
-        { mutating: true },
-      );
-      if (!rotations.has(r.id)) return;
-      if (turn.status === 'inProgress') active.set(key(r.hostId, r.threadId), turn.id);
-      else finishRotation(r);
+      const turn = await startTurn(r.hostId, c, {
+        threadId: r.threadId,
+        clientUserMessageId: 'sa-rotate:' + r.id,
+        input: [{
+          type: 'text',
+          text: `Router rotation: 沉淀当前状态、未完成事项与交接信息到 ${p.router.stateFilePath ?? '工作区账本'}。`,
+          text_elements: [],
+        }],
+      });
+      if (rotations.has(r.id) && turn.status !== 'inProgress') finishRotation(r);
     } catch (e) {
       console.warn('superagent rotation', e);
       finishRotation(r);
@@ -223,18 +266,24 @@ export function createDispatcher(
     const lastTurn = turnId ?? active.get(k);
     if (lastTurn && completed.get(k) === lastTurn) return;
     active.delete(k);
+    if (pendingUnload.has(k)) {
+      if (lastTurn) completed.set(k, lastTurn);
+      void unload(hostId, threadId);
+      return;
+    }
     const r = store.one<Session>(
       "SELECT * FROM router_sessions WHERE host_id=? AND thread_id=? AND status!='rotated'",
       hostId,
       threadId,
     );
-    const worker = store.one<{ id: string; profileId: string }>(
-      'SELECT id,profile_id FROM tickets WHERE host_id=? AND worker_thread_id=?',
+    const worker = store.one<{ id: string; profileId: string; status: string }>(
+      'SELECT id,profile_id,status FROM tickets WHERE host_id=? AND worker_thread_id=?',
       hostId,
       threadId,
     );
     const profile = r?.profileId ?? worker?.profileId;
     if (!profile) return;
+    const terminal = worker?.status === 'done' || worker?.status === 'stopped';
     if (lastTurn) completed.set(k, lastTurn);
     store.run(
       "UPDATE pending_inputs SET status='consumed',updated_at=? WHERE profile_id=? AND target_id=? AND status='dispatched'",
@@ -242,6 +291,7 @@ export function createDispatcher(
       profile,
       worker?.id ?? 'router',
     );
+    if (terminal) void unload(hostId, threadId);
     if (r && settling.delete(r.id)) finishRotation(r);
     changed(profile);
     const p = profiles.get(profile);
@@ -254,7 +304,7 @@ export function createDispatcher(
     const k = key(hostId, a.threadId);
     if (message.method === 'turn/started' && a.turn && loaded.has(k)) active.set(k, a.turn.id);
     if (
-      message.method === 'turn/completed' ||
+      (message.method === 'turn/completed' && (active.has(k) || loaded.has(k))) ||
       (message.method === 'thread/status/changed' && a.status?.type === 'idle' && active.has(k))
     )
       complete(hostId, a.threadId, a.turn?.id);
@@ -329,8 +379,8 @@ export function createDispatcher(
       if (!valid()) return;
       const callerToken = id();
       callerTokens.set(callerToken, { hostId });
-      const { thread } = await c.request<{ thread: AppServerThread }>(
-        'thread/start',
+      const { thread } = await rpc<{ thread: AppServerThread }>(
+        hostId, c, 'thread/start',
         {
           cwd,
           historyMode: 'paginated',
@@ -369,7 +419,7 @@ export function createDispatcher(
       const config = await host.configFor(hostId, cwd);
       const callerToken = id();
       callerTokens.set(callerToken, { hostId, threadId });
-      await c.request('thread/resume', { threadId, config: withCallerToken(config, callerToken) }, { mutating: true });
+      await rpc(hostId, c, 'thread/resume', { threadId, ...(model ? { model } : {}), config: withCallerToken(config, callerToken) }, { mutating: true });
       loaded.add(key(hostId, threadId));
     }
     if (!valid()) return;
@@ -429,12 +479,7 @@ export function createDispatcher(
         return;
       }
       if (!steered) {
-        ({ turn } = await c.request<{ turn: AppServerTurn }>(
-          'turn/start',
-          { ...params, model: model ?? undefined, effort: effort ?? undefined },
-          { mutating: true },
-        ));
-        if (turn.status === 'inProgress' && completed.get(k) !== turn.id) active.set(k, turn.id);
+        turn = await startTurn(hostId, c, { ...params, model: model ?? undefined, effort: effort ?? undefined });
       }
       store.tx(() => {
         batch(p.id, batchId, 'dispatched');
@@ -507,14 +552,17 @@ export function createDispatcher(
     ))
       void dispatch(p, targetId);
   }
-  async function interrupt(hostId: string, threadId: string) {
+  async function interrupt(hostId: string, threadId: string, unloadWhenIdle = false) {
     const turnId = active.get(key(hostId, threadId));
-    if (turnId)
-      try {
-        await (await host.connectionFor(hostId)).request('turn/interrupt', { threadId, turnId }, { mutating: true });
-      } catch (e) {
-        console.warn('superagent interrupt', String(e));
-      }
+    if (!turnId) {
+      if (unloadWhenIdle) await unload(hostId, threadId);
+      return;
+    }
+    try {
+      await (await host.connectionFor(hostId)).request('turn/interrupt', { threadId, turnId }, { mutating: true });
+    } catch (e) {
+      console.warn('superagent interrupt', String(e));
+    }
   }
   return {
     observe,
