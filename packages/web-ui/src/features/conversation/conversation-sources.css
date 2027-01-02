@@ -167,5 +167,6 @@
 .yard-source-mcp-app-failed { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; font-size: 13px; color: var(--color-text-secondary); }
 .yard-source-mcp-app-failed button { text-decoration: underline; }
 @media (hover: none) {
+  .yard-source-labeled-tab[data-active="false"] > button[role="tab"] { padding-inline-end: 29px !important; }
   .yard-source-labeled-tab[data-active="false"] > button:not([role="tab"]) { opacity: 0.65; }
 }

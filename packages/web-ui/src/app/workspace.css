@@ -726,6 +726,7 @@ button.yard-source-turn-activity-toggle:focus-visible { outline: 2px solid var(-
 
 .yard-source-welcome + .yard-source-composer { flex: 1 0 auto; display: flex; align-items: flex-start; }
 .yard-source-composer [data-composer-placement="home"] { padding-top: 8px; }
+.yard-source-composer [data-composer-placement="home"] [data-composer-input] { min-height: 44px; }
 .yard-source-project-rail { margin-inline: 13px; margin-bottom: -4px; }
 .yard-source-project-rail-surface { height: 42px; border-radius: 16px 16px 0 0; display: flex; align-items: flex-start; padding: 5px 4px 0; background: var(--yard-composer-rail-background); }
 .yard-source-project-trigger { min-width: 0; max-width: 100%; height: 28px; padding: 0 8px; display: flex; align-items: center; gap: 6px; border: 1px solid transparent; border-radius: 9999px; color: var(--yard-composer-muted); font-size: 13px; line-height: 18px; }

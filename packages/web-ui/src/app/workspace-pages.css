@@ -468,8 +468,8 @@ dialog.yard-font-dialog { margin:auto; padding:16px; width:min(400px,94vw); max-
 .yard-chat-width-tick-default { position:absolute; transform:translateX(-50%); white-space:nowrap; }
 @media(pointer:coarse) { .yard-chat-width-track,.yard-chat-width-slider { height:34px; } .yard-chat-width-slider::-webkit-slider-thumb { width:22px; height:22px; margin-top:-8.5px; } .yard-chat-width-slider::-moz-range-thumb { width:22px; height:22px; } }
 .yard-motion > div { display:flex; border-radius:9px; padding:3px; background:#8882; }
-.yard-appearance .yard-motion button { font-size:13px; border:none; background:none; min-height:29px; padding:4px 13px; }
-.yard-appearance .yard-motion button[aria-pressed=true] { background:var(--color-surface); box-shadow:0 1px 4px #0002; font-weight:500; }
+.yard-appearance .yard-motion button { font-size:13px; font-weight:500; color:var(--color-text-secondary); border:none; background:none; min-height:29px; padding:4px 13px; }
+.yard-appearance .yard-motion button[aria-pressed=true] { background:var(--color-surface); color:var(--color-text-primary); box-shadow:0 1px 4px #0002; }
 @container (max-width:440px) {
   .yard-modes,.yard-swatches { gap:10px; }
   .yard-swatches label { flex-direction:column; align-items:flex-start; gap:5px; }

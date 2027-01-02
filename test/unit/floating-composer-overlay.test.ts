@@ -76,10 +76,12 @@ test('full-view floating composer styles do not clip outer tool panels or add an
     );
   }
 
-  assert.match(
-    acpCss,
-    /\.yard-source-main\[data-floating-chat\]\s+\.yard-acp-composer-wrap\s*\{[^}]*margin-bottom:\s*0\b/m,
-    'ACP composer form inside floating chat must clear its 12px bottom margin so the pill stays vertically balanced',
+  const baseWrapMargin = /\.yard-acp-composer-wrap\s*\{[^}]*margin-bottom:\s*([^;}\s]+)/m.exec(acpCss)?.[1];
+  const hasBaseBottomChin = baseWrapMargin !== undefined && baseWrapMargin !== '0' && baseWrapMargin !== '0px';
+  assert.equal(
+    hasBaseBottomChin && !/\.yard-source-main\[data-floating-chat\]\s+\.yard-acp-composer-wrap\s*\{[^}]*margin-bottom:\s*0\b/m.test(acpCss),
+    false,
+    'ACP composer form inside floating chat must not add a bottom margin chin so the pill stays vertically balanced',
   );
 
   assert.match(

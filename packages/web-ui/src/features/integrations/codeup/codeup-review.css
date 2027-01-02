@@ -27,8 +27,8 @@
 .yard-codeup-pr-status[data-status="closed"] { background:#cf222e; }
 .yard-codeup-pr-tabs { display:flex; align-items:end; border-bottom:1px solid var(--pr-border); overflow-x:auto; }
 .yard-codeup-pr .yard-codeup-pr-tabs button { flex:none; justify-content:flex-start; min-height:39px; border:1px solid transparent; padding:6px 11px; gap:7px;
-  background:transparent; font-size:14px; border-radius:6px 6px 0 0; }
-.yard-codeup-pr .yard-codeup-pr-tabs button[aria-selected="true"] { border-color:var(--pr-border); border-bottom-color:var(--color-surface); font-weight:600; }
+  background:transparent; color:var(--color-text-secondary); font-size:14px; font-weight:550; border-radius:6px 6px 0 0; }
+.yard-codeup-pr .yard-codeup-pr-tabs button[aria-selected="true"] { border-color:var(--pr-border); border-bottom-color:var(--color-surface); color:var(--color-text-primary); }
 .yard-codeup-pr .yard-codeup-pr-tabs button:focus-visible { outline-offset:-3px; }
 .yard-codeup-pr-tab-count { border-radius:12px; padding:1px 6px; background:color-mix(in srgb,currentColor 9%,transparent); font-size:12px; line-height:1.35; font-weight:600; }
 .yard-codeup-pr-panel { min-width:0; margin-top:16px; }

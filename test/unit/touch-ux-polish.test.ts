@@ -215,3 +215,26 @@ test('engine thumb is decorative and sized by the selected button; keyboard focu
   assert.match(css, /\.yard-engine-switch-thumb\s*\{[^}]*transform:\s*translateX\(/);
   assert.match(css, /\.yard-engine-switch-btn:focus-visible\s*\{[^}]*outline:\s*2px/);
 });
+
+test('switching harnesses, motion options, and PR tabs causes zero margin or font-weight layout shift', async () => {
+  const acp = rules(await ui('features/acp/acp-conversation.css'));
+  const wrap = acp.filter(r => r.selector === '.yard-acp-composer-wrap');
+  assert.ok(wrap.length > 0);
+  assert.ok(wrap.every(r => !/\bmargin-bottom\s*:/.test(r.body)), 'ACP composer wrap must not add extra bottom margin vs Codex composer');
+
+  const workspace = rules(await ui('app/workspace.css'));
+  assert.ok(workspace.some(r => r.selector.includes('[data-composer-placement="home"]') && r.selector.includes('[data-composer-input]') && /min-height:\s*44px/.test(r.body)));
+
+  const pages = rules(await ui('app/workspace-pages.css'));
+  assert.ok(pages.some(r => r.selector === '.yard-appearance .yard-motion button' && /font-weight:\s*500/.test(r.body)));
+  assert.ok(pages.filter(r => r.selector === '.yard-appearance .yard-motion button[aria-pressed=true]').every(r => !/font-weight/.test(r.body)));
+
+  const codeup = rules(await ui('features/integrations/codeup/codeup-review.css'));
+  assert.ok(codeup.some(r => r.selector === '.yard-codeup-pr .yard-codeup-pr-tabs button' && /font-weight:\s*550/.test(r.body)));
+  assert.ok(codeup.filter(r => r.selector === '.yard-codeup-pr .yard-codeup-pr-tabs button[aria-selected="true"]').every(r => !/font-weight/.test(r.body)));
+
+  const conversation = rules(await ui('features/conversation/conversation-sources.css'));
+  assert.ok(conversation.some(r => r.parents.some(p => /@media.*\(hover:\s*none\)/.test(p))
+    && r.selector.includes('.yard-source-labeled-tab[data-active="false"] > button[role="tab"]')
+    && /padding-inline-end:\s*29px/.test(r.body)));
+});
