@@ -1,3 +1,5 @@
+import { buildLocalDirectoryZip, createZipBuffer, DEFAULT_ARCHIVE_EXCLUDES, DIRECTORY_ARCHIVE_MAX_BYTES,
+  DirectoryArchiveLimitError, parsePosixTar } from './zip-archive.ts';
 import { WordPdfUnavailableError, type WordPdfService } from './word-pdf.ts';
 import { execFile } from 'node:child_process';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
@@ -13,6 +15,7 @@ import { fileTransferLimit, previewLimit } from '@agent-yard/protocol';
 import { record } from '@agent-yard/protocol';
 import { visualizationSandboxPolicy } from '../previews/visualizations.ts';
 
+const tarLimit = DIRECTORY_ARCHIVE_MAX_BYTES + 2 * 1024 * 1024;
 const quote = (value: string) => "'" + value.replaceAll("'", "'\\''") + "'";
 const runFile = promisify(execFile);
 interface Metadata { isFile: boolean; isDirectory: boolean; sizeBytes: number; mtimeMs: number; createdAtMs: number | null }
@@ -35,7 +38,9 @@ export const remoteFileCommand: RemoteFileCommand = (host, command, maxBytes, si
   if (!host.sshAlias && host.identity) args.push('-i', host.identity);
   if (!host.sshAlias && host.sshPort) args.push('-p', String(host.sshPort));
   args.push('--', host.sshAlias || host.sshHost, 'exec /bin/sh -c ' + quote(`LC_ALL=C; export LC_ALL; printf '%s\\0' ${quote(marker.slice(0, -1))}; ${command}`));
-  const child = execFile('ssh', args, { encoding: 'buffer', maxBuffer: maxBytes + 256 * 1024, timeout: input ? 120_000 : 30_000, signal }, (error, stdout, stderr) => {
+  const maxBuffer = Math.min(tarLimit, maxBytes + 256 * 1024);
+  const child = execFile('ssh', args, { encoding: 'buffer', maxBuffer, timeout: input ? 120_000 : 30_000, signal }, (error, stdout, stderr) => {
+    if (error?.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') { reject(error); return; }
     if (error) { reject(new Error('SSH 文件操作失败：' + (stderr.toString().trim().slice(-1000) || error.message))); return; }
     const at = stdout.indexOf(marker);
     if (at < 0) { reject(new Error('SSH 文件响应缺少边界')); return; }
@@ -270,7 +275,61 @@ export function createFiles(options: { wordPdf?: WordPdfService; dataDir: string
     return endpoint === 'read-file' ? { contents: data.toString('utf8') } : { contentsBase64: data.toString('base64'), mimeType: mediaType(target, data) };
   }
 
+  async function downloadDirectory(response: ServerResponse, query: URLSearchParams, head: boolean) {
+    let hostId: string, target: string, name: string;
+    try {
+      hostId = host(query.get('hostId'));
+      target = path(query.get('path'), hostId);
+      name = filename(query.get('name') ?? ((basename(target) || 'workspace') + '.zip'));
+      if (!/\.zip$/i.test(name)) name += '.zip';
+    } catch (error) { return fileJson(response, 400, { error: String(error), code: 'INVALID_ARGUMENT' }); }
+
+    const controller = new AbortController(), { signal } = controller;
+    controllers.add(controller);
+    const abort = () => controller.abort();
+    response.once('close', abort);
+    try {
+      // Directory metadata needs the symlink bit, not a following stat for file size.
+      const info = await daemonMetadata(hostId, target);
+      signal.throwIfAborted();
+      if (!info) return fileJson(response, 404, { error: '目录不存在或已移动。', code: 'NOT_FOUND' });
+      if (!info.isDirectory || info.isSymlink) return fileJson(response, 400, { error: '路径不是目录', code: 'NOT_A_DIRECTORY' });
+      let buffer: Buffer, fileCount: number;
+      if (hostId === 'local') {
+        ({ buffer, fileCount } = await buildLocalDirectoryZip(target, { signal }));
+      } else {
+        const excludes = [...DEFAULT_ARCHIVE_EXCLUDES].map(part => `--exclude=${part}`).join(' ');
+        const folder = quote(target.replace(/\/+$/, '') || '/');
+        const command = `test ! -L ${folder} && tar -cf - ${excludes} -C ${folder} .`;
+        const tar = await (options.remoteCommand ?? remoteFileCommand)(options.hosts.get(hostId)!, command, tarLimit, signal);
+        if (tar.length > tarLimit) throw new DirectoryArchiveLimitError('TOO_LARGE');
+        const entries = parsePosixTar(tar, { signal });
+        buffer = createZipBuffer(entries);
+        fileCount = entries.filter(entry => !entry.directory).length;
+      }
+      signal.throwIfAborted();
+      const fallback = name.replace(/[^a-zA-Z0-9._ -]/g, '_');
+      response.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Length': buffer.length,
+        'Content-Disposition': `attachment; filename="${fallback}"; filename*=UTF-8''${encodeURIComponent(name).replaceAll("'", '%27')}`,
+        'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Yard-Archive-Files': fileCount });
+      response.end(head ? undefined : buffer);
+      return true;
+    } catch (error) {
+      if (signal.aborted) return true;
+      if (missing(error)) return fileJson(response, 404, { error: '目录不存在或已移动。', code: 'NOT_FOUND' });
+      const failure = (error as NodeJS.ErrnoException).code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER'
+        ? new DirectoryArchiveLimitError('TOO_LARGE') : error;
+      if (failure instanceof DirectoryArchiveLimitError) return fileJson(response, 413, { error: failure.message, code: failure.code });
+      return fileJson(response, 500, { error: '目录打包失败，请检查读取权限及远端 tar 是否可用。' });
+    } finally {
+      controllers.delete(controller);
+      response.off('close', abort);
+    }
+  }
+
   async function http(request: IncomingMessage, response: ServerResponse, url: URL, htmlPolicy = visualizationSandboxPolicy) {
+    if (url.pathname === '/api/files/download-directory' && (request.method === 'GET' || request.method === 'HEAD'))
+      return downloadDirectory(response, url.searchParams, request.method === 'HEAD');
     if (url.pathname === '/api/files/rename' && request.method === 'POST') {
       const params = await readFileJson(request, 24 * 1024);
       const hostId = host(params.hostId), target = path(params.path, hostId), root = path(params.workspaceRoot, hostId);

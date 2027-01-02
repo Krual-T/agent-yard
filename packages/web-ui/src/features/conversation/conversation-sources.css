@@ -10,7 +10,9 @@
 .yard-source-sources-view, .yard-source-sources-file { width: 100%; }
 .yard-source-sources-file span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .yard-source-sources-view { color: var(--color-text-secondary); }
-.yard-source-sources-view:hover, .yard-source-sources-file:hover { background: var(--color-background-primary-ghost-hover); }
+@media (hover: hover) {
+  .yard-source-sources-view:hover, .yard-source-sources-file:hover { background: var(--color-background-primary-ghost-hover); }
+}
 
 .yard-source-sources-menu {
   position: fixed; inset: auto; width: 180px; max-width: calc(100% - 16px); margin: 0; padding: 4px;
@@ -164,3 +166,6 @@
 .yard-source-mcp-app-surface > .yard-source-mcp-app-placeholder { position: absolute; inset: 0; }
 .yard-source-mcp-app-failed { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; font-size: 13px; color: var(--color-text-secondary); }
 .yard-source-mcp-app-failed button { text-decoration: underline; }
+@media (hover: none) {
+  .yard-source-labeled-tab[data-active="false"] > button:not([role="tab"]) { opacity: 0.65; }
+}

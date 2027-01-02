@@ -283,7 +283,7 @@ async function createServices(options: Options, getServer: () => import('node:ht
   }
   sourceHtml = withVisualFeedback([
     '<!doctype html><html lang="' + defaultAppLocale + '"><head><meta charset="utf-8">',
-    '<meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Agent Yard</title>',
+    '<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"><title>Agent Yard</title>',
     '<meta name="yard-source-workspace" content="true">',
     '<script type="application/json" data-yard-sidebar-bootstrap>' + bootstrapPlaceholder + '</script>',
     // Start the independent host connection while the browser fetches CSS.

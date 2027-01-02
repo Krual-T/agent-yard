@@ -61,6 +61,13 @@ export function attachmentOutput(file: PromptAttachment): OutputFile {
   return { name, path, preview: outputPreview(name) };
 }
 
+export function directoryDownloadUrl(dirPath: string, hostId: string, name?: string): string {
+  const base = name || dirPath.split('/').filter(Boolean).at(-1) || 'workspace';
+  const query = new URLSearchParams({ path: dirPath, name: /\.zip$/i.test(base) ? base : base + '.zip' });
+  if (hostId !== 'local') query.set('hostId', hostId);
+  return '/api/files/download-directory?' + query;
+}
+
 export function attachmentUrl(hostId: string, path: string, download = false, name?: string) {
   const query = new URLSearchParams({ hostId, path });
   if (name) query.set('name', name);

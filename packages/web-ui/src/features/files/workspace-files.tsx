@@ -1,5 +1,6 @@
-import { ChevronLeft, Files, MessageSquarePlus, Network, X } from 'lucide-react';
-import { lazy, Suspense, useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { downloadDirectory } from './file-context-menu.tsx';
+import { ChevronLeft, Download, Files, MessageSquarePlus, Network, X } from 'lucide-react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { browserAtoms, writeAtom, type WorkspaceEntry } from '../../platform/host.ts';
 import { FilePathBreadcrumb } from './file-path-breadcrumb.tsx';
 import { OutputPreview } from '../outputs/output-preview.tsx';
@@ -70,6 +71,21 @@ export function WorkspaceFiles({ root, previewOnly = false, initialQuery = '', h
   const [input, setInput] = useState(initialQuery), [query, setQuery] = useState(initialQuery);
   const [network, setNetwork] = useState(false), [networkDirectory, setNetworkDirectory] = useState<string>();
   const [directory, setDirectory] = useState('');
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState<string>();
+  useLayoutEffect(() => setDirectory(''), [hostId, root, file?.path]);
+  useEffect(() => {
+    if (!downloadError) return;
+    const timer = window.setTimeout(() => setDownloadError(undefined), 5000);
+    return () => window.clearTimeout(timer);
+  }, [downloadError]);
+  const downloadPath = directory ? root.replace(/\/+$/, '') + '/' + directory : root;
+  async function download() {
+    setDownloading(true); setDownloadError(undefined);
+    try { await downloadDirectory(downloadPath, hostId); }
+    catch (error) { setDownloadError(error instanceof Error ? error.message : '目录下载失败'); }
+    finally { setDownloading(false); }
+  }
   const [available, setAvailable] = useState(0), [treeVisibility, setTreeVisibility] = useState<boolean>();
   useLayoutEffect(() => {
     if (reveal !== undefined) { setTreeVisibility(true); setNetwork(false); setQuery(''); setInput(''); }
@@ -112,6 +128,8 @@ export function WorkspaceFiles({ root, previewOnly = false, initialQuery = '', h
   const actions = <>{file && composer?.hostId === hostId && composer.insertReference &&
     <button type="button" aria-label="Add file to chat" title="Add to chat"
       onClick={() => composer.insertReference!({ kind: 'file', label: file.name, path: file.path, hostId })}><MessageSquarePlus size={16} aria-hidden="true" /></button>}
+    <button type="button" aria-label="下载目录 (.zip)" title={'下载目录 (.zip): ' + downloadPath}
+      disabled={downloading} aria-busy={downloading} onClick={download}><Download size={16} aria-hidden="true" /></button>
     {toggleTree}<button type="button" aria-label="文档网络" title="文档网络" onClick={openNetwork}><Network size={16} aria-hidden="true" /></button></>;
   const editable = file && workspaceRelativePath(root, file.path) && canEditWorkspaceFile(file);
   return <div ref={container} className="yard-file-browser" data-narrow={narrow} data-open-file={!!file}
@@ -150,6 +168,7 @@ export function WorkspaceFiles({ root, previewOnly = false, initialQuery = '', h
       {networkDirectory !== undefined && <Suspense fallback={<p role="status">Loading…</p>}><DocumentNetwork key={hostId + ':' + root}
         root={root} directory={networkDirectory} hostId={hostId} active={network} openFile={openFile} /></Suspense>}
     </div>
+    {downloadError && <div className="yard-file-context-error" role="alert">{downloadError}</div>}
     {renaming && <WorkspaceFileRename file={renaming} hostId={hostId} root={root} close={() => setRenaming(undefined)} onRename={value => {
       setRenamed({ from: renaming.path, file: value });
       if (file?.path === renaming.path) { setEditRequest(undefined); selectFile(value); }

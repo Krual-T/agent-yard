@@ -42,7 +42,9 @@
 .yard-source-titlebar { position: absolute; z-index: 30; height: 46px; inset: 0 0 auto; display: flex; align-items: center; gap: 2px; padding-inline: 5px; pointer-events: none; }
 .yard-source-frame[data-app-shell-sidebar-open="true"] .yard-source-titlebar { --yard-header-content-left: calc(var(--yard-sidebar-width) + 1px); }
 .yard-source-titlebar > button { flex: none; display: grid; place-content: center; width: 32px; height: 32px; border-radius: 8px; color: var(--color-text-tertiary); pointer-events: auto; }
-.yard-source-titlebar > button:not(:disabled):hover { background: var(--color-background-primary-ghost-hover); }
+@media (hover: hover) {
+  .yard-source-titlebar > button:not(:disabled):hover { background: var(--color-background-primary-ghost-hover); }
+}
 .yard-source-titlebar > button:disabled { opacity: .4; }
 .yard-source-titlebar[data-source-chat]::after { content: ""; position: absolute; inset: 100% 0 auto var(--yard-header-content-left, 0px); height: 1px; background: var(--yard-thread-header-divider, #e4e4e5); }
 .yard-source-titlebar:has(.yard-source-tab) { padding-inline-end: 90px; }
@@ -299,7 +301,10 @@ input.yard-source-chat-title { border: 1px solid var(--color-ring, var(--color-b
 .yard-source-thread-group > .yard-source-title-error { z-index: 1; inset-inline: 8px; }
 .yard-source-thread-quick { position: absolute; inset-inline-end: 8px; inset-block: 0; display: flex; align-items: center; gap: 8px; color: var(--color-text-tertiary); }
 .yard-source-thread-quick button { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 8px; }
-.yard-source-thread-quick button:not(:disabled):is(:hover, :focus-visible) { background: var(--color-background-primary-ghost-hover); color: var(--color-text-primary); }
+.yard-source-thread-quick button:not(:disabled):is(:focus-visible) { background: var(--color-background-primary-ghost-hover); color: var(--color-text-primary); }
+@media (hover: hover) {
+  .yard-source-thread-quick button:not(:disabled):hover { background: var(--color-background-primary-ghost-hover); color: var(--color-text-primary); }
+}
 .yard-source-thread-quick button:disabled { opacity: .45; }
 .yard-source-thread-group:has(.yard-source-thread-quick):is(:hover, :has(:focus-visible)) .yard-source-thread,
 .yard-source-thread-group:has(.yard-source-thread-quick[data-menu-open]) .yard-source-thread { padding-inline-end: 64px; }
@@ -490,7 +495,10 @@ button.yard-source-turn-activity-toggle:focus-visible { outline: 2px solid var(-
   flex: none; color: var(--color-text-tertiary); white-space: nowrap; font-variant-numeric: tabular-nums;
 }
 .yard-source-activity-duration { font-size: 12px; }
-.yard-source-activity-caret { opacity: 0; }
+.yard-source-activity-caret { opacity: 0.55; }
+@media (hover: hover) {
+  .yard-source-activity-caret { opacity: 0; }
+}
 .yard-source-activity-summary[aria-expanded="true"] .yard-source-activity-caret { transform: rotate(90deg); opacity: 1; }
 .yard-source-activity-summary:is(:hover, :focus-visible) .yard-source-activity-caret { opacity: 1; }
 .yard-source-shell-log { border: 1px solid var(--color-border-strong, var(--color-border)); border-radius: 10px; max-width: 100%; overflow: clip; color: color-mix(in srgb, var(--color-text-primary) 70%, transparent); }
@@ -514,7 +522,11 @@ button.yard-source-turn-activity-toggle:focus-visible { outline: 2px solid var(-
 .yard-source-shell-log .yard-source-message-icon { position: absolute; inset-block-start: 0; inset-inline-end: 10px; }
 .yard-source-activity-command .yard-source-message-icon { inset-block-start: 6px; inset-inline-end: 8px; }
 .yard-source-shell-log .yard-source-message-icon svg { width: 12px; height: 12px; }
-.yard-source-shell-log :is(.yard-source-activity-command, .yard-source-shell-output):not(:hover, :focus-within) .yard-source-message-icon { opacity: 0; }
+.yard-source-shell-log .yard-source-message-icon { opacity: 0.72; }
+@media (hover: hover) {
+  .yard-source-shell-log .yard-source-message-icon { opacity: 1; }
+  .yard-source-shell-log :is(.yard-source-activity-command, .yard-source-shell-output):not(:hover, :focus-within) .yard-source-message-icon { opacity: 0; }
+}
 .yard-source-shell-log > footer { display: flex; justify-content: flex-end; gap: 4px; align-items: center; padding: 2px 10px 4px; color: var(--color-text-tertiary); line-height: 1.5; }
 .yard-source-activity-detail { padding-block-start: 6px; }
 .yard-source-activity-detail:has(> .yard-source-live-activity) { padding-block-start: 4px; }
@@ -624,7 +636,10 @@ button.yard-source-turn-activity-toggle:focus-visible { outline: 2px solid var(-
 .yard-source-message-file-link { display: inline; text-align: start; color: var(--color-text-info, #1684ff); overflow-wrap: anywhere; }
 .yard-source-message-file-link svg { display: inline-block; margin-inline-end: 4px; vertical-align: -2px; }
 .yard-source-message-file-link:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: 3px; }
-.yard-source-message-icon:is(:hover, :focus-visible, [aria-expanded="true"]) { background: var(--color-background-primary-ghost-hover); color: var(--color-text-primary); }
+.yard-source-message-icon:is(:focus-visible, [aria-expanded="true"]) { background: var(--color-background-primary-ghost-hover); color: var(--color-text-primary); }
+@media (hover: hover) {
+  .yard-source-message-icon:hover { background: var(--color-background-primary-ghost-hover); color: var(--color-text-primary); }
+}
 .yard-source-message-menu { position: fixed; inset: auto; margin: 0; max-width: calc(100vw - 16px); padding: 4px; border: 0; outline: 1px solid var(--color-border-overlay); border-radius: 16px; box-shadow: var(--shadow-dropdown-overlay); color: var(--color-text-primary); font: 13px var(--font-ui-family, var(--font-sans-default)); }
 .yard-source-message-menu[data-rendered="false"] { visibility: hidden; }
 .yard-source-message-menu button { display: flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 8px; border-radius: 12px; text-align: start; }
@@ -1529,7 +1544,10 @@ svg[data-yard-icon="filePdf"] { color: var(--color-text-danger); }
 }
 .yard-response-selection button { padding: 0 12px; height: 30px; font-size: var(--text-sm); font-weight: 500; white-space: nowrap; }
 .yard-response-selection button + button { border-inline-start: 1px solid var(--color-border); }
-.yard-response-selection button:is(:hover, :focus-visible) { background: var(--color-background-primary-ghost-hover); }
+.yard-response-selection button:is(:focus-visible) { background: var(--color-background-primary-ghost-hover); }
+@media (hover: hover) {
+  .yard-response-selection button:hover { background: var(--color-background-primary-ghost-hover); }
+}
 .yard-source-frame .ProseMirror[data-composer-markdown] {
   & blockquote {
     position: relative; border-inline-start: 4px solid transparent; padding-inline-start: calc(var(--spacing) * 3);
@@ -1633,3 +1651,41 @@ svg[data-yard-icon="filePdf"] { color: var(--color-text-danger); }
 .yard-source-pdf .yard-pdf-search-hit-active { background: #ff800099; }
 .yard-pdf-password { position: absolute; z-index: 1; top: 40%; align-self: center; padding: 12px; background: var(--color-surface); }
 .yard-pdf-password :is(input, button) { border: 1px solid var(--color-border); border-radius: 6px; padding: 6px; }
+
+.yard-source-scroll-end button, .yard-response-selection {
+  background-color: color-mix(in srgb, var(--color-surface-elevated-secondary) 88%, transparent);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 2px 5px #0001, 0 6px 16px #0001;
+}
+.yard-response-selection[data-placement="dock"] {
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: max(88px, env(safe-area-inset-bottom, 0px) + 76px);
+}
+.yard-response-selection[data-placement="dock"] button { height: 40px; padding-inline: 16px; }
+button[data-copy-state="copied"] svg { color: var(--color-text-success); }
+button[data-copy-state="failed"] svg { color: var(--color-text-danger); }
+@media (pointer: coarse) {
+  .yard-source-message-icon, .yard-floating-chat-header > button:not(:first-child), .yard-sidebar-heading-action {
+    min-width: 32px; min-height: 32px;
+  }
+}
+@media (max-width: 767px), (pointer: coarse) {
+  .yard-source-main { padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduced-motion="true"]) {
+    & :is(.yard-source-send, .yard-source-titlebar > button, .yard-file-toolbar > button, .yard-sidebar-heading-action,
+        .yard-source-thread-quick button, .yard-source-message-icon, .yard-response-selection button) {
+      transition: transform var(--yard-motion-press) var(--yard-ease-ios);
+      &:active:not(:disabled) { transform: scale(0.96); }
+    }
+    & :is(.yard-source-turn-activity-toggle svg, .yard-source-activity-caret) { transition: transform 150ms var(--yard-ease-ios); }
+    & button[data-copy-state="copied"] svg { animation: yard-copy-confirm 150ms var(--yard-ease-ios); }
+    & .yard-response-selection[data-placement="dock"] {
+      transition: opacity var(--yard-motion-popover) var(--yard-ease-ios), translate var(--yard-motion-popover) var(--yard-ease-ios);
+      @starting-style { opacity: 0; translate: 0 4px; }
+    }
+  }
+  @keyframes yard-copy-confirm { from { transform: scale(0.8); } to { transform: scale(1); } }
+}

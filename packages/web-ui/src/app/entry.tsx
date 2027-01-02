@@ -2,7 +2,7 @@ import '../styles/reset.css';
 import '../styles/tokens.css';
 import '../styles/utilities.css';
 import { Archive, ArrowLeft, ArrowRight, AtSign, CalendarClock, ChevronDown, PanelLeft, Pin, PinOff, SquarePen, SquareTerminal } from 'lucide-react';
-import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { isWorkspacePageRoute, parseWorkspaceAcpRoute, parseWorkspaceThreadRoute, sourceWorkspaceRoute, workspaceAcpRoute, workspaceChatRoute, workspaceThreadRoute } from './routing.ts';
 import { compareStartupThreads, DEFAULT_ACP_BIN, DEFAULT_ACP_HARNESS_ID, extractAcpSubagents, reconcileSidebarThread, sidebarActivity, visibleSidebarThreads, type AcpHarnessSummary, type AcpPermissionPolicy, type AcpPromptAttachment, type AcpSessionMetaSnapshot, type WorkspaceTurn } from '@agent-yard/agent-core';
@@ -99,6 +99,26 @@ function mergeRows(leading: StartupThread[], trailing: StartupThread[]) {
   return [...leading, ...trailing.filter(thread => !ids.has(thread.id))].sort(compareStartupThreads);
 }
 
+
+function useEngineSwitch(selected: string | undefined, harnesses: readonly AcpHarnessSummary[]) {
+  const [group, setGroup] = useState<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    if (!group) return;
+    const measure = () => {
+      const selected = group.querySelector<HTMLElement>('[aria-selected="true"]');
+      if (!selected?.offsetWidth) { delete group.dataset.thumbReady; return; }
+      group.style.setProperty('--yard-switch-x', `${selected.offsetLeft}px`);
+      group.style.setProperty('--yard-switch-w', `${selected.offsetWidth}px`);
+      group.dataset.thumbReady = 'true';
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(group);
+    group.querySelectorAll('button').forEach(button => observer.observe(button));
+    return () => observer.disconnect();
+  }, [group, selected, harnesses]);
+  return setGroup;
+}
 
 function App() {
   const [pageRoute, setPageRoute] = useState(initialRoute);
@@ -672,6 +692,7 @@ function App() {
   const activeHomeHarnessId: string | null = homeHostId !== 'local' || homeTarget === 'codex'
     ? null
     : (visibleAcpHarnesses.some(h => h.id === homeTarget) ? homeTarget : defaultAcpHarnessId);
+  const engineSwitch = useEngineSwitch(activeHomeHarnessId ?? undefined, visibleAcpHarnesses);
   const effectiveHomeEngine: 'codex' | 'acp' = activeHomeHarnessId ? 'acp' : 'codex';
   const activeHomeHarness = activeHomeHarnessId
     ? visibleAcpHarnesses.find(h => h.id === activeHomeHarnessId) ?? visibleAcpHarnesses[0]
@@ -1071,7 +1092,8 @@ function App() {
             <span className="inline-block max-w-full">What should we work on in <button type="button" popoverTarget={projectMenu}
               aria-haspopup="dialog" className="yard-source-home-project inline-block max-w-full cursor-interaction align-baseline break-words whitespace-normal underline decoration-text-tertiary decoration-dotted decoration-[1px] underline-offset-4 hover:text-secondary">{project.label}?</button></span>
           </> : 'What should we build?'}</div>
-          <div className="yard-engine-switch" role="tablist" aria-label="Agent harness">
+          <div className="yard-engine-switch" role="tablist" aria-label="Agent harness" ref={engineSwitch}>
+            <span className="yard-engine-switch-thumb" aria-hidden="true" />
             <button type="button" role="tab" className="yard-engine-switch-btn" aria-selected={effectiveHomeEngine === 'codex'}
               onClick={() => setHomeTarget('codex')}><HarnessIcon harnessId="codex" />Codex</button>
             {visibleAcpHarnesses.map(harness => (

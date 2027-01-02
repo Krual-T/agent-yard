@@ -126,6 +126,10 @@ function useQuoteJump(root: RefObject<HTMLDivElement | null>, scope: string, cle
   }, [root, scope, clearTarget, jump]);
 }
 
+export function resolveSelectionPlacement(input: { pointerType: string; coarsePointer: boolean }): 'anchor' | 'dock' {
+  return input.pointerType === 'touch' || input.coarsePointer ? 'dock' : 'anchor';
+}
+
 export function ResponseSelection({ root, add, side, navigation }: {
   root: RefObject<HTMLDivElement | null>; add(quote: ResponseQuote): void; side?(quote: ResponseQuote): void;
   navigation: { scope: string; reveal(marker: MessageDestination): void; clearTarget(): void; target?: { jump?: QuoteJump } };
@@ -133,6 +137,7 @@ export function ResponseSelection({ root, add, side, navigation }: {
   const { scope, reveal, target } = navigation;
   const labels = useQuoteLabels(), context = useComposerContext();
   const menu = useRef<HTMLDivElement>(null);
+  const [placement, setPlacement] = useState<'anchor' | 'dock'>('anchor');
   const [popup, setPopup] = useState<Popup>();
   useLayoutEffect(() => {
     if (!context) return;
@@ -151,39 +156,57 @@ export function ResponseSelection({ root, add, side, navigation }: {
     if (dismissed) setPopup(undefined);
     const controller = new AbortController();
     const options = { signal: controller.signal };
+    let pointerType = '', timer = 0;
+    const mode = () => resolveSelectionPlacement({ pointerType, coarsePointer: matchMedia('(pointer: coarse)').matches });
+    function cancel() { clearTimeout(timer); cancelAnimationFrame(frame); }
     function refresh() {
-      cancelAnimationFrame(frame);
-      if (!dragging && !dismissed) frame = requestAnimationFrame(() => setPopup(root.current ? readSelection(root.current, scope) : undefined));
+      cancel();
+      if (dragging || dismissed) return;
+      const update = () => {
+        setPlacement(mode());
+        setPopup(root.current ? readSelection(root.current, scope) : undefined);
+      };
+      if (mode() === 'dock') timer = window.setTimeout(update, 200);
+      else frame = requestAnimationFrame(update);
     }
     window.addEventListener('pointerdown', event => {
       if (event.target instanceof Node && menu.current?.contains(event.target)) return;
+      pointerType = event.pointerType;
       dragging = true;
       dismissed = true;
-      cancelAnimationFrame(frame);
-      setPopup(undefined);
+      cancel();
+      if (mode() === 'anchor') setPopup(undefined);
     }, options);
-    function release() { dragging = false; refresh(); }
+    function release() {
+      dragging = false;
+      if (dismissed) setPopup(undefined);
+      else refresh();
+    }
     window.addEventListener('pointerup', release, options);
     window.addEventListener('pointercancel', release, options);
     window.addEventListener('keydown', event => {
       if (event.key !== 'Escape') return;
-      dismissed = true; cancelAnimationFrame(frame); setPopup(undefined);
+      dismissed = true; cancel(); setPopup(undefined);
     }, options);
     document.addEventListener('selectionchange', () => { dismissed = false; refresh(); }, options);
     window.addEventListener('resize', refresh, options);
     window.addEventListener('scroll', refresh, { ...options, capture: true });
-    return () => { controller.abort(); cancelAnimationFrame(frame); };
+    return () => { controller.abort(); cancel(); };
   }, [root, scope, target?.jump]);
   if (!popup || popup.quote.sourceScope !== scope) return null;
   function choose(action: (quote: ResponseQuote) => void) {
     setPopup(undefined);
-    if (!popup || !root.current || !locate(root.current, popup.quote)) return;
+    if (!popup || !root.current) return;
+    // A tap can arrive inside the debounce window after adjusting a native handle.
+    const quote = placement === 'dock' ? readSelection(root.current, scope)?.quote : popup.quote;
+    if (!quote || !locate(root.current, quote)) return;
     window.getSelection()?.removeAllRanges();
-    action(popup.quote);
+    action(quote);
   }
   return createPortal(<div ref={menu} data-floating-chat-annotation-layer="" className="yard-response-selection"
-    style={{ left: popup.x, top: popup.y, transform: `translate(clamp(${8 - popup.x}px, 0px, calc(${innerWidth - popup.x - 8}px - 100%)), ${popup.below ? '0' : '-100%'})` }}
-    onMouseDown={event => event.preventDefault()}>
+    data-placement={placement}
+    style={placement === 'dock' ? undefined : { left: popup.x, top: popup.y, transform: `translate(clamp(${8 - popup.x}px, 0px, calc(${innerWidth - popup.x - 8}px - 100%)), ${popup.below ? '0' : '-100%'})` }}
+    onPointerDown={event => event.preventDefault()}>
     <button type="button" onClick={() => choose(add)}>{labels.quote}</button>
     {side && <button type="button" onClick={() => choose(side)}>{labels.side}</button>}
   </div>, document.body);

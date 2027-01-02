@@ -1,6 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 
-const narrow = matchMedia('(max-width: 767px)');
+export const SIDEBAR_LONG_PRESS_MS = 240;
+export function shouldAbortSidebarDrag(input: { moving: boolean; elapsedMs: number; hasSelection: boolean }): boolean {
+  return input.hasSelection || (!input.moving && input.elapsedMs >= SIDEBAR_LONG_PRESS_MS);
+}
+
+const narrow = globalThis.matchMedia?.('(max-width: 767px)');
 const subscribe = (changed: () => void) => {
   narrow.addEventListener('change', changed);
   return () => narrow.removeEventListener('change', changed);
@@ -29,7 +34,7 @@ export function useSidebarGesture(open: boolean, setOpen: (open: boolean) => voi
     const root = frame.current;
     if (!root || !mobile) return;
     let drag: { id: number; x: number; y: number; width: number; scale: number; start: number; offset: number;
-      lastX: number; lastAt: number; velocity: number; moving: boolean } | undefined;
+      startedAt: number; lastX: number; lastAt: number; velocity: number; moving: boolean } | undefined;
     let suppressClick = false;
     const reset = () => {
       drag = undefined;
@@ -57,7 +62,7 @@ export function useSidebarGesture(open: boolean, setOpen: (open: boolean) => voi
       const workspace = root.querySelector<HTMLElement>('.yard-source-workspace:not([hidden])');
       const offset = workspace ? (workspace.getBoundingClientRect().left - root.getBoundingClientRect().left) / scale : opened.current ? width : 0;
       drag = { id: touch.identifier, x: touch.clientX, y: touch.clientY, width, scale,
-        start: offset, offset,
+        start: offset, offset, startedAt: event.timeStamp,
         lastX: touch.clientX, lastAt: event.timeStamp, velocity: 0, moving: false };
     };
     const move = (event: TouchEvent) => {
@@ -67,8 +72,9 @@ export function useSidebarGesture(open: boolean, setOpen: (open: boolean) => voi
       if (!touch) return;
       const dx = (touch.clientX - drag.x) / drag.scale;
       const dy = (touch.clientY - drag.y) / drag.scale;
+      if (shouldAbortSidebarDrag({ moving: drag.moving, elapsedMs: event.timeStamp - drag.startedAt,
+        hasSelection: window.getSelection()?.isCollapsed === false })) { reset(); return; }
       if (!drag.moving) {
-        if (window.getSelection()?.isCollapsed === false) { reset(); return; }
         if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
         if (Math.abs(dx) < Math.abs(dy) * 1.25 || (drag.start < .5 && dx <= 0) || (drag.start > drag.width - .5 && dx >= 0)) { reset(); return; }
         drag.moving = true;
@@ -112,6 +118,8 @@ export function useSidebarGesture(open: boolean, setOpen: (open: boolean) => voi
     root.addEventListener('touchend', finish, { passive: true });
     root.addEventListener('touchcancel', finish, { passive: true });
     root.addEventListener('click', click, true);
+    const selectionChanged = () => { if (drag && window.getSelection()?.isCollapsed === false) reset(); };
+    document.addEventListener('selectionchange', selectionChanged);
     document.addEventListener('keydown', escape);
     window.addEventListener('resize', reset);
     return () => {
@@ -121,6 +129,7 @@ export function useSidebarGesture(open: boolean, setOpen: (open: boolean) => voi
       root.removeEventListener('touchend', finish);
       root.removeEventListener('touchcancel', finish);
       root.removeEventListener('click', click, true);
+      document.removeEventListener('selectionchange', selectionChanged);
       document.removeEventListener('keydown', escape);
       window.removeEventListener('resize', reset);
     };

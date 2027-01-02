@@ -1,4 +1,5 @@
 .yard-engine-switch {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 2px;
@@ -9,6 +10,7 @@
 }
 
 .yard-engine-switch-btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 5.5px;
@@ -21,17 +23,41 @@
   font-size: 12.5px;
   font-weight: 500;
   cursor: pointer;
-  transition: background-color 120ms ease, color 120ms ease;
 }
 
 .yard-engine-switch-btn > svg {
   flex: none;
 }
 
-.yard-engine-switch-btn:hover:not(:disabled) {
-  color: var(--color-text-primary, #111);
+@media (hover: hover) {
+  .yard-engine-switch-btn:hover:not(:disabled) { color: var(--color-text-primary, #111); }
+}
+.yard-engine-switch-btn:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 1px; }
+.yard-engine-switch-thumb {
+  display: none;
+  pointer-events: none;
+  position: absolute;
+  inset: 3px auto 3px 0;
+  border-radius: inherit;
+  width: var(--yard-switch-w);
+  transform: translateX(var(--yard-switch-x));
+}
+.yard-engine-switch[data-thumb-ready="true"] .yard-engine-switch-thumb { display: block; }
+.yard-engine-switch[data-thumb-ready="true"] .yard-engine-switch-btn[aria-selected="true"] {
+  background: transparent;
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduced-motion="true"]) .yard-engine-switch-thumb {
+    transition: transform 180ms var(--yard-ease-ios), width 180ms var(--yard-ease-ios);
+  }
+  :root:not([data-reduced-motion="true"]) .yard-engine-switch-btn {
+    transition: transform var(--yard-motion-press) var(--yard-ease-ios), color 120ms ease;
+  }
+  :root:not([data-reduced-motion="true"]) .yard-engine-switch-btn:active:not(:disabled) { transform: scale(0.97); }
 }
 
+.yard-engine-switch-thumb,
 .yard-engine-switch-btn[aria-selected="true"] {
   background: var(--color-surface, #fff);
   color: var(--color-text-primary, #111);

@@ -1,16 +1,30 @@
-import { ClipboardCopy, Copy, File, FolderOpen, MessageSquarePlus, Pencil, Save, TextCursorInput } from 'lucide-react';
+import { ClipboardCopy, Copy, Download, File, FolderOpen, MessageSquarePlus, Pencil, Save, TextCursorInput } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { writeClipboardText } from '../../platform/browser-clipboard.ts';
 import { previewLimit } from '@agent-yard/protocol';
 import { menuKeys, ToolMenuItem } from '../../ui/new-tab-tools.tsx';
-import { outputFileUrl, type OutputFile } from '../outputs/output-types.ts';
+import { directoryDownloadUrl, outputFileUrl, type OutputFile } from '../outputs/output-types.ts';
 import { useComposerContext } from '../composer/composer-context.tsx';
 import './file-context-menu.css';
 
-type FileActions = { file: OutputFile; hostId: string; open(): void; reveal?(): void; edit?(): void; rename?(): void;
+type FileActions = { kind?: 'file' | 'directory'; file: OutputFile; hostId: string; open?(): void; reveal?(): void; edit?(): void; rename?(): void;
   addToChat?(): void; addSelection?(): void };
 type MenuTarget = FileActions & { trigger: HTMLElement; x: number; y: number; keyboard: boolean };
 const FileMenu = createContext<((target: MenuTarget) => void) | undefined>(undefined);
+
+export async function downloadDirectory(path: string, hostId: string) {
+  const url = directoryDownloadUrl(path, hostId);
+  const response = await fetch(url);
+  if (!response.ok) {
+    const problem = await response.json().catch(() => null);
+    throw new Error(problem?.error || `目录下载失败 (${response.status})`);
+  }
+  const link = document.createElement('a');
+  link.download = new URL(url, location.href).searchParams.get('name')!;
+  link.href = URL.createObjectURL(await response.blob());
+  try { link.click(); }
+  finally { window.setTimeout(() => URL.revokeObjectURL(link.href), 1000); }
+}
 
 export function useFileContextMenu() {
   const show = useContext(FileMenu);
@@ -23,7 +37,7 @@ export function useFileContextMenu() {
     event.stopPropagation();
     const bounds = anchor.getBoundingClientRect();
     const insertReference = composer?.hostId === actions.hostId ? composer.insertReference : undefined;
-    const addToChat = actions.addToChat ?? (insertReference ? () => insertReference({ kind: 'file', label: actions.file.name,
+    const addToChat = actions.addToChat ?? (insertReference ? () => insertReference({ kind: actions.kind ?? 'file', label: actions.file.name,
       path: actions.file.path, hostId: actions.hostId }) : undefined);
     show({ ...actions, addToChat, trigger: anchor, keyboard, x: keyboard ? bounds.left : event.clientX,
       y: keyboard ? bounds.bottom : event.clientY });
@@ -82,17 +96,21 @@ export function FileContextMenuProvider({ children }: { children: ReactNode }) {
       {target && <>
         {target.addSelection && <ToolMenuItem onSelect={target.addSelection}><MessageSquarePlus size={16} aria-hidden="true" />Add selection to chat</ToolMenuItem>}
         {target.addToChat && <ToolMenuItem onSelect={target.addToChat}><MessageSquarePlus size={16} aria-hidden="true" />Add to chat</ToolMenuItem>}
-        <ToolMenuItem onSelect={target.open}><File size={16} aria-hidden="true" />Open file</ToolMenuItem>
-        {target.edit && <ToolMenuItem onSelect={target.edit}><Pencil size={16} aria-hidden="true" />Edit file</ToolMenuItem>}
-        {target.rename && <ToolMenuItem onSelect={target.rename}><TextCursorInput size={16} aria-hidden="true" />Rename…</ToolMenuItem>}
-        <ToolMenuItem onSelect={() => {
-          const link = document.createElement('a');
-          link.href = outputFileUrl(target.file, 'download', target.hostId);
-          link.download = target.file.name;
-          link.click();
-        }}><Save size={16} aria-hidden="true" />Save as…</ToolMenuItem>
+        {target.kind === 'directory' ? <ToolMenuItem onSelect={() => {
+          void downloadDirectory(target.file.path, target.hostId).catch(error => setNotice({ text: error.message, error: true }));
+        }}><Download size={16} aria-hidden="true" />Download folder (.zip)</ToolMenuItem> : <>
+          {target.open && <ToolMenuItem onSelect={target.open}><File size={16} aria-hidden="true" />Open file</ToolMenuItem>}
+          {target.edit && <ToolMenuItem onSelect={target.edit}><Pencil size={16} aria-hidden="true" />Edit file</ToolMenuItem>}
+          {target.rename && <ToolMenuItem onSelect={target.rename}><TextCursorInput size={16} aria-hidden="true" />Rename…</ToolMenuItem>}
+          <ToolMenuItem onSelect={() => {
+            const link = document.createElement('a');
+            link.href = outputFileUrl(target.file, 'download', target.hostId);
+            link.download = target.file.name;
+            link.click();
+          }}><Save size={16} aria-hidden="true" />Save as…</ToolMenuItem>
+        </>}
         <ToolMenuItem onSelect={() => copy(() => writeClipboardText(target.file.path))}><Copy size={16} aria-hidden="true" />Copy path</ToolMenuItem>
-        {(target.file.preview === 'text' || target.file.preview === 'html') && <ToolMenuItem onSelect={() => copy(async () => {
+        {target.kind !== 'directory' && (target.file.preview === 'text' || target.file.preview === 'html') && <ToolMenuItem onSelect={() => copy(async () => {
           const response = await fetch(outputFileUrl(target.file, 'content', target.hostId, previewLimit));
           if (response.status === 413) throw new Error('File is too large to copy. Use Save as… instead.');
           if (!response.ok) throw new Error('Could not read the file.');

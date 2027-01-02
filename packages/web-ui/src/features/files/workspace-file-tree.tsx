@@ -76,7 +76,7 @@ function NativeFileTree({ paths, selectedPath, revealFolders, onOpen, onExpand, 
         onSelectionChange: selection => {
           const path = selection[0];
           if (!path || !tree) return;
-          if (tree.getItem(path)?.isDirectory()) latest.current.onDirectory(path);
+          if (tree.getItem(path)?.isDirectory()) latest.current.onDirectory(path.replace(/\/+$/, ''));
           else if (path !== latest.current.selectedPath) void Promise.resolve(latest.current.onOpen(path)).then(opened => {
             if (opened === false && tree) {
               tree.getItem(path)?.deselect();
@@ -120,7 +120,7 @@ function NativeFileTree({ paths, selectedPath, revealFolders, onOpen, onExpand, 
   function context(event: MouseEvent | KeyboardEvent) {
     if ('key' in event && event.key !== 'F2' && event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10')) return;
     const row = event.nativeEvent.composedPath().find((element): element is HTMLElement =>
-      element instanceof HTMLElement && element.matches('[role="treeitem"][data-item-type="file"][data-item-path]'));
+      element instanceof HTMLElement && element.matches('[role="treeitem"][data-item-path]'));
     if (row?.dataset.itemPath) onFileMenu(event, row.dataset.itemPath, row);
   }
   const dragRow = (event: { nativeEvent: Event }) => event.nativeEvent.composedPath().find((element): element is HTMLElement =>
@@ -216,10 +216,12 @@ export function WorkspaceFileTree({ root, hostId, query, activePath, openFile, s
         event.stopPropagation();
       }}
       onDirectory={selectDirectory} onOpen={path => openFile(entryFor(path))} onFileMenu={(event, path, row) => {
-        const relative = workspaceRelativePath(root, path);
+        const directory = row.dataset.itemType !== 'file';
+        const relative = workspaceRelativePath(root, directory ? path.replace(/\/+$/, '') : path);
         if (!relative) return;
         const entry = entryFor(relative);
         const file = { name: entry.name, path: root.replace(/\/+$/, '') + '/' + relative, preview: outputPreview(entry.name) };
+        if (directory) { fileMenu(event, { hostId, file, kind: 'directory' }, row); return; }
         if ('key' in event && event.key === 'F2') {
           if (renameFile && !entry.isSymlink) { event.preventDefault(); event.stopPropagation(); renameFile(file); }
           return;
