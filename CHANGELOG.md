@@ -1,3 +1,7 @@
+## v0.64.1
+
+- fix(ui): eliminate welcome engine-switch, motion toggle, and PR tab layout shifts
+
 ## v0.64.0
 
 - fix(ui,files): clear composer dock, preserve mobile drag transition, and avoid daemon lstat
