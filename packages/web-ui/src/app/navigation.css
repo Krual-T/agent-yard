@@ -122,7 +122,9 @@
   :root:not([data-reduced-motion=true]) .yard-rail > a { transition: background-color 90ms, color 90ms; }
   :root:not([data-reduced-motion=true]) .yard-tab { transition: background-color 110ms; }
   :root:not([data-reduced-motion=true]) .yard-tab-close i[data-status="Running"] { animation: yard-working .85s linear infinite; }
-  :root:not([data-reduced-motion=true]) .yard-source-workspace { transition: border-start-start-radius 190ms; }
+  @media (min-width: 768px) {
+    :root:not([data-reduced-motion=true]) .yard-source-workspace { transition: border-start-start-radius 190ms; }
+  }
 }
 
 .yard-rail :is(.yard-source-profile-trigger, .yard-feishu-avatar-button) { position: relative; border-radius: 9px; }

@@ -1660,7 +1660,7 @@ svg[data-yard-icon="filePdf"] { color: var(--color-text-danger); }
 .yard-response-selection[data-placement="dock"] {
   left: 50%;
   transform: translateX(-50%);
-  bottom: max(88px, env(safe-area-inset-bottom, 0px) + 76px);
+  bottom: max(var(--yard-selection-dock-bottom, 88px), env(safe-area-inset-bottom, 0px) + 76px);
 }
 .yard-response-selection[data-placement="dock"] button { height: 40px; padding-inline: 16px; }
 button[data-copy-state="copied"] svg { color: var(--color-text-success); }

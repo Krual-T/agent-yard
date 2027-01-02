@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import type { TurnBlock, WorkspaceTurn } from '@agent-yard/agent-core';
 import { useComposerContext, type QuoteJump } from '../composer/composer-context.tsx';
@@ -203,9 +203,18 @@ export function ResponseSelection({ root, add, side, navigation }: {
     window.getSelection()?.removeAllRanges();
     action(quote);
   }
+  const composer = placement === 'dock'
+    ? root.current?.closest('.yard-source-main')?.querySelector<HTMLElement>('.yard-source-composer')
+    : null;
+  const composerTop = composer?.getBoundingClientRect().top;
+  const dockBottom = composerTop != null && composerTop > 0
+    ? Math.min(Math.round(innerHeight * 0.48), Math.max(88, Math.round(innerHeight - composerTop + 12)))
+    : undefined;
   return createPortal(<div ref={menu} data-floating-chat-annotation-layer="" className="yard-response-selection"
     data-placement={placement}
-    style={placement === 'dock' ? undefined : { left: popup.x, top: popup.y, transform: `translate(clamp(${8 - popup.x}px, 0px, calc(${innerWidth - popup.x - 8}px - 100%)), ${popup.below ? '0' : '-100%'})` }}
+    style={placement === 'dock'
+      ? (dockBottom ? { '--yard-selection-dock-bottom': `${dockBottom}px` } as CSSProperties : undefined)
+      : { left: popup.x, top: popup.y, transform: `translate(clamp(${8 - popup.x}px, 0px, calc(${innerWidth - popup.x - 8}px - 100%)), ${popup.below ? '0' : '-100%'})` }}
     onPointerDown={event => event.preventDefault()}>
     <button type="button" onClick={() => choose(add)}>{labels.quote}</button>
     {side && <button type="button" onClick={() => choose(side)}>{labels.side}</button>}

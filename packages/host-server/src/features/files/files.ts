@@ -4,7 +4,7 @@ import { WordPdfUnavailableError, type WordPdfService } from './word-pdf.ts';
 import { execFile } from 'node:child_process';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { constants } from 'node:fs';
-import { mkdir, mkdtemp, open, realpath, stat } from 'node:fs/promises';
+import { lstat, mkdir, mkdtemp, open, realpath, stat } from 'node:fs/promises';
 import { basename, dirname, extname, join, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -290,7 +290,10 @@ export function createFiles(options: { wordPdf?: WordPdfService; dataDir: string
     response.once('close', abort);
     try {
       // Directory metadata needs the symlink bit, not a following stat for file size.
-      const info = await daemonMetadata(hostId, target);
+      // Check local directories directly with lstat so ACP-only / offline Codex sessions still work.
+      const info = hostId === 'local'
+        ? await lstat(target).then(entry => ({ isDirectory: entry.isDirectory(), isSymlink: entry.isSymbolicLink() }))
+        : await daemonMetadata(hostId, target);
       signal.throwIfAborted();
       if (!info) return fileJson(response, 404, { error: '目录不存在或已移动。', code: 'NOT_FOUND' });
       if (!info.isDirectory || info.isSymlink) return fileJson(response, 400, { error: '路径不是目录', code: 'NOT_A_DIRECTORY' });
