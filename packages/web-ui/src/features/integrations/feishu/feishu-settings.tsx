@@ -1,3 +1,5 @@
+import { ConfirmDialog } from '../../../ui/settings-controls.tsx';
+import { copy } from '../../settings/settings-i18n.ts';
 import { ExternalLink, LogIn, Unlink } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { FeishuAuthorization, FeishuAuthorizationResult } from '@agent-yard/protocol';
@@ -14,8 +16,8 @@ export function FeishuSettings({ navigate }: { navigate(route: string): void }) 
   const connection = boundFeishu(status);
   const needsSetup = status?.state === 'unconfigured';
   const available = connection?.state === 'connected' ? connection.account : undefined;
-  const access = available ? [['Tasks', available.taskAccess], ['Document preview', available.documentAccess],
-    ['Full search', available.documentSearchAccess], ['Search component', available.selectorAccess], ['Member cards', available.memberProfileAccess]] as const : [];
+  const access = available ? [[copy("Tasks"), available.taskAccess], [copy("Document preview"), available.documentAccess],
+    [copy("Full search"), available.documentSearchAccess], [copy("Search component"), available.selectorAccess], [copy("Member cards"), available.memberProfileAccess]] as const : [];
   const missing = access.filter(([, granted]) => !granted).map(([label]) => label);
   useEffect(() => {
     if (!authorization) return;
@@ -77,46 +79,46 @@ export function FeishuSettings({ navigate }: { navigate(route: string): void }) 
     finally { setConfirm(false); setBusy(false); }
   }
 
-  return <PageSection title="Feishu account">
+  return <PageSection title={copy("Feishu account")}>
     <PageError error={statusError} retry={() => { void reload(); }} />
     <PageError error={error} />
-    {!status ? !statusError && <p role="status">Checking connection...</p>
+    {!status ? !statusError && <p role="status">{copy("Checking connection...")}</p>
       : <SettingRow label={connection ? <div className="yard-feishu-identity">
         <FeishuAvatar key={connection.account.name} account={connection.account} />
         <div><strong>{connection.account.name}</strong><small>{[connection.account.organization,
-          connection.state === 'reconnect' ? 'Reconnect required' : 'Connected'].filter(Boolean).join(' · ')}</small></div>
-      </div> : needsSetup ? 'Feishu app setup required' : 'No Feishu account connected'}
-        description={needsSetup ? 'App ID and App Secret are missing from the Yard server configuration.' : undefined}
+          connection.state === 'reconnect' ? copy("Reconnect required") : copy("Connected")].filter(Boolean).join(' · ')}</small></div>
+      </div> : needsSetup ? copy("Feishu app setup required") : copy("No Feishu account connected")}
+        description={needsSetup ? copy("App ID and App Secret are missing from the Yard server configuration.") : undefined}
         control={<button type="button" className="yard-page-primary" disabled={busy || needsSetup || !!authorization} onClick={() => void authorize()}>
-          <LogIn size={14} aria-hidden="true" />{busy ? 'Opening Feishu...' : available ? 'Update Feishu access'
-            : connection ? 'Reconnect Feishu' : 'Sign in with Feishu'}
+          <LogIn size={14} aria-hidden="true" />{busy ? copy("Opening Feishu...") : available ? copy("Update Feishu access")
+            : connection ? copy("Reconnect Feishu") : copy("Sign in with Feishu")}
         </button>} />}
-    {available && <SettingRow label="Permissions"
-      description={missing.length ? 'Missing: ' + missing.join(', ') : undefined}
-      control={missing.length ? 'Partially authorized' : 'All features authorized'} />}
+    {available && <SettingRow label={copy("Permissions")}
+      description={missing.length ? (copy("Missing:") + ' ') + missing.join(', ') : undefined}
+      control={missing.length ? copy("Partially authorized") : copy("All features authorized")} />}
     {(needsSetup || missing.length > 0) &&
       <details className="yard-feishu-app-setup">
-        <summary>Feishu app setup</summary>
-        {needsSetup && <SettingRow label="Yard server environment" control={<>
+        <summary>{copy("Feishu app setup")}</summary>
+        {needsSetup && <SettingRow label={copy("Yard server environment")} control={<>
           <code>AGENTS_FEISHU_APP_ID</code><br /><code>AGENTS_FEISHU_APP_SECRET</code>
         </>} />}
         <a href="https://open.feishu.cn/app" target="_blank" rel="noreferrer">
-          Feishu Developer Console <ExternalLink size={13} aria-hidden="true" />
+          {copy("Feishu Developer Console")} <ExternalLink size={13} aria-hidden="true" />
         </a>
       </details>}
-    {connection && <SettingRow label="Remove this connection from Yard"
-      control={<button type="button" disabled={busy || !!authorization} onClick={() => { setError(''); setConfirm(true); }}><Unlink size={14} />Disconnect</button>} />}
-    {authorization && <PageDialog title="Sign in with Feishu" close={() => void cancelAuthorization()}>
-      <p role="status">Waiting for Feishu authorization…</p>
-      <footer><button type="button" onClick={() => void cancelAuthorization()}>Cancel</button>
+    {connection && <SettingRow label={copy("Remove this connection from Yard")}
+      control={<button type="button" disabled={busy || !!authorization} onClick={() => { setError(''); setConfirm(true); }}><Unlink size={14} />{copy("Disconnect")}</button>} />}
+    {authorization && <PageDialog title={copy("Sign in with Feishu")} close={() => void cancelAuthorization()}>
+      <p role="status">{copy("Waiting for Feishu authorization…")}</p>
+      <footer><button type="button" onClick={() => void cancelAuthorization()}>{copy("Cancel")}</button>
         <button type="button" className="yard-page-primary" onClick={() => window.open(authorization.url, '_blank', 'noopener,noreferrer')}>
-          <ExternalLink size={14} aria-hidden="true" />Open Feishu
+          <ExternalLink size={14} aria-hidden="true" />{copy("Open Feishu")}
         </button></footer>
     </PageDialog>}
-    {confirm && <PageDialog title="Disconnect Feishu?" close={() => { if (!busy) setConfirm(false); }}>
-      <p>The Feishu calendar, tasks, documents and account shortcut will be hidden in Yard.</p>
-      <footer><button type="button" disabled={busy} onClick={() => setConfirm(false)}>Cancel</button>
-        <button type="button" disabled={busy} onClick={() => void unlink()}><Unlink size={14} />Disconnect</button></footer>
-    </PageDialog>}
+    {confirm && <ConfirmDialog title={copy("Disconnect Feishu?")} close={() => { if (!busy) setConfirm(false); }}>
+      <p>{copy("The Feishu calendar, tasks, documents and account shortcut will be hidden in Yard.")}</p>
+      <footer><button type="button" disabled={busy} onClick={() => setConfirm(false)}>{copy("Cancel")}</button>
+        <button type="button" disabled={busy} onClick={() => void unlink()}><Unlink size={14} />{copy("Disconnect")}</button></footer>
+    </ConfirmDialog>}
   </PageSection>;
 }

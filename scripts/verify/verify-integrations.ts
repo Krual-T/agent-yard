@@ -53,7 +53,9 @@ const useCli = process.argv.includes('--cli');
 const preview = process.argv.includes('--preview');
 const backend = useCli ? await standaloneCli() : await createFakeCodex(root);
 if (process.env.AGENTS_TEST_MASKED_APP) assert.deepEqual(await readdir(process.env.AGENTS_TEST_MASKED_APP), []);
-const startOfDay = (preview ? Math.floor(Date.now() / 86_400_000) * 86_400_000 : Date.UTC(2026, 11, 7)) / 1000;
+// The agenda API only accepts dates within nine days of the server clock.
+const today = Math.floor(Date.now() / 86_400_000) * 86_400;
+const startOfDay = preview ? today : today - ((new Date(today * 1000).getUTCDay() + 6) % 7) * 86_400;
 const calendarScopes = 'calendar:calendar:read calendar:calendar.event:read offline_access';
 const allScopes = 'calendar:calendar:read calendar:calendar.event:read task:task:read drive:drive search:docs:read component:selector component:user_profile offline_access';
 const scopesWithoutSelector = allScopes.replace(' component:selector', '');
@@ -314,7 +316,7 @@ try {
     const executablePath = process.env.AGENTS_TEST_CHROMIUM ?? (await access(bundled).then(() => true, () => false) ? bundled : '/usr/bin/google-chrome');
     const browser = await chromium.launch({ executablePath,
       headless: true, ignoreDefaultArgs: ['--hide-scrollbars'],
-      args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-features=OverlayScrollbar'] });
+      args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-features=OverlayScrollbar', '--force-device-scale-factor=2'] });
     const desktop = { width: 1440, height: 824 };
     const page = await browser.newPage({ viewport: desktop, deviceScaleFactor: 2, locale: 'zh-CN', timezoneId: 'UTC' });
     await page.addInitScript(() => {
@@ -425,10 +427,10 @@ try {
       assert.equal((await fetch(app.url + '/api/feishu/connection', { method: 'DELETE' })).status, 403);
       assert.equal((await fetch(app.url + '/api/codeup/connection', { method: 'POST', headers: { Origin: 'https://outside.example' } })).status, 403);
       assert.equal((await fetch(app.url + '/api/codeup/connection', { method: 'DELETE' })).status, 403);
-      const connect = page.getByRole('button', { name: 'Sign in with Feishu', exact: true });
-      const updateAccess = page.getByRole('button', { name: 'Update Feishu access', exact: true });
+      const connect = page.getByRole('button', { name: '使用飞书登录', exact: true });
+      const updateAccess = page.getByRole('button', { name: '更新飞书权限', exact: true });
       const serverEnvironment = page.getByText('AGENTS_FEISHU_APP_ID', { exact: true });
-      const signInDialog = page.getByRole('dialog', { name: 'Sign in with Feishu' });
+      const signInDialog = page.getByRole('dialog', { name: '使用飞书登录' });
       const signIn = async (button: typeof connect, choice: 'Allow' | 'Decline', leaveYard = false) => {
         const popupEvent = page.waitForEvent('popup');
         await button.click();
@@ -444,10 +446,10 @@ try {
       await page.goto(app.url + '/settings/feishu');
       await connect.waitFor();
       assert.equal(await connect.isDisabled(), true);
-      await page.getByText('Feishu app setup required', { exact: true }).waitFor();
+      await page.getByText('需要配置飞书应用', { exact: true }).waitFor();
       assert.equal(await serverEnvironment.isVisible(), false);
       await page.screenshot({ path: join(output, 'feishu-setup-mobile.png') });
-      await page.getByText('Feishu app setup', { exact: true }).click();
+      await page.getByText('飞书应用配置', { exact: true }).click();
       await serverEnvironment.waitFor();
       assert.equal(await serverEnvironment.evaluate(el => el.tagName), 'CODE');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
@@ -460,14 +462,14 @@ try {
       await page.screenshot({ path: join(output, 'feishu-sign-in-desktop.png') });
       checks.push('Sign-in stays visible without app credentials; server environment is in the setup disclosure');
       assert.equal(await page.title(), 'Agent Yard');
-      await sidebar.getByText('Agent Yard', { exact: true }).waitFor();
-      const settings = page.getByRole('navigation', { name: 'Settings categories' });
-      assert.equal(await settings.getByRole('link', { name: 'Feishu', exact: true }).count(), 1);
-      assert.equal(await settings.getByRole('link', { name: 'Codeup', exact: true }).count(), 1);
-      assert.equal(await page.getByRole('combobox', { name: 'Host' }).count(), 0);
-      assert.equal(await link.count(), 0);
+      await sidebar.getByRole('link', { name: 'Agent Yard', exact: true }).waitFor();
+      const settings = page.locator('[data-settings-nav]');
+      assert.equal(await settings.getByRole('link', { name: '飞书', exact: true }).count(), 1);
+      assert.equal(await settings.getByRole('link', { name: '云效 Codeup', exact: true }).count(), 1);
+      assert.equal(await page.getByRole('combobox', { name: '主机' }).count(), 0);
+      assert.equal(await link.getAttribute('href'), '/?initialRoute=%2Fsettings%2Ffeishu');
       assert.equal(await avatar.count(), 0);
-      assert.equal(await codeupLink.count(), 0);
+      assert.equal(await codeupLink.getAttribute('href'), '/?initialRoute=%2Fsettings%2Fcodeup');
       await signIn(connect, 'Decline');
       await page.getByText('Feishu authorization was canceled.').waitFor();
       await signIn(connect, 'Allow');
@@ -483,7 +485,8 @@ try {
       assert.equal(new Date(requests.at(-1)!.start * 1000).getUTCDay(), 1);
       assert.equal(weekRequests.length, 1);
       const dayCells = grid.locator('.fc-col-header-cell');
-      assert.deepEqual(await dayCells.locator('.yard-feishu-day-number').allTextContents(), ['7', '8', '9', '10', '11', '12', '13']);
+      assert.deepEqual(await dayCells.locator('.yard-feishu-day-number').allTextContents(),
+        Array.from({ length: 7 }, (_, day) => String(new Date((startOfDay + day * 86_400) * 1000).getUTCDate())));
       assert.deepEqual(await dayCells.locator('.yard-feishu-weekday').first().textContent(), '周一');
       assert.deepEqual(await grid.locator('.fc-scroller').evaluateAll(scrollers => scrollers.map(scroller =>
         getComputedStyle(scroller).overflowY === 'hidden' ? 'fixed' : scroller.scrollHeight > scroller.clientHeight ? 'scrolling' : 'unneeded')),
@@ -536,7 +539,7 @@ try {
       await avatar.click();
       await page.getByRole('button', { name: 'Manage connection' }).click();
       await updateAccess.waitFor();
-      await page.getByText('Partially authorized', { exact: true }).waitFor();
+      await page.getByText('部分授权', { exact: true }).waitFor();
       await page.screenshot({ path: join(output, 'settings-desktop.png') });
       await link.click();
       await page.getByText('Calendar design review', { exact: true }).waitFor();
@@ -548,7 +551,7 @@ try {
       await avatar.waitFor();
       await reconnect.click();
       revoked = false;
-      await signIn(page.getByRole('article', { name: 'Settings' }).getByRole('button', { name: 'Reconnect Feishu' }), 'Allow');
+      await signIn(page.getByRole('article', { name: '设置' }).getByRole('button', { name: '重新连接飞书' }), 'Allow');
       await heading.waitFor();
       checks.push('Sidebar avatar, manage connection, revoked token recovery without a disappearing sidebar');
 
@@ -560,7 +563,7 @@ try {
       await page.getByRole('button', { name: 'Feishu settings', exact: true }).click();
       await signIn(updateAccess, 'Decline');
       await page.getByText('Feishu authorization was canceled.').waitFor();
-      await page.getByText('Partially authorized', { exact: true }).waitFor();
+      await page.getByText('部分授权', { exact: true }).waitFor();
       assert.equal(await page.getByRole('button', { name: /^(Enable|Renew) (task|document|components)/ }).count(), 0);
       const before = deviceNumber;
       granted = allScopes;
@@ -569,7 +572,7 @@ try {
       assert.equal(deviceNumber, before + 1);
       await avatar.click();
       await page.getByRole('button', { name: 'Manage connection' }).click();
-      await page.getByText('All features authorized', { exact: true }).waitFor();
+      await page.getByText('功能已全部授权', { exact: true }).waitFor();
       await page.screenshot({ path: join(output, 'feishu-authorization-desktop.png') });
       await link.click();
       await page.getByRole('button', { name: 'My tasks', exact: true }).click();
@@ -592,14 +595,15 @@ try {
       const documentHeading = feishuHeading('documents');
       await documentHeading.waitFor();
       const officialSearch = page.getByRole('button', { name: 'Search documents and wiki', exact: true });
-      const selectorDialog = page.getByRole('dialog', { name: 'Search Feishu documents', exact: true });
-      const fullSearch = selectorDialog.getByRole('button', { name: 'Use full search', exact: true });
+      const selectorDialog = page.getByRole('dialog', { name: '搜索飞书文档', exact: true });
+      const fullSearch = selectorDialog.getByRole('button', { name: '使用全文搜索', exact: true });
       const selectorFrame = selectorDialog.locator('iframe').contentFrame();
       const selectorInput = selectorFrame.getByRole('searchbox', { name: 'Search Feishu fixture' });
       const keyword = page.getByRole('searchbox', { name: 'Search documents and wiki', exact: true });
       const search = async (text: string) => { await keyword.fill(text); await keyword.press('Enter'); };
       await officialSearch.waitFor();
       const recents = page.getByRole('list', { name: 'Recently opened documents', exact: true });
+      await recents.getByRole('button', { name: 'Team wiki' }).waitFor();
       assert.deepEqual(await recents.getByRole('button').allTextContents(), ['Workspace handoff', 'Team wiki']);
       await page.screenshot({ path: join(output, 'feishu-recent-documents-desktop.png') });
       assert.equal(await keyword.count(), 0);
@@ -659,7 +663,7 @@ try {
       await page.getByText('Feishu could not open this document here.', { exact: false }).waitFor();
       assert.equal(await embed.count(), 0);
       assert.equal(ticketReads, ticketsBeforePreview + 2);
-      await page.getByRole('button', { name: 'Retry', exact: true }).click();
+      await page.getByRole('button', { name: /^(Retry|重试)$/ }).click();
       await page.getByText('Feishu could not open this document here.', { exact: false }).waitFor();
       assert.equal(ticketReads, ticketsBeforePreview + 3);
       await page.getByRole('button', { name: 'My tasks', exact: true }).click();
@@ -668,7 +672,7 @@ try {
       checks.push('Recently opened documents appear before search and after clearing the keyword; full search paginates Chinese results');
 
       const selectorResult = selectorFrame.getByRole('button', { name: '项目交接（飞书组件）', exact: true });
-      const cardDialog = page.getByRole('dialog', { name: 'Feishu member card', exact: true });
+      const cardDialog = page.getByRole('dialog', { name: '飞书成员名片', exact: true });
       const cardFrame = cardDialog.locator('iframe').contentFrame();
       await page.getByRole('button', { name: 'Documents', exact: true }).click();
       await officialSearch.click();
@@ -685,11 +689,11 @@ try {
       await page.getByRole('button', { name: 'Gu Yu', exact: true }).click();
       await cardFrame.getByRole('heading', { name: 'Gu Yu', exact: true }).waitFor();
       await page.screenshot({ path: join(output, 'feishu-owner-desktop.png') });
-      await cardDialog.getByRole('button', { name: 'Close', exact: true }).click();
+      await cardDialog.getByRole('button', { name: '关闭', exact: true }).click();
       await avatar.click();
       await page.getByRole('button', { name: 'Member card', exact: true }).click();
       await cardFrame.getByRole('heading', { name: 'Lin Xiaoyu', exact: true }).waitFor();
-      await cardDialog.getByRole('button', { name: 'Close', exact: true }).click();
+      await cardDialog.getByRole('button', { name: '关闭', exact: true }).click();
       await page.getByRole('button', { name: 'Back to documents', exact: true }).click();
       await officialSearch.click();
       await selectorInput.press('Escape');
@@ -706,21 +710,22 @@ try {
 
       await avatar.click();
       await page.getByRole('button', { name: 'Manage connection' }).click();
-      await settings.getByRole('link', { name: 'Codeup', exact: true }).click();
-      const codeupConnect = page.getByRole('button', { name: 'Connect Codeup', exact: true });
-      const orgField = page.getByLabel('Organization ID', { exact: true });
-      const tokenField = page.getByLabel('Personal access token', { exact: true });
+      await settings.getByRole('link', { name: '云效 Codeup', exact: true }).click();
+      const codeupConnect = page.getByRole('button', { name: '连接 Codeup', exact: true });
+      const orgField = page.getByLabel('组织 ID', { exact: true });
+      const tokenField = page.getByLabel('个人访问令牌', { exact: true });
       await orgField.fill(organizationId);
       assert.equal(await tokenField.getAttribute('type'), 'password');
       await page.screenshot({ path: join(output, 'codeup-settings-desktop.png') });
       await tokenField.fill('pt-rejected');
       await codeupConnect.click();
       await page.getByText('Check the organization ID and token permissions.').waitFor();
-      assert.equal(await codeupLink.count(), 0);
+      assert.equal(await codeupLink.getAttribute('href'), '/?initialRoute=%2Fsettings%2Fcodeup');
       await tokenField.fill(token);
       await codeupConnect.click();
       await codeupLink.waitFor();
-      assert.deepEqual(await sidebar.locator('.yard-integration-sidebar-link').allTextContents(), ['Feishu', 'Codeup']);
+      await codeupLink.and(page.locator('[href="/?initialRoute=%2Fcodeup"]')).waitFor();
+      assert.equal(await link.getAttribute('href'), '/?initialRoute=%2Ffeishu');
       assert.equal(await tokenField.count(), 0);
       await codeupLink.click();
       await codeupHeading.waitFor();
@@ -896,7 +901,7 @@ try {
       await filesPanel.getByRole('alert').getByText('Could not reach Codeup. Try again.').waitFor();
       assert.equal(patchReads, readsBeforeDetail + 1);
       treeUnavailable = false;
-      await filesPanel.getByRole('button', { name: 'Retry', exact: true }).click();
+      await filesPanel.getByRole('button', { name: /^(Retry|重试)$/ }).click();
       const sourceFile = requestDetails.getByRole('region', { name: 'src/worktree/search.ts', exact: true });
       const addedLine = sourceFile.locator('[data-diff-line="added"]').getByText('const entries = index.get(root) ?? scanWorktree(root);', { exact: true });
       await addedLine.waitFor();
@@ -972,8 +977,8 @@ try {
       assert.equal(await orgField.inputValue(), organizationId);
       codeupRevoked = false;
       await tokenField.fill(token);
-      await codeupReconnect.click();
-      await page.getByRole('button', { name: 'Open merge requests', exact: true }).click();
+      await page.getByRole('button', { name: '重新连接 Codeup', exact: true }).click();
+      await page.getByRole('button', { name: '查看合并请求', exact: true }).click();
       await needReview.waitFor();
 
       await page.setViewportSize({ width: 390, height: 560 });
@@ -1058,32 +1063,32 @@ try {
       await page.setViewportSize({ width: 390, height: 780 });
       await page.getByRole('button', { name: 'Show sidebar', exact: true }).click();
       assert.equal(await page.title(), 'Agent Yard');
-      await sidebar.getByText('Yard', { exact: true }).waitFor();
+      await sidebar.getByRole('link', { name: 'Agent Yard', exact: true }).waitFor();
       await page.waitForFunction(() => Math.abs(document.querySelector('.yard-source-sidebar')?.getBoundingClientRect().left ?? 100) < 1);
       await page.screenshot({ path: join(output, 'sidebar-mobile.png') });
       await avatar.click();
       await page.getByRole('button', { name: 'Manage connection' }).click();
-      const disconnect = page.getByRole('article', { name: 'Settings' }).getByRole('button', { name: 'Disconnect', exact: true });
+      const disconnect = page.getByRole('article', { name: '设置' }).getByRole('button', { name: '断开连接', exact: true });
       await disconnect.click();
-      await page.getByRole('dialog', { name: 'Disconnect Feishu?' }).getByRole('button', { name: 'Disconnect' }).click();
+      await page.getByRole('dialog', { name: '断开飞书？' }).getByRole('button', { name: '断开连接' }).click();
       await connect.waitFor();
       await page.reload();
       await connect.waitFor();
-      assert.equal(await link.count(), 0);
+      await page.setViewportSize(desktop);
+      assert.equal(await link.getAttribute('href'), '/?initialRoute=%2Fsettings%2Ffeishu');
       assert.equal(await avatar.count(), 0);
       const codeupStatus = await (await fetch(app.url + '/api/codeup/status')).json();
       assert.equal(codeupStatus.state, 'connected');
-      await page.setViewportSize(desktop);
       await page.goto(app.url + '/settings/codeup');
       await codeupLink.waitFor();
       await disconnect.click();
-      await page.getByRole('dialog', { name: 'Disconnect Codeup?' }).getByRole('button', { name: 'Disconnect' }).click();
+      await page.getByRole('dialog', { name: '断开 Codeup？' }).getByRole('button', { name: '断开连接' }).click();
       await codeupConnect.waitFor();
       await page.reload();
       await codeupConnect.waitFor();
-      assert.equal(await codeupLink.count(), 0);
+      assert.equal(await codeupLink.getAttribute('href'), '/?initialRoute=%2Fsettings%2Fcodeup');
       checks.push('Narrow calendars and review lists, reconnect and independent disconnect after reload');
-      checks.push('Agent Yard desktop sidebar and page title, compact Yard label on mobile');
+      checks.push('Agent Yard rail and page title on desktop and mobile');
       await page.goto(app.url + '/settings/feishu');
       granted = scopesWithoutSelector;
       await signIn(connect, 'Allow', true);

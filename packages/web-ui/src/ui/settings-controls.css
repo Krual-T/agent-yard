@@ -1,0 +1,197 @@
+:root {
+  --ys-btn-bg: linear-gradient(180deg, #ffffff 0%, #f9fafb 100%);
+  --ys-btn-bg-hover: linear-gradient(180deg, #ffffff 0%, #f3f4f6 100%);
+  --ys-btn-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --ys-btn-shadow-hover: 0 2px 5px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 1);
+  --ys-primary-bg: linear-gradient(180deg, #26292e 0%, #16181b 100%);
+  --ys-primary-fg: #ffffff;
+  --ys-primary-shadow: 0 1px 3px rgba(15, 23, 42, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  --ys-popover-bg: rgba(255, 255, 255, 0.95);
+  --ys-popover-shadow: 0 16px 40px -6px rgba(15, 23, 42, 0.16), 0 4px 12px -2px rgba(15, 23, 42, 0.07), 0 0 0 1px rgba(24, 26, 31, 0.08);
+  --ys-modal-bg: #ffffff;
+  --ys-modal-footer-bg: #f8f9fb;
+  --ys-modal-shadow: 0 28px 70px -10px rgba(15, 23, 42, 0.24), 0 8px 20px -4px rgba(15, 23, 42, 0.09), 0 0 0 1px rgba(24, 26, 31, 0.08);
+  --ys-accent: #1d84ff;
+  --ys-accent-soft: rgba(29, 132, 255, 0.11);
+  --ys-accent-ring: rgba(29, 132, 255, 0.24);
+  --ys-switch-off: rgba(24, 26, 31, 0.16);
+}
+:root[data-theme=dark] {
+  --ys-btn-bg: linear-gradient(180deg, #282a30 0%, #222429 100%);
+  --ys-btn-bg-hover: linear-gradient(180deg, #30333a 0%, #282a30 100%);
+  --ys-btn-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --ys-btn-shadow-hover: 0 3px 7px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.11);
+  --ys-primary-bg: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
+  --ys-primary-fg: #111317;
+  --ys-primary-shadow: 0 1px 3px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  --ys-popover-bg: rgba(31, 33, 38, 0.94);
+  --ys-popover-shadow: 0 20px 48px -6px rgba(0, 0, 0, 0.62), 0 6px 16px -2px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.11);
+  --ys-modal-bg: #1c1d22;
+  --ys-modal-footer-bg: #16171b;
+  --ys-modal-shadow: 0 32px 80px -8px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.11);
+  --ys-accent: #369bff;
+  --ys-accent-soft: rgba(54, 155, 255, 0.16);
+  --ys-accent-ring: rgba(54, 155, 255, 0.30);
+  --ys-switch-off: rgba(255, 255, 255, 0.20);
+}
+
+.yard-picker-layer { position:fixed; inset:0; z-index:10000; color:var(--color-text-primary); }
+.yard-picker-popup {
+  position:absolute; width:min(308px,94vw); overflow:auto; overscroll-behavior:contain;
+  border-radius:14px; padding:5px; outline:none;
+  background:var(--ys-popover-bg); backdrop-filter:blur(22px) saturate(1.6); -webkit-backdrop-filter:blur(22px) saturate(1.6);
+  box-shadow:var(--ys-popover-shadow);
+}
+.yard-picker-popup[role=menu] { width:184px; }
+.yard-picker-popup hr {
+  height:1px; margin:4px 6px; border:0;
+  background:color-mix(in srgb,var(--color-text-primary) 9%,transparent);
+}
+.yard-picker-layer .yard-picker-popup button {
+  display:flex; align-items:center; justify-content:flex-start; width:100%;
+  padding:8px 10px; gap:9px; text-align:left; font-size:13.5px; line-height:1.35; font-weight:450;
+  color:var(--color-text-primary); border:0; background:transparent; box-shadow:none; border-radius:9px;
+  white-space:normal; overflow-wrap:anywhere; cursor:pointer;
+  transition:background-color 110ms ease, color 110ms ease;
+}
+.yard-picker-popup button > span { flex:1; min-width:0; }
+.yard-picker-popup button small { display:block; margin-top:2px; font-size:12px; font-weight:400; color:var(--color-text-secondary); }
+.yard-picker-popup button[role=menuitem] > svg:first-child { flex:none; color:var(--color-text-secondary); transition:color 110ms ease; }
+.yard-picker-layer .yard-picker-popup button:is(:hover,:focus-visible) {
+  background:color-mix(in srgb,var(--color-text-primary) 6%,transparent); outline:none;
+}
+.yard-picker-layer .yard-picker-popup button[role=menuitem]:not([data-danger=true]):is(:hover,:focus-visible) > svg:first-child {
+  color:var(--color-text-primary);
+}
+.yard-picker-layer .yard-picker-popup button[role=option][aria-selected=true] {
+  background:var(--ys-accent-soft); color:var(--ys-accent); font-weight:550;
+}
+.yard-picker-layer .yard-picker-popup button[role=option][aria-selected=true]:is(:hover,:focus-visible) {
+  background:color-mix(in srgb,var(--ys-accent) 16%,transparent);
+}
+.yard-picker-popup button[role=option][aria-selected=true] > svg:last-child { flex:none; color:var(--ys-accent); }
+.yard-picker-layer .yard-picker-popup button[data-danger=true] { color:light-dark(#dc2626,#f87171); }
+.yard-picker-layer .yard-picker-popup button[data-danger=true] > svg { color:currentColor; }
+.yard-picker-layer .yard-picker-popup button[data-danger=true]:is(:hover,:focus-visible) {
+  background:light-dark(rgba(220,38,38,.09),rgba(248,113,113,.15));
+}
+
+.yard-picker-layer[data-sheet=true] { background:rgba(15,23,42,.42); backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px); }
+.yard-picker-layer .yard-picker-popup[data-presentation=sheet] {
+  inset:auto 0 0; width:100%; max-height:80dvh; border-radius:22px 22px 0 0;
+  padding:10px 12px calc(20px + env(safe-area-inset-bottom));
+}
+.yard-picker-popup strong { display:block; text-align:center; font-size:15px; font-weight:600; padding-bottom:12px; }
+.yard-picker-popup strong::before { content:''; display:block; margin:0 auto 12px; width:38px; height:4px; background:#8886; border-radius:8px; }
+
+:is(.yard-settings-layout .yard-section-card,.yard-settings-layout .yard-settings-scope,.yard-page-dialog footer) button:not(:where([aria-pressed],.yard-page-primary,.yard-page-text-button,.yard-connection-color-swatch)),
+button.yard-picker {
+  display:inline-flex; align-items:center; gap:8px; padding:6px 12px; min-height:33px;
+  border:1px solid var(--app-color-border-light); border-radius:10px;
+  background:var(--ys-btn-bg); box-shadow:var(--ys-btn-shadow);
+  font-size:13px; font-weight:500; max-width:100%;
+  transition:background 120ms ease, box-shadow 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+:is(.yard-settings-layout .yard-section-card,.yard-settings-layout .yard-settings-scope,.yard-page-dialog footer) button:not(:where([aria-pressed],.yard-page-primary,.yard-page-text-button,.yard-connection-color-swatch)):hover:not(:disabled),
+button.yard-picker:hover:not(:disabled) {
+  background:var(--ys-btn-bg-hover); box-shadow:var(--ys-btn-shadow-hover);
+}
+button.yard-picker span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+button.yard-picker > svg { flex:none; color:var(--color-text-secondary); }
+button.yard-picker[role=combobox] > svg:last-child { transition:transform 140ms ease; }
+button.yard-picker[role=combobox][aria-expanded=true] > svg:last-child { transform:rotate(180deg); }
+button.yard-picker[data-menu=true] {
+  width:32px; height:32px; min-height:32px; padding:0; justify-content:center; border-radius:9px;
+  color:var(--color-text-secondary);
+}
+button.yard-picker[data-menu=true]:is(:hover,[aria-expanded=true]):not(:disabled) {
+  color:var(--color-text-primary); background:var(--ys-btn-bg-hover);
+}
+@media(pointer:coarse) {
+  button.yard-picker[data-menu=true] { width:36px; height:36px; min-height:36px; }
+}
+
+:is(.yard-settings-layout,.yard-page-dialog) button.yard-page-primary.yard-page-primary,
+.yard-page-dialog:not(.yard-confirm)[open] footer button:last-child:not(:first-child) {
+  display:inline-flex; align-items:center; gap:7px; padding:6px 14px; min-height:34px;
+  border:1px solid transparent; border-radius:10px;
+  color:var(--ys-primary-fg); background:var(--ys-primary-bg); box-shadow:var(--ys-primary-shadow);
+  font-size:13px; font-weight:550;
+}
+:is(.yard-settings-layout,.yard-page-dialog) button.yard-page-primary.yard-page-primary:hover:not(:disabled),
+.yard-page-dialog:not(.yard-confirm)[open] footer button:last-child:not(:first-child):hover:not(:disabled) {
+  background:var(--ys-primary-bg); filter:brightness(1.07);
+}
+
+.yard-segment {
+  position:relative; display:inline-flex; align-items:center;
+  background:color-mix(in srgb,var(--color-text-primary) 8%,transparent);
+  border-radius:999px; padding:3px; gap:2px;
+}
+.yard-segment::before {
+  content:''; position:absolute; inset:3px auto 3px 0;
+  transform:translateX(var(--left,3px)); width:var(--width,0px);
+  transition:transform .26s cubic-bezier(.22,1.2,.36,1), width .26s cubic-bezier(.22,1.2,.36,1);
+  background:var(--color-surface); border-radius:999px;
+  box-shadow:0 1px 3px rgba(0,0,0,.12), 0 0 0 .5px rgba(0,0,0,.05);
+  pointer-events:none;
+}
+.yard-settings-layout .yard-segment button[aria-pressed] {
+  position:relative; z-index:1; min-height:28px; padding:4px 13px;
+  border:0; border-radius:999px; background:transparent; box-shadow:none;
+  font-size:13px; font-weight:500; color:var(--color-text-secondary);
+  transition:color 140ms ease;
+}
+.yard-settings-layout .yard-segment button[aria-pressed=true] {
+  color:var(--color-text-primary); font-weight:550; background:transparent; box-shadow:none;
+}
+
+.yard-page-dialog[open] {
+  background:var(--ys-modal-bg); box-shadow:var(--ys-modal-shadow);
+  border:1px solid var(--app-color-border-light); border-radius:20px;
+}
+.yard-page-dialog.yard-confirm { width:min(436px,calc(100vw - 28px)); }
+.yard-confirm-badge {
+  display:grid; place-items:center; flex:none; width:34px; height:34px; border-radius:10px;
+  background:light-dark(rgba(239,68,68,.11),rgba(248,113,113,.16));
+  color:light-dark(#dc2626,#f87171);
+}
+.yard-page-dialog.yard-page-dialog[open] > header > button {
+  flex:none; width:30px; height:30px; min-height:30px; padding:0;
+  border:0; border-radius:8px; background:transparent; box-shadow:none;
+  color:var(--color-text-secondary); font-size:19px; line-height:1;
+}
+.yard-page-dialog.yard-page-dialog[open] > header > button:hover:not(:disabled) {
+  background:var(--color-background-primary-ghost-hover); color:var(--color-text-primary);
+}
+.yard-page-dialog.yard-page-dialog .yard-connection-colors > button {
+  padding:0; border:0; border-radius:50%; background:transparent; box-shadow:none;
+}
+.yard-page-dialog.yard-page-dialog .yard-connection-colors > button[aria-pressed=true] {
+  box-shadow:0 0 0 2px var(--ys-modal-bg), 0 0 0 3.5px var(--color-text-primary);
+}
+:is(.yard-settings-layout .yard-page-dialog,.yard-page-dialog.yard-confirm)[open] footer {
+  margin:22px -24px -24px; padding:14px 24px;
+  border-top:1px solid var(--app-color-border-light);
+  background:var(--ys-modal-footer-bg);
+  border-radius:0 0 20px 20px;
+}
+.yard-page-dialog.yard-confirm[open] footer button:last-child,
+.yard-settings-layout .yard-page-dialog.yard-confirm[open] footer button:last-child {
+  padding:6px 14px; min-height:34px; border:1px solid transparent; border-radius:10px;
+  color:#ffffff; background:linear-gradient(180deg,#ef4444 0%,#dc2626 100%);
+  box-shadow:0 1px 3px rgba(220,38,38,.28), inset 0 1px 0 rgba(255,255,255,.22);
+  font-weight:550;
+}
+.yard-page-dialog.yard-confirm[open] footer button:last-child:hover:not(:disabled),
+.yard-settings-layout .yard-page-dialog.yard-confirm[open] footer button:last-child:hover:not(:disabled) {
+  background:linear-gradient(180deg,#dc2626 0%,#b91c1c 100%);
+}
+.yard-page-dialog[open] :is(input:not([type=checkbox]):not([type=range]),textarea):focus {
+  outline:none; border-color:var(--ys-accent); box-shadow:0 0 0 3px var(--ys-accent-ring);
+}
+.yard-dialog-host-port { display:grid; grid-template-columns:minmax(0,1fr) 128px; gap:12px; }
+.yard-dialog-host-port > label { margin:4px 0 10px; }
+@media(max-width:480px) {
+  .yard-dialog-host-port { grid-template-columns:minmax(0,1fr); gap:0; }
+}

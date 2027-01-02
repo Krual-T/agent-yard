@@ -1,3 +1,4 @@
+import { useWorkspaceLocale } from '../platform/i18n.ts';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { requestHostFetch } from '../platform/host-transport-browser.ts';
 import { sendHostMessage } from '../platform/host.ts';
@@ -27,11 +28,18 @@ export function usePageData<T>(read: (fresh: boolean) => Promise<T>, { freshOnRe
   };
 }
 
-export function PageSection({ title, children }: { title: string; children: ReactNode }) {
-  return <section className="yard-page-section"><h2>{title}</h2>{children}</section>;
+export function PageSection({ title, children, description, action }: {
+  title: string; children: ReactNode; description?: ReactNode; action?: ReactNode;
+}) {
+  return <section className="yard-page-section"><h2>{title}{action}</h2>{description && <p>{description}</p>}
+    <div className="yard-section-card">{children}</div></section>;
 }
-export function SettingRow({ label, description, control }: { label: ReactNode; description?: ReactNode; control: ReactNode }) {
-  return <div className="yard-setting-row"><div><div>{label}</div>{description && <p>{description}</p>}</div><div>{control}</div></div>;
+export function SettingRow({ label, description, control, onClick }: {
+  label: ReactNode; description?: ReactNode; control: ReactNode; onClick?(): void;
+}) {
+  return <div className="yard-setting-row" data-clickable={!!onClick} onClick={onClick}>
+    <div><div>{label}</div>{description && <p>{description}</p>}</div>
+    <div className="yard-setting-row-controls" onClick={event => event.stopPropagation()}>{control}</div></div>;
 }
 export function Toggle({ checked, disabled = false, onChange, ariaLabel }: {
   checked: boolean; disabled?: boolean; onChange(value: boolean): void; ariaLabel: string;
@@ -40,16 +48,18 @@ export function Toggle({ checked, disabled = false, onChange, ariaLabel }: {
     onChange={event => onChange(event.currentTarget.checked)} />;
 }
 export function PageError({ error, retry }: { error?: string; retry?(): void }) {
-  return error ? <p role="alert" className="yard-page-error">{error}{retry && <> <button type="button" onClick={retry}>Retry</button></>}</p> : null;
+  const useChinese = useWorkspaceLocale() === 'zh-CN';
+  return error ? <p role="alert" className="yard-page-error">{error}{retry && <> <button type="button" onClick={retry}>{useChinese ? '重试' : 'Retry'}</button></>}</p> : null;
 }
-export function PageDialog({ title, close, children, className }: { title: string; close(): void; children: ReactNode; className?: string }) {
+export function PageDialog({ title, close, children, className, badge }: { badge?: ReactNode; title: string; close(): void; children: ReactNode; className?: string }) {
+  const locale = useWorkspaceLocale();
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { ref.current?.showModal(); }, []);
   return <dialog ref={ref} className={['yard-page-dialog', className].filter(Boolean).join(' ')} aria-label={title}
     onCancel={event => { event.preventDefault(); close(); }}>
-    <header><h2>{title}</h2><button type="button" onClick={close} aria-label="Close">×</button></header>{children}
+    <header>{badge}<h2>{title}</h2><button type="button" onClick={close} aria-label={locale === 'zh-CN' ? '关闭' : 'Close'}>×</button></header>{children}
   </dialog>;
 }
 
 export interface PageProject { id: string; label: string; hostId: string }
-export interface WorkspacePageProps { route: string; navigate(route: string): void; projects: PageProject[]; hosts: { hostId: string; label: string }[] }
+export interface WorkspacePageProps { route: string; navigate(route: string): void; projects: PageProject[]; hosts: { hostId: string; label: string; state?: string }[] }

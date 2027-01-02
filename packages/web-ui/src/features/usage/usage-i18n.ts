@@ -1,4 +1,4 @@
-import { usePreference } from '../../platform/preferences.ts';
+import { getWorkspaceLocale, useWorkspaceLocale } from '../../platform/i18n.ts';
 
 export type UsageLocale = 'en' | 'zh-CN';
 
@@ -140,14 +140,10 @@ export function normalizeUsageLocale(value: unknown): UsageLocale {
 }
 
 export function detectUsageLocale(override: unknown): UsageLocale {
-  if (typeof override === 'string' && override.trim()) return normalizeUsageLocale(override);
-  if (typeof document !== 'undefined' && document.documentElement.lang) return normalizeUsageLocale(document.documentElement.lang);
-  if (typeof navigator !== 'undefined') return normalizeUsageLocale(navigator.language);
-  return 'en';
+  return normalizeUsageLocale(getWorkspaceLocale(override));
 }
 
 export function useUsageI18n() {
-  const override = usePreference<string>('localeOverride', '');
-  const locale = detectUsageLocale(override);
+  const locale = normalizeUsageLocale(useWorkspaceLocale());
   return { locale, dictionary: usageDictionaries[locale] };
 }

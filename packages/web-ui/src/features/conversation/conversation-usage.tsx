@@ -1,3 +1,4 @@
+import { useWorkspaceLocale } from '../../platform/i18n.ts';
 import { hostClient as events } from '../../platform/host-transport-browser.ts';
 import { Fragment, useCallback, useEffect, useId, useRef, useSyncExternalStore } from 'react';
 import { record } from '@agent-yard/protocol';
@@ -135,22 +136,23 @@ export function remaining(window: RateLimitWindow) { return Math.max(0, Math.min
 export function validWindow(window: RateLimitWindow | null): window is RateLimitWindow {
   return !!window && window.windowDurationMins != null && window.windowDurationMins > 0 && Number.isFinite(window.usedPercent);
 }
-function resetLabel(seconds: number | null) {
+function resetLabel(seconds: number | null, locale: string) {
   if (seconds == null || !Number.isFinite(seconds)) return null;
   const now = Date.now(), date = new Date(seconds * 1_000);
   if (date.getTime() <= now) return 'now';
-  return new Intl.DateTimeFormat(document.documentElement.lang || 'en', date.getTime() - now < 86_400_000
+  return new Intl.DateTimeFormat(locale, date.getTime() - now < 86_400_000
     ? { hour: 'numeric', minute: '2-digit' } : { month: 'short', day: 'numeric' }).format(date);
 }
 
 export function AccountUsageSummary({ rateLimits, selectedModel, onUsageSettings }: {
   rateLimits: AccountRateLimits | null; selectedModel?: string | null; onUsageSettings?(): void;
 }) {
+  const locale = useWorkspaceLocale();
   const buckets = rateLimitBuckets(rateLimits, selectedModel);
   const grid = <div className="yard-account-usage-grid">{buckets.map(({ id, name, snapshot }) => <Fragment key={id}>
     {name && <span className="yard-account-limit-name" title={name.replaceAll('_', '-')}>{name.replaceAll('_', '-')} limit:</span>}
     {[snapshot.primary, snapshot.secondary].filter(validWindow).map((window, index) => {
-      const reset = resetLabel(window.resetsAt);
+      const reset = resetLabel(window.resetsAt, locale);
       return <Fragment key={index}><span className="yard-account-window">{rateLimitLabel(window.windowDurationMins)}</span>
         <span className="yard-account-remaining"><span>{Math.round(remaining(window))}%</span>{reset && <><span>•</span><span title={reset}>{reset}</span></>}</span>
       </Fragment>;

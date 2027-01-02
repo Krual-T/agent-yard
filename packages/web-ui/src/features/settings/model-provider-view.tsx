@@ -1,6 +1,7 @@
 /** @jsxRuntime classic */
 /** @jsx React.createElement */
 /** @jsxFrag React.Fragment */
+import { copy } from './settings-i18n.ts';
 import { hostClient } from '../../platform/host-transport-browser.ts';
 import type * as ReactRuntime from 'react';
 import { modelSelection } from '@agent-yard/agent-core';
@@ -41,10 +42,10 @@ function ProviderOptions({ options, Item, renderOption }: MenuProps) {
     if (event.key === 'ArrowLeft' && selected) { event.preventDefault(); event.stopPropagation(); setProvider(null); }
   }}>
     {selected ? <>
-      <Item aria-label="返回供应商" onSelect={event => { event.preventDefault(); setProvider(null); }}>‹ 供应商</Item>
+      <Item aria-label={copy("返回供应商")} onSelect={event => { event.preventDefault(); setProvider(null); }}>{copy("‹ 供应商")}</Item>
       {groups.get(selected)!.map(renderOption)}
     </> : [...groups].map(([id, models]) => <Item key={id} aria-haspopup onSelect={event => { event.preventDefault(); setProvider(id); }}
-      SubText={models.some(model => model.selected) ? '当前供应商' : undefined}>{id} <span aria-hidden="true">›</span></Item>)}
+      SubText={models.some(model => model.selected) ? copy("当前供应商") : undefined}>{id} <span aria-hidden="true">›</span></Item>)}
   </div>;
 }
 
@@ -92,22 +93,21 @@ function ProviderSettings({ ui: { useHost, Row, Toggle, Section } }: { ui: Setti
     catch (cause) { setDisableCodeMode(!enabled); setError((cause as Error).message); }
     finally { pending.current = false; setBusy(false); }
   }
-  return <Section><Section.Header title="模型供应商" /><Section.Content>
+  return <Section><Section.Header title={copy("模型供应商")} /><Section.Content>
     <div data-yard-provider-settings data-codex-character-input-boundary>
-      <p className="px-4 py-2 text-sm text-secondary">读取当前主机 config.toml 中的供应商。启用后可在模型菜单中选择；关闭会隐藏目录，当前任务继续运行。</p>
-      {!snapshot && !error ? <p role="status" className="px-4 py-2 text-sm">正在读取供应商…</p> : null}
+      <p className="px-4 py-2 text-sm text-secondary">{copy("读取当前主机 config.toml 中的供应商。启用后可在模型菜单中选择；关闭会隐藏目录，当前任务继续运行。")}</p>
+      {!snapshot && !error ? <p role="status" className="px-4 py-2 text-sm">{copy("正在读取供应商…")}</p> : null}
       {snapshot?.providers.map(provider => <Row key={provider.id} label={provider.name}
         description={provider.error ?? (provider.id !== provider.name ? provider.id : undefined)}
-        control={<Toggle checked={provider.enabled} disabled={busy} ariaLabel={'启用 ' + provider.name}
+        control={<Toggle checked={provider.enabled} disabled={busy} ariaLabel={(copy("启用") + ' ') + provider.name}
           onChange={enabled => { void toggle(provider.id, enabled); }} />} />)}
-      <Row label="禁用模型目录 Code Mode"
+      <Row label={copy("禁用模型目录 Code Mode")}
         description={<>
-          通过派生 model_catalog_json 将 tool_mode 覆盖为 null，并将 use_responses_lite 设为 false。
-          不会修改原始 models_cache.json，仅对新会话生效。原生 exec_command、tool_output_token_limit 与 web_search 仍可用。
-          {catalogStatus ? ' 当前检测到 ' + (catalogStatus.sourceAvailable ? 'models_cache.json' : '没有 models_cache.json') +
-            '，覆盖 ' + catalogStatus.overriddenModels + ' 个模型。' : ''}
+          {copy("通过派生 model_catalog_json 将 tool_mode 覆盖为 null，并将 use_responses_lite 设为 false。\n          不会修改原始 models_cache.json，仅对新会话生效。原生 exec_command、tool_output_token_limit 与 web_search 仍可用。")}
+          {catalogStatus ? (copy("当前检测到") + ' ') + (catalogStatus.sourceAvailable ? 'models_cache.json' : copy("没有 models_cache.json")) +
+            (copy("，覆盖") + ' ') + catalogStatus.overriddenModels + copy("个模型。") : ''}
         </>}
-        control={<Toggle checked={disableCodeMode} disabled={busy} ariaLabel="禁用模型目录 Code Mode"
+        control={<Toggle checked={disableCodeMode} disabled={busy} ariaLabel={copy("禁用模型目录 Code Mode")}
           onChange={enabled => { void toggleCodeMode(enabled); }} />} />
       {error ? <p role="alert" className="px-4 py-2 text-sm">{error}</p> : null}
     </div>

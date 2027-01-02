@@ -533,7 +533,7 @@ export function createHttpServer({
         const appearance = renderAppearanceBootstrap(settings, await fonts.list());
         const html = sourceHtml
           .replace(bootstrapPlaceholder, encodeBootstrap(currentSidebarBootstrap()))
-          .replace('<html lang="' + defaultAppLocale + '">', '<html lang="' + workspaceLocale(settings.localeOverride) + '"' + appearance.htmlThemeAttribute + '>')
+          .replace('<html lang="' + defaultAppLocale + '">', '<html lang="' + workspaceLocale(settings.localeOverride, request.headers['accept-language']) + '"' + appearance.htmlThemeAttribute + '>')
           .replace('</head>', () => appearance.headHtml + '</head>');
         if (!html) { response.writeHead(404); response.end(); return; }
         response.writeHead(200, { 'Content-Type': mime['.html'] });

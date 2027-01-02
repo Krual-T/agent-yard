@@ -483,8 +483,8 @@ try {
   await page.locator('main [data-composer-body]').first().screenshot({ path: join(evidence, 'response-quote.png') });
   const settings = await context.newPage();
   await settings.goto(app.url + '/?initialRoute=/settings/general-settings', { waitUntil: 'commit' });
-  const language = settings.getByRole('combobox', { name: /^(Language|语言)$/ });
-  await language.selectOption({ label: '简体中文' });
+  const language = settings.getByRole('combobox', { name: /^(Language|界面语言|语言)$/ });
+  await language.click(); await settings.locator('[role="option"][data-option-value="zh-CN"]').click();
   await page.bringToFront();
   await selectBackwards(exact);
   await action('引用').waitFor({ timeout: 5000 });
@@ -498,7 +498,7 @@ try {
   await reply.dblclick({ position: { x: 20, y: 10 } });
   await action('引用').waitFor({ timeout: 5000 });
   await settings.bringToFront();
-  await language.selectOption({ label: 'English' });
+  await language.click(); await settings.locator('[role="option"][data-option-value="en-US"]').click();
   await action('Quote').waitFor({ timeout: 5000 });
   await action('Side Question').waitFor({ timeout: 5000 });
   await settings.close();

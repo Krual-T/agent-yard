@@ -90,7 +90,7 @@ export function SidebarProfile({ navigate }: { navigate(route: string): void }) 
       if (event.defaultPrevented || event.repeat || event.isComposing) return;
       if (event.key === ',' && (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey) {
         event.preventDefault();
-        navigate('/settings/general-settings');
+        navigate(matchMedia('(max-width: 767px)').matches ? '/settings' : '/settings/general-settings');
       } else if (event.code === 'KeyP' && event.altKey && event.metaKey && !event.ctrlKey && !event.shiftKey) {
         event.preventDefault();
         void toggleMini();
@@ -228,7 +228,7 @@ export function SidebarProfile({ navigate }: { navigate(route: string): void }) 
         <Ghost size={14} aria-hidden="true" />{miniCapability.isOpen?.() ? 'Hide Mini' : 'Show Mini'}<kbd>Alt+Super+P</kbd>
       </button>}
       <a role="menuitem" tabIndex={-1} href={settingsUrl('general-settings')} onClick={event => {
-        if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.button === 0) { event.preventDefault(); closeProfile(); navigate('/settings/general-settings'); }
+        if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.button === 0) { event.preventDefault(); closeProfile(); navigate(matchMedia('(max-width: 767px)').matches ? '/settings' : '/settings/general-settings'); }
       }}>
         <Settings size={14} aria-hidden="true" />Settings<kbd>Ctrl+,</kbd>
       </a>

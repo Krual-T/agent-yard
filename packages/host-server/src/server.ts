@@ -1,3 +1,4 @@
+import { resolveWorkspaceLocale } from '@agent-yard/protocol';
 import { RemoteAcpRuntime } from './features/acp/acp-remote-runtime.ts';
 import { createSuperAgentService } from './features/superagent/index.ts';
 import { ProviderBalanceCache, providerBalance } from './codex/provider-balance.ts';
@@ -88,12 +89,8 @@ const sourceChunkPath = /^\/source-chunks\/(?:(?:office-reader|pdf-reader|pdf-wo
 export const pdfAssetPath = /^\/source-pdf\/(?:cmaps\/[\w.-]+\.bcmap|standard_fonts\/[\w.-]+\.(?:pfb|ttf|otf|bcmap))$/i;
 const markdownAssetPath = /^\/source-markdown\/(?:(?:code-highlight|mermaid|katex|chunk)-[a-z0-9]+\.js|katex-style-[a-z0-9]+\.css|fonts\/KaTeX_[\w-]+-[a-z0-9]+\.(?:woff2?|ttf))$/i;
 const defaultAppLocale = 'zh-CN';
-function workspaceLocale(override: unknown) {
-  if (typeof override === 'string') {
-    try { return Intl.getCanonicalLocales(override.trim().replaceAll('_', '-'))[0] ?? defaultAppLocale; }
-    catch { /* Use the same default as locale-info. */ }
-  }
-  return defaultAppLocale;
+function workspaceLocale(override: unknown, acceptLanguage?: string) {
+  return resolveWorkspaceLocale({ override, acceptLanguage });
 }
 function serverVersion(connection: CodexConnection) {
   return connection.server?.userAgent.match(/^[^/]+\/(\S+)/)?.[1] ?? null;

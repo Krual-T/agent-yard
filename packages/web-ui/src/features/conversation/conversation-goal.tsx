@@ -1,3 +1,4 @@
+import { useWorkspaceLocale } from '../../platform/i18n.ts';
 import { hostClient as events } from '../../platform/host-transport-browser.ts';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { EditorState } from 'prosemirror-state';
@@ -124,6 +125,7 @@ type GoalEditorDraft = { source: string; draft: string; saved: string; savedAt: 
 const editorDrafts = new Map<string, GoalEditorDraft>();
 
 function GoalProgress({ goal }: { goal: ThreadGoal }) {
+  const locale = useWorkspaceLocale();
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     if (goal.status !== 'active') return;
@@ -131,10 +133,10 @@ function GoalProgress({ goal }: { goal: ThreadGoal }) {
     const timer = setInterval(() => setNow(Date.now()), 1_000);
     return () => clearInterval(timer);
   }, [goal.status]);
-  const number = new Intl.NumberFormat(document.documentElement.lang || 'en', { notation: 'compact', maximumFractionDigits: 1 });
+  const number = new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 });
   const tokens = goal.tokenBudget == null ? null : `${number.format(goal.tokensUsed)} / ${number.format(goal.tokenBudget)}`;
   const progress = (goal.status === 'active' || goal.status === 'budgetLimited') && tokens != null ? tokens
-    : goalDuration(goalElapsedSeconds(goal, now), document.documentElement.lang || 'en');
+    : goalDuration(goalElapsedSeconds(goal, now), locale);
   return <span className="yard-goal-progress">{progress}</span>;
 }
 

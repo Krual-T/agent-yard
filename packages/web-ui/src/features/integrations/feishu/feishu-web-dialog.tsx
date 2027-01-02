@@ -1,3 +1,4 @@
+import { useWorkspaceLocale } from '../../../platform/i18n.ts';
 import { feishuDocumentUrl, feishuMemberId } from '../../../platform/feishu-utils.ts';
 import { useEffect, useRef, useState } from 'react';
 import { type FeishuWebComponent, type FeishuWebComponentKind } from '@agent-yard/protocol';
@@ -19,6 +20,7 @@ interface DialogProps {
 }
 
 export default function FeishuWebDialog({ kind, member, close, select, fullSearch }: DialogProps) {
+  const locale = useWorkspaceLocale();
   const { reload } = useFeishu();
   const frame = useRef<HTMLIFrameElement>(null);
   const [component, setComponent] = useState<FeishuWebComponent>();
@@ -26,7 +28,7 @@ export default function FeishuWebDialog({ kind, member, close, select, fullSearc
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const searching = kind === 'selector';
-  const title = searching ? 'Search Feishu documents' : 'Feishu member card';
+  const title = locale === 'zh-CN' ? (searching ? '搜索飞书文档' : '飞书成员名片') : searching ? 'Search Feishu documents' : 'Feishu member card';
   const origin = component && new URL(component.auth.url).origin;
 
   useEffect(() => {
@@ -90,18 +92,18 @@ export default function FeishuWebDialog({ kind, member, close, select, fullSearc
   return <PageDialog title={title} close={close} className={'yard-feishu-sdk-dialog yard-feishu-sdk-dialog-' + kind}>
     <div className="yard-feishu-sdk-content" data-state={state}>
       <PageError error={error} retry={state === 'error' ? retry : undefined} />
-      {state === 'loading' && <p className="yard-page-muted" role="status">Loading Feishu…</p>}
-      {state !== 'error' && component && <iframe ref={frame} className="yard-feishu-sdk-frame" data-ready={state === 'ready'}
+      {state === 'loading' && <p className="yard-page-muted" role="status">{locale === 'zh-CN' ? '正在加载飞书…' : 'Loading Feishu…'}</p>}
+      {state !== 'error' && component && <iframe key={locale} ref={frame} className="yard-feishu-sdk-frame" data-ready={state === 'ready'}
         src={component.auth.url + '?component=' + kind} title={title + ' component'} referrerPolicy="no-referrer"
         sandbox="allow-scripts allow-same-origin"
         onLoad={event => {
           if (!origin) return;
           event.currentTarget.contentWindow?.postMessage({
             type: 'yard-feishu-web-component', kind, component, dark: document.documentElement.dataset.theme === 'dark',
-            locale: navigator.language.toLowerCase().startsWith('zh') ? 'zh-CN' : 'en-US',
+            locale,
           }, origin);
         }} />}
     </div>
-    {fullSearch && <footer><button type="button" className="yard-page-text-button" onClick={fullSearch}>Use full search</button></footer>}
+    {fullSearch && <footer><button type="button" className="yard-page-text-button" onClick={fullSearch}>{locale === 'zh-CN' ? '使用全文搜索' : 'Use full search'}</button></footer>}
   </PageDialog>;
 }

@@ -1,3 +1,4 @@
+import { getWorkspaceLocale, useWorkspaceLocale } from '../../platform/i18n.ts';
 import { hostClient as events } from '../../platform/host-transport-browser.ts';
 import * as React from 'react';
 import { CalendarClock, MoreHorizontal, Pause, Play, Plus } from 'lucide-react';
@@ -13,13 +14,13 @@ import { failureText, fetchHost, PageDialog, PageError, usePageData, type PagePr
 installAutomationRecovery(React);
 const recovery = window as AutomationWindow;
 recovery.workbenchResolveAutomation ??= id => fetchHost('automation-run-resolve', { id, confirmed: true });
-const date = (at: number | null, timeZone?: string) => at === null ? '—' : new Intl.DateTimeFormat(undefined, {
+const date = (at: number | null, timeZone?: string) => at === null ? '—' : new Intl.DateTimeFormat(getWorkspaceLocale(), {
   dateStyle: 'medium', timeStyle: 'short', timeZone,
 }).format(at);
 const active = new Set(['starting', 'running', 'waiting', 'uncertain']);
-const statusLabel: Record<AutomationRun['status'], string> = {
-  starting: 'Starting', running: 'Running', waiting: 'Waiting for input', uncertain: '执行结果待核实',
-  completed: 'Completed', failed: 'Failed', released: '结果未知，已解除',
+const englishStatus: Record<AutomationRun['status'], string> = {
+  starting: 'Starting', running: 'Running', waiting: 'Waiting for input', uncertain: 'Pending verification',
+  completed: 'Completed', failed: 'Failed', released: 'Released with unknown result',
 };
 
 function ScheduleFields({ value, change }: { value: string; change(value: string): void }) {
@@ -114,6 +115,11 @@ function TaskEditor({ task, projects, close, saved }: { task?: Automation; proje
 }
 
 export default function ScheduledPage({ projects, navigate }: WorkspacePageProps) {
+  const zh = useWorkspaceLocale() === 'zh-CN';
+  const statusLabel = zh ? {
+    starting: '启动中', running: '执行中', waiting: '等待输入', uncertain: '执行结果待核实',
+    completed: '已完成', failed: '失败', released: '结果未知，已解除',
+  } : englishStatus;
   const [limit, setLimit] = useState(50);
   const read = useCallback(async () => {
     const [tasks, runs] = await Promise.all([fetchHost<{ items: Automation[] }>('list-automations'),
@@ -146,7 +152,7 @@ export default function ScheduledPage({ projects, navigate }: WorkspacePageProps
       {data.value?.tasks.length === 0 && <p>No scheduled tasks yet.</p>}
       {data.value?.tasks.map(task => <div className="yard-scheduled-task" key={task.id}>
         <button type="button" className="yard-scheduled-name" onClick={() => setEditor({ task })}><strong>{task.name}</strong>
-          <small>{task.status === 'PAUSED' ? 'Paused' : 'Next: ' + date(task.nextRunAt, task.timeZone)} · {task.timeZone}</small></button>
+          <small>{task.status === 'PAUSED' ? (zh ? '已暂停' : 'Paused') : (zh ? '下次执行：' : 'Next: ') + date(task.nextRunAt, task.timeZone)} · {task.timeZone}</small></button>
         <button type="button" disabled={busy} aria-label={task.status === 'PAUSED' ? 'Resume scheduled task' : 'Pause scheduled task'}
           onClick={() => void act('automation-update', { ...task, status: task.status === 'PAUSED' ? 'ACTIVE' : 'PAUSED' })}>
           {task.status === 'PAUSED' ? <Play size={16} /> : <Pause size={16} />}</button>

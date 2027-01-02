@@ -80,8 +80,8 @@ page.on('pageerror', error => errors.push(error.message));
 page.on('response', response => resources.push(response.url()));
 page.on('request', request => { if (request.resourceType() === 'document' && request.frame() === page.mainFrame()) documents++; });
 const editor = page.locator('[data-codex-composer="true"][contenteditable="true"]').first();
-const settings = page.getByRole('navigation', { name: 'Settings categories' });
-const content = page.getByRole('article', { name: 'Settings', exact: true });
+const settings = page.locator('[data-settings-nav]');
+const content = page.locator('[data-settings-article]');
 const report: Record<string, unknown> = { checks, errors };
 try {
   if (process.env.AGENTS_TEST_MASKED_APP) {
@@ -89,6 +89,12 @@ try {
     assert.deepEqual(await readdir(process.env.AGENTS_TEST_MASKED_APP), []);
     report.desktopInstallationUnavailable = true;
   }
+  async function documentLocale(acceptLanguage: string, expected: string) {
+    const response = await fetch(app.url + '/settings/appearance', { headers: { 'Accept-Language': acceptLanguage } });
+    assert.ok((await response.text()).includes(`<html lang="${expected}"`));
+  }
+  await documentLocale('en-US,en;q=0.9', 'en-US');
+  await documentLocale('en;q=0.2,zh-TW;q=0.9', 'zh-CN');
   await page.goto(app.url + '/local/' + threadId, { waitUntil: 'commit' });
   await editor.fill('A draft survives every settings page');
   await page.keyboard.press('Control+Backquote');
@@ -98,13 +104,20 @@ try {
   await page.keyboard.press('Control+,');
   await content.getByRole('heading', { name: 'General', exact: true }).waitFor();
   assert.equal(documents, 1);
-  const language = content.getByRole('combobox', { name: /^(Language|语言)$/ });
+  const language = content.getByRole('combobox', { name: /^(Language|界面语言|语言)$/ });
   await language.waitFor();
   assert.deepEqual(languageWrites, [], 'Opening General must not install a language override');
   const savedLocale = async () => JSON.parse(await readFile(join(dataDir, 'yard-state.json'), 'utf8')).settings.localeOverride;
-  await language.selectOption({ label: '简体中文' });
-  await language.locator('option[value="zh-CN"]:checked').waitFor({ state: 'attached' });
+  await language.press('Enter');
+  await page.keyboard.press('End');
+  assert.equal(await page.locator('[role=option]:focus').getAttribute('data-option-value'), 'zh-CN');
+  await page.keyboard.press('Enter');
+  await language.and(page.locator('[data-value="zh-CN"]')).waitFor({ state: 'attached' });
   assert.equal(await savedLocale(), 'zh-CN');
+  assert.equal(await page.locator('html').getAttribute('lang'), 'zh-CN');
+  await content.getByText('模型供应商', { exact: true }).waitFor();
+  await page.screenshot({ path: join(output, 'general-zh.png') });
+  await documentLocale('en-US', 'zh-CN');
   const usageUrl = app.url + '/?initialRoute=/usage';
   const usage = await browser.newPage();
   await usage.goto(usageUrl, { waitUntil: 'commit' });
@@ -117,9 +130,9 @@ try {
   const blocker = join(dataDir, 'yard-state.json.tmp');
   await mkdir(blocker);
   try {
-    await language.selectOption({ label: 'English' });
+    await language.click(); await page.locator('[role="option"][data-option-value="en-US"]').click();
     await content.getByRole('alert').waitFor();
-    assert.equal(await language.inputValue(), 'zh-CN');
+    assert.equal(await language.getAttribute('data-value'), 'zh-CN');
     assert.equal(await savedLocale(), 'zh-CN');
     assert.ok(await usage.getByRole('heading', { name: '用量', exact: true }).isVisible());
   } finally {
@@ -133,18 +146,20 @@ try {
     await afterFailure.getByRole('heading', { name: '用量', exact: true }).waitFor();
     assert.equal(await afterFailure.locator('html').getAttribute('lang'), 'zh-CN');
     await afterFailure.keyboard.press('Control+,');
-    await afterFailure.getByRole('combobox', { name: /^(Language|语言)$/ })
-      .locator('option[value="zh-CN"]:checked').waitFor({ state: 'attached' });
+    await afterFailure.getByRole('combobox', { name: /^(Language|界面语言|语言)$/ })
+      .and(afterFailure.locator('[data-value="zh-CN"]')).waitFor({ state: 'attached' });
   } finally {
     await afterFailure.close();
   }
-  await language.selectOption({ label: 'English' });
+  await language.click(); await page.locator('[role="option"][data-option-value="en-US"]').click();
   await content.getByRole('alert').waitFor({ state: 'hidden' });
   await usage.getByRole('heading', { name: 'Usage', exact: true }).waitFor();
   assert.ok(await usageDocument.evaluate(root => root === document.documentElement), 'Broadcast switches Usage in place');
   await usage.close();
-  assert.equal(await language.inputValue(), 'en-US');
+  assert.equal(await language.getAttribute('data-value'), 'en-US');
   assert.equal(await savedLocale(), 'en-US');
+  await documentLocale('zh-CN', 'en-US');
+  await content.getByText('Model providers', { exact: true }).waitFor();
   assert.deepEqual(languageWrites, ['zh-CN', 'en-US', 'en-US']);
   assert.equal(documents, 1, 'Changing language must not reload the composer');
   checks.push('General keeps language opt-in, rolls back failed writes, persists retries and updates another open Usage page.');
@@ -153,8 +168,8 @@ try {
   await content.getByRole('button',{name:'Save routes'}).click();
   await content.getByText('Saved. New requests use these routes.').waitFor();
   const updateProxy = content.getByLabel('Update proxy',{exact:true});
-  await page.waitForFunction(()=>document.querySelector<HTMLSelectElement>('[aria-label="Update proxy"]')?.value === 'system');
-  await updateProxy.selectOption('manual');
+  await page.waitForFunction(()=>document.querySelector<HTMLElement>('[aria-label="Update proxy"]')?.dataset.value === 'system');
+  await updateProxy.click(); await page.locator('[role="option"][data-option-value="manual"]').click();
   const address = content.getByLabel('Proxy address',{exact:true});
   await address.fill('invalid');
   await content.getByRole('button',{name:'Test connection',exact:true}).click();
@@ -225,21 +240,28 @@ try {
   await page.screenshot({ path: join(output, 'appearance-dark.png') });
   checks.push('Appearance changes persist through the existing host and immediately affect the source workspace');
   await settings.getByRole('link', { name: 'Configuration', exact: true }).click();
-  await content.getByRole('combobox', { name: 'Approval policy', exact: true }).selectOption('on-request');
-  await page.waitForFunction(() => document.querySelector<HTMLSelectElement>('[aria-label="Approval policy"]')?.value === 'on-request');
+  await content.getByRole('combobox', { name: 'Approval policy', exact: true }).click(); await page.locator('[role="option"][data-option-value="on-request"]').click();
+  await page.waitForFunction(() => document.querySelector<HTMLElement>('[aria-label="Approval policy"]')?.dataset.value === 'on-request');
   assert.equal(config.approval_policy, 'on-request');
   rejectConfig = true;
-  await content.getByRole('combobox', { name: 'Approval policy', exact: true }).selectOption('untrusted');
+  await content.getByRole('combobox', { name: 'Approval policy', exact: true }).click(); await page.locator('[role="option"][data-option-value="untrusted"]').click();
   await content.getByRole('alert').filter({ hasText: 'Fixture policy rejected the change' }).waitFor();
-  assert.equal(await content.getByRole('combobox', { name: 'Approval policy', exact: true }).inputValue(), 'on-request');
+  assert.equal(await content.getByRole('combobox', { name: 'Approval policy', exact: true }).getAttribute('data-value'), 'on-request');
   rejectConfig = false;
   checks.push('Configuration writes reach the native CLI contract; rejection preserves the confirmed value');
-  const links = await settings.getByRole('link').allTextContents();
+  await page.setViewportSize({ width: 800, height: 1024 });
+  assert.equal((await settings.boundingBox())?.width, 206);
+  assert.equal((await settings.boundingBox())?.y, 0);
+  const links = await settings.locator('a > span').allTextContents();
   for (const label of links) {
     await settings.getByRole('link', { name: label, exact: true }).click();
     await content.getByRole('heading', { name: label, exact: true }).first().waitFor();
+    assert.equal(await content.locator('select').count(), 0);
+    assert.ok(await content.evaluate(el => el.scrollWidth <= el.clientWidth), label + ' overflows on tablet');
     assert.equal(documents, 1, label + ' must use application navigation');
   }
+  assert.equal(links.length, 18);
+  await page.setViewportSize({ width: 1440, height: 1000 });
   checks.push(`All ${links.length} settings categories render in the same source document`);
   await settings.getByRole('link', { name: 'Connections', exact: true }).click();
   await content.getByRole('button', { name: 'Add SSH host', exact: true }).click();
@@ -248,6 +270,11 @@ try {
   await ssh.getByLabel('SSH host or alias', { exact: true }).fill('fixture.invalid');
   await ssh.getByRole('button', { name: 'Save SSH host', exact: true }).click();
   await content.getByText('Fixture remote', { exact: true }).waitFor();
+  await content.getByRole('button', { name: 'More actions: Fixture remote' }).click();
+  await page.getByRole('menuitem', { name: 'Remove' }).click();
+  await page.getByRole('dialog', { name: 'Remove SSH host?' }).getByRole('button', { name: 'Cancel' }).click();
+  await content.getByText('Fixture remote', { exact: true }).click();
+  await page.getByRole('dialog', { name: 'Edit connection' }).getByRole('button', { name: 'Cancel' }).click();
   checks.push('SSH catalog edits save through the existing native host API without connecting to the host');
   await page.getByRole('link', { name: 'Plugins', exact: true }).first().click();
   const plugins = page.getByRole('article', { name: 'Plugins and skills' });
@@ -315,11 +342,39 @@ try {
   await pick('Close');
   assert.equal(await ui.getAttribute('title'), 'Inter → JetBrains Mono');
   checks.push('A direct settings reload starts the source renderer and restores saved preferences');
-  await page.setViewportSize({ width: 430, height: 932 });
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('button', { name: 'Hide sidebar', exact: true }).click();
-  const categoryBounds = await settings.boundingBox(), titlebarBounds = await page.locator('.yard-source-titlebar').boundingBox();
-  assert.ok(categoryBounds && titlebarBounds && categoryBounds.y >= titlebarBounds.y + titlebarBounds.height,
-    'Mobile settings must stay below the application navigation buttons');
+  const back = page.locator('.yard-settings-mobile-back');
+  await back.click();
+  const mobileDocument = documents;
+  await page.screenshot({ path: join(output, 'index-mobile.png') });
+  for (const label of links) {
+    await settings.getByRole('link', { name: label, exact: true }).click();
+    await content.locator('.yard-settings-mobile-bar b').filter({ hasText: label }).waitFor();
+    assert.equal((await content.locator('.yard-settings-mobile-bar').boundingBox())?.height, 48);
+    assert.ok(await content.evaluate(el => el.scrollWidth <= el.clientWidth), label + ' overflows on mobile');
+    if (label === 'Connections') {
+      await content.getByRole('button', { name: 'Add port forwarding' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Add port forwarding' });
+      await dialog.getByRole('combobox', { name: 'Service host' }).click();
+      await dialog.getByRole('listbox').waitFor();
+      await page.keyboard.press('Escape');
+      await dialog.getByRole('button', { name: 'Cancel' }).click();
+    }
+    await back.click();
+  }
+  assert.equal(documents, mobileDocument);
+  checks.push('All 18 tablet and phone views fit; mobile detail, index, and dialog pickers preserve the document');
+  await settings.getByRole('searchbox').fill('回滚');
+  await settings.getByRole('link', { name: 'General', exact: true }).click();
+  await language.press('ArrowDown');
+  await page.locator('[role=listbox][data-presentation=sheet]').waitFor();
+  await page.keyboard.press('Escape');
+  assert.ok(await language.evaluate(el => el === document.activeElement));
+  assert.equal(await content.evaluate(el => el.scrollWidth > el.clientWidth), false);
+  await back.click();
+  await settings.getByRole('searchbox').fill('');
+  await settings.getByRole('link', { name: 'Appearance', exact: true }).click();
   await page.screenshot({ path: join(output, 'appearance-mobile.png') });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
   await page.goto(app.url + '/local/' + threadId, { waitUntil: 'commit' });

@@ -348,3 +348,4 @@ export * from './usage.ts';
 export * from './superagent.ts';
 
 export * from './appearance.ts';
+export * from './locale.ts';

@@ -1,3 +1,5 @@
+import { copy } from './settings-i18n.ts';
+import { CustomSelect, ConfirmDialog } from '../../ui/settings-controls.tsx';
 import { useCallback, useEffect, useState } from 'react';
 import { request } from '../../platform/host.ts';
 import { failureText, fetchHost, PageDialog, PageError, PageSection, SettingRow, Toggle, usePageData, type WorkspacePageProps } from '../../app/page-controls.tsx';
@@ -17,8 +19,8 @@ interface McpServer { name: string; tools: Record<string, unknown>; authStatus: 
 function PluginNetworkSettings({ changed }: { changed(): void }) {
   const read = useCallback(() => fetchHost<PluginNetwork>('plugin-network'), []);
   const data = usePageData(read);
-  return <PageSection title="Cloud plugin access">
-    <p>Off by default. Installed plugins and local marketplaces work without cloud access.</p>
+  return <PageSection title={copy("Cloud plugin access")}>
+    <p>{copy("Off by default. Installed plugins and local marketplaces work without cloud access.")}</p>
     <PageError error={data.error} retry={data.refresh} />
     {data.value && <PluginNetworkEditor key={JSON.stringify(data.value)} value={data.value} saved={() => { data.refresh(); changed(); }} />}
   </PageSection>;
@@ -31,12 +33,12 @@ function PluginNetworkEditor({ value, saved }: { value: PluginNetwork; saved(): 
     catch (error) { setError(failureText(error)); } finally { setBusy(false); }
   }
   return <>
-    <SettingRow label="Allow cloud plugin access" description="Allow installed-plugin and directory queries to contact the cloud."
-      control={<Toggle checked={value.cloudEnabled} disabled={busy} ariaLabel="Allow cloud plugin access" onChange={enabled => void save(enabled)} />} />
+    <SettingRow label={copy("Allow cloud plugin access")} description={copy("Allow installed-plugin and directory queries to contact the cloud.")}
+      control={<Toggle checked={value.cloudEnabled} disabled={busy} ariaLabel={copy("Allow cloud plugin access")} onChange={enabled => void save(enabled)} />} />
     <form onSubmit={event => { event.preventDefault(); void save(value.cloudEnabled); }}>
-      <SettingRow label="Plugin HTTP proxy" description="Optional address or port on the Yard server, for example 7897. Applies to local-host cloud inventory and directory queries."
-        control={<div className="yard-page-inline"><input aria-label="Plugin HTTP proxy" value={proxy} onChange={event => setProxy(event.currentTarget.value)}
-          placeholder="http://127.0.0.1:7897" disabled={busy} /><button type="submit" disabled={busy}>Save proxy</button></div>} />
+      <SettingRow label={copy("Plugin HTTP proxy")} description={copy("Optional address or port on the Yard server, for example 7897. Applies to local-host cloud inventory and directory queries.")}
+        control={<div className="yard-page-inline"><input aria-label={copy("Plugin HTTP proxy")} value={proxy} onChange={event => setProxy(event.currentTarget.value)}
+          placeholder="http://127.0.0.1:7897" disabled={busy} /><button type="submit" disabled={busy}>{copy("Save proxy")}</button></div>} />
     </form>
     <PageError error={error} />
   </>;
@@ -78,46 +80,48 @@ export function PluginInventory({ hostId, cwd, computerOnly = false }: { hostId:
     try { await request(method, params, { hostId }); if (close) { setSource(undefined); setSelected(undefined); setRemoving(undefined); } data.refresh(); }
     catch (error) { setError(failureText(error)); } finally { setBusy(false); }
   }
-  return <section aria-label="Plugins" className="yard-page-section">
+  return <section aria-label={copy("Plugins")} className="yard-page-section">
     {!computerOnly && <PluginNetworkSettings changed={data.refresh} />}
-    <div className="yard-page-section-heading"><h2>{computerOnly ? 'Computer use' : 'Plugins'}</h2>
-      <button type="button" onClick={data.refresh} disabled={busy}>Refresh</button>
-      {!computerOnly && <button type="button" onClick={() => setSource('')}>Add marketplace</button>}</div>
+    <div className="yard-page-section-heading"><h2>{computerOnly ? copy("Computer use") : copy("Plugins")}</h2>
+      <button type="button" onClick={data.refresh} disabled={busy}>{copy("Refresh")}</button>
+      {!computerOnly && <button type="button" onClick={() => setSource('')}>{copy("Add marketplace")}</button>}</div>
+    <div className="yard-section-card">
     {!computerOnly && <form className="yard-page-inline" role="search" onSubmit={event => { event.preventDefault(); setCursor(null); setQuery(search.trim()); }}>
-      <input aria-label="Search plugin directory" type="search" value={search} onChange={event => setSearch(event.currentTarget.value)} placeholder="Search plugins" />
-      <button type="submit">Search directory</button>{query && <button type="button" onClick={() => { setSearch(''); setQuery(''); setCursor(null); }}>Show installed & local plugins</button>}
+      <input aria-label={copy("Search plugin directory")} type="search" value={search} onChange={event => setSearch(event.currentTarget.value)} placeholder={copy("Search plugins")} />
+      <button type="submit">{copy("Search directory")}</button>{query && <button type="button" onClick={() => { setSearch(''); setQuery(''); setCursor(null); }}>{copy("Show installed & local plugins")}</button>}
     </form>}
     <PageError error={error || data.error} retry={data.refresh} />
-    {!data.value && !data.error && <p role="status">Loading plugins…</p>}
+    {!data.value && !data.error && <p role="status">{copy("Loading plugins…")}</p>}
     {data.value?.marketplaceLoadErrors?.map((error, index) => <p key={index} role="alert">{error.marketplaceName}: {error.message}</p>)}
-    {data.value?.marketplaces.length === 0 && <p>{query ? 'No matching plugins.' : 'No plugin marketplaces. Add a marketplace directory or Git URL to browse its plugins.'}</p>}
+    {data.value?.marketplaces.length === 0 && <p>{query ? copy("No matching plugins.") : copy("No plugin marketplaces. Add a marketplace directory or Git URL to browse its plugins.")}</p>}
     {data.value?.marketplaces.map(market => <div key={market.name} className="yard-plugin-market">
       {!computerOnly && <div className="yard-page-section-heading"><h3>{market.name}</h3>
-        {market.path && <><button type="button" disabled={busy} onClick={() => void act('marketplace/upgrade', { marketplaceName: market.name })}>Update</button>
-        <button type="button" disabled={busy} onClick={() => setRemoving(market)}>Remove marketplace</button></>}</div>}
+        {market.path && <><button type="button" disabled={busy} onClick={() => void act('marketplace/upgrade', { marketplaceName: market.name })}>{copy("Update")}</button>
+        <button type="button" disabled={busy} onClick={() => setRemoving(market)}>{copy("Remove marketplace")}</button></>}</div>}
       {market.plugins.filter(plugin => !computerOnly || /computer|desktop/i.test(plugin.id + plugin.name)).map(plugin => <SettingRow key={plugin.id}
         label={<button type="button" className="yard-page-text-button" onClick={() => setSelected({ plugin, market })}>{plugin.interface?.displayName ?? plugin.name}</button>}
         description={plugin.interface?.shortDescription ?? plugin.disabledReason ?? plugin.id}
-        control={plugin.installed ? <div className="yard-page-inline"><span>{plugin.enabled ? 'Enabled' : 'Disabled'}</span>
-          <Toggle checked={plugin.enabled} disabled={busy} ariaLabel={'Enable ' + plugin.name} onChange={enabled => void act('config/batchWrite', {
+        control={plugin.installed ? <div className="yard-page-inline"><span>{plugin.enabled ? copy("Enabled") : copy("Disabled")}</span>
+          <Toggle checked={plugin.enabled} disabled={busy} ariaLabel={(copy("Enable") + ' ') + plugin.name} onChange={enabled => void act('config/batchWrite', {
             edits: [{ keyPath: 'plugins.' + JSON.stringify(plugin.id) + '.enabled', value: enabled, mergeStrategy: 'upsert' }],
             filePath: null, expectedVersion: null, reloadUserConfig: true,
           })} /></div> : <button type="button" disabled={busy} onClick={() => void act('plugin/install', {
             ...(market.path ? { marketplacePath: market.path } : { remoteMarketplaceName: market.name }), pluginName: plugin.name, installAttemptId: crypto.randomUUID(),
-          })}>Install {plugin.name}</button>} />)}
+          })}>{copy("Install")} {plugin.name}</button>} />)}
     </div>)}
-    {data.value?.nextCursor && <button type="button" onClick={() => setCursor(data.value!.nextCursor)}>Next search results</button>}
-    {cursor && <button type="button" onClick={() => setCursor(null)}>First search results</button>}
+    {data.value?.nextCursor && <button type="button" onClick={() => setCursor(data.value!.nextCursor)}>{copy("Next search results")}</button>}
+    {cursor && <button type="button" onClick={() => setCursor(null)}>{copy("First search results")}</button>}
+    </div>
     {selected && <PluginDetails key={selected.plugin.id} {...selected} hostId={hostId} busy={busy} error={error}
       close={() => { setSelected(undefined); setError(''); }} uninstall={() => void act('plugin/uninstall', { pluginId: selected.plugin.id }, true)} />}
-    {source !== undefined && <PageDialog title="Add marketplace" close={() => setSource(undefined)}><form onSubmit={event => {
+    {source !== undefined && <PageDialog title={copy("Add marketplace")} close={() => setSource(undefined)}><form onSubmit={event => {
       event.preventDefault(); void act('marketplace/add', { source: source.trim() }, true);
-    }}><label>Directory or Git URL<input required value={source} onChange={event => setSource(event.currentTarget.value)} /></label>
-      <PageError error={error} /><footer><button type="button" onClick={() => setSource(undefined)}>Cancel</button>
-        <button type="submit" disabled={busy || !source.trim()}>Add</button></footer></form></PageDialog>}
-    {removing && <PageDialog title="Remove marketplace?" close={() => setRemoving(undefined)}><p>Remove {removing.name} from the marketplace catalog?</p><PageError error={error} />
-      <footer><button type="button" onClick={() => setRemoving(undefined)}>Cancel</button><button type="button" disabled={busy}
-        onClick={() => void act('marketplace/remove', { marketplaceName: removing.name }, true)}>Remove</button></footer></PageDialog>}
+    }}><label>{copy("Directory or Git URL")}<input required value={source} onChange={event => setSource(event.currentTarget.value)} /></label>
+      <PageError error={error} /><footer><button type="button" onClick={() => setSource(undefined)}>{copy("Cancel")}</button>
+        <button type="submit" disabled={busy || !source.trim()}>{copy("Add")}</button></footer></form></PageDialog>}
+    {removing && <ConfirmDialog title={copy("Remove marketplace?")} close={() => setRemoving(undefined)}><p>{copy("Remove")} {removing.name} {copy("from the marketplace catalog?")}</p><PageError error={error} />
+      <footer><button type="button" onClick={() => setRemoving(undefined)}>{copy("Cancel")}</button><button type="button" disabled={busy}
+        onClick={() => void act('marketplace/remove', { marketplaceName: removing.name }, true)}>{copy("Remove")}</button></footer></ConfirmDialog>}
   </section>;
 }
 
@@ -129,14 +133,15 @@ function PluginDetails({ plugin, market, hostId, busy, error, close, uninstall }
   }, { hostId }), [market.path, market.name, plugin.name, hostId]);
   const data = usePageData(read);
   const [confirm, setConfirm] = useState(false);
-  return <PageDialog title={plugin.interface?.displayName ?? plugin.name} close={close}>
+  const Dialog = confirm ? ConfirmDialog : PageDialog;
+  return <Dialog title={plugin.interface?.displayName ?? plugin.name} close={close}>
     <p>{data.value?.plugin.description ?? plugin.interface?.shortDescription ?? plugin.id}</p>
     {(data.value?.plugin.summary?.localVersion ?? plugin.localVersion ?? plugin.version) && <p>{data.value?.plugin.summary?.localVersion ?? plugin.localVersion ?? plugin.version}</p>}
-    {data.value?.plugin.mcpServers?.length ? <p>MCP servers: {data.value.plugin.mcpServers.join(', ')}</p> : null}
+    {data.value?.plugin.mcpServers?.length ? <p>{copy("MCP servers:")} {data.value.plugin.mcpServers.join(', ')}</p> : null}
     <PageError error={error || data.error} retry={data.refresh} />
-    {plugin.installed && <footer>{confirm ? <><span>Uninstall {plugin.name}?</span><button type="button" disabled={busy} onClick={uninstall}>Confirm uninstall</button></> :
-      <button type="button" disabled={busy} onClick={() => setConfirm(true)}>Uninstall</button>}</footer>}
-  </PageDialog>;
+    {plugin.installed && <footer>{confirm ? <><span>{copy("Uninstall")} {plugin.name}?</span><button type="button" disabled={busy} onClick={() => setConfirm(false)}>{copy("Cancel")}</button><button type="button" disabled={busy} onClick={uninstall}>{copy("Confirm uninstall")}</button></> :
+      <button type="button" disabled={busy} onClick={() => setConfirm(true)}>{copy("Uninstall")}</button>}</footer>}
+  </Dialog>;
 }
 
 export function SkillsSettings({ hostId, cwd }: { hostId: string; cwd?: string }) {
@@ -150,13 +155,13 @@ export function SkillsSettings({ hostId, cwd }: { hostId: string; cwd?: string }
     try { await request('skills/config/write', { path: skill.path, enabled }, { hostId }); data.refresh(); }
     catch (error) { setError(failureText(error)); } finally { setBusy(false); }
   }
-  return <PageSection title="Skills"><button type="button" onClick={data.refresh} disabled={busy}>Reload skills</button>
+  return <PageSection title={copy("Skills")}><button type="button" onClick={data.refresh} disabled={busy}>{copy("Reload skills")}</button>
     <PageError error={error || data.error} retry={data.refresh} />
-    {!data.value && !data.error && <p role="status">Loading skills…</p>}
-    {data.value && !skills.length && <p>No skills found for this project.</p>}
+    {!data.value && !data.error && <p role="status">{copy("Loading skills…")}</p>}
+    {data.value && !skills.length && <p>{copy("No skills found for this project.")}</p>}
     {data.value?.data.flatMap(entry => entry.errors ?? []).map((error, index) => <p role="alert" key={index}>{error.message}</p>)}
     {skills.map(skill => <SettingRow key={skill.path} label={<button type="button" className="yard-page-text-button" onClick={() => setSelected(skill)}>{skill.name}</button>}
-      description={skill.description} control={<Toggle checked={skill.enabled} disabled={busy} ariaLabel={'Enable ' + skill.name}
+      description={skill.description} control={<Toggle checked={skill.enabled} disabled={busy} ariaLabel={(copy("Enable") + ' ') + skill.name}
         onChange={enabled => void toggle(skill, enabled)} />} />)}
     {selected && <TextFileDialog title={selected.name} path={selected.path} hostId={hostId} close={() => setSelected(undefined)} />}
   </PageSection>;
@@ -176,9 +181,9 @@ export function TextFileDialog({ title, path, hostId, close, editable = false }:
     catch (error) { setError(failureText(error)); } finally { setBusy(false); }
   }
   return <PageDialog title={title} close={close}><p className="yard-page-path">{path}</p><PageError error={error || data.error} retry={data.refresh} />
-    {data.value !== undefined && <textarea aria-label={title + ' contents'} className="yard-page-file" readOnly={!editable} disabled={busy}
+    {data.value !== undefined && <textarea aria-label={title + copy(' contents')} className="yard-page-file" readOnly={!editable} disabled={busy}
       value={draft ?? data.value} onChange={event => setDraft(event.currentTarget.value)} />}
-    <footer><button type="button" onClick={close}>Close</button>{editable && <button type="button" disabled={busy || draft === undefined} onClick={() => void save()}>Save file</button>}</footer>
+    <footer><button type="button" onClick={close}>{copy("Close")}</button>{editable && <button type="button" disabled={busy || draft === undefined} onClick={() => void save()}>{copy("Save file")}</button>}</footer>
   </PageDialog>;
 }
 
@@ -188,7 +193,7 @@ export function McpSettings({ hostId }: { hostId: string }) {
     do {
       const page: { data: McpServer[]; nextCursor: string | null } = await request('mcpServerStatus/list', { cursor, limit: 100 }, { hostId });
       servers.push(...page.data); cursor = page.nextCursor;
-      if (cursor && seen.has(cursor)) throw new Error('Repeated MCP server cursor');
+      if (cursor && seen.has(cursor)) throw new Error(copy("Repeated MCP server cursor"));
       if (cursor) seen.add(cursor);
     } while (cursor);
     return servers;
@@ -200,12 +205,12 @@ export function McpSettings({ hostId }: { hostId: string }) {
     try { await request('config/mcpServer/reload', {}, { hostId }); data.refresh(); }
     catch (error) { setError(failureText(error)); } finally { setBusy(false); }
   }
-  return <PageSection title="MCP servers"><button type="button" disabled={busy} onClick={() => void reload()}>Reload MCP servers</button>
+  return <PageSection title={copy("MCP servers")}><button type="button" disabled={busy} onClick={() => void reload()}>{copy("Reload MCP servers")}</button>
     <PageError error={error || data.error} retry={data.refresh} />
-    {!data.value && !data.error && <p role="status">Loading MCP servers…</p>}
-    {data.value?.length === 0 && <p>No MCP servers configured. Add servers in Configuration or install a plugin.</p>}
-    {data.value?.map(server => <SettingRow key={server.name} label={server.name} description={server.error ?? server.authStatus}
-      control={<span>{Object.keys(server.tools).length} tools</span>} />)}
+    {!data.value && !data.error && <p role="status">{copy("Loading MCP servers…")}</p>}
+    {data.value?.length === 0 && <p>{copy("No MCP servers configured. Add servers in Configuration or install a plugin.")}</p>}
+    {data.value?.map(server => <SettingRow key={server.name} label={server.name} description={server.error ?? copy(server.authStatus)}
+      control={<span>{Object.keys(server.tools).length} {copy("tools")}</span>} />)}
   </PageSection>;
 }
 
@@ -231,17 +236,17 @@ export function HooksSettings({ hostId, cwd }: { hostId: string; cwd?: string })
     }
   }
 
-  return <PageSection title="Configured hooks">
+  return <PageSection title={copy("Configured hooks")}>
     <div className="yard-page-inline">
-      <button type="button" onClick={data.refresh} disabled={busy}>Reload hooks</button>
+      <button type="button" onClick={data.refresh} disabled={busy}>{copy("Reload hooks")}</button>
       {unreviewed.length > 0 && <button type="button" disabled={busy} onClick={() => void writeConfig(buildHookTrustEdits(unreviewed))}>
-        Allow all ({unreviewed.length})
+        {copy("Allow all (")}{unreviewed.length})
       </button>}
     </div>
     <PageError error={error || data.error} retry={data.refresh} />
-    {!data.value && !data.error && <p role="status">Loading hooks…</p>}
+    {!data.value && !data.error && <p role="status">{copy("Loading hooks…")}</p>}
     {data.value && !data.value.data.some(entry => entry.hooks.length) && <p>
-      {cwd ? 'No hooks configured for this project.' : 'No user-level hooks found. Select a project above to inspect and trust project hooks.'}
+      {cwd ? copy("No hooks configured for this project.") : copy("No user-level hooks found. Select a project above to inspect and trust project hooks.")}
     </p>}
     {data.value?.data.map(entry => <div key={entry.cwd}>
       {[...entry.warnings, ...entry.errors.map(item => item.message)].map((warning, i) => <p role="alert" key={i}>{warning}</p>)}
@@ -250,17 +255,17 @@ export function HooksSettings({ hostId, cwd }: { hostId: string; cwd?: string })
         const toggleable = canToggleHook(hook);
         return <SettingRow key={hook.key} label={hook.eventName} description={hookSummary(hook)}
           control={<div className="yard-page-inline">
-            <span>{hookTrustStatusLabel(hook)}</span>
+            <span>{copy(hookTrustStatusLabel(hook))}</span>
             {trustNeeded && <button type="button" disabled={busy} onClick={() => void writeConfig(buildHookTrustEdits([hook]))}>
-              {hook.trustStatus === 'modified' ? 'Re-trust' : 'Allow'}
+              {hook.trustStatus === 'modified' ? copy("Re-trust") : copy("Allow")}
             </button>}
-            {toggleable && <Toggle checked={hook.enabled} disabled={busy} ariaLabel={'Enable ' + hook.eventName + ' hook'}
+            {toggleable && <Toggle checked={hook.enabled} disabled={busy} ariaLabel={(copy("Enable") + ' ') + hook.eventName + ' hook'}
               onChange={enabled => void writeConfig(buildHookEnabledEdits(hook, enabled))} />}
-            <button type="button" disabled={busy} onClick={() => setFile(hook.sourcePath)}>Review source</button>
+            <button type="button" disabled={busy} onClick={() => setFile(hook.sourcePath)}>{copy("Review source")}</button>
           </div>} />;
       })}
     </div>)}
-    {file && <TextFileDialog title="Hook source" path={file} hostId={hostId} close={() => setFile(undefined)} />}
+    {file && <TextFileDialog title={copy("Hook source")} path={file} hostId={hostId} close={() => setFile(undefined)} />}
   </PageSection>;
 }
 
@@ -318,29 +323,29 @@ export function PendingHooksNotice({ hostId, cwd }: { hostId: string; cwd?: stri
         {hooks.length === 1 ? '1 unreviewed project hook requires trust before running.' : `${hooks.length} unreviewed project hooks require trust before running.`}
       </span>
       <div className="yard-pending-hooks-actions">
-        <button type="button" className="yard-pending-hooks-review" onClick={() => { setError(''); setOpen(true); }}>Review hooks</button>
-        <button type="button" className="yard-pending-hooks-dismiss" aria-label="Dismiss hook notice" onClick={() => setDismissed(signature)}>×</button>
+        <button type="button" className="yard-pending-hooks-review" onClick={() => { setError(''); setOpen(true); }}>{copy("Review hooks")}</button>
+        <button type="button" className="yard-pending-hooks-dismiss" aria-label={copy("Dismiss hook notice")} onClick={() => setDismissed(signature)}>×</button>
       </div>
     </div>
-    {open && <PageDialog title="Review project hooks" close={() => setOpen(false)}>
-      <p>These hooks were found in the project configuration and will not run until you explicitly allow them.</p>
+    {open && <PageDialog title={copy("Review project hooks")} close={() => setOpen(false)}>
+      <p>{copy("These hooks were found in the project configuration and will not run until you explicitly allow them.")}</p>
       <div className="yard-hook-review-list">
         {hooks.map(hook => <SettingRow key={hook.key} label={hook.eventName} description={hookSummary(hook)}
           control={<div className="yard-page-inline">
-            <span>{hookTrustStatusLabel(hook)}</span>
-            <button type="button" disabled={busy} onClick={() => setFile(hook.sourcePath)}>Review source</button>
+            <span>{copy(hookTrustStatusLabel(hook))}</span>
+            <button type="button" disabled={busy} onClick={() => setFile(hook.sourcePath)}>{copy("Review source")}</button>
             <button type="button" disabled={busy} onClick={() => void trust([hook])}>
-              {hook.trustStatus === 'modified' ? 'Re-trust' : 'Allow'}
+              {hook.trustStatus === 'modified' ? copy("Re-trust") : copy("Allow")}
             </button>
           </div>} />)}
       </div>
       <PageError error={error} />
       <footer>
-        <button type="button" disabled={busy} onClick={() => setOpen(false)}>Not now</button>
-        <button type="button" disabled={busy} onClick={() => void trust(hooks)}>Allow all</button>
+        <button type="button" disabled={busy} onClick={() => setOpen(false)}>{copy("Not now")}</button>
+        <button type="button" disabled={busy} onClick={() => void trust(hooks)}>{copy("Allow all")}</button>
       </footer>
     </PageDialog>}
-    {file && <TextFileDialog title="Hook source" path={file} hostId={hostId} close={() => setFile(undefined)} />}
+    {file && <TextFileDialog title={copy("Hook source")} path={file} hostId={hostId} close={() => setFile(undefined)} />}
   </>;
 }
 
@@ -348,10 +353,10 @@ export default function PluginsPage({ route, hosts }: WorkspacePageProps) {
   const [hostId, setHostId] = useState('local');
   const [tab, setTab] = useState(route.startsWith('/skills') ? 'skills' : 'plugins');
   useEffect(() => { setTab(route.startsWith('/skills') ? 'skills' : 'plugins'); }, [route]);
-  return <article className="yard-workspace-page" aria-label="Plugins and skills"><header><h1>Plugins & skills</h1>
-    <label>Host<select value={hostId} onChange={event => setHostId(event.currentTarget.value)}>{hosts.map(host => <option key={host.hostId} value={host.hostId}>{host.label}</option>)}</select></label></header>
-    <nav className="yard-page-tabs" aria-label="Plugin categories">{['plugins', 'skills', 'mcp'].map(item => <button type="button" key={item}
-      aria-current={tab === item ? 'page' : undefined} onClick={() => setTab(item)}>{item === 'mcp' ? 'MCP servers' : item[0]!.toUpperCase() + item.slice(1)}</button>)}</nav>
+  return <article className="yard-workspace-page" aria-label={copy("Plugins and skills")}><header><h1>{copy("Plugins & skills")}</h1>
+    <label>{copy("Host")}<CustomSelect aria-label={copy("Host")} value={hostId} onChange={next => setHostId(next)}>{hosts.map(host => <option key={host.hostId} value={host.hostId}>{host.label}</option>)}</CustomSelect></label></header>
+    <nav className="yard-page-tabs" aria-label={copy("Plugin categories")}>{['plugins', 'skills', 'mcp'].map(item => <button type="button" key={item}
+      aria-current={tab === item ? 'page' : undefined} onClick={() => setTab(item)}>{item === 'mcp' ? copy("MCP servers") : item[0]!.toUpperCase() + item.slice(1)}</button>)}</nav>
     {tab === 'skills' ? <SkillsSettings key={hostId} hostId={hostId} /> : tab === 'mcp' ? <McpSettings key={hostId} hostId={hostId} /> : <PluginInventory key={hostId} hostId={hostId} />}
   </article>;
 }

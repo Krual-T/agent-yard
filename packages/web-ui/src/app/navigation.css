@@ -132,3 +132,4 @@
   background: var(--color-background-primary-ghost-hover);
   color: var(--color-text-primary);
 }
+.yard-source-frame[data-settings-page=true] .yard-source-titlebar button:not([data-app-shell-sidebar-trigger]) { display:none; }

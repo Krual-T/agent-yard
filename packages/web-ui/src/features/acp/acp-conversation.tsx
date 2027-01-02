@@ -1,3 +1,4 @@
+import { useWorkspaceLocale } from '../../platform/i18n.ts';
 import {
   displayItemEntries,
   plainResponseQuoteText,
@@ -350,6 +351,7 @@ export function AcpConversation({
     handleCancel, handleSelectModel, handleSelectThoughtLevel, handleSelectPermissionPolicy,
     handleTogglePlanMode, handlePermission, harnessLabel,
   } = useAcpConversation({ sessionId, harnessId, cwd, onSnapshot, onTurnsChange, onError });
+  const locale = useWorkspaceLocale();
   const [dismissedQuestionId, setDismissedQuestionId] = useState<string | null>(null);
   useEffect(() => setDismissedQuestionId(null), [sessionId, pendingQuestion?.toolCallId]);
   const showQuestion = !!pendingQuestion && dismissedQuestionId !== pendingQuestion.toolCallId;
@@ -460,7 +462,7 @@ export function AcpConversation({
           const { permissions, errors } = adapted;
           const active = turn.status === 'inProgress';
           const displayEntries = displayItemEntries(turn.items, { streaming: active, turnStatus: turn.status, nowMs });
-          const locale = typeof document !== 'undefined' ? document.documentElement.lang : undefined;
+
           const projection = turnTranscriptBlocks(turn.items, active, turn.itemsView !== 'full', {
             streaming: active,
             turnStatus: turn.status,

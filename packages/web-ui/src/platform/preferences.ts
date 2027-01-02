@@ -1,3 +1,4 @@
+import { resolveWorkspaceLocale } from '@agent-yard/protocol';
 import { CHAT_WIDTH_DEFAULT, chatWidthToCss, normalizeChatWidth, type ChatWidthSetting } from './chat-width.ts';
 import { appearanceVariables, fontFamilyValue as parseFontFamily } from '@agent-yard/protocol';
 export { defaultTheme, themeSetting, themePalette, type ThemeVariant, type ThemePalette } from '@agent-yard/protocol';
@@ -42,11 +43,16 @@ const mediaQuery = (query: string) => typeof matchMedia === 'function'
   : { matches: false, addEventListener() {} };
 const systemTheme = mediaQuery('(prefers-color-scheme: dark)');
 const systemMotion = mediaQuery('(prefers-reduced-motion: reduce)');
+export function getWorkspaceLocale(override: unknown = preference('localeOverride', '')) {
+  return resolveWorkspaceLocale({ override, browserLocale: typeof navigator !== 'undefined' && navigator.language,
+    htmlLang: typeof document !== 'undefined' && document.documentElement.lang });
+}
 function applyAppearance() {
   const theme = preference<string>('appearanceTheme', 'system');
   const dark = theme === 'dark' || theme !== 'light' && systemTheme.matches;
   const html = document.documentElement;
   const variant = dark ? 'dark' : 'light';
+  html.lang = getWorkspaceLocale();
   html.dataset.theme = variant;
   const variables = appearanceVariables(variant, values);
   html.toggleAttribute('data-custom-theme-colors', Boolean(variables['--yard-custom-background'] || variables['--yard-custom-foreground']));

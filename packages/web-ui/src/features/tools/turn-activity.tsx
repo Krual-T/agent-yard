@@ -1,3 +1,4 @@
+import { useWorkspaceLocale, getWorkspaceLocale } from '../../platform/i18n.ts';
 import { Clock } from 'lucide-react';
 import { lazy, Suspense, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { AppServerItem, AppServerThread } from '@agent-yard/protocol';
@@ -193,8 +194,10 @@ function toolIcon(item: AppServerItem, active = item.status === 'inProgress'): R
 
 function toolHeading(item: AppServerItem, status = item.status): ActivityHeading {
   if ((item.type === 'commandExecution' || item.type === 'exec') && typeof item.command === 'string') {
-    const verb = status === 'inProgress' ? 'Running ' : status === 'declined' ? 'Declined ' :
-      status === 'interrupted' ? 'Stopped ' : 'Ran ';
+    const locale = getWorkspaceLocale(), zh = locale === 'zh-CN';
+    const verb = status === 'inProgress' ? (zh ? '正在运行 ' : 'Running ') : status === 'declined' ? (zh ? '已拒绝 ' : 'Declined ') :
+      status === 'interrupted' ? (zh ? '已停止 ' : 'Stopped ') : (zh ? '已运行 ' : 'Ran ');
+    const openTitle = verb + (zh ? '命令' : 'command');
     const action = commandAction(item), live = status === 'inProgress';
     const summary = typeof item.commandSummary === 'string' && item.commandSummary.trim()
       ? item.commandSummary.trim()
@@ -204,28 +207,27 @@ function toolHeading(item: AppServerItem, status = item.status): ActivityHeading
       const description = ssh && !summary.toLowerCase().includes(ssh.host.toLowerCase())
         ? <span className="yard-source-activity-host">· {ssh.host}</span>
         : undefined;
-      return { title: summary, openTitle: verb + 'command', icon: toolIcon(item, status === 'inProgress'), status, ...(description ? { description } : {}) };
+      return { title: summary, openTitle, icon: toolIcon(item, status === 'inProgress'), status, ...(description ? { description } : {}) };
     }
     if (live || status === 'completed') {
       if (action.type === 'read' && typeof action.name === 'string') return {
-        title: (live ? 'Reading ' : 'Read ') + action.name, icon: toolIcon(item, status === 'inProgress'), status };
+        title: (zh ? (live ? '正在读取 ' : '已读取 ') : live ? 'Reading ' : 'Read ') + action.name, icon: toolIcon(item, status === 'inProgress'), status };
       if (action.type === 'listFiles') return {
-        title: (live ? 'Listing files' : 'Listed files') + (typeof action.path === 'string' && action.path ? ' in ' + action.path : ''),
+        title: (zh ? (live ? '正在列出文件' : '已列出文件') : live ? 'Listing files' : 'Listed files') + (typeof action.path === 'string' && action.path ? (zh ? ' · ' : ' in ') + action.path : ''),
         icon: toolIcon(item, status === 'inProgress'), status };
       if (action.type === 'search') return {
-        title: (live ? 'Searching for ' : 'Searched for ') + (typeof action.query === 'string' && action.query || 'files') +
-          (typeof action.path === 'string' && action.path ? ' in ' + action.path : ''),
+        title: (zh ? (live ? '正在搜索 ' : '已搜索 ') : live ? 'Searching for ' : 'Searched for ') + (typeof action.query === 'string' && action.query || (zh ? '文件' : 'files')) +
+          (typeof action.path === 'string' && action.path ? (zh ? ' · ' : ' in ') + action.path : ''),
         icon: toolIcon(item, status === 'inProgress'), status };
     }
     if (canParseCommandSemantics(item)) {
       const parsed = parseCommandSemantics(item.command);
       if (parsed) {
-        const locale = typeof document !== 'undefined' ? document.documentElement.lang : 'en';
-        return { title: formatCommandSemantics(parsed, { status: typeof status === 'string' ? status : undefined, locale }), openTitle: verb + 'command',
+        return { title: formatCommandSemantics(parsed, { status: typeof status === 'string' ? status : undefined, locale }), openTitle,
           icon: toolIcon(item, status === 'inProgress'), status };
       }
     }
-    return { title: verb + item.command, openTitle: verb + 'command', icon: toolIcon(item, status === 'inProgress'), status };
+    return { title: verb + item.command, openTitle, icon: toolIcon(item, status === 'inProgress'), status };
   }
   if (item.type === 'fileChange') {
     const changes = Array.isArray(item.changes) ? item.changes : [];
@@ -935,6 +937,7 @@ export function TurnActivity({ stream, turn, range, restorePrompts, loadActivity
   disclosure?: { expanded?: boolean; change(expanded: boolean): void }; showHeader?: boolean;
   waitingForInput?: boolean; externalInput?: Elicitation; subagents?: ReadonlyMap<string, AppServerThread>; openSubagent?: OpenSubagent;
 }) {
+  useWorkspaceLocale();
   const { threadId } = stream;
   const bodyId = useId();
   const [localExpanded, setExpanded] = useState<boolean>();

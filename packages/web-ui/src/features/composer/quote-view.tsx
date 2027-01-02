@@ -1,7 +1,8 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { closeHistory } from 'prosemirror-history';
 import type { EditorView, NodeViewConstructor } from 'prosemirror-view';
-import { usePreference } from '../../platform/preferences.ts';
+import { useWorkspaceLocale } from '../../platform/i18n.ts';
+
 import { responseQuotePreviewText, type ResponseQuoteData } from '@agent-yard/agent-core';
 import { useComposerContext } from './composer-context.tsx';
 
@@ -11,7 +12,7 @@ const chinese = { quote: '引用', side: '侧边提问', jump: '跳转到原文�
   missing: '暂时找不到对应原文，已保留引用。' };
 
 export function useQuoteLabels() {
-  const locale = usePreference<string>('localeOverride', '');
+  const locale = useWorkspaceLocale();
   return typeof locale === 'string' && /^zh/i.test(locale.trim()) ? chinese : english;
 }
 

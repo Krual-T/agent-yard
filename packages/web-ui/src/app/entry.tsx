@@ -243,7 +243,10 @@ function App() {
   const [navigationTransition, setNavigationTransition] = useState(false);
   const navigationTransitionTimer = useRef<number | undefined>(undefined);
   const { frame, mobile } = useSidebarGesture(sidebarOpen, setSidebarOpen);
-  const desktop = useDesktopSidebar(frame, sidebarOpen, mobile);
+  // Settings has no desktop titlebar trigger. Keep the rail accessible even when
+  // arriving from a collapsed chat or crossing the phone breakpoint.
+  const railOpen = sidebarOpen || (!mobile && pageRoute.startsWith('/settings'));
+  const desktop = useDesktopSidebar(frame, railOpen, mobile);
   const toggleSidebar = () => { desktop.prepare(); setSidebarOpen(value => !value); };
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
@@ -965,11 +968,11 @@ function App() {
       { key: 'scheduled', label: 'Go to scheduled tasks', group: 'Navigation', icon: <CalendarClock size={14} />,
         run: () => navigate('/automations') },
       { key: 'plugins', label: 'Go to skills', group: 'Skills', icon: <AtSign size={14} />, run: () => navigate('/skills') },
-      { key: 'settings', label: 'Open settings', group: 'Navigation', run: () => navigate('/settings/general-settings') },
+      { key: 'settings', label: 'Open settings', group: 'Navigation', run: () => navigate(matchMedia('(max-width: 767px)').matches ? '/settings' : '/settings/general-settings') },
     ];
   }
-  return <div ref={frame} className="yard-source-frame relative flex flex-col _Layout_etoz9_2" data-app-shell-frame="true" data-module={toolPage}
-    data-app-shell-sidebar-open={sidebarOpen} data-app-shell-responsive-sidebar="true">
+  return <div ref={frame} className="yard-source-frame relative flex flex-col _Layout_etoz9_2" data-app-shell-frame="true" data-settings-page={pageRoute?.startsWith('/settings')} data-module={toolPage}
+    data-app-shell-sidebar-open={railOpen} data-app-shell-responsive-sidebar="true">
     <header className="yard-source-titlebar" data-app-shell-titlebar="true" data-source-chat={!toolPage && activeChatId ? '' : undefined}>
       <button type="button" title={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'} aria-label={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
         data-app-shell-sidebar-trigger="true" aria-controls="app-shell-sidebar" aria-expanded={sidebarOpen}
@@ -983,7 +986,7 @@ function App() {
         rename={name => rename(activeChatId, name, isAcpChat ? 'local' : hostId, activeEngine)} />}
     </header>
     <div className="yard-source-body" data-app-shell-workspace-row="true">
-      <aside inert={!sidebarOpen && !desktop.peek} aria-hidden={!sidebarOpen && !desktop.peek} className="yard-source-sidebar" aria-label="Sidebar"
+      <aside inert={!railOpen && !desktop.peek} aria-hidden={!railOpen && !desktop.peek} className="yard-source-sidebar" aria-label="Sidebar"
         data-testid={desktop.peek ? 'app-shell-floating-left-panel' : undefined}
         onPointerEnter={() => { if (desktop.peek) desktop.hover(true); }} onPointerLeave={() => desktop.hover(false)}>
         <ActivityRail page={toolPage ? pageRoute : undefined} chat={route ?? '/'} navigate={navigate} />
@@ -1009,7 +1012,11 @@ function App() {
       </aside>
       {toolPage && <div className="yard-source-workspace yard-source-tool-workspace" data-app-navigation-transition={navigationTransition ? '' : undefined} inert={mobile && sidebarOpen} aria-hidden={mobile && sidebarOpen}><Suspense fallback={<div className="yard-navigation-loading" role="status" aria-label="Loading"><span aria-hidden="true" /></div>}>
         {(() => {
-          const props = { route: pageRoute, navigate, hosts: [{ hostId: 'local', label: 'Local' }, ...hosts.map(host => ({ hostId: host.hostId, label: host.displayName }))],
+          const props = { route: pageRoute, navigate, hosts: [{ hostId: 'local', label: 'Local' }, ...hosts.map(host => {
+              const remote = remotes.find(item => item.hostId === host.hostId);
+              return { hostId: host.hostId, label: host.displayName, state: remote?.pending ? 'Connection pending' :
+                remote?.data && !remote.disconnected ? 'Connected' : 'Disconnected' };
+            })],
             projects: [{ hostId: 'local', data }, ...remotes].flatMap(source =>
             (source.data?.projects ?? []).map(project => ({ id: project.id, label: project.label, hostId: source.hostId }))) };
           return pageRoute.startsWith('/feishu') ? <FeishuPage route={pageRoute} navigate={navigate} projects={props.projects} /> :

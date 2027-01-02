@@ -1,3 +1,4 @@
+import { useWorkspaceLocale, formatLocalizedTurnDateTime } from '../../platform/i18n.ts';
 import { quotedAnswer, ResponseSelection, type ResponseQuote } from './response-selection.tsx';
 import { hostClient } from '../../platform/host-transport-browser.ts';
 import { resumeDelay } from './thread-subscriptions.ts';
@@ -36,9 +37,6 @@ import { HookStatsDialog, TurnStateNotices } from '../tools/turn-state-notices.t
 import { finishedHookRuns, transcriptActivityLabel } from '@agent-yard/agent-core';
 import type { ObservedHookRun } from '@agent-yard/agent-core';
 
-let messageDate: Intl.DateTimeFormat | undefined;
-let messageTime: Intl.DateTimeFormat | undefined;
-let replyTime: Intl.DateTimeFormat | undefined;
 const TurnProgress = createTurnProgressSurface(React);
 function turnStatusLabel(status: unknown) {
   return transcriptActivityLabel(status) ?? 'Working';
@@ -46,17 +44,27 @@ function turnStatusLabel(status: unknown) {
 const GeneratedImages = React.lazy(() => import('../images/generated-images.tsx'));
 const promptSeparatorGap = 3600; // seconds
 
-function timeOfDay(time: Date) {
-  messageTime ??= new Intl.DateTimeFormat(document.documentElement.lang, { hour: 'numeric', minute: '2-digit' });
+const clocks = new Map<string, Intl.DateTimeFormat>();
+function clock(locale: string, weekday = false) {
+  const key = `${locale}:${weekday}`;
+  let formatter = clocks.get(key);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, { weekday: weekday ? 'long' : undefined, hour: 'numeric', minute: '2-digit' });
+    clocks.set(key, formatter);
+  }
+  return formatter;
+}
+function timeOfDay(time: Date, locale: string) {
+  const messageTime = clock(locale);
   return messageTime.format(time).replace(/^0(?=\d)/, '');
 }
 
 function TurnTime({ seconds }: { seconds: number }) {
+  const locale = useWorkspaceLocale();
   const time = new Date(seconds * 1000);
   if (!Number.isFinite(time.getTime())) return null;
-  messageDate ??= new Intl.DateTimeFormat(document.documentElement.lang, { year: 'numeric', month: 'long', day: 'numeric' });
   return <time className="yard-source-turn-time" dateTime={time.toISOString()}>
-    {messageDate.format(time) + ' at ' + timeOfDay(time)}
+    {formatLocalizedTurnDateTime(seconds, locale)}
   </time>;
 }
 function MessageMore({ branch, turnId, hookRuns }: {
@@ -87,9 +95,10 @@ function MessageMore({ branch, turnId, hookRuns }: {
 }
 
 function ReplyTime({ seconds }: { seconds: number }) {
+  const locale = useWorkspaceLocale();
   const time = new Date(seconds * 1000);
   if (!Number.isFinite(time.getTime())) return null;
-  replyTime ??= new Intl.DateTimeFormat(document.documentElement.lang, { weekday: 'long', hour: 'numeric', minute: '2-digit' });
+  const replyTime = clock(locale, true);
   return <time className="yard-source-reply-time" dateTime={time.toISOString()}>{replyTime.format(time)}</time>;
 }
 
@@ -115,6 +124,7 @@ const AssistantMessage = memo(function AssistantMessage({ messageId, text, activ
 const PromptMessage = memo(function PromptMessage({ item, hostId, startedAt, edit, editButton, navigationId }: {
   item: AppServerItem; hostId: string; startedAt?: number | null; edit?: () => void; editButton?: Ref<HTMLButtonElement>; navigationId?: string;
 }) {
+  const locale = useWorkspaceLocale();
   if (!Array.isArray(item.content)) return null;
   const sent = startedAt && startedAt > 0 ? new Date(startedAt * 1000) : undefined;
   const { images, parts } = promptPresentation(item.content);
@@ -135,7 +145,7 @@ const PromptMessage = memo(function PromptMessage({ item, hostId, startedAt, edi
         </div>)}
       </div>}
     <MessageActions>
-      {sent && Number.isFinite(sent.getTime()) && <time className="yard-source-user-message-time" dateTime={sent.toISOString()}>{timeOfDay(sent)}</time>}
+      {sent && Number.isFinite(sent.getTime()) && <time className="yard-source-user-message-time" dateTime={sent.toISOString()}>{timeOfDay(sent, locale)}</time>}
       {copyText && <MessageCopy label="Copy message" text={copyText} messageAction />}
       {edit && <button ref={editButton} type="button" className="yard-source-message-icon" aria-label="Edit message"
         data-message-hint="Edit message" onClick={edit}><Pencil size={14} aria-hidden="true" /></button>}
@@ -365,6 +375,7 @@ export function Transcript({ positions, page, stream, more, branch, openChanges,
   onQuote?(quote: ResponseQuote): void; onSideQuote?(quote: ResponseQuote): void;
   openSubagent?: OpenSubagent; label?: string; onFollowup?(text: string): void;
 }) {
+  const locale = useWorkspaceLocale();
   const request = useTurnRequest(stream.threadId, stream.hostId);
   const live = useSyncExternalStore(stream.subscribe, stream.read);
   const inspectedTurnId = useSyncExternalStore(stream.subscribe, stream.readInspectedTurn);
@@ -561,7 +572,7 @@ export function Transcript({ positions, page, stream, more, branch, openChanges,
       const waiting = active && request && (request.turnId === turn.id || request.turnId === null) ? request : undefined;
       const awaitingEdit = waiting?.kind === 'file' ? waiting.itemId : undefined;
       const displayEntries = displayItemEntries(turn.items, { streaming: active, turnStatus: turn.status });
-      const locale = typeof document !== 'undefined' ? document.documentElement.lang : undefined;
+
       const projection = turnTranscriptBlocks(turn.items, active, turn.itemsView !== 'full', {
         streaming: active, turnStatus: turn.status, locale,
       });
