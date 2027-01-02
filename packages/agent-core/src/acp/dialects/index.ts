@@ -5,6 +5,7 @@ export type {
   AcpArtifactInfo,
   AcpDialect,
   AcpDialectCommandDisplay,
+  AcpDialectIcon,
   AcpDialectToolContext,
   AcpDialectTranslation,
   AcpSessionLinkTarget,

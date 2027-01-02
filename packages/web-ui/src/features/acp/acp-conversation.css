@@ -11,7 +11,7 @@
 .yard-engine-switch-btn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 5.5px;
   height: 28px;
   padding: 0 12px;
   border-radius: 999px;
@@ -22,6 +22,10 @@
   font-weight: 500;
   cursor: pointer;
   transition: background-color 120ms ease, color 120ms ease;
+}
+
+.yard-engine-switch-btn > svg {
+  flex: none;
 }
 
 .yard-engine-switch-btn:hover:not(:disabled) {

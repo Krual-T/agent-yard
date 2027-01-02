@@ -1,7 +1,7 @@
 import '../styles/reset.css';
 import '../styles/tokens.css';
 import '../styles/utilities.css';
-import { Archive, ArrowLeft, ArrowRight, AtSign, Bot, CalendarClock, ChevronDown, PanelLeft, Pin, PinOff, SquarePen, SquareTerminal } from 'lucide-react';
+import { Archive, ArrowLeft, ArrowRight, AtSign, CalendarClock, ChevronDown, PanelLeft, Pin, PinOff, SquarePen, SquareTerminal } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { isWorkspacePageRoute, parseWorkspaceAcpRoute, parseWorkspaceThreadRoute, sourceWorkspaceRoute, workspaceAcpRoute, workspaceChatRoute, workspaceThreadRoute } from './routing.ts';
@@ -33,6 +33,7 @@ import { TerminalPanel, type WorkspaceTerminalSession } from '../features/termin
 import { HomeFiles } from '../features/files/home-files.tsx';
 import { Sidebar, type ArchiveTarget, type RemoteSidebar } from '../features/sidebar/sidebar.tsx';
 import { PendingHooksNotice } from '../features/settings/plugins.tsx';
+import { HarnessIcon } from '../ui/harness-icon.tsx';
 import { FeishuConnectionProvider } from '../features/integrations/feishu/feishu-connection.tsx';
 import { CodeupConnectionProvider } from '../features/integrations/codeup/codeup-connection.tsx';
 import { startWorkspacePreferences } from '../platform/preferences.ts';
@@ -1072,7 +1073,7 @@ function App() {
           </> : 'What should we build?'}</div>
           <div className="yard-engine-switch" role="tablist" aria-label="Agent harness">
             <button type="button" role="tab" className="yard-engine-switch-btn" aria-selected={effectiveHomeEngine === 'codex'}
-              onClick={() => setHomeTarget('codex')}>Codex</button>
+              onClick={() => setHomeTarget('codex')}><HarnessIcon harnessId="codex" />Codex</button>
             {visibleAcpHarnesses.map(harness => (
               <button
                 key={harness.id}
@@ -1088,7 +1089,7 @@ function App() {
                     : (harness.error || `${harness.label} CLI 不可用`)}
                 onClick={() => setHomeTarget(harness.id)}
               >
-                <Bot size={14} aria-hidden="true" />{harness.label}
+                <HarnessIcon harnessId={harness.id} />{harness.label}
               </button>
             ))}
           </div>
