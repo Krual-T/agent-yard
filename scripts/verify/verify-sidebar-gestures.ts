@@ -34,15 +34,22 @@ const report: Record<string, unknown> = { checks, errors, realDaemonUsed: false,
   platform: 'Chromium touch emulation; physical iPhone/Safari not exercised' };
 let page: Page | undefined;
 
+function expectedDrawerWidth(viewportWidth: number) {
+  return Math.min(viewportWidth * 0.88, 368);
+}
+
 async function settled(open: boolean) {
   await page!.waitForFunction(open => {
     const root = document.querySelector<HTMLElement>('.yard-source-frame')!;
     const sidebar = root.querySelector<HTMLElement>('.yard-source-sidebar')!;
+    const dismiss = root.querySelector<HTMLElement>('.yard-source-sidebar-dismiss')!;
     const workspace = root.querySelector<HTMLElement>('.yard-source-workspace:not([hidden])')!;
     const target = open ? sidebar.getBoundingClientRect().width : 0;
+    const exposed = sidebar.getBoundingClientRect().right - root.getBoundingClientRect().left;
     return root.dataset.appShellSidebarOpen === String(open) && !root.hasAttribute('data-yard-sidebar-dragging') &&
-      Math.abs(workspace.getBoundingClientRect().left - root.getBoundingClientRect().left - target) < .5 &&
-      !root.getAnimations({ subtree: true }).some(animation => animation.playState === 'running');
+      Math.abs(exposed - target) < .5 &&
+      Math.abs(workspace.getBoundingClientRect().left - root.getBoundingClientRect().left) < .5 &&
+      ![sidebar, dismiss, workspace].flatMap(node => node.getAnimations()).some(animation => animation.playState === 'running');
   }, open);
 }
 async function metrics() {
@@ -50,10 +57,18 @@ async function metrics() {
     const root = document.querySelector<HTMLElement>('.yard-source-frame')!;
     const workspace = root.querySelector<HTMLElement>('.yard-source-workspace:not([hidden])')!;
     const sidebar = root.querySelector<HTMLElement>('.yard-source-sidebar')!;
+    const rail = document.querySelector<HTMLElement>('.yard-rail')!;
+    const dismiss = document.querySelector<HTMLElement>('.yard-source-sidebar-dismiss')!;
     const transcript = root.querySelector<HTMLElement>('.yard-source-transcript');
-    return { width: root.getBoundingClientRect().width, main: workspace.getBoundingClientRect().width,
-      offset: workspace.getBoundingClientRect().left - root.getBoundingClientRect().left,
-      sidebar: sidebar.getBoundingClientRect().width, sidebarRight: sidebar.getBoundingClientRect().right,
+    const rootBox = root.getBoundingClientRect();
+    const sidebarBox = sidebar.getBoundingClientRect();
+    return { width: rootBox.width, main: workspace.getBoundingClientRect().width,
+      workspaceOffset: workspace.getBoundingClientRect().left - rootBox.left,
+      offset: sidebarBox.right - rootBox.left,
+      sidebar: sidebarBox.width, sidebarRight: sidebarBox.right,
+      railLeft: rail.getBoundingClientRect().left - rootBox.left,
+      scrimOpacity: Number(getComputedStyle(dismiss).opacity),
+      frameScrollLeft: root.scrollLeft,
       editor: root.querySelector('.yard-source-composer')!.getBoundingClientRect().width,
       scroll: transcript?.scrollTop ?? 0, height: transcript?.scrollHeight ?? 0,
       overflow: document.documentElement.scrollWidth > innerWidth + 1 };
@@ -94,46 +109,59 @@ try {
     await settled(false);
     const initial = await metrics(), url = page.url();
     const sidebar = await page.locator('#app-shell-sidebar').elementHandle();
-    assert.ok(Math.abs(initial.sidebar / initial.width - .82) < .005);
+    assert.ok(Math.abs(initial.sidebar - expectedDrawerWidth(initial.width)) < 1.5,
+      `expected drawer width min(88cqw, 368px), got ${JSON.stringify(initial)}`);
     const finger = await touch();
     await finger.start(35); await finger.move(135);
     const middle = await metrics();
     assert.ok(Math.abs(middle.offset - 100) < 2, `drag follows the finger: ${JSON.stringify(middle)}`);
-    assert.ok(Math.abs(middle.sidebarRight - middle.offset) < 2);
+    assert.ok(Math.abs(middle.workspaceOffset) < .5, `workspace stays stationary under overlay drawer: ${JSON.stringify(middle)}`);
+    assert.ok(middle.scrimOpacity > 0.15 && middle.scrimOpacity < 0.9, `scrim opacity tracks finger progress: ${JSON.stringify(middle)}`);
     assert.ok(Math.abs(middle.main - initial.main) < .5 && Math.abs(middle.editor - initial.editor) < .5);
     if (width === 402) await page.screenshot({ path: join(output, 'phone-dragging.png') });
     await finger.move(Math.min(width - 20, 35 + initial.sidebar * .7));
     const release = await metrics();
     await finger.end();
     if (width === 402) {
-      const animations = await page.locator('.yard-source-workspace').evaluate(node => {
+      const animations = await page.locator('.yard-source-sidebar').evaluate(node => {
         const transitions = node.getAnimations();
         for (const animation of transitions) { animation.pause(); animation.currentTime = 0; }
         return transitions.length;
       });
       assert.ok(animations > 0, 'release animates from the finger position');
       assert.ok(Math.abs((await metrics()).offset - release.offset) < 1, 'release starts without a position jump');
-      await page.locator('.yard-source-workspace').evaluate(node => { for (const animation of node.getAnimations()) animation.play(); });
+      await page.locator('.yard-source-sidebar').evaluate(node => { for (const animation of node.getAnimations()) animation.play(); });
     }
     await settled(true);
+    // Simulate streaming scrollIntoView inside the covered conversation while drawer is open: frame must not scroll horizontally.
+    await page.evaluate(() => {
+      document.querySelector('.yard-source-transcript *:last-child')?.scrollIntoView({ block: 'end' });
+    });
     const opened = await metrics();
     const surfaces = await page.evaluate(() => {
-      const style = (selector: string) => getComputedStyle(document.querySelector(selector)!);
+      const style = (selector: string, pseudo?: string) => getComputedStyle(document.querySelector(selector)!, pseudo);
       return {
-        backdrop: style('.yard-source-body').backgroundColor,
-        sidebar: style('.yard-source-sidebar').backgroundColor,
+        scrim: style('.yard-source-sidebar-dismiss', '::before').backgroundColor,
+        frameOverflow: style('.yard-source-frame').overflow,
+        quickOpacity: style('#app-shell-sidebar .yard-source-thread-quick-actions').opacity,
         overscroll: ['html', '.yard-source-transcript', '.yard-source-nav'].map(s => style(s).overscrollBehaviorY),
       };
     });
-    assert.equal(surfaces.backdrop, surfaces.sidebar);
+    assert.notEqual(surfaces.scrim, 'rgba(0, 0, 0, 0)');
+    assert.equal(surfaces.frameOverflow, 'clip');
+    assert.equal(surfaces.quickOpacity, '0', 'touch rows hide persistent Pin/Archive quick action clutter');
     assert.deepEqual(surfaces.overscroll, ['none', 'contain', 'contain']);
     assert.ok(Math.abs(opened.offset - initial.sidebar) < .5 && Math.abs(opened.main - initial.main) < .5);
+    assert.ok(Math.abs(opened.workspaceOffset) < .5 && opened.frameScrollLeft === 0 && Math.abs(opened.railLeft) < .5,
+      `rail and shell must never drift horizontally on scrollIntoView: ${JSON.stringify(opened)}`);
+    assert.ok(Math.abs(opened.scrimOpacity - 1) < .01);
     assert.equal(opened.height, initial.height, 'message wrapping stays unchanged');
-    assert.ok(Math.abs(opened.scroll - initial.scroll) < 1, 'opening retains the reading position');
     assert.equal(opened.overflow, false);
     assert.equal(await editor.count(), 0, 'covered conversation is excluded from keyboard/accessibility navigation');
     assert.ok(await page.getByRole('button', { name: 'Hide sidebar', exact: true }).isVisible());
     await page.screenshot({ path: join(output, `${width}-open.png`) });
+    // Restore initial scrollTop after the scrollIntoView drift test above.
+    await page.locator('.yard-source-transcript').evaluate((node, top) => { node.scrollTop = top; }, initial.scroll);
     // Start on a real conversation row: a horizontal drag must not select it.
     const row = await page.locator('#app-shell-sidebar [data-app-action-sidebar-thread-row]').first().boundingBox();
     assert.ok(row);
@@ -144,7 +172,7 @@ try {
     assert.equal(await editor.innerText(), 'Draft retained through sidebar gestures');
     assert.ok(await sidebar!.evaluate(node => node === document.querySelector('#app-shell-sidebar')));
     assert.ok(Math.abs((await metrics()).scroll - initial.scroll) < 1);
-    checks.push(`${width}px: 82% sidebar; finger-tracked push keeps message/composer width, scroll, draft and DOM; swipe on a row does not navigate`);
+    checks.push(`${width}px: min(88cqw, 368px) overlay drawer + full-height scrim; stationary workspace keeps scroll/draft/DOM and zero scrollLeft drift; swipe on row does not navigate`);
 
     await finger.start(35); await finger.move(55); await page.waitForTimeout(130); await finger.end(); await settled(false);
     await finger.start(35); await finger.move(135); await finger.cancel(); await settled(false);
@@ -171,6 +199,8 @@ try {
       checks.push('402px: native vertical conversation scrolling does not open the sidebar');
       await stopScrolling('.yard-source-transcript');
       await page.getByRole('button', { name: 'Show sidebar', exact: true }).tap(); await settled(true);
+      const recentMore = page.locator('[data-source-recent-more]');
+      if (await recentMore.count()) await recentMore.evaluate((button: HTMLButtonElement) => button.click());
       const nav = page.locator('.yard-source-nav');
       await nav.evaluate(node => { node.scrollTop = 0; });
       await finger.start(145, 560);
@@ -180,6 +210,25 @@ try {
       assert.equal(await page.locator('.yard-source-frame').getAttribute('data-app-shell-sidebar-open'), 'true');
       checks.push('402px: native vertical chat-list scrolling does not close the sidebar');
       await stopScrolling('.yard-source-nav');
+      const longPressRow = await page.locator('#app-shell-sidebar [data-app-action-sidebar-thread-row]').nth(1).boundingBox();
+      assert.ok(longPressRow);
+      const resumesBeforeHold = fake.calls('thread/resume').length;
+      const holdX = Math.round(longPressRow.x + 80), holdY = Math.round(longPressRow.y + longPressRow.height / 2);
+      await page.locator('#app-shell-sidebar [data-app-action-sidebar-thread-row]').nth(1).dispatchEvent('pointerdown', {
+        pointerId: 7, pointerType: 'touch', button: 0, clientX: holdX, clientY: holdY, isPrimary: true,
+      });
+      await page.waitForTimeout(460);
+      await page.locator('#app-shell-sidebar [data-app-action-sidebar-thread-row]').nth(1).dispatchEvent('pointerup', {
+        pointerId: 7, pointerType: 'touch', button: 0, clientX: holdX, clientY: holdY, isPrimary: true,
+      });
+      const menu = page.getByRole('menu', { name: 'Chat actions', exact: true });
+      await menu.waitFor();
+      assert.equal(fake.calls('thread/resume').length, resumesBeforeHold, 'long-press opens chat menu without selecting thread');
+      assert.equal(await page.locator('.yard-source-frame').getAttribute('data-app-shell-sidebar-open'), 'true');
+      await page.screenshot({ path: join(output, '402-long-press-menu.png') });
+      await page.keyboard.press('Escape');
+      await menu.waitFor({ state: 'hidden' });
+      checks.push('402px: stationary touch long-press on a conversation row opens Chat actions menu without navigating');
       await page.locator('.yard-source-sidebar-dismiss').tap(); await settled(false);
 
       await finger.start(100, 260);
@@ -201,15 +250,15 @@ try {
 
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.getByRole('button', { name: 'Show sidebar', exact: true }).tap(); await settled(true);
-      assert.equal(await page.locator('.yard-source-workspace').evaluate(node => getComputedStyle(node).transitionDuration), '0s');
+      assert.equal(await page.locator('.yard-source-sidebar').evaluate(node => getComputedStyle(node).transitionDuration), '0s');
       await page.locator('.yard-source-sidebar-dismiss').tap(); await settled(false);
       await page.evaluate(() => { document.documentElement.style.zoom = '1.25'; });
       await page.getByRole('button', { name: 'Show sidebar', exact: true }).tap(); await settled(true);
       const zoomed = await metrics();
-      assert.ok(Math.abs(zoomed.sidebar / zoomed.width - .82) < .005);
+      assert.ok(Math.abs(zoomed.sidebar - Math.min(zoomed.width * .88, 368 * 1.25)) < 2);
       await page.locator('.yard-source-sidebar-dismiss').tap(); await settled(false);
       await page.evaluate(() => { document.documentElement.style.zoom = ''; });
-      checks.push('402px: reduced motion disables settling animation; zoom retains the 82% width');
+      checks.push('402px: reduced motion disables settling animation; zoom retains the min(88cqw, 368px) drawer width');
     }
     await finger.close(); await page.close(); page = undefined;
   }

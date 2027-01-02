@@ -238,3 +238,143 @@ test('switching harnesses, motion options, and PR tabs causes zero margin or fon
     && r.selector.includes('.yard-source-labeled-tab[data-active="false"] > button[role="tab"]')
     && /padding-inline-end:\s*29px/.test(r.body)));
 });
+
+test('mobile viewport shell bleeds to bottom edge while inner panes reserve safe-area padding', async () => {
+  const visual = await source('host-server/src/visual-feedback.ts');
+  assert.match(visual, /:root\[data-workbench-mobile-viewport\]\s*#root\s*\{[^}]*height:\s*var\(--workbench-viewport-height\)\s*;/);
+  assert.match(visual, /:root\[data-workbench-mobile-viewport\]\s*#root\s*>\s*\[data-app-shell-frame\]\s*\{[^}]*height:\s*calc\(var\(--workbench-viewport-height\)\s*\/\s*var\(--codex-window-zoom,\s*1\)\)\s*!important\s*;/);
+  assert.doesNotMatch(visual, /--workbench-viewport-height\)\s*-\s*env\(safe-area-inset-bottom/);
+
+  const workspace = rules(await ui('app/workspace.css'));
+  const navigation = rules(await ui('app/navigation.css'));
+  assert.ok(workspace.some(r => r.selector === '.yard-source-nav' && /padding:[^;]*safe-area-inset-bottom/.test(r.body)));
+  assert.ok(navigation.some(r => r.selector === '.yard-rail' && /padding:[^;]*safe-area-inset-bottom/.test(r.body)));
+});
+
+test('mobile overlay drawer locks frame overflow, widens to min(88cqw, 368px), dims full-height scrim, and hides touch quick-action clutter', async () => {
+  const workspace = rules(await ui('app/workspace.css'));
+  const sidebar = rules(await ui('features/sidebar/sidebar.css'));
+
+  assert.ok(workspace.some(r => r.selector === '.yard-source-frame' && /\boverflow:\s*clip\b/.test(r.body)));
+  const mobile = workspace.filter(r => r.parents.some(p => /@media\s*\(max-width:\s*767px\)/.test(p)));
+  assert.ok(mobile.some(r => r.selector === '.yard-source-frame' && /--yard-sidebar-width:\s*min\(88cqw,\s*368px\)/.test(r.body)));
+  assert.ok(!mobile.some(r => r.selector.includes('.yard-source-workspace') && /translateX\(var\(--yard-sidebar-offset\)\)/.test(r.body)),
+    'mobile workspace must remain stationary underneath the overlay drawer');
+  assert.ok(mobile.some(r => r.selector === '.yard-source-sidebar-dismiss' && /inset:\s*0\s+0\s+0\s+var\(--yard-sidebar-width\)/.test(r.body)));
+  assert.ok(mobile.some(r => r.selector === '.yard-source-sidebar-dismiss::before' && /background:\s*rgb\(15 18 24 \/ 36%\)/.test(r.body)));
+
+  const hoverNoneWorkspace = workspace.filter(r => r.parents.some(p => /@media\s*\(hover:\s*none\)/.test(p)));
+  assert.ok(!hoverNoneWorkspace.some(r => r.selector.includes('.yard-source-thread') && /padding-inline-end:\s*64px/.test(r.body)),
+    'touch thread rows must not reserve 64px for persistent Pin/Archive buttons');
+  assert.ok(hoverNoneWorkspace.some(r => r.selector.includes('.yard-source-thread-group:not([data-has-lineage]) > .yard-source-thread-quick')
+    && /opacity:\s*0/.test(r.body) && /pointer-events:\s*none/.test(r.body)));
+
+  const hoverNoneSidebar = sidebar.filter(r => r.parents.some(p => /@media\s*\(hover:\s*none\)/.test(p)));
+  assert.ok(!hoverNoneSidebar.some(r => /padding-inline-end:\s*calc\(64px/.test(r.body)),
+    'lineage rows on touch must only reserve space for the lineage pill, not 64px + lineage');
+  assert.ok(hoverNoneSidebar.some(r => r.selector === '.yard-source-thread-quick-actions'
+    && /opacity:\s*0/.test(r.body) && /pointer-events:\s*none/.test(r.body)));
+});
+
+test('SidebarThreadRow opens context menu on stationary touch long-press, suppresses click/duplicate contextmenu, and cancels on drag or tap', async () => {
+  const { SidebarThreadRow, THREAD_LONG_PRESS_MS, THREAD_LONG_PRESS_MOVE_PX } = await import('../../packages/web-ui/src/features/sidebar/sidebar-thread-row.tsx');
+  assert.equal(THREAD_LONG_PRESS_MS, 420);
+  assert.equal(THREAD_LONG_PRESS_MOVE_PX, 10);
+
+  const { container, ...dom } = browser();
+  const patchStyle = (el: { style: Record<string, unknown>; getBoundingClientRect?: () => unknown; firstElementChild?: unknown; children?: unknown[]; scrollWidth?: number; clientWidth?: number }) => {
+    el.style = { setProperty() {}, removeProperty() {} };
+    el.scrollWidth = 100;
+    el.clientWidth = 100;
+    el.getBoundingClientRect = () => ({ x: 10, y: 20, left: 10, top: 20, right: 210, bottom: 50, width: 200, height: 30 });
+    Object.defineProperty(el, 'firstElementChild', { configurable: true, get: () => (el.children as unknown[])?.[0] ?? null });
+  };
+  const origCreate = dom.document.createElement;
+  dom.document.createElement = ((tag: string) => { const el = origCreate(tag); patchStyle(el as never); return el; }) as typeof origCreate;
+  const origCreateNS = dom.document.createElementNS;
+  dom.document.createElementNS = ((ns: string, tag: string) => { const el = origCreateNS(ns, tag); patchStyle(el as never); return el; }) as typeof origCreateNS;
+  patchStyle(container as never);
+
+  let scheduled: (() => void) | undefined;
+  const fakeSetTimeout = ((fn: () => void) => { scheduled = fn; return 99 as unknown as ReturnType<typeof setTimeout>; }) as typeof setTimeout;
+  const fakeClearTimeout = ((id?: ReturnType<typeof setTimeout>) => { if ((id as unknown) === 99) scheduled = undefined; }) as typeof clearTimeout;
+
+  const restore = globals({
+    ...dom,
+    setTimeout: fakeSetTimeout,
+    clearTimeout: fakeClearTimeout,
+    ResizeObserver: class { observe() {} disconnect() {} },
+    IS_REACT_ACT_ENVIRONMENT: true,
+  });
+
+  const menus: [number, number][] = [];
+  let selects = 0;
+  const renderRow = (pending = false) => createElement(SidebarThreadRow, {
+    thread: { id: 't-1', projectId: 'p-1', title: 'Long press conversation', recencyAt: 1 },
+    hostId: 'local', hostLabel: 'Local', selected: false, inProject: true, pinned: false,
+    editing: false, pending, menuOpen: false, needsApproval: false, needsInput: false, running: false,
+    select: () => { selects++; },
+    rename: async () => {}, finishEdit: () => {},
+    menu: (_trigger, x, y) => { menus.push([x, y]); },
+    pin: () => {}, archive: () => {},
+  });
+
+  function pointer(type: string, props: Record<string, unknown>, target: unknown) {
+    const ev = new Event(type, { bubbles: true, cancelable: true });
+    for (const [k, v] of Object.entries({ target, button: 0, pointerId: 1, pointerType: 'touch', clientX: 64, clientY: 128, ...props })) {
+      Object.defineProperty(ev, k, { configurable: true, value: v });
+    }
+    return ev;
+  }
+
+  try {
+    const root = createRoot(container as unknown as HTMLElement);
+    try {
+      await act(async () => root.render(renderRow(false)));
+      const rowGroup = container.children[0]!;
+      const rowButton = rowGroup.children[0]!;
+      assert.equal(rowButton.tagName, 'BUTTON');
+
+      // 1. Stationary touch long-press opens menu once, deduplicates Android contextmenu, and suppresses click navigation.
+      await act(async () => { container.dispatchEvent(pointer('pointerdown', { clientX: 72, clientY: 140 }, rowButton)); });
+      assert.ok(scheduled, 'touch pointerdown schedules long-press timer');
+      await act(async () => { scheduled?.(); });
+      assert.deepEqual(menus, [[72, 140]]);
+      await act(async () => { container.dispatchEvent(pointer('contextmenu', { clientX: 72, clientY: 140 }, rowButton)); });
+      assert.equal(menus.length, 1, 'Android synthetic contextmenu after long-press must not open menu twice');
+      await act(async () => {
+        container.dispatchEvent(pointer('pointerup', {}, rowButton));
+        container.dispatchEvent(pointer('click', {}, rowButton));
+      });
+      assert.equal(selects, 0, 'click following long-press must be suppressed');
+
+      // 2. Quick tap (< 420ms) cancels timer and selects the conversation.
+      await act(async () => { container.dispatchEvent(pointer('pointerdown', { clientX: 50, clientY: 90 }, rowButton)); });
+      assert.ok(scheduled);
+      await act(async () => {
+        container.dispatchEvent(pointer('pointerup', { clientX: 50, clientY: 90 }, rowButton));
+        container.dispatchEvent(pointer('click', { clientX: 50, clientY: 90 }, rowButton));
+      });
+      assert.equal(scheduled, undefined);
+      assert.equal(selects, 1);
+      assert.equal(menus.length, 1);
+
+      // 3. Finger movement > 10px cancels long-press before timeout.
+      await act(async () => { container.dispatchEvent(pointer('pointerdown', { clientX: 50, clientY: 90 }, rowButton)); });
+      assert.ok(scheduled);
+      await act(async () => { container.dispatchEvent(pointer('pointermove', { clientX: 65, clientY: 90 }, rowButton)); });
+      assert.equal(scheduled, undefined, 'movement beyond 10px cancels long-press');
+
+      // 4. Mouse pointerdown never schedules touch long-press; right-click contextmenu still opens menu.
+      await act(async () => { container.dispatchEvent(pointer('pointerdown', { pointerType: 'mouse' }, rowButton)); });
+      assert.equal(scheduled, undefined);
+      await act(async () => { container.dispatchEvent(pointer('contextmenu', { pointerType: 'mouse', clientX: 88, clientY: 99 }, rowButton)); });
+      assert.deepEqual(menus.at(-1), [88, 99]);
+
+      // 5. Pending row ignores touch long-press.
+      await act(async () => root.render(renderRow(true)));
+      await act(async () => { container.dispatchEvent(pointer('pointerdown', { clientX: 40, clientY: 40 }, container.children[0]!.children[0]!)); });
+      assert.equal(scheduled, undefined);
+    } finally { await act(async () => root.unmount()); }
+  } finally { restore(); }
+});
