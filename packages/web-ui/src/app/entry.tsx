@@ -973,9 +973,10 @@ function App() {
   }
   return <div ref={frame} className="yard-source-frame relative flex flex-col _Layout_etoz9_2" data-app-shell-frame="true" data-settings-page={pageRoute?.startsWith('/settings')} data-module={toolPage}
     data-app-shell-sidebar-open={railOpen} data-app-shell-responsive-sidebar="true">
-    <header className="yard-source-titlebar" data-app-shell-titlebar="true" data-source-chat={!toolPage && activeChatId ? '' : undefined}>
+    <header className="yard-source-titlebar" data-app-shell-titlebar="true" data-source-chat={!toolPage && activeChatId ? '' : undefined}
+      inert={(mobile && sidebarOpen) || undefined} aria-hidden={(mobile && sidebarOpen) || undefined}>
       <button type="button" title={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'} aria-label={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
-        data-app-shell-sidebar-trigger="true" aria-controls="app-shell-sidebar" aria-expanded={sidebarOpen}
+        data-app-shell-sidebar-trigger={!(mobile && sidebarOpen) ? 'true' : undefined} aria-controls="app-shell-sidebar" aria-expanded={sidebarOpen}
         onPointerMove={() => desktop.hover(true)} onPointerLeave={() => desktop.hover(false)}
         onClick={toggleSidebar}><WorkspaceIcon name={sidebarOpen ? 'sidebar' : 'sidebarClosed'} /></button>
       <button type="button" title="Back" aria-label="Back" disabled={!backEnabled}
@@ -989,6 +990,9 @@ function App() {
       <aside inert={!railOpen && !desktop.peek} aria-hidden={!railOpen && !desktop.peek} className="yard-source-sidebar" aria-label="Sidebar"
         data-testid={desktop.peek ? 'app-shell-floating-left-panel' : undefined}
         onPointerEnter={() => { if (desktop.peek) desktop.hover(true); }} onPointerLeave={() => desktop.hover(false)}>
+        <button type="button" className="yard-source-drawer-toggle" title="Hide sidebar" aria-label="Hide sidebar"
+          data-app-shell-sidebar-trigger={mobile && sidebarOpen ? 'true' : undefined} aria-controls="app-shell-sidebar" aria-expanded={sidebarOpen}
+          onClick={toggleSidebar}><WorkspaceIcon name="sidebar" /></button>
         <ActivityRail page={toolPage ? pageRoute : undefined} chat={route ?? '/'} navigate={navigate} />
         <Sidebar data={displayNames(data, 'local')} remotes={remotes} active={pageRoute}
           selectedHomeProject={!activeChatId && projectId ? { id: projectId, hostId: homeHostId } : undefined} syncError={sidebarError}

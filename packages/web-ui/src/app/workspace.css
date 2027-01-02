@@ -2,7 +2,7 @@
   --yard-sidebar-width: var(--yard-source-sidebar-width, 340px);
   display: flex;
   height: 100svh;
-  overflow: hidden;
+  overflow: clip;
   background: var(--color-surface);
   color: var(--color-text-primary);
   color-scheme: light dark;
@@ -75,7 +75,7 @@ input.yard-source-chat-title { border: 1px solid var(--color-ring, var(--color-b
     opacity: 1; transform: none; box-shadow: var(--shadow-lg);
   }
 }
-.yard-source-sidebar-dismiss { display: none; }
+.yard-source-sidebar-dismiss, .yard-source-drawer-toggle { display: none; }
 .yard-source-brand { height: 32px; font-size: 17px; font-weight: 600; display: flex; align-items: center; gap: 8px; padding: 0 16px; color: var(--yard-sidebar-label); }
 .yard-source-product-trigger { min-width: 0; height: 32px; display: flex; align-items: center; gap: 8px; padding-inline: 6px; margin-inline-start: -6px; border-radius: 12px; }
 .yard-source-product-trigger :is(svg, img) { flex: none; }
@@ -306,15 +306,17 @@ input.yard-source-chat-title { border: 1px solid var(--color-ring, var(--color-b
   .yard-source-thread-quick button:not(:disabled):hover { background: var(--color-background-primary-ghost-hover); color: var(--color-text-primary); }
 }
 .yard-source-thread-quick button:disabled { opacity: .45; }
-.yard-source-thread-group:has(.yard-source-thread-quick):is(:hover, :has(:focus-visible)) .yard-source-thread,
-.yard-source-thread-group:has(.yard-source-thread-quick[data-menu-open]) .yard-source-thread { padding-inline-end: 64px; }
+.yard-source-thread-group:has(.yard-source-thread-quick):is(:has(:focus-visible), :has(.yard-source-thread-quick[data-menu-open])) .yard-source-thread { padding-inline-end: 64px; }
 @media (hover: hover) {
+  .yard-source-thread-group:has(.yard-source-thread-quick):hover .yard-source-thread { padding-inline-end: 64px; }
   .yard-source-thread-quick { opacity: 0; pointer-events: none; }
   .yard-source-thread-group:is(:hover, :has(:focus-visible)) .yard-source-thread-quick,
   .yard-source-thread-quick[data-menu-open] { opacity: 1; pointer-events: auto; }
 }
 @media (hover: none) {
-  .yard-source-thread-group:has(.yard-source-thread-quick) .yard-source-thread { padding-inline-end: 64px; }
+  .yard-source-thread-group:not([data-has-lineage]) > .yard-source-thread-quick { opacity: 0; pointer-events: none; }
+  .yard-source-thread-group:not([data-has-lineage]):has(:focus-visible) > .yard-source-thread-quick,
+  .yard-source-thread-group:not([data-has-lineage]) > .yard-source-thread-quick[data-menu-open] { opacity: 1; pointer-events: auto; }
 }
 .yard-source-archive-dialog { margin: auto; width: min(440px, calc(100vw - 32px)); padding: 20px; border: 1px solid var(--color-border-overlay); border-radius: 16px; box-shadow: var(--shadow-dropdown-overlay); font: 14px var(--font-ui-family, var(--font-sans-default)); }
 .yard-source-archive-dialog::backdrop { background: #0006; }
@@ -326,8 +328,9 @@ input.yard-source-chat-title { border: 1px solid var(--color-ring, var(--color-b
 :is(.yard-source-thread, .yard-source-project-row)[aria-current] { background: rgb(26 28 31 / .055); }
 .yard-source-unread { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--color-text-info, var(--color-text-primary)); }
 :root[data-theme="dark"] :is(.yard-source-thread, .yard-source-project-row)[aria-current] { background: rgb(255 255 255 / .08); }
-.yard-source-thread-menu { position: fixed; inset: auto; margin: 0; width: min(210px, calc(100vw - 16px)); padding: 4px 8px; border: 1px solid var(--color-border); border-radius: 16px; background: var(--color-surface-elevated-secondary); color: var(--color-text-primary); box-shadow: var(--shadow-dropdown-overlay); font-family: var(--font-ui-family, var(--font-sans-default)); font-size: 13px; }
-.yard-source-thread-menu button { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 30px; text-align: start; padding: 0 3px; border-radius: 6px; }
+.yard-source-thread-menu { position: fixed; inset: auto; margin: 0; width: min(210px, calc(100vw - 16px)); padding: 5px; border: 1px solid var(--color-border); border-radius: 16px; background: var(--color-surface-elevated-secondary); color: var(--color-text-primary); box-shadow: var(--shadow-dropdown-overlay); font-family: var(--font-ui-family, var(--font-sans-default)); font-size: 13px; }
+.yard-source-thread-menu:focus { outline: none; }
+.yard-source-thread-menu button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 30px; text-align: start; padding: 0 8px; border-radius: 10px; }
 .yard-source-thread-menu button:is(:hover, :focus-visible) { background: var(--color-background-primary-ghost-hover); }
 .yard-source-thread-menu [role="separator"] { margin: 4px 0; border-top: 1px solid var(--color-border); }
 .yard-source-header-menu, .yard-source-header-submenu {
@@ -349,7 +352,7 @@ input.yard-source-chat-title { border: 1px solid var(--color-ring, var(--color-b
 :root[data-theme="dark"] .yard-source-approval-badge { color: #64d78f; }
 .yard-source-approval-badge[data-needs-input] { background: color-mix(in srgb, #2593ff 16%, transparent); color: #2086e9; }
 :root[data-theme="dark"] .yard-source-approval-badge[data-needs-input] { color: #72baff; }
-.yard-source-nav { overflow: auto; flex: 1; padding: 4px 8px 0; }
+.yard-source-nav { overflow: auto; flex: 1; padding: 4px 8px calc(8px + env(safe-area-inset-bottom, 0px)); }
 .yard-source-nav > a + section { margin-block-start: 18.5px; }
 .yard-source-profile { flex: none; border-block-start: 1px solid var(--color-border); padding: 6px 8px 7px; }
 .yard-source-profile-row { display: flex; align-items: center; gap: 4px; }
@@ -1396,35 +1399,55 @@ button.yard-source-turn-activity-toggle:focus-visible { outline: 2px solid var(-
   /* Keep native bounce inside each pane without pulling the whole shell. */
   :root:has(.yard-source-frame) { overscroll-behavior: none; }
   .yard-source-transcript, .yard-source-nav { overscroll-behavior-y: contain; }
-  .yard-source-frame { container: yard-mobile-shell / inline-size; --yard-sidebar-width: 82cqw; --yard-sidebar-offset: 0px; --yard-sidebar-duration: 200ms; }
-  .yard-source-frame[data-app-shell-sidebar-open="true"] { --yard-sidebar-offset: var(--yard-sidebar-width); --yard-sidebar-duration: 240ms; }
-  .yard-source-body { position: relative; background: var(--color-surface-secondary); }
-  /* Both surfaces retain their full width. Translation reveals the sidebar
-     without reflowing messages, the composer, or the right-hand panels. */
+  .yard-source-frame { container: yard-mobile-shell / inline-size; --yard-sidebar-width: min(88cqw, 368px); --yard-sidebar-offset: 0px; --yard-sidebar-progress: 0; --yard-sidebar-duration: 200ms; }
+  .yard-source-frame[data-app-shell-sidebar-open="true"] { --yard-sidebar-offset: var(--yard-sidebar-width); --yard-sidebar-progress: 1; --yard-sidebar-duration: 240ms; }
+  .yard-source-body { position: relative; background: var(--color-surface); }
+  /* Overlay drawer slides above the stationary workspace and full-height scrim
+     so messages never reflow and scrollIntoView cannot shift the shell. */
   .yard-source-sidebar {
-    display: block; position: absolute; inset: 0 auto 0 0;
+    display: flex; position: absolute; z-index: 40; inset: 0 auto 0 0;
+    border-inline-end: 1px solid color-mix(in srgb, var(--color-text-primary) 10%, transparent);
     transform: translateX(calc(var(--yard-sidebar-offset) - var(--yard-sidebar-width)));
+    transition: transform var(--yard-sidebar-duration) cubic-bezier(.2, 0, .2, 1), box-shadow var(--yard-sidebar-duration) cubic-bezier(.2, 0, .2, 1);
+  }
+  .yard-source-frame:is([data-app-shell-sidebar-open="true"], [data-yard-sidebar-dragging]) .yard-source-sidebar {
+    box-shadow: 12px 0 36px rgb(0 0 0 / 18%), 2px 0 8px rgb(0 0 0 / 8%);
+  }
+  :root[data-theme="dark"] .yard-source-frame:is([data-app-shell-sidebar-open="true"], [data-yard-sidebar-dragging]) .yard-source-sidebar {
+    box-shadow: 14px 0 42px rgb(0 0 0 / 50%), 2px 0 10px rgb(0 0 0 / 30%);
+  }
+  .yard-source-drawer-toggle {
+    position: absolute; top: 7px; inset-inline-start: 7px; z-index: 2;
+    display: grid; place-content: center; width: 34px; height: 34px; border-radius: 9px;
+    color: var(--color-text-tertiary);
+  }
+  .yard-source-drawer-toggle:is(:focus-visible, :active) {
+    background: var(--color-background-primary-ghost-hover); color: var(--color-text-primary);
   }
   .yard-source-workspace { flex: none; width: 100%; background: var(--color-surface); }
-  .yard-source-workspace, .yard-source-titlebar { transform: translateX(var(--yard-sidebar-offset)); }
-  .yard-source-frame[data-app-shell-sidebar-open="true"] .yard-source-workspace { border-inline-start: 0; box-shadow: -8px 0 32px #00000012; }
-  .yard-source-workspace { border-start-start-radius: clamp(0px, calc(var(--yard-sidebar-offset) / var(--yard-sidebar-width) * 20px), 20px); border-end-start-radius: clamp(0px, calc(var(--yard-sidebar-offset) / var(--yard-sidebar-width) * 20px), 20px); }
+  .yard-source-frame[data-app-shell-sidebar-open="true"] .yard-source-workspace { border-inline-start: 0; }
   .yard-source-frame[data-app-shell-sidebar-open="true"] .yard-source-titlebar { --yard-header-content-left: 0px; }
-  .yard-source-sidebar, .yard-source-workspace, .yard-source-titlebar { transition: transform var(--yard-sidebar-duration) cubic-bezier(.2, 0, .2, 1), border-radius var(--yard-sidebar-duration) cubic-bezier(.2, 0, .2, 1); }
-  .yard-source-frame[data-yard-sidebar-dragging] :is(.yard-source-sidebar, .yard-source-workspace, .yard-source-titlebar) { transition: none; user-select: none; }
-  :root[data-reduced-motion="true"] :is(.yard-source-sidebar, .yard-source-workspace, .yard-source-titlebar) { transition: none; }
-  .yard-source-titlebar > [data-app-shell-sidebar-trigger] { order: -1; }
+  .yard-source-titlebar > :first-child { order: -1; }
   .yard-source-sidebar-dismiss {
-    display: block; position: absolute; z-index: 20; inset: 46px 0 0 var(--yard-sidebar-offset);
-    background: #0000000a; opacity: 0; visibility: hidden; pointer-events: none;
+    display: block; position: absolute; z-index: 35; inset: 0 0 0 var(--yard-sidebar-width);
+    background: transparent; opacity: var(--yard-sidebar-progress, 0); visibility: hidden; pointer-events: none;
+    transition: opacity var(--yard-sidebar-duration) cubic-bezier(.2, 0, .2, 1), visibility var(--yard-sidebar-duration) cubic-bezier(.2, 0, .2, 1);
   }
-  .yard-source-frame[data-app-shell-sidebar-open="true"] .yard-source-sidebar-dismiss { opacity: 1; visibility: visible; pointer-events: auto; }
+  .yard-source-sidebar-dismiss::before {
+    content: ""; position: absolute; inset: 0 0 0 calc(-1 * var(--yard-sidebar-width));
+    background: rgb(15 18 24 / 36%); pointer-events: none;
+  }
+  :root[data-theme="dark"] .yard-source-sidebar-dismiss::before { background: rgb(0 0 0 / 54%); }
+  .yard-source-frame[data-app-shell-sidebar-open="true"] .yard-source-sidebar-dismiss { visibility: visible; pointer-events: auto; }
+  .yard-source-frame[data-yard-sidebar-dragging] .yard-source-sidebar-dismiss { visibility: visible; }
+  .yard-source-frame[data-yard-sidebar-dragging] :is(.yard-source-sidebar, .yard-source-sidebar-dismiss) { transition: none; user-select: none; }
+  :root[data-reduced-motion="true"] :is(.yard-source-sidebar, .yard-source-sidebar-dismiss) { transition: none; }
   .yard-source-brand-compact { display: inline; }
   .yard-source-brand-wide { display: none; }
   .yard-source-welcome .heading-xl { max-width: calc(100% - 8px); overflow-wrap: anywhere; }
 }
 @media (max-width: 767px) and (prefers-reduced-motion: reduce) {
-  .yard-source-sidebar, .yard-source-workspace, .yard-source-titlebar { transition: none; }
+  .yard-source-sidebar, .yard-source-sidebar-dismiss { transition: none; }
 }
 @container yard-composer (max-width: 180px) {
   .yard-source-composer-footer { gap: 1.5px; margin-inline: -6px; }
@@ -1672,7 +1695,8 @@ button[data-copy-state="failed"] svg { color: var(--color-text-danger); }
   }
 }
 @media (max-width: 767px), (pointer: coarse) {
-  .yard-source-main { padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)); }
+  .yard-source-main { padding-bottom: max(16px, calc(8px + env(safe-area-inset-bottom, 0px))); }
+  .yard-source-thread-menu button { min-height: 36px; padding-inline: 8px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-reduced-motion="true"]) {

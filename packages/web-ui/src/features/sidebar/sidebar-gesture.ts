@@ -25,7 +25,7 @@ export function useSidebarGesture(open: boolean, setOpen: (open: boolean) => voi
     const root = frame.current;
     if (!root || !mobile) return;
     const focused = document.activeElement;
-    if (focused && (open ? root.querySelector('.yard-source-workspace') : root.querySelector('.yard-source-sidebar'))?.contains(focused)) {
+    if (focused && (open ? root.querySelector('.yard-source-workspace, .yard-source-titlebar') : root.querySelector('.yard-source-sidebar'))?.contains(focused)) {
       root.querySelector<HTMLElement>('[data-app-shell-sidebar-trigger]')?.focus({ preventScroll: true });
     }
   }, [open, mobile]);
@@ -40,6 +40,7 @@ export function useSidebarGesture(open: boolean, setOpen: (open: boolean) => voi
       drag = undefined;
       root.removeAttribute('data-yard-sidebar-dragging');
       root.style.removeProperty('--yard-sidebar-offset');
+      root.style.removeProperty('--yard-sidebar-progress');
     };
     cancel.current = reset;
 
@@ -58,9 +59,9 @@ export function useSidebarGesture(open: boolean, setOpen: (open: boolean) => voi
       if (!sidebar) return;
       const touch = event.touches[0]!;
       const scale = root.getBoundingClientRect().width / root.offsetWidth || 1;
-      const width = sidebar.getBoundingClientRect().width / scale;
-      const workspace = root.querySelector<HTMLElement>('.yard-source-workspace:not([hidden])');
-      const offset = workspace ? (workspace.getBoundingClientRect().left - root.getBoundingClientRect().left) / scale : opened.current ? width : 0;
+      const sidebarBox = sidebar.getBoundingClientRect();
+      const width = sidebarBox.width / scale;
+      const offset = Math.max(0, Math.min(width, (sidebarBox.right - root.getBoundingClientRect().left) / scale));
       drag = { id: touch.identifier, x: touch.clientX, y: touch.clientY, width, scale,
         start: offset, offset, startedAt: event.timeStamp,
         lastX: touch.clientX, lastAt: event.timeStamp, velocity: 0, moving: false };
@@ -88,6 +89,7 @@ export function useSidebarGesture(open: boolean, setOpen: (open: boolean) => voi
       drag.lastAt = event.timeStamp;
       drag.offset = Math.max(0, Math.min(drag.width, drag.start + dx));
       root.style.setProperty('--yard-sidebar-offset', drag.offset + 'px');
+      root.style.setProperty('--yard-sidebar-progress', String(drag.width > 0 ? drag.offset / drag.width : 0));
     };
     const finish = (event: TouchEvent) => {
       if (!drag) return;

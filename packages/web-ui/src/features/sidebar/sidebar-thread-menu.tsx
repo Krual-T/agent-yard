@@ -55,8 +55,8 @@ export function SidebarThreadMenu({ x, y, trigger, pinned, unread, running, hasD
     element.showPopover();
     const { width, height } = element.getBoundingClientRect();
     element.style.left = Math.max(8, Math.min(x, innerWidth - width - 8)) + 'px';
-    element.style.top = Math.max(8, y + height + 8 <= innerHeight ? y : y - height) + 'px';
-    element.querySelector('button')?.focus();
+    element.style.top = Math.max(8, Math.min(y + height + 8 <= innerHeight ? y : y - height, innerHeight - height - 8)) + 'px';
+    element.focus({ preventScroll: true });
   }, [x, y, subview]);
   useEffect(() => {
     // The right-click contextmenu event can fire before pointerup in Chromium.
@@ -66,7 +66,7 @@ export function SidebarThreadMenu({ x, y, trigger, pinned, unread, running, hasD
     document.addEventListener('pointerdown', outside, true);
     return () => document.removeEventListener('pointerdown', outside, true);
   }, [close, trigger]);
-  return <div ref={menu} role="menu" aria-label="Chat actions" popover="manual" className="yard-source-thread-menu"
+  return <div ref={menu} role="menu" tabIndex={-1} aria-label="Chat actions" popover="manual" className="yard-source-thread-menu"
     onKeyDown={event => {
       if (subview && (event.key === 'ArrowLeft' || event.key === 'Escape')) {
         event.preventDefault(); event.stopPropagation(); setSubview(undefined); return;

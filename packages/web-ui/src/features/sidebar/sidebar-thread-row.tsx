@@ -6,6 +6,9 @@ import { formatAcpHarnessLabel } from '../acp/acp-client.ts';
 import { WorkspaceIcon } from '../../ui/workspace-icon.tsx';
 import { SidebarLineageBadge } from './sidebar-lineage-badge.tsx';
 
+export const THREAD_LONG_PRESS_MS = 420;
+export const THREAD_LONG_PRESS_MOVE_PX = 10;
+
 export function SidebarThreadRow({ thread, hostId, hostLabel, projectLabel, selected, inProject, pinned, pinnedSection, connectionColor,
   editing, pending, menuOpen, needsApproval, needsInput, running, select, rename, finishEdit, menu, pin, archive,
   lineage, lineageOpen, toggleLineage, lineageChild }: {
@@ -19,6 +22,9 @@ export function SidebarThreadRow({ thread, hostId, hostLabel, projectLabel, sele
   const [card, setCard] = useState(false);
   const [overflow, setOverflow] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const touchPress = useRef<{ id: number; x: number; y: number; timer: ReturnType<typeof setTimeout> } | undefined>(undefined);
+  const suppressTouchClick = useRef(false);
+  const longPressOpened = useRef(false);
   const anchor = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
   const title = useRef<HTMLSpanElement>(null);
@@ -26,8 +32,14 @@ export function SidebarThreadRow({ thread, hostId, hostLabel, projectLabel, sele
   const hasLineage = Boolean(lineage && toggleLineage && lineage.stats.total > 0);
   const cardId = useId();
   const clear = () => clearTimeout(timer.current);
+  const cancelTouchPress = () => {
+    if (touchPress.current) {
+      clearTimeout(touchPress.current.timer);
+      touchPress.current = undefined;
+    }
+  };
   const dismiss = () => { clear(); setCard(false); };
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => () => { clearTimeout(timer.current); cancelTouchPress(); }, []);
   useLayoutEffect(() => {
     if (!card || !panel.current || !anchor.current) return;
     const element = panel.current;
@@ -82,8 +94,51 @@ export function SidebarThreadRow({ thread, hostId, hostLabel, projectLabel, sele
         data-app-action-sidebar-thread-row="" data-app-action-sidebar-thread-host-id={hostId}
         data-app-action-sidebar-thread-id={hostId + ':' + thread.id} data-app-action-sidebar-thread-selected={selected}
         data-app-action-sidebar-thread-title={thread.title} aria-label={thread.title} aria-current={selected ? 'page' : undefined}
-        aria-describedby={card ? cardId : undefined} onClick={event => { dismiss(); select(event); }}
-        onContextMenu={event => { event.preventDefault(); dismiss(); if (!pending) menu(event.currentTarget, event.clientX, event.clientY); }}
+        aria-describedby={card ? cardId : undefined}
+        onPointerDown={event => {
+          suppressTouchClick.current = false;
+          longPressOpened.current = false;
+          cancelTouchPress();
+          if (event.pointerType !== 'touch' || pending || event.button !== 0) return;
+          const trigger = event.currentTarget;
+          const x = event.clientX, y = event.clientY, id = event.pointerId;
+          const timerId = setTimeout(() => {
+            touchPress.current = undefined;
+            suppressTouchClick.current = true;
+            longPressOpened.current = true;
+            dismiss();
+            menu(trigger, x, y);
+          }, THREAD_LONG_PRESS_MS);
+          touchPress.current = { id, x, y, timer: timerId };
+        }}
+        onPointerMove={event => {
+          const current = touchPress.current;
+          if (!current || event.pointerId !== current.id) return;
+          if (Math.hypot(event.clientX - current.x, event.clientY - current.y) > THREAD_LONG_PRESS_MOVE_PX) cancelTouchPress();
+        }}
+        onPointerUp={cancelTouchPress}
+        onPointerCancel={cancelTouchPress}
+        onClick={event => {
+          cancelTouchPress();
+          if (suppressTouchClick.current) {
+            suppressTouchClick.current = false;
+            event.preventDefault();
+            event.stopPropagation();
+            return;
+          }
+          dismiss();
+          select(event);
+        }}
+        onContextMenu={event => {
+          event.preventDefault();
+          cancelTouchPress();
+          dismiss();
+          if (longPressOpened.current) {
+            longPressOpened.current = false;
+            return;
+          }
+          if (!pending) menu(event.currentTarget, event.clientX, event.clientY);
+        }}
         onKeyDown={event => {
           if (event.key === 'Escape' && card) { event.preventDefault(); dismiss(); }
           if (event.key === 'ArrowRight') { event.preventDefault(); clear(); setCard(true); }

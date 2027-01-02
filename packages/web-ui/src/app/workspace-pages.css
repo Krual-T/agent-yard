@@ -519,7 +519,7 @@ dialog.yard-font-dialog { margin:auto; padding:16px; width:min(400px,94vw); max-
   .yard-settings-nav { flex:1; }
   .yard-settings-nav-header { padding:0 16px 10px; }
   .yard-settings-nav-header h1 { margin:0; line-height:48px; text-align:center; font-size:17px; }
-  .yard-settings-nav-scroll { padding:0 16px 36px; }
+  .yard-settings-nav-scroll { padding:0 16px calc(36px + env(safe-area-inset-bottom, 0px)); }
   .yard-settings-nav-scroll section { background:var(--color-surface); border-radius:14px; margin-top:40px; position:relative; }
   .yard-settings-nav-scroll section + section { margin-top:44px; }
   .yard-settings-nav h2 { position:absolute; top:-28px; margin:0; }
