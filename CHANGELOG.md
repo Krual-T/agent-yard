@@ -1,3 +1,7 @@
+## v0.62.2
+
+- fix(transcript): keep plain async replies visible when restoring a live turn
+
 ## v0.62.1
 
 - fix(build): bundle automation recurrence worker for standalone slim releases
