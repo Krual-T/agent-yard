@@ -1,3 +1,10 @@
+## v0.65.1
+
+- test(sidebar): cover transient host-disconnect recovery and dismissible error alert
+- fix(sidebar): clear transient host-disconnect errors on reconnect and decouple background section sync
+- test(web-ui,mobile): verify safe-area bleed, overlay drawer gestures, and touch long-press
+- fix(web-ui,mobile): eliminate bottom safe-area gap and use overlay sidebar drawer
+
 ## v0.65.0
 
 - test(i18n,settings): add locale resolution, SSR lang and settings model tests
