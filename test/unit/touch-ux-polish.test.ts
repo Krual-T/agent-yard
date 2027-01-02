@@ -1,0 +1,217 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { register } from 'node:module';
+import test from 'node:test';
+import { act, createElement } from 'react';
+import { createRoot } from 'react-dom/client';
+
+const loader = `
+  import { readFile } from 'node:fs/promises';
+  import { fileURLToPath } from 'node:url';
+  import { transform } from ${JSON.stringify(import.meta.resolve('esbuild'))};
+  export async function load(url, context, nextLoad) {
+    if (url.endsWith('.css')) return { format: 'module', source: '', shortCircuit: true };
+    if (!url.endsWith('.tsx')) return nextLoad(url, context);
+    const sourcefile = fileURLToPath(url);
+    const { code } = await transform(await readFile(sourcefile, 'utf8'), {
+      loader: 'tsx',
+      format: 'esm',
+      jsx: 'automatic',
+      sourcefile,
+    });
+    return { format: 'module', source: code, shortCircuit: true };
+  }
+`;
+register(`data:text/javascript,${encodeURIComponent(loader)}`, { parentURL: import.meta.url });
+
+function globals(values: Record<string, unknown>) {
+  const previous = Object.keys(values).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)] as const);
+  for (const [key, value] of Object.entries(values)) Object.defineProperty(globalThis, key, { configurable: true, value });
+  return () => {
+    for (const [key, descriptor] of previous) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else Reflect.deleteProperty(globalThis, key);
+    }
+  };
+}
+
+test('touch or coarse input docks the selection; fine mouse and pen stay anchored', async t => {
+  t.after(globals({ matchMedia: () => Object.assign(new EventTarget(), { matches: false }) }));
+  const { resolveSelectionPlacement } = await import('../../packages/web-ui/src/features/conversation/response-selection.tsx');
+  for (const [pointerType, coarsePointer, expected] of [
+    ['touch', false, 'dock'], ['touch', true, 'dock'], ['mouse', true, 'dock'], ['pen', true, 'dock'],
+    ['mouse', false, 'anchor'], ['pen', false, 'anchor'], ['', false, 'anchor'],
+  ] as const) assert.equal(resolveSelectionPlacement({ pointerType, coarsePointer }), expected);
+});
+
+test('sidebar yields at 240ms before movement and always yields to a selection', async t => {
+  t.after(globals({ matchMedia: () => Object.assign(new EventTarget(), { matches: false }) }));
+  const { SIDEBAR_LONG_PRESS_MS, shouldAbortSidebarDrag } = await import('../../packages/web-ui/src/features/sidebar/sidebar-gesture.ts');
+  assert.equal(SIDEBAR_LONG_PRESS_MS, 240);
+  for (const [moving, elapsedMs, hasSelection, expected] of [
+    [false, 0, false, false], [false, 239, false, false], [false, 240, false, true], [false, 500, false, true],
+    [true, 240, false, false], [true, 500, false, false], [false, 1, true, true], [true, 1, true, true],
+  ] as const) assert.equal(shouldAbortSidebarDrag({ moving, elapsedMs, hasSelection }), expected,
+    JSON.stringify({ moving, elapsedMs, hasSelection }));
+});
+
+test('directory URLs encode paths and names once and only include nonlocal host IDs', async () => {
+  const { directoryDownloadUrl } = await import('../../packages/web-ui/src/features/outputs/output-types.ts');
+  for (const [path, host, name, expected] of [
+    ['/home/user/docs', 'local', undefined, 'docs.zip'], ['/srv/app/src', 'fayu-dev', 'src', 'src.zip'],
+    ['/srv/中文 + #&', 'ssh:lab', '存档 #1&2.zip', '存档 #1&2.zip'],
+  ] as const) {
+    const value = directoryDownloadUrl(path, host, name);
+    assert.ok(value.startsWith('/api/files/download-directory?'));
+    const url = new URL(value, 'http://localhost');
+    assert.equal(url.hash, '');
+    assert.deepEqual([...url.searchParams].sort(), Object.entries({ path, name: expected,
+      ...(host === 'local' ? {} : { hostId: host }) }).sort());
+  }
+});
+
+// Only the external browser surface used by React DOM and the native clipboard fallback.
+// React owns event delegation, hooks, reconciliation and Lucide SVG rendering.
+function browser() {
+  class Element extends EventTarget {
+    nodeType = 1;
+    nodeName: string;
+    tagName: string;
+    ownerDocument: typeof doc;
+    parentNode: Element | null = null;
+    children: Element[] = [];
+    attrs = new Map<string, string>();
+    style = {};
+    textContent = '';
+    constructor(tag: string) {
+      super();
+      this.nodeName = this.tagName = tag.toUpperCase();
+      this.ownerDocument = doc;
+    }
+    get isConnected() { return this.parentNode !== null; }
+    get firstChild() { return this.children[0] ?? null; }
+    setAttribute(key: string, value: string) { this.attrs.set(key, String(value)); }
+    removeAttribute(key: string) { this.attrs.delete(key); }
+    appendChild(child: Element) { this.children.push(child); child.parentNode = this; return child; }
+    append(child: Element) { this.appendChild(child); }
+    removeChild(child: Element) { this.children.splice(this.children.indexOf(child), 1); child.parentNode = null; }
+    remove() { this.parentNode?.removeChild(this); }
+    select() {}
+  }
+  const doc = Object.assign(new EventTarget(), {
+    nodeType: 9, activeElement: null, getSelection: () => null, execCommand: () => false,
+    createElement: (tag: string): Element => new Element(tag),
+    createElementNS: (_ns: string, tag: string): Element => new Element(tag),
+  });
+  const body = new Element('body');
+  const document = Object.assign(doc, { body, documentElement: new Element('html') });
+  const container = body.appendChild(new Element('div'));
+  return { container, document, HTMLElement: Element, window: { document, HTMLIFrameElement: class {}, setTimeout, clearTimeout } };
+}
+
+for (const state of ['copied', 'failed'] as const) {
+  test(`MessageCopy renders idle → ${state} after the clipboard settles`, async () => {
+    const { MessageCopy } = await import('../../packages/web-ui/src/features/messages/message-copy.tsx');
+    const { container, ...dom } = browser();
+    const writes: string[] = [];
+    const clipboard = { async writeText(text: string) {
+      writes.push(text);
+      if (state === 'failed') throw new Error('denied');
+    } };
+    const restore = globals({ ...dom, navigator: { clipboard }, IS_REACT_ACT_ENVIRONMENT: true });
+    try {
+      const root = createRoot(container as unknown as HTMLElement);
+      try {
+        await act(async () => root.render(createElement(MessageCopy, { label: 'Copy', text: '正文' })));
+        const button = container.children[0];
+        assert.equal(button.tagName, 'BUTTON');
+        assert.equal(button.attrs.get('data-copy-state'), 'idle');
+        const click = new Event('click', { bubbles: true, cancelable: true });
+        Object.defineProperty(click, 'target', { value: button });
+        await act(async () => { container.dispatchEvent(click); });
+        assert.deepEqual(writes, ['正文']);
+        const rendered = container.children[0];
+        assert.equal(rendered.attrs.get('data-copy-state'), state);
+        assert.ok(rendered.attrs.get('aria-label'));
+        const icon = rendered.children.find(node => node.tagName === 'SVG');
+        assert.match(icon?.attrs.get('class') ?? '', state === 'copied' ? /lucide-check\b/ : /lucide-(circle-alert|alert-circle)\b/);
+        assert.ok(container.children.find(node => node.attrs.get('role') === 'status')?.textContent.trim());
+      } finally { await act(async () => root.unmount()); }
+    } finally { restore(); }
+  });
+}
+
+const source = (path: string) => readFile(new URL(`../../packages/${path}`, import.meta.url), 'utf8');
+const ui = (path: string) => source(`web-ui/src/${path}`);
+
+// Track enclosing blocks rather than accepting an unrelated earlier @media rule.
+function rules(css: string) {
+  const stack: { selector: string; body: string }[] = [];
+  const result: { selector: string; body: string; parents: string[] }[] = [];
+  for (const [, text, brace] of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]*)([{}])/g)) {
+    if (brace === '{') {
+      const parts = text.split(';');
+      const selector = parts.pop()!.trim();
+      if (stack.length && parts.length) stack[stack.length - 1]!.body += parts.join(';') + ';';
+      stack.push({ selector, body: '' });
+    } else {
+      const frame = stack.pop()!;
+      const body = (frame.body + text).trim();
+      if (body) result.push({ selector: frame.selector, body, parents: stack.map(item => item.selector) });
+    }
+  }
+  return result;
+}
+
+test('reset removes tap flash, preserves keyboard focus and gates discrete overlay motion', async () => {
+  const reset = rules(await ui('styles/reset.css'));
+  assert.ok(reset.some(r => /\bhtml\b/.test(r.selector) && /-webkit-tap-highlight-color:\s*transparent/.test(r.body)));
+  const controls = reset.filter(r => /\bbutton\b/.test(r.selector)).map(r => r.body).join(';');
+  assert.match(controls, /touch-action:\s*manipulation/);
+  assert.match(controls, /-webkit-touch-callout:\s*none/);
+  assert.match(controls, /user-select:\s*none/);
+  assert.ok(!reset.some(r => /^(?:\*|:where\(\*.*\))$/.test(r.selector) && /outline:\s*(none|0)/.test(r.body)));
+  for (const target of [':popover-open', 'dialog:modal']) {
+    const overlay = reset.filter(r => [r.selector, ...r.parents].some(s => s.includes(target)));
+    assert.ok(overlay.some(r => (r.selector === '@starting-style' || r.parents.includes('@starting-style')) && /opacity:\s*0/.test(r.body)), target);
+    assert.ok(overlay.some(r => /allow-discrete/.test(r.body) && r.parents.some(s => /prefers-reduced-motion:\s*no-preference/.test(s))
+      && /:not\(\[data-reduced-motion=["']?true/.test([...r.parents, r.selector].join(' '))), target);
+  }
+});
+
+test('shell copy, activity caret and inactive tab close hide only on hover-capable devices', async () => {
+  const workspace = rules(await ui('app/workspace.css'));
+  const conversation = rules(await ui('features/conversation/conversation-sources.css'));
+  for (const [sheet, target, opacity] of [
+    [workspace, /\.yard-source-shell-log[^{}]*\.yard-source-message-icon/, 0.72],
+    [workspace, /\.yard-source-activity-caret/, 0.55],
+    [conversation, /\.yard-source-labeled-tab[^{}]*button:not\(/, 0.65],
+  ] as const) {
+    const matching = sheet.filter(r => target.test(r.selector));
+    const hidden = matching.filter(r => /\bopacity:\s*0\s*(?:;|$)/.test(r.body));
+    const hover = (r: typeof sheet[number]) => r.parents.some(s => /@media.*\(hover:\s*hover\)/.test(s));
+    assert.ok(hidden.length && hidden.every(hover), String(target));
+    assert.ok(matching.some(r => !hover(r) && Number(/\bopacity:\s*([.\d]+)/.exec(r.body)?.[1]) === opacity), String(target));
+  }
+});
+
+test('viewport, dock and dictation account for mobile safe areas and dynamic height', async () => {
+  assert.match(await source('host-server/src/server.ts'), /<meta\b[^>]*name=["']viewport["'][^>]*viewport-fit=cover/);
+  const workspace = rules(await ui('app/workspace.css'));
+  assert.ok(workspace.some(r => r.selector.includes('.yard-source-main') && /padding-bottom:[^;]*safe-area-inset-bottom/.test(r.body)));
+  assert.ok(workspace.some(r => /\.yard-response-selection\[data-placement=["']?dock["']?\]/.test(r.selector) && /bottom:/.test(r.body)));
+  assert.match(await ui('features/conversation/response-selection.tsx'), /data-placement=\{/);
+  assert.match(await ui('features/composer/dictation.css'), /\.yard-dictation-status\s*\{[^}]*max-height:[^;]*100dvh/);
+});
+
+test('engine thumb is decorative and sized by the selected button; keyboard focus stays visible', async () => {
+  const entry = await ui('app/entry.tsx');
+  assert.match(entry, /<span\b(?=[^>]*yard-engine-switch-thumb)(?=[^>]*aria-hidden=(?:["']true["']|\{true\}))[^>]*>/);
+  assert.match(entry, /data-thumb-ready=|dataset\.thumbReady\s*=\s*['"]true['"]/);
+  const css = await ui('features/acp/acp-conversation.css');
+  for (const variable of ['--yard-switch-x', '--yard-switch-w']) {
+    assert.ok(entry.includes(variable) && css.includes(variable));
+  }
+  assert.match(css, /\.yard-engine-switch-thumb\s*\{[^}]*transform:\s*translateX\(/);
+  assert.match(css, /\.yard-engine-switch-btn:focus-visible\s*\{[^}]*outline:\s*2px/);
+});
