@@ -1,3 +1,8 @@
+## v0.65.0
+
+- test(i18n,settings): add locale resolution, SSR lang and settings model tests
+- feat(web-ui,i18n): redesign settings across viewports and unify workspace locale
+
 ## v0.64.1
 
 - fix(ui): eliminate welcome engine-switch, motion toggle, and PR tab layout shifts
