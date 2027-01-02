@@ -80,3 +80,13 @@ export function reorderSidebarItems(stored: readonly string[], visible: readonly
   let next = 0;
   return [...new Set([...stored.map(id => visibleIds.has(id) ? ordered[next++] : id).filter((id): id is string => !!id), ...ordered.slice(next)])];
 }
+
+export function isTransientHostConnectionMessage(message: string | undefined): boolean {
+  return message === 'The host connection closed.' ||
+    message === 'The host connection is closed.' ||
+    message === '无法连接工作台宿主';
+}
+
+export function clearTransientHostConnectionError(previous: string | undefined): string | undefined {
+  return isTransientHostConnectionMessage(previous) ? undefined : previous;
+}

@@ -15,7 +15,7 @@ import { SidebarThreadRow } from './sidebar-thread-row.tsx';
 import type { WorkerThreadTarget } from '../conversation/conversation-panels.tsx';
 import { AddProjectButton, SidebarOptions, SidebarSectionDialog, SidebarSectionHeading } from './sidebar-controls.tsx';
 import { ProjectMarker } from './project-marker.tsx';
-import { hiddenProjectsKey, matchesProviderFilter, projectVisibility, projectExpandedKey, providerFilterFor, providerFilterKey, reorderSidebarItems, sidebarPreferences, sortSidebarThreads } from './sidebar-preferences.ts';
+import { clearTransientHostConnectionError, hiddenProjectsKey, isTransientHostConnectionMessage, matchesProviderFilter, projectVisibility, projectExpandedKey, providerFilterFor, providerFilterKey, reorderSidebarItems, sidebarPreferences, sortSidebarThreads } from './sidebar-preferences.ts';
 import { markSidebarThread, moveSidebarThreadProject, permanentlyDeleteSidebarThread, reorderSidebarProjects } from './sidebar-host.ts';
 import { copyChat } from './thread-copy.ts';
 import { record } from '@agent-yard/protocol';
@@ -122,6 +122,7 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
   const [editing, setEditing] = useState<string>();
   const [pending, setPending] = useState<string>();
   const [actionError, setActionError] = useState<string>();
+  const [sectionSyncError, setSectionSyncError] = useState<string>();
   const [addingProject, setAddingProject] = useState<string>();
   const [deleting, setDeleting] = useState<ThreadTarget & { trigger: HTMLElement; error?: string }>();
   const [sectionDialog, setSectionDialog] = useState<{ mode: 'create' | 'rename' | 'remove' | 'archive'; section?: ProjectSection; thread?: ThreadTarget; error?: string }>();
@@ -340,6 +341,9 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
           }
         }
       }
+      if (hostEvent.type === 'codex-app-server-connection-changed' && hostEvent.state === 'connected' && (!hostEvent.hostId || hostEvent.hostId === 'local')) {
+        setActionError(clearTransientHostConnectionError);
+      }
       if (hostEvent.type === 'yard-model-providers-changed') { setProviderRevision(value => value + 1); return; }
       const key = hostEvent.key;
       if (hostEvent.type !== 'persisted-atom-updated' || typeof key !== 'string') return;
@@ -361,9 +365,21 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
   }, [providerHostKey, providerRevision]);
   useEffect(() => {
     let live = true;
-    const load = () => void projectSections.load().then(next => { if (live) setCustomSections(next); }, error => { if (live) showError(error); });
+    const load = () => void projectSections.load().then(next => {
+      if (!live) return;
+      setCustomSections(next);
+      setSectionSyncError(undefined);
+    }, error => {
+      if (!live) return;
+      const message = error instanceof Error ? error.message : String(error);
+      if (!isTransientHostConnectionMessage(message)) setSectionSyncError(message);
+    });
     load();
-    const stop = onSidebarChanged(change => { if (!change.reconcile && !change.disconnected) load(); });
+    const stop = onSidebarChanged(change => {
+      if (change.disconnected) return;
+      setActionError(clearTransientHostConnectionError);
+      if (!change.reconcile) load();
+    });
     return () => { live = false; stop(); };
   }, []);
   useEffect(() => {
@@ -1000,6 +1016,9 @@ export function Sidebar({ data, remotes, active, currentThread, selectedHomeProj
       <button type="button" disabled={undo.pending} aria-keyshortcuts="Control+Z Meta+Z" onClick={() => void undoArchive()}>{undo.pending ? 'Restoring…' : 'Undo'}</button>
       <button type="button" aria-label="Dismiss archive notification" onClick={() => setUndo(undefined)}>×</button>
     </div>}
-    {actionError && <p className="yard-source-sidebar-error" role="alert">{actionError}</p>}
+    {(actionError || sectionSyncError) && <div className="yard-source-sidebar-error yard-sidebar-action-error" role="alert">
+      <span>{actionError ?? sectionSyncError}</span>
+      <button type="button" aria-label="Dismiss sidebar error" onClick={() => { setActionError(undefined); setSectionSyncError(undefined); }}>×</button>
+    </div>}
   </div>;
 }

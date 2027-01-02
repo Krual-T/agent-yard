@@ -144,9 +144,25 @@
 .yard-sidebar-section-name input { width: 100%; padding: 8px 10px; border: 1px solid var(--color-border); border-radius: 8px; user-select: text; }
 .yard-sidebar-delete-dialog footer button:last-child { background: var(--color-text-danger, #c9363a); color: white; }
 .yard-sidebar-undo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px; padding: 10px 12px; border: 1px solid var(--color-border-overlay); border-radius: 12px; background: var(--color-surface-elevated-secondary); box-shadow: var(--shadow-dropdown-overlay); font-size: 13px; }
+.yard-sidebar-undo, .yard-sidebar-action-error { margin-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
 .yard-sidebar-undo > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .yard-sidebar-undo button { padding: 3px 6px; border-radius: 6px; font-weight: 550; }
 .yard-sidebar-undo button:hover { background: var(--color-background-primary-ghost-hover); }
+.yard-sidebar-action-error {
+  display: flex; align-items: flex-start; gap: 8px; margin: 8px; padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--color-text-danger) 24%, var(--color-border-overlay));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--color-text-danger) 8%, var(--color-surface-elevated-secondary));
+  box-shadow: var(--shadow-dropdown-overlay); font-size: 13px; line-height: 1.4;
+}
+.yard-sidebar-action-error > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.yard-sidebar-action-error > button {
+  flex: none; display: grid; place-items: center; width: 22px; height: 22px; margin: -2px -3px -2px 0;
+  border-radius: 6px; color: var(--color-text-tertiary); font-weight: 550;
+}
+.yard-sidebar-action-error > button:is(:hover, :focus-visible) {
+  background: var(--color-background-primary-ghost-hover); color: var(--color-text-primary);
+}
 .yard-source-thread-group[draggable="true"], .yard-sidebar-project-container[draggable="true"] { cursor: default; }
 @keyframes yard-sidebar-title-scroll { 0%, 18% { transform: translateX(0); } 72%, 100% { transform: translateX(var(--yard-title-overflow)); } }
 @keyframes yard-sidebar-title-mask { 0%, 75% { mask-size: 100% 100%; } 100% { mask-size: calc(100% + 1.15rem) 100%; } }
