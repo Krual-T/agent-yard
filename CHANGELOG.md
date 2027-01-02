@@ -1,3 +1,7 @@
+## v0.63.0
+
+- feat(ui): add official outline icons for Codex and Antigravity in new-chat switcher
+
 ## v0.62.2
 
 - fix(transcript): keep plain async replies visible when restoring a live turn
