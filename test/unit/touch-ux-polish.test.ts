@@ -378,3 +378,22 @@ test('SidebarThreadRow opens context menu on stationary touch long-press, suppre
     } finally { await act(async () => root.unmount()); }
   } finally { restore(); }
 });
+
+test('sidebar background section sync suppresses transient host-disconnect errors, clears on reconnect, and renders dismissible error alerts', async () => {
+  const { clearTransientHostConnectionError, isTransientHostConnectionMessage } = await import('../../packages/web-ui/src/features/sidebar/sidebar-preferences.ts');
+  for (const msg of ['The host connection closed.', 'The host connection is closed.', '无法连接工作台宿主']) {
+    assert.equal(isTransientHostConnectionMessage(msg), true, msg);
+    assert.equal(clearTransientHostConnectionError(msg), undefined, msg);
+  }
+  for (const msg of ['2 chats could not be marked as read. Refresh and try again.', '后端未返回会话分组快照', undefined]) {
+    assert.equal(isTransientHostConnectionMessage(msg), false, String(msg));
+    assert.equal(clearTransientHostConnectionError(msg), msg, String(msg));
+  }
+
+  const sidebarTsx = await ui('features/sidebar/sidebar.tsx');
+  assert.match(sidebarTsx, /setSectionSyncError\(undefined\)/);
+  assert.match(sidebarTsx, /setActionError\(clearTransientHostConnectionError\)/);
+  assert.match(sidebarTsx, /aria-label="Dismiss sidebar error"/);
+  const sidebarCss = rules(await ui('features/sidebar/sidebar.css'));
+  assert.ok(sidebarCss.some(r => r.selector.includes('.yard-sidebar-action-error') && /safe-area-inset-bottom/.test(r.body)));
+});
