@@ -53,12 +53,19 @@ export interface AcpDialectCommandDisplay {
   summary?: string;
 }
 
+export interface AcpDialectIcon {
+  readonly id: string;
+  readonly viewBox: string;
+  readonly paths: readonly string[];
+}
+
 export interface AcpDialect {
   extractQuestionRequest?(context: AcpDialectToolContext): AcpQuestionRequest | null;
   isQuestionFallbackMessage?(text: string, request: AcpQuestionRequest): boolean;
   formatQuestionAnswers?(request: AcpQuestionRequest, answers: Readonly<Record<string, readonly string[]>>): string;
   id: string;
   aliases?: readonly string[];
+  icon?: AcpDialectIcon;
   builtinSlashCommands?: readonly string[];
   translateToolCall(context: AcpDialectToolContext): AcpDialectTranslation;
   classifySummaryTool?(context: AcpDialectToolContext): AcpSummaryToolDisposition | null;

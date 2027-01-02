@@ -528,6 +528,11 @@ function normalizeExecuteOutput(rawText: string, exitCode: number | null): { out
 
 const questionHarness = { id: 'antigravity', aliases: ['agy'] } as const;
 
+const ANTIGRAVITY_RIBBON_OUTLINE_PATH =
+  'M20.025 20.696C21.132 21.526 22.792 20.973 21.270 19.451C16.704 15.023 17.673 2.848 12.000 2.848' +
+  'C6.327 2.848 7.296 15.023 2.730 19.451C1.070 21.111 2.868 21.526 3.975 20.696' +
+  'C8.264 17.790 7.988 12.671 12.000 12.671C16.012 12.671 15.736 17.790 20.025 20.696Z';
+
 export const antigravityDialect: AcpDialect & typeof questionHarness = {
   extractQuestionRequest,
   isQuestionFallbackMessage,
@@ -538,6 +543,11 @@ export const antigravityDialect: AcpDialect & typeof questionHarness = {
     }).join('\n') || 'Skip';
   },
   ...questionHarness,
+  icon: {
+    id: questionHarness.id,
+    viewBox: '0 0 24 24',
+    paths: [ANTIGRAVITY_RIBBON_OUTLINE_PATH],
+  },
   builtinSlashCommands: BUILTIN_SLASH_COMMANDS,
   translateToolCall(context): AcpDialectTranslation {
     const id = `acp-tool-${context.toolCallId}`;
