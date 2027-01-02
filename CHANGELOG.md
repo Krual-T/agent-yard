@@ -1,3 +1,9 @@
+## v0.64.0
+
+- fix(ui,files): clear composer dock, preserve mobile drag transition, and avoid daemon lstat
+- test(ui,files): cover directory zip archive and touch UX polish contracts
+- feat(ui,files): polish touch micro-interactions, selection dock, and directory zip download
+
 ## v0.63.0
 
 - feat(ui): add official outline icons for Codex and Antigravity in new-chat switcher
